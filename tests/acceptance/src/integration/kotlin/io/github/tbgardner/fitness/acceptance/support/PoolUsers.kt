@@ -18,6 +18,7 @@ data class LinkedIdentity(val providerName: String, val userId: String, val prov
 class PoolUser(val username: String, val attributes: Map<String, String>) {
     val sub: String get() = attributes["sub"] ?: fail("the account has no sub")
     val privacyVersion: String? get() = attributes["custom:privacy_version"]
+    val emailVerified: Boolean get() = attributes["email_verified"] == "true"
 
     /** The names of every attribute the account has: for the attribute-list assertions. */
     val attributeNames: Set<String> get() = attributes.keys

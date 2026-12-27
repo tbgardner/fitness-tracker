@@ -247,9 +247,11 @@ entries:
     its comment changed). No security, data, cost or account impact: the test reads the synthesised template only. npm run
     test:acceptance in infra/ passes here, 52 of 52. Approve.'
   link: sdlc/reviews/gates/FLC-070-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-6
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-17
   at: '2026-12-25T12:17:23Z'
   kind: flc_done
@@ -260,15 +262,19 @@ entries:
     validators pass; With main merged into TASK-6''s branch, every existing infra acceptance test passes there; Q-TASK-6-1
     is closed on PLAN-004/TASK-6''s change request as resolved by FLC-070'
   link: '#700 merged (3643f95)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-18
   at: '2026-12-25T12:26:48Z'
   kind: review_mode
   subject: PLAN-004/TASK-6
   text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/infra/harness.test.ts'
   link: https://github.com/tbgardner/fitness-tracker/pull/702
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-19
   at: '2026-12-25T12:26:48Z'
   kind: decision
@@ -296,8 +302,10 @@ entries:
     would still not match. Option B, no longer comparing `from`: the check would assert less and stop catching a wrong prod
     sender. Having TASK-6 edit the test itself: its role card forbids changing an expected result in an existing test.'
   link: https://github.com/tbgardner/fitness-tracker/pull/702
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-20
   at: '2026-12-25T12:55:07Z'
   kind: review_mode
@@ -308,8 +316,10 @@ entries:
     tests/acceptance/src/infra/domain-gate-mail.test.ts, tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/account/DeletedAccountTokenTest.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/account/AccountDeletionUiTest.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/706
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-21
   at: '2026-12-25T13:19:05Z'
   kind: decision
@@ -319,7 +329,9 @@ entries:
     so a COMP-13 task is not reviewed as COMP-4 identity code. The overlap does mean a COMP-4 task may also touch the `test-provider`
     folders. The globs have no exclusion form to avoid that.'
   link: https://github.com/tbgardner/fitness-tracker/pull/708
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-22
   at: '2026-12-25T13:19:05Z'
   kind: decision
@@ -327,15 +339,19 @@ entries:
   text: '(standing answer) SA-7 (other choices): the two certificates share one hosted-zone reference. A second `domainHostedZone`
     call in the same scope threw a duplicate-construct error.'
   link: https://github.com/tbgardner/fitness-tracker/pull/708
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-23
   at: '2026-12-25T13:19:05Z'
   kind: review_mode
   subject: PLAN-004/TASK-2
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/708
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-24
   at: '2026-12-25T13:35:51Z'
   kind: gate_approval
@@ -349,8 +365,10 @@ entries:
     keys match ARCH-004 §3.1, the `when` stays exhaustive without an else branch, and auth_error_account_exists is unchanged.
     `./gradlew :app:compileKotlinWasmJs :shared:jvmTest` passes here. Approve.'
   link: sdlc/reviews/gates/FLC-071-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-16
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-25
   at: '2026-12-25T13:39:50Z'
   kind: flc_done
@@ -361,15 +379,19 @@ entries:
     pass; With main merged into TASK-16''s branch, completeProviderSignIn returns the two cases as AuthError and TASK-16''s
     tests pass there; Q-TASK-16-1 is closed on PLAN-004/TASK-16''s change request as resolved by FLC-071'
   link: '#714 merged (0875534)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-26
   at: '2026-12-25T14:32:46Z'
   kind: review_mode
   subject: PLAN-004/TASK-3
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/720
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-27
   at: '2026-12-25T15:19:22Z'
   kind: decision
@@ -378,7 +400,9 @@ entries:
     `https://<host>/oauth2/idpresponse`, Cancel and Fail need no access code, codes and tokens are signed and short-lived,
     and the issuer comes from the request host. (The client-secret choice has moved to the next section after F-1.)'
   link: https://github.com/tbgardner/fitness-tracker/pull/724
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-28
   at: '2026-12-25T15:19:22Z'
   kind: decision
@@ -387,7 +411,9 @@ entries:
     there. Options: (a) declare it in the root `build.gradle.kts`; (b) a fast-lane change widens the paths. Pick: (a), because
     it stays inside the task''s paths.'
   link: https://github.com/tbgardner/fitness-tracker/pull/724
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-29
   at: '2026-12-25T15:19:22Z'
   kind: decision
@@ -396,7 +422,9 @@ entries:
     the full user name; (b) the bare account id. Pick: (a), because the count is never lower than what Cognito bills. The
     deletion function''s task must follow the same form.'
   link: https://github.com/tbgardner/fitness-tracker/pull/724
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-30
   at: '2026-12-25T15:19:22Z'
   kind: decision
@@ -406,23 +434,29 @@ entries:
     secret and changes §11.2''s three-secret cost table; (c) no client-secret check at the token endpoint. Pick: (c). A code
     can only be had from the page, behind the access code, so the check added nothing.'
   link: https://github.com/tbgardner/fitness-tracker/pull/724
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-31
   at: '2026-12-25T15:19:22Z'
   kind: review_mode
   subject: PLAN-004/TASK-4
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/724
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-32
   at: '2026-12-25T15:42:17Z'
   kind: review_mode
   subject: PLAN-004/TASK-5
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/728
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-33
   at: '2026-12-25T16:07:16Z'
   kind: decision
@@ -431,7 +465,9 @@ entries:
     and the `SignInProvider` enum are new. The factory is `ProviderSignIn(cognito, config, pendingStorage, sheet)`. The default
     Cognito provider names are `SignInWithApple` and `Google`.'
   link: https://github.com/tbgardner/fitness-tracker/pull/732
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-34
   at: '2026-12-25T16:07:16Z'
   kind: decision
@@ -440,7 +476,9 @@ entries:
     signs that client''s session in through an internal `adoptTokens` hook. Any other client gets an `IllegalArgumentException`.
     The public `CognitoClient` interface is unchanged.'
   link: https://github.com/tbgardner/fitness-tracker/pull/732
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-35
   at: '2026-12-25T16:07:16Z'
   kind: decision
@@ -452,7 +490,9 @@ entries:
     in code, and changing it later is a one-line edit with no contract change. Real Cognito has to confirm it either way.
     If the pinned text differs, the linking task changes this constant.'
   link: https://github.com/tbgardner/fitness-tracker/pull/732
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-36
   at: '2026-12-25T16:52:20Z'
   kind: decision
@@ -461,7 +501,9 @@ entries:
     is not read; the tests reach the stand-in''s page by following Cognito''s redirects, and CDK gives that output a hashed
     name that is not stable. Only `AuthDomain` was added to dev-stack.json").'
   link: https://github.com/tbgardner/fitness-tracker/pull/735
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-37
   at: '2026-12-25T16:52:20Z'
   kind: decision
@@ -472,15 +514,19 @@ entries:
     to `tests/acceptance/build.gradle.kts`, which COMP-11 owns. (b) A separate harness task at that point. Pick: (a). The
     interface and the cases that need it arrive together, so a separate task would add nothing.'
   link: https://github.com/tbgardner/fitness-tracker/pull/735
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-38
   at: '2026-12-25T16:52:20Z'
   kind: review_mode
   subject: PLAN-004/TASK-8
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/735
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-39
   at: '2026-12-25T16:57:44Z'
   kind: gate_approval
@@ -494,8 +540,10 @@ entries:
     and ktlintCheck pass locally. COMP-13 is not `review: human`, and the change adds no cost, account, secret or platform
     setting.'
   link: sdlc/reviews/gates/FLC-073-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-9
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-40
   at: '2026-12-25T17:02:34Z'
   kind: flc_done
@@ -506,7 +554,9 @@ entries:
     TASK-9''s tests against its local stand-in pass there, with its http://127.0.0.1:* relaxation unchanged; Q-TASK-9-1 is
     closed on PLAN-004/TASK-9''s change request as resolved by FLC-073'
   link: '#737 merged (26e072b)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-41
   at: '2026-12-25T18:43:18Z'
   kind: dev_tests
@@ -520,8 +570,10 @@ entries:
     [fail] (run 51824396005); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1, TC-5.1.1, TC-5.2.1, TC-5.3.1,
     TC-6.1.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51824396005
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-42
   at: '2026-12-25T19:02:01Z'
   kind: gate_approval
@@ -534,8 +586,10 @@ entries:
     leaves Page.kt and the Cognito scopes and mapping alone. TestProviderTest passes here (25 tests, 0 failures, 4 new). No
     cost, account, secret or stored data is involved; COMP-13 is not a review: human component.'
   link: sdlc/reviews/gates/FLC-074-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-22
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-43
   at: '2026-12-25T19:06:20Z'
   kind: flc_done
@@ -547,7 +601,9 @@ entries:
     or fails for another reason; Q-TASK-22-2 is closed on PLAN-004/TASK-22''s change request as resolved by FLC-074; Q-TASK-22-3
     is closed on PLAN-004/TASK-22''s change request, citing FLC-074 and the class comment of ProviderAccountsTest'
   link: '#746 merged (3b91c38)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-44
   at: '2026-12-25T19:21:19Z'
   kind: decision
@@ -573,8 +629,10 @@ entries:
     would check less than it says. Adding visible name and photo fields to the page was rejected because it would add screen
     texts to §3.2 that no case needs.'
   link: https://github.com/tbgardner/fitness-tracker/pull/748
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-45
   at: '2026-12-25T19:21:19Z'
   kind: decision
@@ -599,8 +657,10 @@ entries:
     grant in COMP-4) for a property already proven at a cheaper level. It also makes the three tests depend on how quickly
     log events arrive.'
   link: https://github.com/tbgardner/fitness-tracker/pull/748
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-46
   at: '2026-12-25T20:54:40Z'
   kind: dev_tests
@@ -616,8 +676,10 @@ entries:
     51839086783); no result: TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-3.1.1, TC-3.2.1, TC-3.3.1, TC-3.4.1, TC-3.4.2, TC-3.5.1,
     TC-4.3.1, TC-4.4.1, TC-4.4.2, TC-4.6.1, TC-5.5.1, TC-6.4.1, TC-7.1.1, TC-7.3.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51839086783
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-47
   at: '2026-12-25T21:30:01Z'
   kind: gate_approval
@@ -632,8 +694,10 @@ entries:
     no property) and holds the given authDomain and redirectUrl values, or "" without them. BuildConfigurationTest passes
     on iosSimulatorArm64Test (2 tests, 0 failures). Approved.'
   link: sdlc/reviews/gates/FLC-075-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-14
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-48
   at: '2026-12-25T21:35:15Z'
   kind: flc_done
@@ -646,7 +710,9 @@ entries:
     setting; a dev build can set it" by pointing at BuildConfigurationTest and at the line of its own dev-stack-properties.sh
     that passes the property; Q-TASK-14-1 is closed on PLAN-004/TASK-14''s change request as resolved by FLC-075'
   link: '#757 merged (1d40cae)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-49
   at: '2026-12-25T22:16:08Z'
   kind: decision
@@ -655,7 +721,9 @@ entries:
     so that tests/acceptance-helper's stand-in compiles. A fast-lane change should move it to the new constructor and then
     remove the old one.
   link: https://github.com/tbgardner/fitness-tracker/pull/760
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-50
   at: '2026-12-25T22:16:08Z'
   kind: decision
@@ -663,7 +731,9 @@ entries:
   text: (standing answer) Q-TASK-17-2 — SA-3 — the 202 answer carries appleAccessRemoved:false until PLAN-004/TASK-30 adds
     the revoker.
   link: https://github.com/tbgardner/fitness-tracker/pull/760
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-51
   at: '2026-12-25T22:16:08Z'
   kind: decision
@@ -671,23 +741,29 @@ entries:
   text: (standing answer) Q-TASK-17-3 — SA-2 — the 422 CONFIRMATION_MISMATCH message is "Invalid input"; the Architecture
     gives no specific message.
   link: https://github.com/tbgardner/fitness-tracker/pull/760
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-52
   at: '2026-12-25T22:16:08Z'
   kind: review_mode
   subject: PLAN-004/TASK-17
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/760
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-53
   at: '2026-12-25T23:12:45Z'
   kind: review_mode
   subject: PLAN-004/TASK-36
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/762
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-54
   at: '2026-12-25T23:12:45Z'
   kind: dev_tests
@@ -698,16 +774,20 @@ entries:
     the app, sign in again][jvm] [fail] (run 51857245624); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1,
     TC-5.1.1, TC-5.2.1, TC-5.3.1, TC-6.1.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51857245624
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-55
   at: '2026-12-25T23:55:53Z'
   kind: review_mode
   subject: PLAN-004/TASK-37
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/768
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-56
   at: '2026-12-26T05:13:24Z'
   kind: gate_approval
@@ -720,9 +800,11 @@ entries:
     unchanged. The paths follow from the approved UXD-004-theme.yaml header and contracts/README.md''s own rule. No behaviour,
     case, dependency or cost is added; the view was regenerated. Approve.'
   link: sdlc/reviews/gates/PLAN-004-v5-r1.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed planning documents
   task: TASK-19
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-57
   at: '2026-12-26T05:39:50Z'
   kind: decision
@@ -730,14 +812,18 @@ entries:
   text: (standing answer) SA-3 — `ProviderSignInLauncher.Unavailable` is the default until the platform tasks pass a real
     call.
   link: https://github.com/tbgardner/fitness-tracker/pull/773
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-58
   at: '2026-12-26T05:39:50Z'
   kind: decision
   subject: PLAN-004/TASK-19
   text: (standing answer) SA-6 — the harness fix above.
   link: https://github.com/tbgardner/fitness-tracker/pull/773
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-59
   at: '2026-12-26T05:39:50Z'
   kind: decision
@@ -745,15 +831,19 @@ entries:
   text: (standing answer) SA-7 — any provider error other than "cancelled" shows the failed message; the button content starts
     at the left with a 16 dp padding.
   link: https://github.com/tbgardner/fitness-tracker/pull/773
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-60
   at: '2026-12-26T05:39:50Z'
   kind: review_mode
   subject: PLAN-004/TASK-19
   text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/AuthScreens.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/773
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-61
   at: '2026-12-26T05:39:50Z'
   kind: decision
@@ -778,8 +868,10 @@ entries:
     a failing check_change.py, which makes a check easier to pass than its rule. (3a) Moving the task to COMP-11 or adding
     COMP-11 to its components: much wider than the four files the UX design names.'
   link: https://github.com/tbgardner/fitness-tracker/pull/773
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-62
   at: '2026-12-26T05:39:50Z'
   kind: dev_tests
@@ -787,8 +879,10 @@ entries:
   text: 'MS-3 on dev: TC-6.3.2 fails: tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount[jvm]
     [fail] (run 51867415463); no result: TC-1.3.1, TC-5.6.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51867415463
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-63
   at: '2026-12-26T05:47:04Z'
   kind: gate_approval
@@ -802,8 +896,10 @@ entries:
     now rejects the action for other roles and on ''*''. Infra type check and full infra jest pass here (20 suites, 242 tests).
     Approve.'
   link: sdlc/reviews/gates/FLC-076-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-18
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-64
   at: '2026-12-26T05:51:02Z'
   kind: flc_done
@@ -816,7 +912,9 @@ entries:
     the full infra jest passes there; Q-TASK-18-1 and Q-TASK-18-2 are closed on PLAN-004/TASK-18''s change request as resolved
     by FLC-076'
   link: '#780 merged (0e61f21)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-65
   at: '2026-12-26T06:12:27Z'
   kind: decision
@@ -825,7 +923,9 @@ entries:
     keep the route, (2) read the callback from the `Location` header of the last redirect. Picked (2): it does not depend
     on what the app does when it loads.'
   link: https://github.com/tbgardner/fitness-tracker/pull/739
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-66
   at: '2026-12-26T06:12:27Z'
   kind: decision
@@ -833,7 +933,9 @@ entries:
   text: (agent) **Review F-3 (jq fixture):** added `test-dev-stack-properties.sh` to the "Workflows and release scripts" job,
     as the other script tests are.
   link: https://github.com/tbgardner/fitness-tracker/pull/739
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-67
   at: '2026-12-26T06:12:27Z'
   kind: decision
@@ -854,8 +956,10 @@ entries:
     as strict. Rejected: (b) dropping form-action removes a protection for no gain. (c) waiting for the emulator run costs
     a round on a block that is very likely, given the Chromium behaviour already seen.'
   link: https://github.com/tbgardner/fitness-tracker/pull/739
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-68
   at: '2026-12-26T06:12:27Z'
   kind: decision
@@ -882,8 +986,10 @@ entries:
     same-email join to both@example.com could not be tested. Not counting the unverified-email account 9: needs a guard code
     change and goes against D-8''s explicit rule.'
   link: https://github.com/tbgardner/fitness-tracker/pull/739
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-69
   at: '2026-12-26T06:12:27Z'
   kind: decision
@@ -901,8 +1007,10 @@ entries:
     second id): it goes against the human''s answer, and TC-3.5.1 needs both identities. Raising the cap above 45: it leaves
     too little room under Cognito''s 50 free users, and the human kept 45.'
   link: https://github.com/tbgardner/fitness-tracker/pull/739
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-70
   at: '2026-12-26T06:12:27Z'
   kind: decision
@@ -937,8 +1045,10 @@ entries:
     past the cap of 45 and the 50 free users. It needs spending §11.2 doesn''t approve, so I couldn''t choose it. A slot tag
     only on the integration and web levels: it still multiplies users across the release-matrix and Android slots.'
   link: https://github.com/tbgardner/fitness-tracker/pull/739
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-71
   at: '2026-12-26T06:33:31Z'
   kind: gate_approval
@@ -952,8 +1062,10 @@ entries:
     only two fixed dev test accounts, never delete a user, and never run in production. :acceptance-helper-server:test (HelperServiceTest
     25/25, InMemoryApiTest 2/2), :acceptance-helper-client:jvmTest and ktlint of both modules pass here. Approve.'
   link: sdlc/reviews/gates/FLC-077-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-13
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-72
   at: '2026-12-26T06:36:57Z'
   kind: flc_done
@@ -967,7 +1079,9 @@ entries:
     on the browser and the Android row, and the cases pass or fail for another reason; Q-TASK-13-1 is closed on PLAN-004/TASK-13''s
     change request as resolved by FLC-077'
   link: '#790 merged (408b7a2)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-73
   at: '2026-12-26T06:56:29Z'
   kind: gate_approval
@@ -982,8 +1096,10 @@ entries:
     and actionlint are not installed here; the pull-request pipeline runs them. No cost, account, secret, permission or stored-data
     change. Approve.'
   link: sdlc/reviews/gates/FLC-078-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-13
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-74
   at: '2026-12-26T07:00:29Z'
   kind: flc_done
@@ -999,22 +1115,28 @@ entries:
     on the browser and the Android row, and the cases pass or fail for another reason; Q-TASK-13-2 and Q-TASK-13-3 are closed
     on PLAN-004/TASK-13''s change request as resolved by FLC-078'
   link: '#795 merged (abd5d28)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-75
   at: '2026-12-26T07:23:03Z'
   kind: decision
   subject: PLAN-004/TASK-18
   text: (standing answer) Q-TASK-18-1 — SA-4 — see below.
   link: https://github.com/tbgardner/fitness-tracker/pull/798
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-76
   at: '2026-12-26T07:23:03Z'
   kind: review_mode
   subject: PLAN-004/TASK-18
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/798
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-77
   at: '2026-12-26T08:00:03Z'
   kind: decision
@@ -1022,14 +1144,18 @@ entries:
   text: '(standing answer) Q-TASK-20-2 — SA-1: the words "Signing you in", "One more step", "Continue" and "Already have an
     account? Log in with your email" come from ARCH-004 §3.2 and are added to `ScreenLabels`.'
   link: https://github.com/tbgardner/fitness-tracker/pull/803
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-78
   at: '2026-12-26T08:00:03Z'
   kind: decision
   subject: PLAN-004/TASK-20
   text: '(standing answer) Q-TASK-20-3 — SA-7: the gate is a private enum in `App.kt`, and the screens are in `auth/NoticeStep.kt`.'
   link: https://github.com/tbgardner/fitness-tracker/pull/803
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-79
   at: '2026-12-26T08:00:03Z'
   kind: decision
@@ -1040,7 +1166,9 @@ entries:
     part of completing the provider sign-in, and CP-004/US-4.AC-4 gives the failure message and the screen. (a) shows Log
     in even when the user started on Sign up. (c) is a behaviour no source describes.'
   link: https://github.com/tbgardner/fitness-tracker/pull/803
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-80
   at: '2026-12-26T08:00:03Z'
   kind: review_mode
@@ -1048,8 +1176,10 @@ entries:
   text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/FakeCognitoClient.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/803
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-81
   at: '2026-12-26T08:57:15Z'
   kind: gate_approval
@@ -1066,9 +1196,11 @@ entries:
     and no cost, account or secret is added. I ran it here: PreSignUpHandlerTest passes 9/9 and the integration level compiles.
     Approved.'
   link: sdlc/reviews/gates/FLC-079-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-18
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-82
   at: '2026-12-26T09:01:34Z'
   kind: flc_done
@@ -1082,7 +1214,9 @@ entries:
     TC-5.4.1 pass, or fail for another reason, and TC-4.5.1 still passes; Q-TASK-18-901 is closed on PLAN-004/TASK-18''s change
     request (#798) as resolved by FLC-079'
   link: '#814 merged (d560f02)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-83
   at: '2026-12-26T10:07:36Z'
   kind: decision
@@ -1090,7 +1224,9 @@ entries:
   text: '(standing answer) SA-7: the opt-in switch is an environment variable, because the build file is outside this task''s
     paths. The tag-mapped emails and the shared victim scenario are also SA-7 choices.'
   link: https://github.com/tbgardner/fitness-tracker/pull/750
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-84
   at: '2026-12-26T10:07:36Z'
   kind: decision
@@ -1122,8 +1258,10 @@ entries:
     exists. (c) would weaken D-8''s guarantee and the §11.2 guard so the count can fall below the billed users. That makes
     a cost limit easier to pass than the approved rule, which a decision can''t do.'
   link: https://github.com/tbgardner/fitness-tracker/pull/750
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-85
   at: '2026-12-26T10:07:36Z'
   kind: dev_tests
@@ -1135,8 +1273,10 @@ entries:
     the app, sign in again][jvm] [fail] (run 51925953282); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1,
     TC-5.1.1, TC-5.2.1, TC-6.1.1. Fixed on the way: FLC-079'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51925953282
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-86
   at: '2026-12-26T10:25:37Z'
   kind: gate_approval
@@ -1149,8 +1289,10 @@ entries:
     the shared withProviderAccount guard. hidden-apple joins only userDataReset; the notice reset still refuses it. The server
     and client tests and ktlint of both modules pass here (HelperServiceTest 30/30, InMemoryApiTest 4/4). Approve.'
   link: sdlc/reviews/gates/FLC-080-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-25
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-87
   at: '2026-12-26T10:30:28Z'
   kind: flc_done
@@ -1168,7 +1310,9 @@ entries:
     on the browser and on Android; the case passes or fails for another reason; Q-TASK-25-3 and Q-TASK-25-1 are closed on
     PLAN-004/TASK-25''s change request as resolved by FLC-080'
   link: '#826 merged (1c7c646)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-88
   at: '2026-12-26T10:43:07Z'
   kind: decision
@@ -1194,8 +1338,10 @@ entries:
     case, which this card forbids. Also allowing the fixed notice-step accounts isn''t needed for this case, so the allow-list
     is limited to the new users.'
   link: https://github.com/tbgardner/fitness-tracker/pull/829
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-89
   at: '2026-12-26T10:43:07Z'
   kind: decision
@@ -1217,8 +1363,10 @@ entries:
     only test data, and FLC-078''s job order already keeps runs that share these accounts from overlapping. Rejected: Option
     B (leave it) goes against TST-004 test_data and lets TC-7.1.1 check less than its case says.'
   link: https://github.com/tbgardner/fitness-tracker/pull/829
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-90
   at: '2026-12-26T10:52:59Z'
   kind: gate_approval
@@ -1231,8 +1379,10 @@ entries:
     The infra suite passes here (20 suites, 242 tests). No product code, permission, cost or data changes. The exact grant
     stays proven by the task''s own identity.test.ts:310.'
   link: sdlc/reviews/gates/FLC-081-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-27
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-91
   at: '2026-12-26T10:56:15Z'
   kind: flc_done
@@ -1243,7 +1393,9 @@ entries:
     sdlc validators pass; With main merged into TASK-27''s branch, the three tests named in origin pass, with no further edit
     of test-role.test.ts by the task; Q-TASK-27-1 is closed on PLAN-004/TASK-27''s change request as resolved by FLC-081'
   link: '#832 merged (08c47db)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-92
   at: '2026-12-26T11:20:06Z'
   kind: decision
@@ -1251,7 +1403,9 @@ entries:
   text: (standing answer) SA-4 — the pool-policy wiring and the stand-in environment variable sit in COMP-4 paths, as `fitness-user-pool.ts`
     already does for the stand-in.
   link: https://github.com/tbgardner/fitness-tracker/pull/835
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-93
   at: '2026-12-26T11:20:06Z'
   kind: decision
@@ -1261,15 +1415,19 @@ entries:
     An event with no pool id is refused and logged as the extra case `error`. A failed pool call is logged as `error` with
     the exception class.'
   link: https://github.com/tbgardner/fitness-tracker/pull/835
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-94
   at: '2026-12-26T11:20:06Z'
   kind: review_mode
   subject: PLAN-004/TASK-27
   text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
   link: https://github.com/tbgardner/fitness-tracker/pull/835
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-95
   at: '2026-12-26T11:20:06Z'
   kind: decision
@@ -1297,8 +1455,10 @@ entries:
     inside TASK-27 is outside its paths (check_change.py rejects it). Keeping the per-role exact test in the fast-lane change
     would make main fail until TASK-27 merges.'
   link: https://github.com/tbgardner/fitness-tracker/pull/835
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-96
   at: '2026-12-26T11:37:39Z'
   kind: decision
@@ -1306,21 +1466,27 @@ entries:
   text: (standing answer) **SA-7:** the file layout and helper names in `SignUpLoginJourney.kt`, `ProviderJourney.kt` (Android)
     and `BlackboxApp.kt`, including the rename that avoids TASK-25's files.
   link: https://github.com/tbgardner/fitness-tracker/pull/792
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-97
   at: '2026-12-26T11:37:39Z'
   kind: decision
   subject: PLAN-004/TASK-13
   text: (standing answer) **SA-1:** no new screen texts. The workout, calendar and PR words follow the existing web e2e tests.
   link: https://github.com/tbgardner/fitness-tracker/pull/792
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-98
   at: '2026-12-26T11:37:39Z'
   kind: decision
   subject: PLAN-004/TASK-13
   text: (agent) None open.
   link: https://github.com/tbgardner/fitness-tracker/pull/792
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-99
   at: '2026-12-26T11:37:39Z'
   kind: decision
@@ -1352,8 +1518,10 @@ entries:
     task: it would change PLAN-004 for a small helper addition that ARCH-004 already covers, so a fast-lane change is the
     smaller step and can be undone.'
   link: https://github.com/tbgardner/fitness-tracker/pull/792
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-100
   at: '2026-12-26T11:37:39Z'
   kind: decision
@@ -1381,8 +1549,10 @@ entries:
     also accept the returning accounts: these cases need the notice accepted, so it isn''t needed and would be riskier. Leaving
     the workouts to pile up: breaks the approved Given and TST-004 test_data.'
   link: https://github.com/tbgardner/fitness-tracker/pull/792
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-101
   at: '2026-12-26T11:37:39Z'
   kind: decision
@@ -1417,8 +1587,10 @@ entries:
     it cancels queued jobs. Waiting for TASK-38: the release matrix would be flaky from the moment TASK-13 merges, and TST-004
     puts the duty on the task that adds the cases.'
   link: https://github.com/tbgardner/fitness-tracker/pull/792
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-102
   at: '2026-12-26T11:48:48Z'
   kind: gate_approval
@@ -1433,9 +1605,11 @@ entries:
     and task/PLAN-004-TASK-14''s inputs. It rejects a renamed input, an extra input and a missing override_reason. No cost,
     account, secret, production, stored data, identity or approved Brief, Change proposal or UX design is touched. Approved.'
   link: sdlc/reviews/gates/FLC-082-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-14
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-103
   at: '2026-12-26T11:53:38Z'
   kind: flc_done
@@ -1446,7 +1620,9 @@ entries:
     into TASK-14''s branch, every infra acceptance test passes there (54 of 54), with no edit of this file by the task; Q-TASK-14-4
     is closed on PLAN-004/TASK-14''s change request as resolved by FLC-082'
   link: '#841 merged (4f03cc5)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-104
   at: '2026-12-26T12:22:22Z'
   kind: decision
@@ -1455,15 +1631,19 @@ entries:
     ticked, and finish the web checks before the next deployment to dev. That run builds and deploys dev only. The acceptance
     tests and prod are skipped. The next deployment to dev builds the web app with the test providers again.'
   link: https://github.com/tbgardner/fitness-tracker/pull/759
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-105
   at: '2026-12-26T12:22:22Z'
   kind: review_mode
   subject: PLAN-004/TASK-14
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/759
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-106
   at: '2026-12-26T12:22:22Z'
   kind: decision
@@ -1493,8 +1673,10 @@ entries:
     later tasks (TASK-19/20/21) need to change, which goes against how sdlc/scope.yaml splits the work. SA-4, writing the
     code inside COMP-11''s paths, can''t work: the generator and its test can only live in the app module.'
   link: https://github.com/tbgardner/fitness-tracker/pull/759
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-107
   at: '2026-12-26T12:22:22Z'
   kind: decision
@@ -1525,8 +1707,10 @@ entries:
     TST-004 and loses the browser leg of the CP-004/NFR-7 matrix. (c) needs a new web return address that D-7 doesn''t allow,
     and new versions of ARCH-004 and PLAN-004.'
   link: https://github.com/tbgardner/fitness-tracker/pull/759
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-108
   at: '2026-12-26T12:22:22Z'
   kind: decision
@@ -1549,8 +1733,10 @@ entries:
     and Google accounts. Making the assertion looser (arrayContaining or a subset) would make the check weaker than it is
     now.'
   link: https://github.com/tbgardner/fitness-tracker/pull/759
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-109
   at: '2026-12-26T14:34:33Z'
   kind: gate_approval
@@ -1564,9 +1750,11 @@ entries:
     is added. No caller (TC-1.1.1, TC-1.2.1, TC-1.3.1, all browser) checks less than its case. The Android test is not touched.
     No security, stored-data, cost, account, secret or production impact. Approve.'
   link: sdlc/reviews/gates/FLC-083-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-21
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-110
   at: '2026-12-26T14:38:09Z'
   kind: flc_done
@@ -1579,7 +1767,9 @@ entries:
     PLAN-004/TASK-21''s change request (#847) as resolved by FLC-083, for the browser leg; the Android leg is named there
     as waiting for PLAN-004/TASK-33'
   link: '#861 merged (5f59622)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-111
   at: '2026-12-26T16:14:45Z'
   kind: gate_approval
@@ -1592,8 +1782,10 @@ entries:
     matches the change''s three points line by line, and changes no acceptance test. :backend:test (presignup) and :backend:ktlintCheck
     pass here. No cost, account, secret or platform setting is added. Approved.'
   link: sdlc/reviews/gates/FLC-084-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-18
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-112
   at: '2026-12-26T16:19:14Z'
   kind: flc_done
@@ -1605,15 +1797,19 @@ entries:
     after about 20 s; TC-4.5.1 still passes; Q-TASK-18-904 is closed on PLAN-004/TASK-18''s change request (#798) as resolved
     by FLC-084'
   link: '#871 merged (843064d)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-113
   at: '2026-12-26T17:58:07Z'
   kind: review_mode
   subject: PLAN-004/TASK-28
   text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
   link: https://github.com/tbgardner/fitness-tracker/pull/878
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-114
   at: '2026-12-26T17:58:07Z'
   kind: dev_tests
@@ -1622,8 +1818,10 @@ entries:
     [fail] (run 51974925708); no result: TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1, TC-5.1.1, TC-5.2.1, TC-6.1.1. Fixed
     on the way: FLC-083, FLC-084'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51974925708
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-115
   at: '2026-12-26T18:06:31Z'
   kind: gate_approval
@@ -1637,7 +1835,9 @@ entries:
     platform setting. The change to identity is ARCH-004 v5''s, which the tech lead approved; this part only tests it. Approved,
     with three minor notes.'
   link: sdlc/reviews/gates/TST-004-v5-strategy-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-116
   at: '2026-12-26T18:14:12Z'
   kind: gate_approval
@@ -1651,7 +1851,9 @@ entries:
     1, which found it within ARCH-004 v5 and TST-004 v5 and adding no cost, account, secret or platform setting. No blocking
     or major finding left: approved.'
   link: sdlc/reviews/gates/PLAN-004-v6-r2.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-117
   at: '2026-12-26T18:33:14Z'
   kind: gate_approval
@@ -1666,8 +1868,10 @@ entries:
     Ran here: infra npm run build (pass), jest test/test-role.test.ts (15 passed), ./gradlew :acceptance:compileAcceptanceTests
     (pass). Approve.'
   link: sdlc/reviews/gates/FLC-085-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-29
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-118
   at: '2026-12-26T18:37:32Z'
   kind: flc_done
@@ -1680,7 +1884,9 @@ entries:
     on dev, or fails for another reason than the trigger missing from the test classpath or PutItem being denied; Q-TASK-29-3
     is closed on PLAN-004/TASK-29''s change request (#890) as resolved by FLC-085'
   link: '#892 merged (a8a2ea3)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-119
   at: '2026-12-26T18:40:40Z'
   kind: decision
@@ -1689,7 +1895,9 @@ entries:
     with the code flow turned on and only providers as supported identity providers. Options: new clients for providers. Why:
     the API authorizer and the builds already know these client ids; an in-place update doesn''t replace the pool.'
   link: sdlc/artifacts/social-sign-in/ARCH-004.md
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-120
   at: '2026-12-26T18:40:40Z'
   kind: decision
@@ -1698,7 +1906,9 @@ entries:
     agent (to confirm): compared as typed, any capitalisation, no trimming. Options: ignore spaces around it. Why: CP-004/US-6.AC-2
     refuses anything but the word, and a stray space is not stated as allowed.'
   link: sdlc/artifacts/social-sign-in/ARCH-004.md
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-121
   at: '2026-12-26T18:40:40Z'
   kind: decision
@@ -1707,7 +1917,9 @@ entries:
     and iOS, the web address itself on the web. Options: app links and universal links. Why: no file to host per platform;
     PKCE protects the code.'
   link: sdlc/artifacts/social-sign-in/ARCH-004.md
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-122
   at: '2026-12-26T18:40:40Z'
   kind: decision
@@ -1717,7 +1929,9 @@ entries:
     an abandoned one stays and shows the step again at its next sign-in; no clean-up job. Options: a scheduled job that deletes
     unaccepted accounts after a day. Why: no AC asks for it, and it adds a component.'
   link: sdlc/artifacts/social-sign-in/ARCH-004.md
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-123
   at: '2026-12-26T18:40:40Z'
   kind: decision
@@ -1729,7 +1943,9 @@ entries:
     real test accounts. Why: only this runs the join, the notice step and the buttons through a real pool at $0. The PM approves
     the spend with §11.2.'
   link: sdlc/artifacts/social-sign-in/ARCH-004.md
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-124
   at: '2026-12-26T18:40:40Z'
   kind: decision
@@ -1740,7 +1956,9 @@ entries:
     Options: hold the draft until they are read. Why: a "no" changes one decision and comes back before the code depends on
     it.'
   link: sdlc/artifacts/social-sign-in/ARCH-004.md
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-125
   at: '2026-12-26T18:40:40Z'
   kind: decision
@@ -1749,7 +1967,9 @@ entries:
     Options: `auth-dev.fiare.app`; Amazon''s prefix domain for dev only. Why: it follows `dev.fiare.app` and `api.dev.fiare.app`;
     an Amazon address on the shared Google client would block Google''s brand verification.'
   link: sdlc/artifacts/social-sign-in/ARCH-004.md
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-126
   at: '2026-12-26T18:40:40Z'
   kind: gate_approval
@@ -1763,9 +1983,11 @@ entries:
     condition as the trigger''s own role, and the data is synthetic test data. No cost, account, secret or prod change. All
     open questions Q-1..Q-12 stay answered.'
   link: sdlc/reviews/gates/ARCH-004-v6-r1.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed planning documents
   task: TASK-29
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-127
   at: '2026-12-26T18:42:09Z'
   kind: gate_approval
@@ -1780,9 +2002,11 @@ entries:
     TASK-8, TASK-27) need no follow-up, because FLC-085 already merged the grant. The parents are approved, the view is regenerated,
     no cost is added, and no open question is left. Verdict: approve.'
   link: sdlc/reviews/gates/PLAN-004-v7-r1.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed planning documents
   task: TASK-29
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-128
   at: '2026-12-26T18:53:32Z'
   kind: decision
@@ -1791,7 +2015,9 @@ entries:
     and COMP-6 paths; the pool and `PreSignUp` find the stack''s `Database` child, as the stand-in''s wiring does"). D-6 says
     "wired by COMP-4". Only the table lookup stands in for a prop that `fitness-stack.ts` (COMP-11) would pass.'
   link: https://github.com/tbgardner/fitness-tracker/pull/890
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-129
   at: '2026-12-26T18:53:32Z'
   kind: decision
@@ -1799,14 +2025,18 @@ entries:
   text: '(standing answer) SA-7 — names, log lines `inbound-federation: stored|no-token|error: <class>`, the user-id fallback
     from the user name (matched ignoring case).'
   link: https://github.com/tbgardner/fitness-tracker/pull/890
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-130
   at: '2026-12-26T18:53:32Z'
   kind: decision
   subject: PLAN-004/TASK-29
   text: (standing answer) SA-6 — the harness fix above.
   link: https://github.com/tbgardner/fitness-tracker/pull/890
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-131
   at: '2026-12-26T18:53:32Z'
   kind: decision
@@ -1814,15 +2044,19 @@ entries:
   text: '(agent) Q-TASK-29-2 (status: answered, blocking: no): the Architecture writes `pk`/`sk`; the table uses `PK`/`SK`.
     I used `PK`/`SK`. ARCH-004 v6 still writes `pk`/`sk` in §5.1, so the next Architecture version should fix the casing.'
   link: https://github.com/tbgardner/fitness-tracker/pull/890
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-132
   at: '2026-12-26T18:53:32Z'
   kind: review_mode
   subject: PLAN-004/TASK-29
   text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
   link: https://github.com/tbgardner/fitness-tracker/pull/890
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-133
   at: '2026-12-26T18:53:32Z'
   kind: decision
@@ -1853,8 +2087,10 @@ entries:
     a new stack output and a deployed stack before the case can run, and it departs from the strategy''s "in the test JVM".
     Not connecting the stub would leave TC-1.5.2 unable to pass, which the task''s definition of done doesn''t allow.'
   link: https://github.com/tbgardner/fitness-tracker/pull/890
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-134
   at: '2026-12-26T19:17:26Z'
   kind: gate_approval
@@ -1868,9 +2104,11 @@ entries:
     gate: it is the least privilege that closes the token gap. Everything else of v6 is unchanged (diff 22f7ff6 vs 9f745e6).
     Approve.'
   link: sdlc/reviews/gates/ARCH-004-v7-r1.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed planning documents
   task: TASK-30
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-135
   at: '2026-12-26T19:18:37Z'
   kind: gate_approval
@@ -1885,17 +2123,21 @@ entries:
     change to the Brief, Change proposal or UX design. It does add a read-only permission on the account-deletion path. Hands-off
     mode leaves that to this gate, and it is the grant ARCH-004 v7 approved. Approve.'
   link: sdlc/reviews/gates/PLAN-004-v8-r1.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed planning documents
   task: TASK-30
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-136
   at: '2026-12-26T19:47:53Z'
   kind: review_mode
   subject: PLAN-004/TASK-33
   text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/BlackboxApp.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/901
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-137
   at: '2026-12-26T20:51:24Z'
   kind: gate_approval
@@ -1911,9 +2153,11 @@ entries:
     found by its exact date. The merged label keeps its order (date, dots, "Today" last), so dayCellParts/todayCells in the
     ui tests still hold. Approve. The two minor findings of round 1 stay minor.'
   link: sdlc/reviews/gates/FLC-086-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-33
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-138
   at: '2026-12-26T20:56:04Z'
   kind: flc_done
@@ -1925,7 +2169,9 @@ entries:
     :acceptance:uiTest pass; every acceptance module compiles; sdlc validators pass; Q-TASK-33-901 is closed on PLAN-004/TASK-33''s
     change request (#901) as resolved by FLC-086'
   link: '#908 merged (8f532d6)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-139
   at: '2026-12-27T02:33:19Z'
   kind: gate_approval
@@ -1938,8 +2184,10 @@ entries:
     on the pool''s ARN, and the tests assert that exactly. infra build passes and 251 of 251 infra tests pass here. In hands-off
     mode this permissions change is mine to judge. It widens no role beyond what the Architecture approved, so I approve.'
   link: sdlc/reviews/gates/FLC-087-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-30
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-140
   at: '2026-12-27T02:37:26Z'
   kind: flc_done
@@ -1952,7 +2200,9 @@ entries:
     the deletion role''s Cognito statement; Q-TASK-30-3 is closed on PLAN-004/TASK-30''s change request (#898) as resolved
     by FLC-087'
   link: '#914 merged (531d59c)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-141
   at: '2026-12-27T02:50:11Z'
   kind: decision
@@ -1961,7 +2211,9 @@ entries:
     grant wiring is written once, inside the task''s paths, in `infra/lib/service/{api-function,account-deletion-function}.ts`
     (COMP-6)"). The Architecture puts it in `FitnessStack` (COMP-11). Proposed fast-lane change: move the wiring into `infra/lib/fitness-stack.ts`.'
   link: https://github.com/tbgardner/fitness-tracker/pull/898
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-142
   at: '2026-12-27T02:50:11Z'
   kind: decision
@@ -1969,15 +2221,19 @@ entries:
   text: '(standing answer) SA-7: the revoker interface is `revoke(appleUserId, refreshToken?): Boolean`, the shape of the
     acceptance fake.'
   link: https://github.com/tbgardner/fitness-tracker/pull/898
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-143
   at: '2026-12-27T02:50:11Z'
   kind: review_mode
   subject: PLAN-004/TASK-30
   text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
   link: https://github.com/tbgardner/fitness-tracker/pull/898
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-144
   at: '2026-12-27T02:50:11Z'
   kind: decision
@@ -2008,8 +2264,10 @@ entries:
     model (§5.1), a larger change than one grant. Retrying the read in the API function only narrows the gap and spends the
     10-second budget that F-2 is about.'
   link: https://github.com/tbgardner/fitness-tracker/pull/898
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-145
   at: '2026-12-27T02:50:11Z'
   kind: decision
@@ -2040,8 +2298,10 @@ entries:
     check easier to pass, and it isn''t needed. Option 2 (drop the grant): it undoes approved ARCH-004 v7 §9 and PLAN-004
     v8''s TASK-30 definition of done.'
   link: https://github.com/tbgardner/fitness-tracker/pull/898
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-146
   at: '2026-12-27T02:50:11Z'
   kind: dev_tests
@@ -2054,16 +2314,20 @@ entries:
     [fail] (run 52008179967); no result: TC-3.4.1, TC-3.4.2, TC-4.4.2, TC-4.6.1, TC-5.5.1, TC-6.3.2, TC-6.4.1, TC-6.5.1, TC-7.2.1.
     Fixed on the way: FLC-086'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52008179967
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-147
   at: '2026-12-27T03:05:15Z'
   kind: review_mode
   subject: PLAN-004/TASK-31
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/921
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-148
   at: '2026-12-27T03:19:17Z'
   kind: decision
@@ -2071,15 +2335,19 @@ entries:
   text: (standing answer) Q-TASK-32-1 — SA-2 — a failed deletion on the notice step shows the existing network or unexpected-error
     message and keeps the step
   link: https://github.com/tbgardner/fitness-tracker/pull/924
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-149
   at: '2026-12-27T03:19:17Z'
   kind: review_mode
   subject: PLAN-004/TASK-32
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/924
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-150
   at: '2026-12-27T03:35:53Z'
   kind: decision
@@ -2088,7 +2356,9 @@ entries:
     `signIn.webCallbackUrl` plus `sign-in-start.html`. Architecture §3 puts the stack wiring in `infra/lib/fitness-stack.ts`
     (COMP-11), which is outside my paths. A fast-lane change could move it there: `blocking: no`, `needs_change_in: [COMP-11]`.'
   link: https://github.com/tbgardner/fitness-tracker/pull/927
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-151
   at: '2026-12-27T03:35:53Z'
   kind: decision
@@ -2096,15 +2366,19 @@ entries:
   text: '(standing answer) SA-7: the page''s session-storage key is `fiare.signInStart`, and it has no wordmark. D-11 says
     the page has "no other text or control".'
   link: https://github.com/tbgardner/fitness-tracker/pull/927
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-152
   at: '2026-12-27T03:35:53Z'
   kind: review_mode
   subject: PLAN-004/TASK-41
   text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
   link: https://github.com/tbgardner/fitness-tracker/pull/927
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-153
   at: '2026-12-27T05:02:57Z'
   kind: gate_approval
@@ -2120,9 +2394,11 @@ entries:
     stored data or cost. With the local Android SDK, :acceptance-android-blackbox:compileDebugKotlin and ktlintCheck pass
     here. Approve.'
   link: sdlc/reviews/gates/FLC-088-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-33
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-154
   at: '2026-12-27T05:06:46Z'
   kind: flc_done
@@ -2133,15 +2409,19 @@ entries:
     TC-4.3.1 pass, or fail for another reason than a lookup that misses what the saved tree shows; they failed in run 52052267504;
     Q-TASK-33-903 is closed on PLAN-004/TASK-33''s change request (#901) as resolved by FLC-088'
   link: '#930 merged (f3e4a32)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-155
   at: '2026-12-27T06:39:05Z'
   kind: review_mode
   subject: PLAN-004/TASK-38
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/933
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-156
   at: '2026-12-27T06:39:05Z'
   kind: dev_tests
@@ -2149,13 +2429,17 @@ entries:
   text: 'MS-2 on dev: no result: TC-3.4.1, TC-3.4.2, TC-4.4.2, TC-4.6.1, TC-5.5.1, TC-6.3.2, TC-6.4.1, TC-6.5.1, TC-7.2.1.
     Fixed on the way: FLC-088'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52061298248
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'
 - id: D-157
   at: '2026-12-27T08:02:31Z'
   kind: dev_tests
   subject: PLAN-004/MS-3
   text: 'MS-3 on dev: no result: TC-5.6.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52071351739
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T08:15:11Z'

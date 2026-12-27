@@ -33,6 +33,7 @@ autonomy:
   dev_rerun_max: 3              # a dev test run with more failed tests than this isn't run again before the fixes
   watch_later: []               # workflows the run doesn't wait for after a merge, by the name the platform shows, e.g. [deploy]:
                                 # looked at with the next task, before the tests on dev and before the run ends
+  review_during_pipeline: false # true: the AI review of a change runs while its pipeline does, and counts once that has passed
   # prod_deploy: <the command or link that deploys to production>   # shown at the end; no agent runs it
   notify: true                  # a macOS notification when `auto` stops
 

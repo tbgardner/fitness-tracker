@@ -8,7 +8,7 @@ from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PL
     git_hint, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, open_tasks, pending_digest, platform, progress, report, role_for, run_agent, save_state, sh, still_running,
     stop_on_agent_error, write_tmp)
 from run_revise import _artifact_questions, _cancel_revisions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
-from run_questions import (_artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
+from run_questions import (_agent_status, _artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
     name_answers, note_answers, stop_on_outside_blockers)
 from run_flc import _flc_is_done, _flcs, _queue_flcs
 from run_worktrees import drop_worktree, in_the_way, worktree_path
@@ -257,7 +257,9 @@ def cmd_pr(a):
     refused because the agent rewrote history stops with the force-with-lease command for you to run (it never
     forces). Opens the change request "PLAN-nnn/TASK-n: <title>" with the description from the hand-over, or updates
     the description when the agent sent a new one, and posts answers that were given before it existed. Waits for
-    the pipeline and records its result, S3 or S3-failed, in the state file.
+    the pipeline and records its result, S3 or S3-failed, in the state file. Hands-off mode with
+    `autonomy.review_during_pipeline`: the reviewer reads the change while the pipeline runs. `review` uses its record
+    once the pipeline passed; after a failed pipeline, `fix` sends its findings along.
     Stops: once the pipeline has finished. Passed: waits for your go to `review`. Failed: waits for your decision
     (usually `fix`)."""
     t = need_task(a.task)
@@ -339,6 +341,7 @@ def cmd_pr(a):
         report(f"S3 Change request — {a.task}: pushed, but {cr['url']} still shows an older commit than {head[:7]}; its "
                f"checks were not read.", nxt=f'`sdlc/run pr {a.task}` again in a minute', waiting='the platform', ok=False)
     st['change_request'] = cr
+    _review_ahead(st, t, plat, cr)
     passed, checks = _wait_pipeline(plat, cr['number'], a.task)
     st['steps'].append('S3' if passed else 'S3-failed')
     st['pipeline'] = {'passed': passed, 'sha': head,
@@ -477,6 +480,144 @@ def _outcome(claimed, supported, reasons, counted):
     return outcome, ({'claimed': claimed, 'outcome': outcome, 'reasons': notes + reasons} if outcome != claimed else None)
 
 
+AHEAD = """The pipeline of this commit is still running: you review at the same time, to save the wait. Your record counts only
+if the pipeline passes; if it fails, the author gets the failure together with your findings, and the next commit gets a new
+review. So a missing result is no finding and no reason for `unclear`, `not_proven` or `waiting`: write `pending` in `checks`,
+judge from the code and the tests as if they pass, and name the pipeline job that runs them where a result is the evidence."""
+
+
+def _pipeline_lines(st):
+    return '\n'.join(f"- {c['name']}: {c['result']}" for c in st['pipeline']['checks'])
+
+
+def _judge(st, t, plat, cr, ahead=False):
+    """The reviewers of one round, for the change request's head `cr['sha']`. Nothing is recorded or posted: returns what
+    `review` needs for that: {n, sha, steps, versions, packet, why2, records: [{file, result, cost_usd, usage_logged, outcome,
+    check, readable}]}, one record per reviewer. `ahead`: the pipeline is still running (_review_ahead)."""
+    task, wt, head = t['id'], st['worktree'], cr['sha']
+    rounds = st.setdefault('rounds', [])
+    n, counted = len(rounds) + 1, _counted_rounds(rounds) + 1   # rounds that ended `waiting` don't count toward 3
+    packet = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{task}-reviewer.md')
+    out = sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'build_context.py'), PLAN_PATH, task,
+              '--role', 'reviewer', '-o', packet])
+    phash = re.search(r'packet_hash (\w+)', out.stdout).group(1)
+    diff = sh(['git', 'diff', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout
+    prev = next((r for r in reversed(rounds) if r.get('commit')), None)
+    if prev and prev['commit'] == head:
+        since = f"## Changes since round {prev['n']}\n\nNone: the head is the commit round {prev['n']} reviewed ({head[:7]}).\n\n"
+    elif prev:
+        since = _changes_since(wt, prev, head)
+    else:
+        since = ''
+    earlier = []
+    for r in rounds:
+        if r.get('file') and os.path.isfile(r['file']):
+            earlier.append(f"## Round {r['n']} ({r['outcome']})\n\n" + open(r['file'], encoding='utf-8').read())
+    if any(r.get('adopted') for r in rounds):
+        for c in plat.list_comments(cr['number']):
+            if re.match(r'\**REV-', c['body'].lstrip()):
+                earlier.append('## Earlier round (summary comment on the change request)\n\n' + c['body'])
+    answers = [c for c in plat.list_comments(cr['number']) if c['body'].lstrip().startswith(ANSWERS_MARK)]
+    answered = '\n\n'.join(f"### {c['author']}, {c['at']}\n\n{c['body'].replace(ANSWERS_MARK, '').strip()}"
+                             for c in answers) or 'none'
+    pipe = AHEAD if ahead else _pipeline_lines(st)
+    inputs = (f"This is review round {n} of change request #{cr['number']} ({cr['url']}), head commit {cr['sha']}. "
+              f"It is counted round {counted} of 3 (rounds that ended `waiting` don't count).\n"
+              f"The branch is checked out read-only in the current directory: don't modify, commit or push anything.\n\n"
+              f"## Pipeline results (head {cr['sha'][:7]})\n{pipe}\n\n"
+              f"## Change request description\n\n{cr['body']}\n\n"
+              f"## Answers recorded on the change request (by the human or, in the hands-off mode, the deciding agent; they "
+              f"count as recorded answers)\n\n{answered}\n\n"
+              f"## Earlier rounds\n\n" + ('\n\n'.join(earlier) or 'none (this is round 1)') + "\n\n"
+              f"{since}"
+              f"## Diff ({REMOTE}/{BASE}...{cr['sha'][:7]})\n\n```diff\n{diff}\n```\n\n"
+              f"## Output\nReply with the review record REV-{task}-r{n} as your role card requires, including its outcome. "
+              f"Put the summary comment for the change request between the lines <!-- summary --> and <!-- /summary -->.")
+    def one_review(out_name, ask=''):
+        """One fresh reviewer: (the agent's summary, the outcome its record states, check_outcome's outcome and reasons)."""
+        extra = write_tmp(inputs + ask)
+        try:
+            s = run_agent(st, task, 'review', f"reviewer@{card_version('reviewer')}", out_name, packet=packet,
+                          packet_hash=phash, extra=extra, round_=n, step=f'S5 Review round {n}',
+                          rerun=f'sdlc/run review {task}')
+        finally:
+            os.unlink(extra)
+        if not s:
+            report(f'S5 Review failed — the agent adapter gave no result for {task} round {n}.', ok=False)
+        m = re.findall(r'^\s*outcome:\s*(approved|changes_requested|escalated|waiting)', s['result'], re.M)
+        return (s, m[-1] if m else 'unknown') + check_outcome(s['result'], t)
+
+    def judged_review(sfx='', ask=''):
+        """One reviewer's record, saved, and the outcome sdlc/run gives it:
+        (the agent's summary, the record's path, outcome, the outcome check or None, can the record be checked?)."""
+        s, claimed, supported, reasons = one_review(f'review-r{n}{sfx}', ask)
+        if supported is None and claimed != 'changes_requested':   # nobody can act on it: ask a fresh reviewer once (L-084)
+            progress(f"The review record of {task} can't be checked ({'; '.join(reasons)}); a fresh reviewer writes it again.")
+            with open(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.REV-r{n}{sfx}.unreadable.md'), 'w', encoding='utf-8') as f:
+                f.write(s['result'])
+            s, claimed, supported, reasons = one_review(
+                f'review-r{n}{sfx}', ask + "\n\nAn earlier reviewer's record of this round could not be read: " +
+                '; '.join(reasons) + '. Follow the record format of your role card exactly.')
+        record = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.REV-r{n}{sfx}.md')
+        with open(record, 'w', encoding='utf-8') as f:
+            f.write(s['result'])
+        outcome, check = _outcome(claimed, supported, reasons, counted)
+        if check:
+            with open(record, 'a', encoding='utf-8') as f:
+                f.write(f"\n\n## Outcome check by sdlc/run\n\nThe record says `{claimed}`; the reviewer card's rule gives "
+                        f"`{outcome}`:\n" + ''.join(f'- {x}\n' for x in check['reasons']))
+        return s, record, outcome, check, supported is not None
+
+    versions = {'plan_version': PLAN.get('version'), 'artifact_versions': _artifact_versions()}
+
+    def entry(judged):
+        s, record, outcome, check, readable = judged
+        return {'file': record, 'result': s['result'], 'cost_usd': s['cost_usd'], 'usage_logged': s['usage_logged'],
+                'outcome': outcome, 'check': check, 'readable': readable}
+
+    records = [entry(judged_review())]
+    why2 = second_review_reason(st, t) if records[0]['outcome'] == 'approved' else None
+    if why2:   # hands-off mode: a second fresh reviewer where a human would review; both have to approve
+        progress(f'{task} was approved; a second reviewer looks at it, because {why2}.')
+        records.append(entry(judged_review('-second', SECOND_REVIEW.format(why=why2))))
+    return {'n': n, 'sha': head, 'steps': len(st['steps']), 'versions': versions, 'packet': phash, 'why2': why2, 'records': records}
+
+
+def _review_ahead(st, t, plat, cr):
+    """Hands-off mode with autonomy.review_during_pipeline: review the pushed commit while its pipeline runs (L-092), and keep the
+    result in the state file (`review_ahead`). Only where `task` would go straight to the review once the pipeline passes. It
+    never stops `pr`: a review that doesn't work out is done after the pipeline, as without the setting."""
+    task, done = t['id'], st.get('review_ahead')
+    if done and done['sha'] == cr['sha'] and done['steps'] == len(st['steps']):   # `pr` runs again after a crash
+        return
+    st.pop('review_ahead', None)
+    if not (AUTO.get('review_during_pipeline') and hands_off_for(f'{PLAN_ID}/{task}')):
+        return
+    if (st.get('pipeline') or {}).get('sha') == cr['sha']:   # no new commit: its pipeline already ended, there is no wait to use
+        return
+    _, open_q, blocking = _agent_status(st.get('last_agent_output'))
+    if (open_q and blocking) or _counted_rounds(st.get('rounds') or []) >= 3 + int(st.get('extra_rounds') or 0) or \
+            any(not r.get('applied') for r in _flcs(st, 'pending', 'open', 'merged') + _revisions(st, 'pending', 'open', 'merged')):
+        return
+    progress(f'{task} is reviewed while its pipeline runs.')
+    try:
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE, st['branch']], cwd=st['worktree'])
+        st['review_ahead'] = _judge(st, t, plat, cr, ahead=True)
+    except (Exception, SystemExit) as e:   # report() exits: an agent error such as a usage limit
+        progress(f"The review of {task} during the pipeline didn't work out ({type(e).__name__}); it runs after the pipeline.")
+    save_state(task, st)
+
+
+def _ahead_findings(st):
+    """What the review during a pipeline that failed adds to the fix: its findings, unless it approved. '' without one."""
+    r = st.get('review_ahead')
+    if not r or r['sha'] != (st.get('pipeline') or {}).get('sha') or r['records'][-1]['outcome'] == 'approved':
+        return ''
+    return ("\n\nA reviewer read the same commit while the pipeline ran. Their record follows; it is no counted review round. "
+            "Address its findings in the same go (notes only if you think they help, and findings with `waits_on` not at all), and "
+            "list in your reply what you did for each.\n\n" + r['records'][-1]['result'])
+
+
 def cmd_review(a):
     """S5: one review round by a fresh review agent; posts the round's summary comment on the change request.
 
@@ -487,7 +628,8 @@ def cmd_review(a):
     .sdlc/tasks/PLAN-nnn-TASK-n.REV-rN.md, applies the outcome check (the reviewer card's rule; the stricter outcome
     wins, a record that can't be checked never leads to a merge, and changes_requested in the third counted round
     becomes escalated), comments the summary on the change request, and adds the round (outcome and reviewed commit)
-    and step S5 to the state file. If the agent ends in an error, nothing is recorded.
+    and step S5 to the state file. If the agent ends in an error, nothing is recorded. A commit that was reviewed while its
+    pipeline ran (`pr`, autonomy.review_during_pipeline) isn't reviewed again: that record is used, with the results added.
     Stops: always. approved: waits for your go to `merge` (review mode human: for your review and approval on the
     change request first). changes_requested: waits for your go to `fix`. escalated: waits for your decision.
     waiting: waits for answers to open questions or another component's change."""
@@ -519,98 +661,33 @@ def cmd_review(a):
     if head != cr['sha']:
         report(f"nothing: the worktree is at {head[:7]} but the change request's head is {cr['sha'][:7]}. "
                f"Run `sdlc/run pr {a.task}` first.", ok=False)
-    packet = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-reviewer.md')
-    out = sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'build_context.py'), PLAN_PATH, a.task,
-              '--role', 'reviewer', '-o', packet])
-    phash = re.search(r'packet_hash (\w+)', out.stdout).group(1)
-    diff = sh(['git', 'diff', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout
-    prev = next((r for r in reversed(rounds) if r.get('commit')), None)
-    if prev and prev['commit'] == head:
-        since = f"## Changes since round {prev['n']}\n\nNone: the head is the commit round {prev['n']} reviewed ({head[:7]}).\n\n"
-    elif prev:
-        since = _changes_since(wt, prev, head)
+    ahead = st.pop('review_ahead', None)
+    if ahead and ahead['sha'] == cr['sha'] and ahead['n'] == n:
+        progress(f'{a.task} was reviewed while its pipeline ran; that record counts now.')
+        judged = ahead
+        for r in judged['records']:
+            with open(r['file'], 'a', encoding='utf-8') as f:
+                f.write(f"\n\n## Pipeline results, added by sdlc/run\n\nReviewed while the pipeline of {cr['sha'][:7]} ran. "
+                        f"It passed:\n{_pipeline_lines(st)}\n")
     else:
-        since = ''
-    earlier = []
-    for r in rounds:
-        if r.get('file') and os.path.isfile(r['file']):
-            earlier.append(f"## Round {r['n']} ({r['outcome']})\n\n" + open(r['file'], encoding='utf-8').read())
-    if any(r.get('adopted') for r in rounds):
-        for c in plat.list_comments(cr['number']):
-            if re.match(r'\**REV-', c['body'].lstrip()):
-                earlier.append('## Earlier round (summary comment on the change request)\n\n' + c['body'])
-    answers = [c for c in plat.list_comments(cr['number']) if c['body'].lstrip().startswith(ANSWERS_MARK)]
-    answered = '\n\n'.join(f"### {c['author']}, {c['at']}\n\n{c['body'].replace(ANSWERS_MARK, '').strip()}"
-                             for c in answers) or 'none'
-    pipe = '\n'.join(f"- {c['name']}: {c['result']}" for c in st['pipeline']['checks'])
-    inputs = (f"This is review round {n} of change request #{cr['number']} ({cr['url']}), head commit {cr['sha']}. "
-              f"It is counted round {counted} of 3 (rounds that ended `waiting` don't count).\n"
-              f"The branch is checked out read-only in the current directory: don't modify, commit or push anything.\n\n"
-              f"## Pipeline results (head {cr['sha'][:7]})\n{pipe}\n\n"
-              f"## Change request description\n\n{cr['body']}\n\n"
-              f"## Answers recorded on the change request (by the human or, in the hands-off mode, the deciding agent; they "
-              f"count as recorded answers)\n\n{answered}\n\n"
-              f"## Earlier rounds\n\n" + ('\n\n'.join(earlier) or 'none (this is round 1)') + "\n\n"
-              f"{since}"
-              f"## Diff ({REMOTE}/{BASE}...{cr['sha'][:7]})\n\n```diff\n{diff}\n```\n\n"
-              f"## Output\nReply with the review record REV-{a.task}-r{n} as your role card requires, including its outcome. "
-              f"Put the summary comment for the change request between the lines <!-- summary --> and <!-- /summary -->.")
-    def one_review(out_name, ask=''):
-        """One fresh reviewer: (the agent's summary, the outcome its record states, check_outcome's outcome and reasons)."""
-        extra = write_tmp(inputs + ask)
-        try:
-            s = run_agent(st, a.task, 'review', f"reviewer@{card_version('reviewer')}", out_name, packet=packet,
-                          packet_hash=phash, extra=extra, round_=n, step=f'S5 Review round {n}',
-                          rerun=f'sdlc/run review {a.task}')
-        finally:
-            os.unlink(extra)
-        if not s:
-            report(f'S5 Review failed — the agent adapter gave no result for {a.task} round {n}.', ok=False)
-        m = re.findall(r'^\s*outcome:\s*(approved|changes_requested|escalated|waiting)', s['result'], re.M)
-        return (s, m[-1] if m else 'unknown') + check_outcome(s['result'], t)
-
-    def judged_review(sfx='', ask=''):
-        """One reviewer's record, saved, and the outcome sdlc/run gives it:
-        (the agent's summary, the record's path, outcome, the outcome check or None, can the record be checked?)."""
-        s, claimed, supported, reasons = one_review(f'review-r{n}{sfx}', ask)
-        if supported is None and claimed != 'changes_requested':   # nobody can act on it: ask a fresh reviewer once (L-084)
-            progress(f"The review record of {a.task} can't be checked ({'; '.join(reasons)}); a fresh reviewer writes it again.")
-            with open(os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.REV-r{n}{sfx}.unreadable.md'), 'w', encoding='utf-8') as f:
-                f.write(s['result'])
-            s, claimed, supported, reasons = one_review(
-                f'review-r{n}{sfx}', ask + "\n\nAn earlier reviewer's record of this round could not be read: " +
-                '; '.join(reasons) + '. Follow the record format of your role card exactly.')
-        record = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.REV-r{n}{sfx}.md')
-        with open(record, 'w', encoding='utf-8') as f:
-            f.write(s['result'])
-        outcome, check = _outcome(claimed, supported, reasons, counted)
-        if check:
-            with open(record, 'a', encoding='utf-8') as f:
-                f.write(f"\n\n## Outcome check by sdlc/run\n\nThe record says `{claimed}`; the reviewer card's rule gives "
-                        f"`{outcome}`:\n" + ''.join(f'- {x}\n' for x in check['reasons']))
-        return s, record, outcome, check, supported is not None
+        judged = _judge(st, t, plat, cr)
 
     def post_summary(s, check, which=''):
         summ = re.search(r'<!-- summary -->(.*?)<!-- /summary -->', s['result'], re.S)
         f = write_tmp((summ.group(1).strip() if summ else s['result']) +
                       (f"\n\n**Outcome check:** the record says `{check['claimed']}`; sdlc/run made it `{check['outcome']}`: "
                        + '; '.join(check['reasons']) + '.' if check else '') +
-                      f"\n\n---\nReview round {n}{which} by sdlc/run · reviewer packet {phash[:12]}… · "
+                      f"\n\n---\nReview round {n}{which} by sdlc/run · reviewer packet {judged['packet'][:12]}… · "
                       f"cost {s['cost_usd']} USD (estimate)")
         plat.comment(cr['number'], f)
         os.unlink(f)
 
-    s, record, outcome, check, readable = judged_review()
-    post_summary(s, check)
-    why2 = second_review_reason(st, t) if outcome == 'approved' else None
-    first = None
-    if why2:   # hands-off mode: a second fresh reviewer where a human would review; both have to approve
-        progress(f'{a.task} was approved; a second reviewer looks at it, because {why2}.')
-        first = {'file': record, 'outcome': outcome, **({'check': check} if check else {})}
-        s, record, outcome, check, readable = judged_review('-second', SECOND_REVIEW.format(why=why2))
-        post_summary(s, check, ', second reviewer')
-    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record, 'plan_version': PLAN.get('version'),
-                   'artifact_versions': _artifact_versions(),
+    for i, r in enumerate(judged['records']):
+        post_summary(r, r['check'], ', second reviewer' if i else '')
+    why2, s = judged['why2'], judged['records'][-1]
+    record, outcome, check, readable = s['file'], s['outcome'], s['check'], s['readable']
+    first = {k: judged['records'][0][k] for k in ('file', 'outcome', 'check') if judged['records'][0][k]} if why2 else None
+    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record, **judged['versions'],
                    **({'first': first, 'second': why2} if first else {}),
                    **({'check': check} if check else {})})
     st['steps'].append('S5')
@@ -843,6 +920,8 @@ def cmd_fix(a):
         kind, round_ = f"review round {r['n']} findings", r['n'] + 1
     else:
         report(f"nothing: {a.task}'s last step is {last}; there is no failure or changes_requested review to fix.", ok=False)
+    if last == 'S3-failed' and (st.get('last_failure') or {}).get('kind') != 'local check':
+        message += _ahead_findings(st)
     message += DESCRIPTION_ASK + BRANCH_RULE
     msg_file = write_tmp(message)
     if st.get('agent_session'):

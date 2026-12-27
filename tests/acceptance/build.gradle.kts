@@ -78,6 +78,24 @@ val acceptanceIosDevice: String? =
         require(it.matches(Regex("[A-Za-z0-9 ._()\\-]+"))) { "acceptance.iosDevice has unexpected characters" }
     }
 
+// deploy.yml runs the dev tests in three jobs at once; only one of them may use the stand-in's fixed provider accounts (TST-004
+// test_data). acceptance.tests picks the classes of the integration and browser e2e levels: provider = those of provider-tests.txt,
+// others = all but those. Unset, a task runs all of its classes.
+val acceptanceTests: String? =
+    providers.gradleProperty("acceptance.tests").orNull?.also {
+        require(it in listOf("provider", "others")) { "acceptance.tests must be provider or others" }
+    }
+val providerTestClasses: List<String> =
+    providers.fileContents(layout.projectDirectory.file("provider-tests.txt")).asText.get()
+        .lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+
+fun Test.pickAcceptanceTests() {
+    when (acceptanceTests) {
+        "provider" -> filter { providerTestClasses.forEach { includeTestsMatching("*.$it") } }
+        "others" -> filter { providerTestClasses.forEach { excludeTestsMatching("*.$it") } }
+    }
+}
+
 val generateDevStack by tasks.registering {
     description = "Writes the dev stack's configuration (DevStack.kt) for the acceptance tests."
     val outputDir = layout.buildDirectory.dir("generated/devStack/kotlin")
@@ -395,6 +413,7 @@ val e2eBrowserTest by tasks.registering(Test::class) {
     // PLAN-002/TASK-29: the store screenshots cases read the pipeline output of the Android and iOS runs, not the web app: they run in
     // their own task (storeScreenshotsTest), after both sets exist.
     filter { excludeTestsMatching("*StoreScreenshotsE2eTest") }
+    pickAcceptanceTests()
 }
 
 // PLAN-003/TASK-5 (TST-003 e2e-prod): the prod addresses' checks. acceptance.prodTarget chooses where the prod host names lead:
@@ -482,6 +501,7 @@ val uiTest by tasks.registering {
 tasks.named<Test>("jvmTest") {
     // Tests against dev: never from the cache.
     outputs.upToDateWhen { false }
+    pickAcceptanceTests()
 }
 tasks.matching { it.name == "iosSimulatorArm64Test" }.configureEach {
     outputs.upToDateWhen { false }

@@ -141,6 +141,7 @@ tasks are done no task waits for you: what the agents can't settle is set aside,
                                   fixes a drafted fast-lane change or revision that its gate or pipeline refused
   sdlc/run watch TASK-n           the protected branch after the task's merge: one re-run, one fix, else the revert;
                                   autonomy.watch_later names workflows it leaves for the next task's watch
+                                  (`pr` also runs the review while the pipeline runs: autonomy.review_during_pipeline)
   sdlc/run devtest MS-n           the milestone's tests on dev (autonomy.dev_tests), with at most two rounds of fixes
   sdlc/run rework BRF-nnn         agents change what you overturned in the digest
 `approve`, `done`, `records`, `close`, `confirm`, `draft`, `answer` and `digest` resume: run again after a failed pipeline and they wait for and merge the open change request.
