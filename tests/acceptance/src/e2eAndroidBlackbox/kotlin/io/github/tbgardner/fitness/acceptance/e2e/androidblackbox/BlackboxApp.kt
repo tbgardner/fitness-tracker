@@ -9,7 +9,6 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipFile
@@ -103,7 +102,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
             // A launch without a process leaves an empty window in front: leave it before the next one.
             if (attempt > 0) device.pressHome()
             shell("monkey -p $packageName -c android.intent.category.LAUNCHER 1")
-            if (device.wait(Until.hasObject(By.pkg(packageName)), TIMEOUT)) return
+            if (device.waitToSee(By.pkg(packageName), TIMEOUT)) return
             if (pid() != null) failWithScreen("the app was opened from the launcher and shows no window")
         }
         failWithScreen("the app was not opened from the launcher in $LAUNCH_ATTEMPTS attempts")
@@ -120,7 +119,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     }
 
     private fun find(selector: BySelector): UiObject2 {
-        device.wait(Until.hasObject(selector), TIMEOUT)
+        device.waitToSee(selector, TIMEOUT)
         return device.findObject(selector) ?: fail("not shown: $selector")
     }
 
@@ -135,9 +134,9 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     private fun field(label: String): UiObject2 {
         val editText = By.clazz("android.widget.EditText")
-        return device.wait(Until.findObject(fieldSelector(label)), TIMEOUT)
-            ?: device.wait(Until.findObject(editText.text(label)), SHORT_TIMEOUT)
-            ?: device.wait(Until.findObject(editText.desc(label)), SHORT_TIMEOUT)
+        return device.waitToFind(fieldSelector(label), TIMEOUT)
+            ?: device.waitToFind(editText.text(label), SHORT_TIMEOUT)
+            ?: device.waitToFind(editText.desc(label), SHORT_TIMEOUT)
             ?: failWithScreen("no field $label")
     }
 
@@ -156,7 +155,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
                 device.waitForIdle()
                 // Only a focused field takes the keys: a field that is leaving the screen takes the click and focuses nothing.
                 // A fresh lookup, not the clicked object, which may be stale by now.
-                val focused = device.wait(Until.findObject(fieldSelector(label).focused(true)), FOCUS_TIMEOUT)
+                val focused = device.waitToFind(fieldSelector(label).focused(true), FOCUS_TIMEOUT)
                 if (focused != null) {
                     focused.text = ""
                     shell("input text ${inputTextArgument(value)}")
@@ -179,7 +178,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     /** Waits until the screen with this selector is shown: a screen change is finished before the next step looks for a field. */
     private fun waitForScreen(selector: BySelector, what: String) {
-        if (!device.wait(Until.hasObject(selector), TIMEOUT)) failWithScreen("the $what screen was not shown")
+        if (!device.waitToSee(selector, TIMEOUT)) failWithScreen("the $what screen was not shown")
         device.waitForIdle()
     }
 
@@ -206,8 +205,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      */
     fun press(text: String) {
         retryWhenStale {
-            val button = device.wait(Until.findObject(By.text(text)), TIMEOUT)
-                ?: device.wait(Until.findObject(By.desc(text)), SHORT_TIMEOUT)
+            val button = device.waitToFind(By.text(text), TIMEOUT)
+                ?: device.waitToFind(By.desc(text), SHORT_TIMEOUT)
                 ?: failWithScreen("no button $text")
             button.click()
         }
@@ -245,7 +244,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      */
     private fun scrollDownTo(selector: BySelector) {
         repeat(SCROLLS) {
-            if (device.wait(Until.hasObject(selector), SHORT_TIMEOUT)) return
+            if (device.waitToSee(selector, SHORT_TIMEOUT)) return
             retryWhenStale { device.findObject(By.pkg(packageName).scrollable(true))?.scroll(Direction.DOWN, SCROLL_PERCENT) }
             device.waitForIdle()
         }
@@ -296,8 +295,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     /** Waits until an element whose text or accessibility label contains [part] is shown (a calendar day's merged label, for one). */
     fun seeLabelContaining(part: String) {
-        val shown = device.wait(Until.hasObject(By.descContains(part)), TIMEOUT) ||
-            device.wait(Until.hasObject(By.textContains(part)), SHORT_TIMEOUT)
+        val shown = device.waitToSee(By.descContains(part), TIMEOUT) ||
+            device.waitToSee(By.textContains(part), SHORT_TIMEOUT)
         if (!shown) failWithScreen("no element is labelled with \"$part\"")
     }
 
@@ -307,13 +306,13 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      */
     fun seeButtonLabelled(first: String, other: String) {
         val button = By.clickable(true).hasChild(By.desc(first)).hasChild(By.desc(other))
-        if (!device.wait(Until.hasObject(button), TIMEOUT)) failWithScreen("no button is labelled with \"$first\" and \"$other\"")
+        if (!device.waitToSee(button, TIMEOUT)) failWithScreen("no button is labelled with \"$first\" and \"$other\"")
     }
 
     /** Presses the element whose accessibility label contains [part], as a user taps it. */
     fun pressLabelContaining(part: String) {
         retryWhenStale {
-            val element = device.wait(Until.findObject(By.descContains(part)), TIMEOUT)
+            val element = device.waitToFind(By.descContains(part), TIMEOUT)
                 ?: failWithScreen("no element is labelled with \"$part\"")
             element.click()
         }
@@ -359,7 +358,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     /** Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown; waits for it. */
     fun assertLoggedIn() {
-        val shown = signedInSelectors.any { device.wait(Until.hasObject(it), TIMEOUT / signedInSelectors.size) } ||
+        val shown = signedInSelectors.any { device.waitToSee(it, TIMEOUT / signedInSelectors.size) } ||
             signedInSelectors.any { device.hasObject(it) }
         assertTrue(shown, "a signed-in screen is shown")
     }
@@ -377,8 +376,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     /** The text and the accessibility label of the message are shown: each equals [value] (waits for both). */
     fun assertMessage(value: String) {
-        assertTrue(device.wait(Until.hasObject(By.text(value)), TIMEOUT), "the message's text is shown")
-        assertTrue(device.wait(Until.hasObject(By.desc(value)), TIMEOUT), "the message's accessibility label is shown")
+        assertTrue(device.waitToSee(By.text(value), TIMEOUT), "the message's text is shown")
+        assertTrue(device.waitToSee(By.desc(value), TIMEOUT), "the message's accessibility label is shown")
     }
 
     /** From the login screen to the sign-up screen: waits for what only that screen shows (its privacy-notice checkbox). */
@@ -398,14 +397,14 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     /** The text or the accessibility label [text] is shown (waits for it). */
     fun see(text: String) {
-        val shown = device.wait(Until.hasObject(By.text(text)), TIMEOUT) || device.wait(Until.hasObject(By.desc(text)), SHORT_TIMEOUT)
+        val shown = device.waitToSee(By.text(text), TIMEOUT) || device.waitToSee(By.desc(text), SHORT_TIMEOUT)
         if (!shown) failWithScreen("not shown: $text")
     }
 
     /** After a provider sign-in: waits until the notice step ("One more step") or the signed-in screen is shown. */
     fun assertNoticeOrSignedIn() {
-        val shown = device.wait(Until.hasObject(By.text("One more step").pkg(packageName)), TIMEOUT) ||
-            device.wait(Until.hasObject(By.text(PROFILE)), TIMEOUT)
+        val shown = device.waitToSee(By.text("One more step").pkg(packageName), TIMEOUT) ||
+            device.waitToSee(By.text(PROFILE), TIMEOUT)
         if (!shown) failWithScreen("neither the notice step nor a signed-in screen is shown")
     }
 
@@ -415,14 +414,14 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     /** An element whose label or text matches [pattern] (the whole value) is shown (waits for it). */
     fun seeMatching(pattern: String) {
         val regex = java.util.regex.Pattern.compile(pattern, java.util.regex.Pattern.DOTALL)
-        val shown = device.wait(Until.hasObject(By.desc(regex)), TIMEOUT) || device.wait(Until.hasObject(By.text(regex)), SHORT_TIMEOUT)
+        val shown = device.waitToSee(By.desc(regex), TIMEOUT) || device.waitToSee(By.text(regex), SHORT_TIMEOUT)
         if (!shown) failWithScreen("nothing shown matches $pattern")
     }
 
     /** Presses the last element with this text or label: the floating "Log workout" button is drawn after the screen's content. */
     fun pressLast(text: String) {
         retryWhenStale {
-            device.wait(Until.hasObject(By.text(text)), TIMEOUT)
+            device.waitToSee(By.text(text), TIMEOUT)
             val all = device.findObjects(By.text(text)) + device.findObjects(By.desc(text))
             (all.lastOrNull() ?: failWithScreen("no button $text")).click()
         }
@@ -432,7 +431,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     /** Presses the row or button [name] that is not the search field holding the same text. */
     fun chooseRow(name: String) {
         retryWhenStale {
-            device.wait(Until.hasObject(By.text(name)), TIMEOUT)
+            device.waitToSee(By.text(name), TIMEOUT)
             val row = (device.findObjects(By.text(name)) + device.findObjects(By.desc(name)))
                 .firstOrNull { it.className != "android.widget.EditText" && it.parent?.className != "android.widget.EditText" }
                 ?: failWithScreen("no row $name")
