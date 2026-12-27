@@ -1,0 +1,97 @@
+id: REV-TASK-38-r1
+type: review
+task: PLAN-004/TASK-38
+change_request: "pull request #933"
+commit: "c9ac6fcdb2e35c50f19ad2ec3255725fc4740867"
+round: 1
+date: 2026-12-27
+packet: "eb1230c65df8705bc0838466598112b699fd0c57dcfb4288ae303be04778dd2b"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds, Kotlin unit tests, CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra), Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # the task has no cases (tests: [], writes_tests: [])
+  contract: pass
+  security_scan: pass
+  scope: pass              # diff touches only .github/ (COMP-11); no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # covers is empty
+  test_cases: []           # tests and writes_tests are empty
+  architecture_conformance:
+    - id: D-8
+      verdict: not_met
+      evidence:
+        - ".github/workflows/dev-destructive.yml:20-48: Monday cron plus the `when` job letting only days 1-28 through (exactly the first four Mondays) and workflow_dispatch"
+        - ".github/workflows/dev-destructive.yml:112-113: the count is read before the helper and the tests"
+        - ".github/scripts/dev-destructive-count.sh:23-41: Query COUNT of TESTPROVIDER#<yyyy-MM>, exit 1 when cap 45 minus count is under 6 or the count is unreadable"
+        - ".github/workflows/dev-destructive.yml:54,104-110: environment dev, dev test role only; no prod reference (also asserted in test-dev-destructive.sh:73)"
+        - ".github/workflows/dev-destructive.yml:116-125: the seven cases run by name; the names match tests/acceptance/src/integration/.../DroppedSignUpTest.kt:117,138, AccountDeletionTest.kt:100,120,144, e2eBrowser/.../ProviderSignInE2eTest.kt:99,136"
+        - "not met only because of F-1: the e2e step (dev-destructive.yml:121-122) runs after a failed count check"
+    - id: CP-004/NFR-1
+      verdict: not_met
+      evidence:
+        - "count gate and results check as for D-8; not met only because of F-1"
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-8, DoD 'The job reads the count first and stops with an error when fewer than 6 units are left'; .github/workflows/dev-destructive.yml:121-122"
+      text: >-
+        The step 'e2e level in a browser (TC-5.5.1, TC-6.4.1)' has `if: ${{ !cancelled() }}`. That condition replaces the
+        default success() check, so the step also runs when the step 'Stand-in count of billed users (before)' failed.
+        This is the case when fewer than 6 units are left, or when the count can't be read. It also runs when the build or
+        the test-role step failed, which skips the count check entirely. The two browser cases check only
+        ACCEPTANCE_DEV_DESTRUCTIVE (ProviderJourney.kt:36 requireDevDestructive). They have no units check of their own,
+        unlike the integration cases' NewUserAccount.requireRoom (NewUserAccounts.kt:67-79). So after the gate has said
+        "does not start", the job still drives new-user sign-ins on dev. Today they fail early only by accident: the helper
+        step was skipped, so AcceptanceHelper().testProviderAccessCode() can't connect. Nothing in the workflow enforces
+        this. The only real backstop is the stand-in's cap of 45. The script test (test-dev-destructive.sh:74-78) checks
+        only line order, so it doesn't catch this.
+      suggestion: >-
+        Give the count step an id (for example `count`). Run the integration and e2e steps only when it succeeded, for
+        example `if: ${{ !cancelled() && steps.count.outcome == 'success' }}` on the e2e step. That keeps the e2e step
+        running after failed integration cases, which is the current intent. Extend test-dev-destructive.sh to assert that
+        every test step's condition references the count step's outcome.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: ".github/workflows/dev-destructive.yml:56-58"
+      text: >-
+        The concurrency group keeps one pending run and drops older pending ones. Nothing is cancelled half-way. The job
+        uses only the six new-user ids and no fixed account, so the max-parallel DoD item doesn't apply to it. The
+        deploy.yml and release-matrix.yml runs of the same tests skip without the variable.
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "ARCH-004 §11.2 budget"
+      text: >-
+        Manual dispatches are unlimited. They are bounded only by the "6 units left" gate and the cap of 45, which matches
+        D-8's wording. A run's real use can be more than 6 units: first sign-ins of the month plus one deletion per case.
+        A case can then skip through requireRoom, and check-dev-destructive-results.py turns that skip into a loud failure.
+        Cost stays at $0 inside the 50 free.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: ".github/workflows/dev-destructive.yml:73-87"
+      text: >-
+        The tests come from this run's checkout (main), but they run against the newest dev-stack artifact. That stack may
+        be from an earlier commit, as in the release matrix. The task names :acceptance:compileTestKotlinJvm and
+        jvmTest --tests with a filter, but no other workflow uses them, so the first run after merge is the check for them.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
