@@ -8,8 +8,8 @@ import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
-import io.github.tbgardner.fitness.acceptance.e2e.support.waitForNone
 import io.github.tbgardner.fitness.acceptance.e2e.support.launchSelectedBrowser
+import io.github.tbgardner.fitness.acceptance.e2e.support.waitForNone
 import java.io.File
 import java.nio.file.Paths
 import javax.xml.parsers.DocumentBuilderFactory
