@@ -35,8 +35,12 @@ private fun <T : Any> lookUntil(timeout: Long, find: (look: Long) -> T?): T? {
     }
 }
 
-/** Empties the kept copy of the accessibility tree. Before Android 14, setting the service info again is what empties it. */
-private fun dropKeptScreen() {
+/**
+ * Empties the kept copy of the accessibility tree, so the next lookup reads the screen: between two looks of a wait, and before a check
+ * that something is not shown, which an old copy could pass (FLC-088). Before Android 14, setting the service info again is what
+ * empties it.
+ */
+internal fun dropKeptScreen() {
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         automation.clearCache()

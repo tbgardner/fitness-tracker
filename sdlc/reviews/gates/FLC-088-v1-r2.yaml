@@ -1,0 +1,45 @@
+id: GATE-FLC-088-v1-r2
+type: gate
+artifact: FLC-088
+version: 1
+part: null
+round: 2
+date: 2026-12-27
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/agents/fastlane.md)
+outcome: approve
+summary: 'I am the second reviewer, because this changes acceptance-test support code. I checked the record on its own against
+  Fast lane rules 1–7, the template and its eligibility, and the change (git diff origin/main...HEAD) line by line against
+  task.change and TST-004 TC-2.2.1 and TC-4.3.1. The diff touches only BlackboxApp.kt and FreshScreen.kt under tests/acceptance/src
+  (acceptance_tests), plus the record itself. It changes no case, given, when, then, check, selector or timeout, and no app
+  code. It adds three calls to dropKeptScreen(): after each failed look in noticeStepOrSignedIn, and right before the "not
+  shown" checks in assertNotLoggedIn and assertLoginScreenNotSignUp. FreshScreen''s dropKeptScreen becomes internal and its
+  behaviour is unchanged. Each check now reads the live screen instead of a copy that could be out of date, so no test checks
+  less than before or less than its case. Nothing touches security, stored data or cost. With the local Android SDK, :acceptance-android-blackbox:compileDebugKotlin
+  and ktlintCheck pass here. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: 'BlackboxApp.kt assertNotLoggedIn, assertLoginScreenNotSignUp: other callers'
+  text: 'Besides TC-2.2.1 and TC-4.3.1, these steps are also used by TC-4.4.1, TC-2.4.1 (ProviderSignUpLoginBlackboxE2eTest)
+    and TC-1.6.2 (VerifyYourEmailBlackboxE2eTest), as the record says ("the other tests that use these steps get the same
+    fresh look"). In every Android black-box caller, the negative check comes right after a positive check on the same screen
+    (assertLoginScreenShown, assertSignUpScreenShown or assertLoginScreenNotSignUp). That positive check limits the risk in
+    r1''s G-1: a negative check passing on an empty tree read right after the drop.
+
+    '
+  fix: None needed.
+earlier_findings:
+- id: GATE-FLC-088-v1-r1/G-1
+  resolved: true
+  evidence: 'A note, not a defect. Every caller confirms a known element just before the negative check (see G-1 above), so
+    a negative check can''t pass when no screen was read. #929 uses the same reset in every wait.'
+- id: GATE-FLC-088-v1-r1/G-2
+  resolved: true
+  evidence: 'A note: definition of done item 3 waits for the next post-deployment dev run, as the card intends. sdlc/run done
+    FLC-088 waits for it.'
+needs_human: null

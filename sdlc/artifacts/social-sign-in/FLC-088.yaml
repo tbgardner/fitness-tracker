@@ -1,0 +1,88 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-33's Q-TASK-33-903.
+
+id: FLC-088
+version: 1
+type: maintenance          # test driver only: no behaviour, no artifact and no case changes
+title: "Read the screen itself in the remaining Android checks of TC-2.2.1 and TC-4.3.1"
+status: approved                  # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-33-903]
+origin: >
+  PLAN-004/TASK-33's Q-TASK-33-903, found by sdlc/run: on dev, on main at ea6ccf4 (run 52052267504), the Android tests of TC-2.2.1 and
+  TC-4.3.1 fail. The answer: find out whether the code or the test is wrong against the approved case, and fix that one; a test may never
+  check less than its case.
+
+  The test is wrong, not the code. From the JUnit results, logs and saved screens of the run's second attempt: TC-4.3.1 stops with "the
+  sign-up screen was not shown" and TC-2.2.1, in its Given, with "no field Search exercises". In both, the tree saved right after the
+  failure has the element that was looked for: "I accept the privacy notice" on the sign-up screen, and the "Search exercises" field. The
+  log shows why it was missed: UiAutomator keeps a copy of the accessibility tree, and the lookups met the same nodes of the screen before,
+  whose child no longer exists ("Node returned null child"), 246 times on two nodes in TC-4.3.1 and 174 times on one in TC-2.2.1.
+
+  Both waits that failed are already corrected on main: #929 (373b60a), merged after that run started, drops the kept copy after each look
+  of 2 seconds. No dev run with #929 was available when this record was written, so its effect on dev is not proven yet.
+
+  #929 left the same fault in lookups these two tests also use, and this record corrects those. (1) noticeStepOrSignedIn, in the Given of
+  TC-2.2.1, looks for up to 15 seconds without dropping the copy, so it can miss the next screen in the same way. (2) TC-4.3.1's checks
+  that the sign-up screen is not shown and that nobody is logged in look once, at the kept copy. An old copy could let them pass, and
+  the test would then check less than its case. Neither was seen to fail in the run; they are found by reading the code.
+
+  How the change is limited: TST-004 doesn't change. The tests follow TST-004 TC-2.2.1 and TC-4.3.1; every given, when, then and check
+  stays, and so does every wait's length.
+created: 2026-12-27
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-004/US-2.AC-2, CP-004/US-4.AC-3]
+  rules: []
+  nfrs: []
+  test_cases: [TC-2.2.1, TC-4.3.1]   # of TST-004
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: three steps of one test driver
+
+artifact_changes: []
+
+task:
+  id: FLC-088/TASK-1
+  title: "Read the screen itself in the remaining Android checks of TC-2.2.1 and TC-4.3.1"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes acceptance tests, hands-off run mode (Review rule 6)
+  covers: [CP-004/US-2.AC-2, CP-004/US-4.AC-3]
+  tests: [TC-2.2.1, TC-4.3.1]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "TST-004 TC-2.2.1, TC-4.3.1"
+    - "#929 (373b60a): FreshScreen.kt"
+  change: >
+    In tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/:
+
+    1. FreshScreen.kt: dropKeptScreen is internal instead of private, and its comment names both uses. What it does is unchanged.
+
+    2. BlackboxApp.kt, noticeStepOrSignedIn: drops the kept copy after each look that found neither screen.
+
+    3. BlackboxApp.kt, assertNotLoggedIn and assertLoginScreenNotSignUp: drop the kept copy right before the check that something is not
+    shown. assertNotLoggedIn gets a comment that says so.
+
+    Unchanged: what each step looks for, every timeout, every test and its checks, the app's code. The other tests that use these steps
+    get the same fresh look.
+  definition_of_done:
+    - "No given, when, then or check of TC-2.2.1 and TC-4.3.1 is removed or loosened, and no timeout changes"
+    - "The Android black-box acceptance module compiles, ktlintCheck and the sdlc validators pass"
+    - "After the merge, in the next post-deployment run on dev: the Android tests of TC-2.2.1 and TC-4.3.1 pass, or fail for another reason than a lookup that misses what the saved tree shows; they failed in run 52052267504"
+    - "Q-TASK-33-903 is closed on PLAN-004/TASK-33's change request (#901) as resolved by FLC-088"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-27 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

@@ -2105,3 +2105,21 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/927
   status: to_confirm
   risk: sensitive code
+- id: D-153
+  at: '2026-12-27T05:02:57Z'
+  kind: gate_approval
+  subject: FLC-088 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: I am the second reviewer, because this changes acceptance-test
+    support code. I checked the record on its own against Fast lane rules 1–7, the template and its eligibility, and the change
+    (git diff origin/main...HEAD) line by line against task.change and TST-004 TC-2.2.1 and TC-4.3.1. The diff touches only
+    BlackboxApp.kt and FreshScreen.kt under tests/acceptance/src (acceptance_tests), plus the record itself. It changes no
+    case, given, when, then, check, selector or timeout, and no app code. It adds three calls to dropKeptScreen(): after each
+    failed look in noticeStepOrSignedIn, and right before the "not shown" checks in assertNotLoggedIn and assertLoginScreenNotSignUp.
+    FreshScreen''s dropKeptScreen becomes internal and its behaviour is unchanged. Each check now reads the live screen instead
+    of a copy that could be out of date, so no test checks less than before or less than its case. Nothing touches security,
+    stored data or cost. With the local Android SDK, :acceptance-android-blackbox:compileDebugKotlin and ktlintCheck pass
+    here. Approve.'
+  link: sdlc/reviews/gates/FLC-088-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-33
