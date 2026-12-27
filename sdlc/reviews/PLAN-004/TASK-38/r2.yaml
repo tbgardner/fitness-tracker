@@ -1,0 +1,71 @@
+id: REV-TASK-38-r2
+type: review
+task: PLAN-004/TASK-38
+change_request: "pull request #933"
+commit: "1821dc1d4dee15217030e1aa20daeb3f6dbed50e"
+round: 2
+date: 2026-12-27
+packet: "eb1230c65df8705bc0838466598112b699fd0c57dcfb4288ae303be04778dd2b"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds, Kotlin unit tests, CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui); Workflows and release scripts (actionlint, shellcheck, release gate test), which now runs test-dev-destructive.sh
+  cases: pass              # the task has no cases (tests: [], writes_tests: [])
+  contract: pass
+  security_scan: pass
+  scope: pass              # diff touches only .github/ (COMP-11); no acceptance test or support code changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # covers is empty
+  test_cases: []           # tests and writes_tests are empty
+  architecture_conformance:
+    - id: D-8
+      verdict: met
+      evidence:
+        - ".github/workflows/dev-destructive.yml:20-48: Monday cron at 05:00 UTC; the `when` job lets only days 1-28 through (the first four Mondays) or workflow_dispatch"
+        - ".github/workflows/dev-destructive.yml:106-108: step `count` (dev-destructive-count.sh check) runs before the helper and every test step"
+        - ".github/workflows/dev-destructive.yml:113: the integration step has no `if`, so the default success() holds: it runs only when the count step succeeded"
+        - ".github/workflows/dev-destructive.yml:121: the e2e step has `!cancelled() && steps.count.outcome == 'success'`: it is skipped when the count step failed (fewer than 6 units, or unreadable) or was skipped by an earlier failure"
+        - ".github/scripts/dev-destructive-count.sh:23-41: Query COUNT of TESTPROVIDER#<yyyy-MM> (AP-7); exit 1 when 45 minus the count is under 6, or when the count is unreadable"
+        - ".github/workflows/dev-destructive.yml:54,99-104: environment dev, dev test role through OIDC; no prod environment, role or address (asserted in test-dev-destructive.sh:73)"
+        - ".github/workflows/dev-destructive.yml:113-123: the seven cases run by name; deploy.yml, release-matrix.yml, nightly-ios-e2e.yml, release.yml and pr-pipeline.yml enable none of them (test-dev-destructive.sh:62-67)"
+        - "local run of .github/scripts/test-dev-destructive.sh at 1821dc1: all ok"
+    - id: CP-004/NFR-1
+      verdict: met
+      evidence:
+        - "count gate before any sign-in (as for D-8); at most 4 scheduled runs a month; check-dev-destructive-results.py:35-42 fails the run when a case is skipped, missing or failed"
+        - "the reserve run starts only with at least 6 units left (dev-destructive-count.sh:37-40; script test with 39, 40, 45 and 47)"
+  findings:
+    - id: F-5
+      severity: note
+      about: ".github/scripts/test-dev-destructive.sh:79-87"
+      text: >-
+        I checked that the new structural check bites. I removed `&& steps.count.outcome == 'success'` from a copy of the
+        workflow, and the test then printed "FAIL: 1 test step(s) with !cancelled() do not need the count step's success".
+        The check covers only test steps that use `!cancelled()`. A step with no `if` is safe by default. A step using
+        `always()` or `failure()` would slip past the check. No step does that today.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: ".github/workflows/dev-destructive.yml:124-140"
+      text: >-
+        After a failed count, the "after" count report (a read-only query), the upload and the results check still run.
+        None of them signs in or deletes a user. The results check then fails with "not run", which repeats the count
+        step's failure. That is harmless.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1]

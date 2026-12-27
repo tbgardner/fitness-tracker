@@ -2134,3 +2134,20 @@ entries:
     Q-TASK-33-903 is closed on PLAN-004/TASK-33''s change request (#901) as resolved by FLC-088'
   link: '#930 merged (f3e4a32)'
   status: to_confirm
+- id: D-155
+  at: '2026-12-27T06:39:05Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-38
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/933
+  status: to_confirm
+  risk: sensitive code
+- id: D-156
+  at: '2026-12-27T06:39:05Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-2
+  text: 'MS-2 on dev: no result: TC-3.4.1, TC-3.4.2, TC-4.4.2, TC-4.6.1, TC-5.5.1, TC-6.3.2, TC-6.4.1, TC-6.5.1, TC-7.2.1.
+    Fixed on the way: FLC-088'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52061298248
+  status: to_confirm
+  risk: failing tests
