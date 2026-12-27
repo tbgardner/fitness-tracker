@@ -71,8 +71,8 @@ class DaysSetsE2eTest {
             visitor.seeDropOn(exercise, 3)
             listOf(8 to "60", 6 to "40", 5 to "30").forEachIndexed { index, (reps, weight) ->
                 val n = index + 1
-                val shownReps = visitor.field(WorkoutTexts.reps(exercise, n)).inputValue()
-                val shownWeight = visitor.field(WorkoutTexts.weight(exercise, n)).inputValue().removeSuffix(".0")
+                val shownReps = visitor.fieldText(WorkoutTexts.reps(exercise, n))
+                val shownWeight = visitor.fieldText(WorkoutTexts.weight(exercise, n)).removeSuffix(".0")
                 assertEquals(reps.toString(), shownReps, "set $n reps")
                 assertEquals(weight, shownWeight, "set $n weight")
             }

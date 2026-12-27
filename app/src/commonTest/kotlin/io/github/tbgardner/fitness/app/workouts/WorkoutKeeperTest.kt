@@ -172,6 +172,27 @@ class WorkoutKeeperTest {
     }
 
     @Test
+    fun `a saved workout stays saved when its screen reports the draft once more`() = runTest {
+        val store = InMemoryDraftStore()
+        val keeper = WorkoutKeeper("u1", store, FakeServer(created = ::answerFor))
+        keeper.load()
+        val draft = draftWithSquat()
+        keeper.track(draft)
+        // The server answers before the screen is gone
+        assertTrue(keeper.save(draft))
+        // Leaving the screen takes the focus from the weight field, which adds the next empty set (CP-005/US-2.AC-1)
+        assertTrue(draft.addNextSet(draft.exercises.single(), draft.exercises.single().sets.last()))
+        keeper.track(draft)
+        keeper.flush()
+        assertFalse(keeper.hasUnfinished)
+        assertNull(store.read("u1").new)
+
+        // A new workout is kept as before
+        keeper.track(draftWithSquat())
+        assertTrue(keeper.hasUnfinished)
+    }
+
+    @Test
     fun `a failed save is not saved with the server's code, and Try again sends the same id`() = runTest {
         val store = InMemoryDraftStore()
         val server = FakeServer(created = { throw ApiException(422, ErrorDto(ErrorCode.FUTURE_DATE, "x")) })
@@ -355,6 +376,25 @@ class WorkoutKeeperTest {
         assertEquals(savedId, server.updates.last().first)
         assertEquals(savedId, keeper.lastSaved?.id)
         assertNull(store.read("u1").edit)
+    }
+
+    @Test
+    fun `saved changes stay saved when their screen reports the draft once more, and later changes are kept`() = runTest {
+        val store = InMemoryDraftStore()
+        val workout = savedWorkout(savedId, "2026-12-08", 5, 100.0)
+        val server = FakeServer(updated = { id, input -> workout.copy(id = id, performedAt = input.performedAt) })
+        val keeper = WorkoutKeeper("u1", store, server)
+        keeper.load()
+        val original = savedWorkoutDraft(workout, now, zone).content()
+        val draft = changed(workout, "105")
+        assertTrue(keeper.saveEdit(draft, original))
+        assertTrue(keeper.trackEdit(savedId, original, draft))
+        keeper.flush()
+        assertNull(keeper.unsavedEdit)
+        assertNull(store.read("u1").edit)
+
+        keeper.trackEdit(savedId, original, changed(workout, "110"))
+        assertEquals(UnsavedState.Changes, keeper.unsavedEdit?.state)
     }
 
     @Test

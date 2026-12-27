@@ -46,7 +46,8 @@ fun Visitor.createExercise(name: String, main: String, secondary: String?) {
     fill(ExerciseTexts.NAME_FIELD, name)
     chooseGroup(ExerciseTexts.MAIN_GROUP_FIELD, main)
     if (secondary != null) chooseGroup(ExerciseTexts.SECONDARY_GROUP_FIELD, secondary)
-    click(ExerciseTexts.SAVE)
+    // By its whole name: in a wide window "Save workout" is on the screen too
+    choose(ExerciseTexts.SAVE)
 }
 
 /** The picker is shown again: its search field is there and the create form's Name field is gone. */

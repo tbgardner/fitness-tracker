@@ -122,7 +122,7 @@ fun Visitor.logWorkoutSets(exercise: String, sets: Int, reps: Int, weightKg: Str
     fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
     choose(exercise)
     for (n in 1..sets) {
-        addSet(exercise)
+        nextSet(exercise, n)
         fill(WorkoutTexts.reps(exercise, n), reps.toString())
         fill(WorkoutTexts.weight(exercise, n), weightKg)
     }
