@@ -288,10 +288,11 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                 ),
                 headers = json,
             )
-            // requestAccountDeletion: only recorded and answered 202, as the contract says; no account is deleted (PLAN-005/TASK-27)
+            // requestAccountDeletion: recorded and answered 202 with the contract's AccountDeletionAccepted body (ARCH-004); no
+            // account is deleted (PLAN-005/TASK-27). The user is not an Apple account, so appleAccessRemoved is true.
             path == "/profile/deletion" && method == HttpMethod.Post -> {
                 deletions += body
-                respond("", HttpStatusCode.Accepted)
+                respond("""{"appleAccessRemoved":true}""", HttpStatusCode.Accepted, json)
             }
             path == "/personal-records" ->
                 respond(ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records), headers = json)

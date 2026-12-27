@@ -454,4 +454,28 @@ class WorkoutKeeperTest {
         keeper.deleted(savedId)
         assertNull(keeper.lastSaved)
     }
+
+    @Test
+    fun `clearing removes the drafts of that user only, and a later flush writes nothing back`() = runTest {
+        val store = InMemoryDraftStore()
+        val keeper = WorkoutKeeper("u1", store, NoServer)
+        keeper.load()
+        keeper.track(draftWithSquat())
+        val workout = savedWorkout(savedId, "2026-12-08", 5, 100.0)
+        keeper.trackEdit(savedId, savedWorkoutDraft(workout, now, zone).content(), changed(workout, "105"))
+        keeper.flush()
+        val other = WorkoutKeeper("u2", store, NoServer)
+        other.load()
+        other.track(draftWithSquat())
+        other.flush()
+        assertTrue(keeper.hasDrafts)
+
+        keeper.clearAll()
+        keeper.close()
+
+        assertFalse(keeper.hasDrafts)
+        assertNull(store.read("u1").new)
+        assertNull(store.read("u1").edit)
+        assertNotNull(store.read("u2").new)
+    }
 }

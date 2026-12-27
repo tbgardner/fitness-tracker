@@ -317,6 +317,25 @@ internal class WorkoutKeeper(
         return keptEdit == null
     }
 
+    /** The user has an unfinished workout or unsaved changes: "Log out" asks first (CP-005/US-1.AC-6). */
+    val hasDrafts: Boolean get() = kept != null || keptEdit != null
+
+    /**
+     * "Log out and discard", or the deletion of the account (CP-005/US-1.AC-6, US-1.AC-8, ARCH-005 D-5): a save that runs is
+     * cancelled, nothing that waits is written any more, and everything the device kept for the user is removed. Like [discard] it
+     * starts at once on the keeper's own scope, so that it is under way before the session ends and the screens go.
+     */
+    fun clearAll() {
+        sending?.cancel()
+        checking.forEach { it.cancel() }
+        listOf(newSlot, editSlot).forEach { slot ->
+            slot.trailing?.cancel()
+            slot.trailing = null
+            slot.value = null
+        }
+        scope.launch { persist { store.clear(userId) } }
+    }
+
     /** The session ends: whatever is waiting is written, and a save or a check that is running is let go (it is checked at the next start). */
     fun close() {
         sending?.cancel()

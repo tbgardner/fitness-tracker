@@ -46,6 +46,18 @@ internal fun DiscardChangesConfirmation(draft: WorkoutDraft, onDiscard: () -> Un
 }
 
 /**
+ * The question before "Log out" with an unfinished workout or unsaved changes (CP-005/US-1.AC-6, UXD-005 §3): the same layout,
+ * with "Log out and discard" and "Cancel". Nothing is removed until "Log out and discard" is chosen.
+ */
+@Composable
+internal fun LogOutConfirmation(onLogOut: () -> Unit, onCancel: () -> Unit) {
+    Title(ScreenLabels.LOG_OUT_AND_DISCARD_HEADING)
+    Line(ScreenLabels.LOG_OUT_WARNING)
+    DestructiveTextButton(ScreenLabels.LOG_OUT_AND_DISCARD, onClick = onLogOut)
+    TextButton(ScreenLabels.CANCEL, onClick = onCancel)
+}
+
+/**
  * The question of a first change in a second saved workout (CP-005/US-1.AC-10, UXD-005 §3): "Save changes" saves the other
  * workout's changes and lets the change through, "Discard changes" removes them and lets it through, "Cancel" leaves both as
  * they are. [otherDay] is the day of the other workout. With [failed] the save of the other changes did not work, and the

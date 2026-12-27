@@ -1,0 +1,105 @@
+id: REV-TASK-32-r2
+type: review
+task: PLAN-005/TASK-32
+change_request: "pull request #907"
+commit: "b015f2b16e4e98ffaae1233ef3bb5f561ea01620"
+round: 2
+date: 2026-12-27
+packet: "965c175ce805cab2492e7d144b2921ae7003d859c10ebb10b5377695c4dc934d"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin unit tests (JVM, Android, wasmJs, backend)
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # sdlc validators: success; app/ (COMP-2, COMP-3) plus one harness fix in acceptance_support
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-1.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:221 (asks first only when keeper.hasDrafts)"
+        - "SignedInShell.kt:114-125 (Log out and discard: keeper.clearAll then onSignOut; Cancel: confirmingLogOut = false, nothing removed)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutKeeper.kt:321 (hasDrafts: kept or keptEdit; a running save is kept with status SAVING)"
+        - "UnsavedChangesUiTest.tst_005_tc_1_6_1 (both rows), UnsavedChangesUiTest.tst_005_tc_1_6_2"
+    - id: CP-005/US-1.AC-7
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt close() at session end flushes and never clears; clearAll clears store.clear(userId) only (WorkoutKeeper.kt:328-337)"
+        - "UnsavedChangesUiTest.tst_005_tc_1_7_1, UnsavedChangesUiTest.tst_005_tc_1_7_2"
+        - "WorkoutKeeperTest.`clearing removes the drafts of that user only, and a later flush writes nothing back`"
+    - id: CP-005/US-1.AC-8
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:103-109 (onDeleted: keeper.clearAll() then onSignOut(); only called once the API has accepted the deletion)"
+        - "DeleteAccountConfirmation.kt is unchanged against origin/epic/BRF-005 (onRequested removed)"
+        - "UnsavedChangesUiTest.tst_005_tc_1_8_1, now reaching onDeleted through the contract-shaped 202"
+        - "DeleteAccountTest.aFailedDeletionKeepsTheDraftsAndAnAcceptedOneRemovesThem (500 keeps both drafts; the retry accepted removes both)"
+  test_cases:
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "UnsavedChangesUiTest.`tst_005_tc_1_6_1 logging out with an unfinished workout discards it and the calendar says Log workout`"
+        - "UnsavedChangesUiTest.`tst_005_tc_1_6_1 logging out with unsaved changes discards them and 2026-12-08 shows the saved sets`"
+        - "Unchanged since round 1; level ui; pipeline green"
+    - id: TC-1.6.2
+      verdict: proven
+      evidence:
+        - "UnsavedChangesUiTest.`tst_005_tc_1_6_2 cancelling Log out keeps the user logged in and Continue workout opens the workout as entered`"
+    - id: TC-1.7.1
+      verdict: proven
+      evidence:
+        - "UnsavedChangesUiTest.`tst_005_tc_1_7_1 user B logging in on the device of user A sees Log workout and nothing of user A's workout`"
+    - id: TC-1.7.2
+      verdict: proven
+      evidence:
+        - "UnsavedChangesUiTest.`tst_005_tc_1_7_2 user A logging in again finds the unfinished workout as left`"
+    - id: TC-1.8.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/unsaved/UnsavedChangesUiTest.kt:301-323, unchanged by this task"
+        - "Uses the case's data (Back Squat 5 × 100 and 5 × 105, 2026-12-25 18:05; unsaved changes to 2026-12-08) and asserts both drafts gone (assertNothingKept); level ui"
+        - "Pipeline job Acceptance tests (compile all levels, helper, ui): success on b015f2b"
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt:328-337 clearAll: cancels the save, the checks and waiting writes, empties both slots, store.clear(userId) under the write-order mutex on the keeper's own scope"
+        - "SignedInShell.kt:104-108 (account deletion) and :117-120 (Log out) call clear; onAccountGone and session end do not"
+    - id: CP-005/BR-1
+      verdict: met
+      evidence:
+        - "Drafts are removed only by Log out (SignedInShell.kt:117-120) or an accepted deletion (SignedInShell.kt:104-108); a failed deletion keeps them (DeleteAccountTest.aFailedDeletionKeepsTheDraftsAndAnAcceptedOneRemovesThem)"
+    - id: ARCH-005 §3.2 / UXD-005 §5 (Log out confirmation texts)
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:72-74"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/DiscardWorkoutConfirmation.kt:53-58"
+  findings:
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt:291-296 (harness fix d3a699c)"
+      text: >-
+        The harness fix is in an acceptance_support path (sdlc/scope.yaml:71) and in its own commit. It changes no test, case data
+        or assertion. The fake's 202 now carries the AccountDeletionAccepted body from contracts/ARCH-004.openapi.yaml:186-194, and
+        appleAccessRemoved is true, as the contract says for an account that isn't an Apple account. The fix makes TC-1.8.1 harder
+        to pass, not easier: the app now has to reach onDeleted. Q-TASK-32-2 matches SA-6. sdlc/scope.yaml:70 says a harness fix
+        sends the review to a human, so the orchestrator should route it there.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
