@@ -6,7 +6,6 @@ import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import java.time.LocalDate
 import kotlin.test.assertTrue
 
 /**
@@ -104,11 +103,10 @@ class ProviderSignInBlackboxE2eTest {
             app.press("Continue")
         }
         app.assertLoggedIn()
-        val today = LocalDate.now().toString()
-        logWorkout(app, "Overhead Press", sets = 3, reps = 5, weightKg = "40")
+        app.logWorkoutOfSets("Overhead Press", sets = 3, reps = 5, weightKg = "40")
 
         // Then the workout shows on the calendar and its PR is shown
-        app.seeMatching("Calendar day $today.*Shoulders dot.*")
+        app.seeDotToday(ProviderTexts.SHOULDERS_DOT)
         app.press("PRs")
         app.see("Overhead Press")
         app.seeMatching(".*\\b5\\s*×\\s*40(\\.0+)?\\b.*")
@@ -122,21 +120,7 @@ class ProviderSignInBlackboxE2eTest {
         // and the second login with Apple is to the same account: no notice step, and the workout is still there
         app.assertLoggedIn()
         assertTrue(!app.isShown("One more step"), "the second login is not at the notice step")
-        app.seeMatching("Calendar day $today.*Shoulders dot.*")
+        app.seeDotToday(ProviderTexts.SHOULDERS_DOT)
         app.screenshot("TC-7.1.1", "second-login")
-    }
-
-    private fun logWorkout(app: BlackboxApp, exercise: String, sets: Int, reps: Int, weightKg: String) {
-        app.pressLast("Log workout")
-        app.press("Add exercise")
-        app.type("Search exercises", exercise)
-        app.chooseRow(exercise)
-        for (n in 1..sets) {
-            app.press("Add set to $exercise")
-            app.type("$exercise set $n reps", reps.toString())
-            app.type("$exercise set $n weight (kg)", weightKg)
-        }
-        app.press("Save workout")
-        app.see("Log workout")
     }
 }
