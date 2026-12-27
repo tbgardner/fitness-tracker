@@ -25,6 +25,7 @@ object ProviderTexts {
     const val SAVE_WORKOUT = "Save workout"
     const val CHEST_DOT = "Chest dot"
     const val LEGS_DOT = "Legs dot"
+    const val SHOULDERS_DOT = "Shoulders dot"
     const val PASSWORD = "Password"
     const val CODE = "Code"
 

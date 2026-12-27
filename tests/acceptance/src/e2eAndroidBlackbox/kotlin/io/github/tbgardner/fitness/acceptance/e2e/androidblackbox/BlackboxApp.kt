@@ -65,6 +65,19 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         // of the one before it (ARCH-004 D-11). The browser that shows the sheet is cleared too, next to the app's own data.
         val browser = sheetBrowserPackage()
         assertTrue(shell("pm clear $browser") == "Success", "the data of the browser $browser was cleared")
+        waitUntilGone()
+    }
+
+    /**
+     * `pm clear` returns before Android has removed the old app's task, and that late clean-up ("remove task") can also end an app
+     * that was opened in the meantime. So this waits until neither the process nor the task is there. It checks nothing itself, and
+     * the clean-up can still come later than that: [openFromLauncher] opens such an app again.
+     */
+    private fun waitUntilGone() {
+        fun hasTask() = shell("dumpsys activity recents").lineSequence().any { "Recent #" in it && packageName in it }
+        val deadline = System.currentTimeMillis() + TIMEOUT
+        while ((pid() != null || hasTask()) && System.currentTimeMillis() < deadline) Thread.sleep(STALE_WAIT)
+        device.waitForIdle()
     }
 
     /**
@@ -81,10 +94,19 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     /** The app's process id, or null while the process is not running. */
     fun pid(): Int? = shell("pidof $packageName").split(Regex("\\s+")).firstOrNull()?.toIntOrNull()
 
-    /** Opens the app as the launcher does (its launcher activity), without a new instrumentation run. */
+    /**
+     * Opens the app as the launcher does (its launcher activity), without a new instrumentation run. Only when the app has no process
+     * after the wait, because Android ended it or never started it, it is opened again: an app that runs and shows nothing fails.
+     */
     fun openFromLauncher() {
-        shell("monkey -p $packageName -c android.intent.category.LAUNCHER 1")
-        assertTrue(device.wait(Until.hasObject(By.pkg(packageName)), TIMEOUT), "the app was opened from the launcher")
+        repeat(LAUNCH_ATTEMPTS) { attempt ->
+            // A launch without a process leaves an empty window in front: leave it before the next one.
+            if (attempt > 0) device.pressHome()
+            shell("monkey -p $packageName -c android.intent.category.LAUNCHER 1")
+            if (device.wait(Until.hasObject(By.pkg(packageName)), TIMEOUT)) return
+            if (pid() != null) failWithScreen("the app was opened from the launcher and shows no window")
+        }
+        failWithScreen("the app was not opened from the launcher in $LAUNCH_ATTEMPTS attempts")
     }
 
     /** "The OS ends the app in the background": Home, end the process, check that it ended. Returns nothing; the test compares pids. */
@@ -457,6 +479,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         private const val SHORT_TIMEOUT = 2_000L
         private const val NEXT_SCREEN_TIMEOUT = 15_000L
         private const val FOCUS_TIMEOUT = 3_000L
+        private const val LAUNCH_ATTEMPTS = 3
         private const val STALE_RETRIES = 4
         private const val TYPE_ATTEMPTS = 3
         private const val STALE_WAIT = 300L
