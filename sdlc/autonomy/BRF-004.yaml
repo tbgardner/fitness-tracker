@@ -2056,3 +2056,11 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52008179967
   status: to_confirm
   risk: failing tests
+- id: D-147
+  at: '2026-12-27T03:05:15Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-31
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/921
+  status: to_confirm
+  risk: sensitive code
