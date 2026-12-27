@@ -43,7 +43,12 @@ import org.jetbrains.compose.resources.stringResource
  * The confirmation of account deletion, started on the profile, is shown alone until it is cancelled or accepted.
  */
 @Composable
-internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSignOut: () -> Unit) {
+internal fun SignedInShell(
+    apiClient: FitnessApiClient,
+    allowWide: Boolean,
+    onSignOut: () -> Unit,
+    onAccountDeleted: (appleAccessRemoved: Boolean) -> Unit = { onSignOut() },
+) {
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
     // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
@@ -56,7 +61,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     val deleteWarning = stringResource(Res.string.delete_account_warning)
     emailToDelete?.let { email ->
         ScreenFrame {
-            DeleteAccountConfirmation(apiClient, email, deleteWarning, onDeleted = onSignOut, onCancel = { emailToDelete = null })
+            DeleteAccountConfirmation(apiClient, email, deleteWarning, onDeleted = onAccountDeleted, onCancel = { emailToDelete = null })
         }
         return
     }

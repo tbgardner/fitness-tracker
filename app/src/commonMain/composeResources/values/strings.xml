@@ -27,6 +27,7 @@
     <string name="auth_error_unexpected">Something went wrong. Please try again.</string>
     <string name="auth_error_provider_cancelled">The sign-in was cancelled.</string>
     <string name="auth_error_provider_failed">The sign-in failed. Please try again, or use email and password.</string>
+    <string name="account_info_remove_apple_access">Your account is deleted. You can remove Fiare in your Apple account settings, under Sign in with Apple.</string>
     <string name="sign_up_password_hint">Use 8 or more characters, with a letter and a digit.</string>
     <string name="sign_up_privacy_required">Please accept it to sign up.</string>
     <string name="code_entry_hint">Enter the 6-digit code we sent to your email.</string>
