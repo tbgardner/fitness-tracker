@@ -108,7 +108,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         repeat(LAUNCH_ATTEMPTS) { attempt ->
             // A launch without a process leaves an empty window in front: leave it before the next one.
             if (attempt > 0) device.pressHome()
-            shell("monkey -p $packageName -c android.intent.category.LAUNCHER 1")
+            // No system keys among its events: without this, monkey refuses to start on a device that has none (the arm64 emulator).
+            shell("monkey --pct-syskeys 0 -p $packageName -c android.intent.category.LAUNCHER 1")
             if (device.waitToSee(By.pkg(packageName), TIMEOUT)) return
             if (pid() != null) failWithScreen("the app was opened from the launcher and shows no window")
         }
