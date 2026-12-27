@@ -2123,3 +2123,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-33
+- id: D-154
+  at: '2026-12-27T05:06:46Z'
+  kind: flc_done
+  subject: FLC-088
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: No given, when, then or check of TC-2.2.1
+    and TC-4.3.1 is removed or loosened, and no timeout changes; The Android black-box acceptance module compiles, ktlintCheck
+    and the sdlc validators pass; After the merge, in the next post-deployment run on dev: the Android tests of TC-2.2.1 and
+    TC-4.3.1 pass, or fail for another reason than a lookup that misses what the saved tree shows; they failed in run 52052267504;
+    Q-TASK-33-903 is closed on PLAN-004/TASK-33''s change request (#901) as resolved by FLC-088'
+  link: '#930 merged (f3e4a32)'
+  status: to_confirm
