@@ -1888,3 +1888,68 @@ entries:
   status: to_confirm
   risk: changed planning documents
   task: TASK-30
+- id: D-136
+  at: '2026-12-26T19:47:53Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-33
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/BlackboxApp.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/901
+  status: to_confirm
+  risk: sensitive code
+- id: D-137
+  at: '2026-12-26T20:51:24Z'
+  kind: gate_approval
+  subject: FLC-086 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second, independent review. I checked the record against
+    Fast lane rules 1–7, the fastlane card and template. I checked its change (git diff origin/main...HEAD, commit bbdf6b6)
+    against change items 1–5, and each changed test against its TST-004 case and against what it checked before. Type bug
+    fits: today''s cell hid its number and dots from Android''s accessibility tree, against ARCH-001 §3.2, ARCH-002 §3.2 and
+    CP-001/NFR-7. Every eligibility check holds, and there are no artifact or feature changes. The diff stays in app/src/commonMain
+    (COMP-2/COMP-3, neither review: human) and in the e2eAndroidBlackbox support code. It adds no cost, account, secret, platform
+    setting or stored-data change, and it doesn''t touch identity. No given, when, then or check is removed. Every set is
+    still read back, the keyboard and scroll steps check nothing themselves, and the dot is still required in today''s cell,
+    found by its exact date. The merged label keeps its order (date, dots, "Today" last), so dayCellParts/todayCells in the
+    ui tests still hold. Approve. The two minor findings of round 1 stay minor.'
+  link: sdlc/reviews/gates/FLC-086-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-33
+- id: D-138
+  at: '2026-12-26T20:56:04Z'
+  kind: flc_done
+  subject: FLC-086
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: On an Android emulator, today''s cell
+    exposes its day number and dots after the change; before it, neither; After the merge, in the next post-deployment run
+    on dev: the Android tests of TC-1.2.1, TC-2.1.1 and TC-2.2.1 pass; they failed in run 52000004667; No given, when, then
+    or check of these cases is removed or loosened; ktlintCheck, :shared:jvmTest, :backend:test, :app:wasmJsBrowserTest and
+    :acceptance:uiTest pass; every acceptance module compiles; sdlc validators pass; Q-TASK-33-901 is closed on PLAN-004/TASK-33''s
+    change request (#901) as resolved by FLC-086'
+  link: '#908 merged (8f532d6)'
+  status: to_confirm
+- id: D-139
+  at: '2026-12-27T02:33:19Z'
+  kind: gate_approval
+  subject: FLC-087 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against conventions §Fast lane rules 1-6 and
+    the template, and its change (git diff origin/main...HEAD) against the record. The grant (cognito-idp:AdminGetUser for
+    the deletion function on its own stack''s pool) is the one the approved ARCH-004 v7 §9 and §5.3 AP-6 already give, so
+    this is maintenance with no new decision, behaviour or API change. The diff has the four edits the record names, and nothing
+    else, in COMP-11 paths and in COMP-6''s infra/test/service/account-deletion.test.ts only. The grant stays one statement
+    on the pool''s ARN, and the tests assert that exactly. infra build passes and 251 of 251 infra tests pass here. In hands-off
+    mode this permissions change is mine to judge. It widens no role beyond what the Architecture approved, so I approve.'
+  link: sdlc/reviews/gates/FLC-087-v1-r1.yaml
+  status: to_confirm
+  task: TASK-30
+- id: D-140
+  at: '2026-12-27T02:37:26Z'
+  kind: flc_done
+  subject: FLC-087
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: In both stacks the deletion function''s
+    role has one Cognito statement, with AdminDeleteUser and AdminGetUser on its own stack''s user pool only (test-role.test.ts,
+    account-deletion.test.ts); infra: npm run build and npm test pass without TASK-30''s work; With TASK-30''s branch merged
+    in and its two follow-up edits made, the infra build and tests pass; sdlc validators pass; After the merge, the infra
+    tests pass on PLAN-004/TASK-30 with origin/main merged in and the follow-up edits made, or fail for another reason than
+    the deletion role''s Cognito statement; Q-TASK-30-3 is closed on PLAN-004/TASK-30''s change request (#898) as resolved
+    by FLC-087'
+  link: '#914 merged (531d59c)'
+  status: to_confirm

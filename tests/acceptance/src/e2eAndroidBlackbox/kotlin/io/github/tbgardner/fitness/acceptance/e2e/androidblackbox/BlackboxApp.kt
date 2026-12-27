@@ -5,6 +5,7 @@ import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -18,6 +19,8 @@ import kotlin.test.fail
 private const val LOG_OUT = "Log out"
 private const val PROFILE = "Profile"
 private const val NAVIGATION_BAR = "Navigation bar"
+private const val KEYBOARD_TIMEOUT = 5_000L
+private const val KEYBOARD_POLL = 200L
 
 /** The texts of the screens (DES-001 §3.2; PLAN-001/TASK-14 Q-TASK-14-1). */
 object ScreenText {
@@ -29,6 +32,19 @@ object ScreenText {
     const val VERIFY_BUTTON = "Verify"
     const val SIGN_UP_BUTTON = "Sign up"
     const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
+}
+
+/**
+ * Closes the keyboard when it is shown, and waits until it is gone: the back key would leave the screen when it is not shown. The
+ * browser's page needs it too ([ProviderSheet], FLC-086).
+ */
+internal fun UiDevice.closeKeyboard() {
+    fun shown() = executeShellCommand("dumpsys input_method").contains("mInputShown=true")
+    if (!shown()) return
+    executeShellCommand("input keyevent KEYCODE_BACK")
+    val deadline = System.currentTimeMillis() + KEYBOARD_TIMEOUT
+    while (shown() && System.currentTimeMillis() < deadline) Thread.sleep(KEYBOARD_POLL)
+    waitForIdle()
 }
 
 /**
@@ -45,15 +61,52 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         // in a private file, so a test that ends signed in would open the next one on the signed-in screen. These tests run in
         // their own process, so `pm clear` can end the app and empty its data.
         assertTrue(shell("pm clear $packageName") == "Success", "the app's data was cleared")
+        // PLAN-004/TASK-33: the Custom Tab of a provider sign-in shares the browser's cookies, so a case would meet the Cognito session
+        // of the one before it (ARCH-004 D-11). The browser that shows the sheet is cleared too, next to the app's own data.
+        val browser = sheetBrowserPackage()
+        assertTrue(shell("pm clear $browser") == "Success", "the data of the browser $browser was cleared")
+        waitUntilGone()
+    }
+
+    /**
+     * `pm clear` returns before Android has removed the old app's task, and that late clean-up ("remove task") can also end an app
+     * that was opened in the meantime. So this waits until neither the process nor the task is there. It checks nothing itself, and
+     * the clean-up can still come later than that: [openFromLauncher] opens such an app again.
+     */
+    private fun waitUntilGone() {
+        fun hasTask() = shell("dumpsys activity recents").lineSequence().any { "Recent #" in it && packageName in it }
+        val deadline = System.currentTimeMillis() + TIMEOUT
+        while ((pid() != null || hasTask()) && System.currentTimeMillis() < deadline) Thread.sleep(STALE_WAIT)
+        device.waitForIdle()
+    }
+
+    /**
+     * The package of the browser that shows the provider's sheet: the one the system opens an https address with (Custom Tabs use
+     * the default browser). When the system names no single browser (a chooser), Chrome, which the emulator's images have.
+     */
+    private fun sheetBrowserPackage(): String {
+        val resolved = shell(
+            "cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://example.com",
+        ).lineSequence().lastOrNull { it.contains('/') }?.substringBefore('/')?.trim()
+        return resolved?.takeIf { it.isNotEmpty() && it != "android" && it != packageName } ?: DEFAULT_BROWSER
     }
 
     /** The app's process id, or null while the process is not running. */
     fun pid(): Int? = shell("pidof $packageName").split(Regex("\\s+")).firstOrNull()?.toIntOrNull()
 
-    /** Opens the app as the launcher does (its launcher activity), without a new instrumentation run. */
+    /**
+     * Opens the app as the launcher does (its launcher activity), without a new instrumentation run. Only when the app has no process
+     * after the wait, because Android ended it or never started it, it is opened again: an app that runs and shows nothing fails.
+     */
     fun openFromLauncher() {
-        shell("monkey -p $packageName -c android.intent.category.LAUNCHER 1")
-        assertTrue(device.wait(Until.hasObject(By.pkg(packageName)), TIMEOUT), "the app was opened from the launcher")
+        repeat(LAUNCH_ATTEMPTS) { attempt ->
+            // A launch without a process leaves an empty window in front: leave it before the next one.
+            if (attempt > 0) device.pressHome()
+            shell("monkey -p $packageName -c android.intent.category.LAUNCHER 1")
+            if (device.wait(Until.hasObject(By.pkg(packageName)), TIMEOUT)) return
+            if (pid() != null) failWithScreen("the app was opened from the launcher and shows no window")
+        }
+        failWithScreen("the app was not opened from the launcher in $LAUNCH_ATTEMPTS attempts")
     }
 
     /** "The OS ends the app in the background": Home, end the process, check that it ended. Returns nothing; the test compares pids. */
@@ -183,13 +236,30 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 
-    /** Closes the keyboard when it is shown: the back key would leave the screen when it is not. */
-    private fun closeKeyboard() {
-        if (shell("dumpsys input_method").contains("mInputShown=true")) {
-            shell("input keyevent KEYCODE_BACK")
+    /** Closes the keyboard when it is shown. */
+    fun closeKeyboard() = device.closeKeyboard()
+
+    /**
+     * Scrolls the screen down, as a user does, until [selector] is shown: UiAutomator does not see what is below the visible part
+     * (FLC-086). It checks nothing itself: the step that follows looks the element up and fails when it is not there.
+     */
+    private fun scrollDownTo(selector: BySelector) {
+        repeat(SCROLLS) {
+            if (device.wait(Until.hasObject(selector), SHORT_TIMEOUT)) return
+            retryWhenStale { device.findObject(By.pkg(packageName).scrollable(true))?.scroll(Direction.DOWN, SCROLL_PERCENT) }
             device.waitForIdle()
         }
     }
+
+    /** Presses the button [text] of a form: closes the keyboard, which covers the form's lower part, and scrolls down to it. */
+    fun pressInForm(text: String) {
+        closeKeyboard()
+        scrollDownTo(By.text(text))
+        press(text)
+    }
+
+    /** Scrolls down to the field [label] when it is below the visible part of the screen. */
+    fun scrollToField(label: String) = scrollDownTo(fieldSelector(label))
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON)
@@ -229,6 +299,15 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         val shown = device.wait(Until.hasObject(By.descContains(part)), TIMEOUT) ||
             device.wait(Until.hasObject(By.textContains(part)), SHORT_TIMEOUT)
         if (!shown) failWithScreen("no element is labelled with \"$part\"")
+    }
+
+    /**
+     * Waits until the button whose label has the parts [first] and [other] is shown, such as a calendar day and its dot. Android gives
+     * the parts of a button's merged label as nodes inside the button, never as one text (FLC-086); a screen reader reads them together.
+     */
+    fun seeButtonLabelled(first: String, other: String) {
+        val button = By.clickable(true).hasChild(By.desc(first)).hasChild(By.desc(other))
+        if (!device.wait(Until.hasObject(button), TIMEOUT)) failWithScreen("no button is labelled with \"$first\" and \"$other\"")
     }
 
     /** Presses the element whose accessibility label contains [part], as a user taps it. */
@@ -395,13 +474,17 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     companion object {
         const val APP_PACKAGE = "io.github.tbgardner.fitness"
+        private const val DEFAULT_BROWSER = "com.android.chrome"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
         private const val NEXT_SCREEN_TIMEOUT = 15_000L
         private const val FOCUS_TIMEOUT = 3_000L
+        private const val LAUNCH_ATTEMPTS = 3
         private const val STALE_RETRIES = 4
         private const val TYPE_ATTEMPTS = 3
         private const val STALE_WAIT = 300L
+        private const val SCROLLS = 6
+        private const val SCROLL_PERCENT = 0.3f
 
         /** Where a failing step saves the screen; run-android-e2e.sh pulls it (FLC-016). */
         const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"

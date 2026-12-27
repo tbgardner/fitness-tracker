@@ -214,14 +214,15 @@ describe('dev stack test role', () => {
     userPool: logicalId(s, s.identity.userPool),
     // The API function reads the caller's account (getProfile, PLAN-001/TASK-28), disables it (requestAccountDeletion) and sets its
     // privacy-notice version (acceptPrivacyNotice, ARCH-004 D-4, PLAN-004/TASK-18); the
-    // deletion function deletes it (PLAN-001/TASK-32, DES-001 §9).
+    // deletion function deletes it (PLAN-001/TASK-32, DES-001 §9) and reads its identities to find Apple's id (ARCH-004 §9,
+    // PLAN-004/TASK-30).
     adminCalls: {
       [logicalId(s, s.apiFunction.function.role!)]: [
         'cognito-idp:AdminGetUser',
         'cognito-idp:AdminDisableUser',
         'cognito-idp:AdminUpdateUserAttributes',
       ],
-      [logicalId(s, s.accountDeletion.function.role!)]: ['cognito-idp:AdminDeleteUser'],
+      [logicalId(s, s.accountDeletion.function.role!)]: ['cognito-idp:AdminDeleteUser', 'cognito-idp:AdminGetUser'],
       // The pre-sign-up trigger joins a provider sign-in to an account and drops an unconfirmed one (ARCH-004 D-3, PLAN-004/TASK-27).
       [logicalId(s, s.preSignUp.role)]: ['cognito-idp:ListUsers', 'cognito-idp:AdminLinkProviderForUser', 'cognito-idp:AdminDeleteUser'],
     },
@@ -291,8 +292,10 @@ describe.each(['dev', 'prod'])('%s stack Cognito calls', (env) => {
     ]);
   });
 
-  test("the deletion function's role may call only AdminDeleteUser, on this stack's user pool", () => {
-    expect(cognitoStatements(deletionRole)).toEqual([{ Effect: 'Allow', Action: 'cognito-idp:AdminDeleteUser', Resource: pool }]);
+  test("the deletion function's role may call only AdminDeleteUser and AdminGetUser, on this stack's user pool", () => {
+    expect(cognitoStatements(deletionRole)).toEqual([
+      { Effect: 'Allow', Action: ['cognito-idp:AdminDeleteUser', 'cognito-idp:AdminGetUser'], Resource: pool },
+    ]);
   });
 
   test('no other product role makes a Cognito admin call', () => {
