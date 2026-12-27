@@ -153,6 +153,10 @@ internal class WorkoutKeeper(
 
     private var sending: Job? = null
 
+    // The draft a screen handed over for saving. That screen is being left and may still report it, for instance when the field in
+    // use loses its focus, also after the server's answer: that must not make a saved workout an unfinished one again.
+    private var handedOver: WorkoutDraft? = null
+
     // The date and offset a changed saved workout was sent with: "Try again" in the same session keeps its saved offset.
     private val sentAt = mutableMapOf<String, PerformedAt>()
     private val checking = mutableListOf<Job>()
@@ -194,6 +198,7 @@ internal class WorkoutKeeper(
 
     /** [draft] was changed: it becomes the kept one, or nothing when it equals its start (CP-005/US-1.AC-3). */
     fun track(draft: WorkoutDraft) {
+        if (draft === handedOver) return
         val current = kept
         // While a save runs the draft is the save's: a screen that is being left must not turn it back into an edit.
         if (current?.status == DraftStatus.SAVING) return
@@ -210,6 +215,7 @@ internal class WorkoutKeeper(
      * they are saved or discarded first (CP-005/US-1.AC-10, D-6).
      */
     fun trackEdit(workoutId: String, original: DraftContent, draft: WorkoutDraft): Boolean {
+        if (draft === handedOver) return true
         val current = keptEdit
         if (current?.status == DraftStatus.SAVING) return true
         val changed = draft.content() != original
@@ -268,6 +274,7 @@ internal class WorkoutKeeper(
         if (saving) return false
         val input = draft.toInput() ?: return false
         val stored = draft.toStored().copy(status = DraftStatus.SAVING)
+        handedOver = draft
         return start(newSlot, stored) {
             send { server.create(CreateWorkoutInputDto(input.performedAt, input.exercises, stored.workoutId)) }
         }
@@ -284,6 +291,7 @@ internal class WorkoutKeeper(
         if (keptEdit != null && keptEdit?.workoutId != draft.id) return false
         val stored = draft.toStored(DraftKind.EDIT, original).copy(status = DraftStatus.SAVING)
         sentAt[stored.workoutId] = input.performedAt
+        handedOver = draft
         return start(editSlot, stored) { send { server.update(stored.workoutId, input) } }
     }
 
