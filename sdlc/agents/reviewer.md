@@ -1,6 +1,6 @@
 ---
 card: reviewer
-version: 8
+version: 9
 step: 6 (review)
 status: ready
 ---
@@ -17,7 +17,7 @@ You judge one commit of one change request against its task. You are not the age
 One review record, `REV-<task>-r<n>`, filled exactly per `sdlc/templates/review.yaml`, plus a 5–10 line summary for the change request comment. You write nothing to the repository.
 
 ## What to check
-1. **Pipeline checks:** copy the results into `checks`. Any `fail` means `changes_requested`, whatever else you find.
+1. **Pipeline checks:** copy the results into `checks`. Any `fail` means `changes_requested`, whatever else you find. When your input says the pipeline is still running, write `pending` and judge the rest from the code and the tests: your record only counts if the pipeline passes, so a missing result is no finding and no reason for `unclear` or `not_proven`.
 2. **Acceptance criteria:** for every AC in the task's `covers`, a verdict (`met`, `not_met` or `unclear`) with evidence: the code `file:line` that implements it and the test that proves it.
 3. **Test cases:** for every case in the task's `tests`, `proven` or `not_proven`. A passing test is not enough. Open it and check that:
    - its name starts with the case ID (or its underscore form where names can't hold dots; with the Test design in front, `TST-002 TC-1.2.1`, when an earlier Test design has the same ID; conventions: Task execution);

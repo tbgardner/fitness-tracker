@@ -30,7 +30,7 @@ agents:                    # card versions from sdlc/agents/, so findings can be
   reviewer: "reviewer@1 (<runtime / model>)"
 
 checks:                    # copied from the pipeline; deterministic
-  build: pass              # pass | fail
+  build: pass              # pass | fail | pending (reviewed while the pipeline ran: sdlc/run adds the results)
   tests: pass
   cases: pass              # check_cases.py: every required case passes
   contract: pass
