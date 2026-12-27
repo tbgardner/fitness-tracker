@@ -238,6 +238,8 @@ internal fun LogWorkoutScreen(
     }
 
     fun chooseExercise(exercise: ExerciseDto) {
+        // The wide layout's list is always open: a workout that can't be changed takes nothing from it (ARCH-005 Q-1, D-6).
+        if (saving || locked) return
         changed()
         val entry = draft.addExercise(exercise)
         if (entry == null) full = Full.Workout
@@ -503,13 +505,20 @@ internal fun LogWorkoutScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // Each button has its own width: both fill the width they are given.
-                    Box(Modifier.width(WideButtonWidth)) { discardWorkout() }
+                    if (kept != null) Box(Modifier.width(WideButtonWidth)) { discardWorkout() }
                     Box(Modifier.width(WideButtonWidth)) { saveButton() }
                 }
             }
             Column(Modifier.width(WideListWidth).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 CardTitle(ScreenLabels.ADD_EXERCISE)
-                ExercisePicker(apiClient, onChoose = { chosen -> chooseExercise(chosen) }, onClose = null, compact = true)
+                ExercisePicker(
+                    apiClient,
+                    onChoose = { chosen -> chooseExercise(chosen) },
+                    onClose = null,
+                    compact = true,
+                    enabled =
+                    !saving && !locked,
+                )
             }
         }
         return

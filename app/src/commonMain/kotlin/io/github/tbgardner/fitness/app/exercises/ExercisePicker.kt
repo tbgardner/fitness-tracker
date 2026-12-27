@@ -48,6 +48,8 @@ internal fun ExercisePicker(
     // Null in the wide workout screen, where the list is a column that is always open (ARCH-005 D-9): nothing to close.
     onClose: (() -> Unit)?,
     compact: Boolean = false,
+    // False while the workout can't be changed (a save runs, or it is opened read-only): nothing can be chosen or created.
+    enabled: Boolean = true,
 ) {
     var exercises by remember { mutableStateOf<List<ExerciseDto>?>(null) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
@@ -89,12 +91,12 @@ internal fun ExercisePicker(
             if (onClose != null) TextButton(ScreenLabels.CANCEL, onClick = onClose)
             LabelledField(ScreenLabels.SEARCH_EXERCISES, text, { text = it }, KeyboardType.Text)
             MuscleGroupFilters(group) { group = it }
-            PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = true) { page = PickerPage.Create }
+            PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = enabled) { page = PickerPage.Create }
             failure?.let { Message(it, isError = true) }
             filterExercises(exercises.orEmpty(), text, group).forEach { exercise ->
                 ExerciseCard(
                     exercise,
-                    onChoose = { onChoose(exercise) },
+                    onChoose = { if (enabled) onChoose(exercise) },
                     onDetails = { page = PickerPage.Details(exercise) },
                     pictureHeight = if (compact) 64.dp else AppTheme.musclePictureHeight,
                 )
