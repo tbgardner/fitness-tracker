@@ -8,7 +8,7 @@ to change the priorities; remove an item once its Brief is approved.
 |---|---|---|
 | 1 | [Timed workouts with a rest timer](#1-timed-workouts-with-a-rest-timer) | Brief [BRF-006](sdlc/artifacts/rest-timer/BRF-006.md) in draft |
 | 2 | [Import workouts from a handwritten notebook with the camera](#2-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 3 | [Public home page at fiare.app](#3-public-home-page-at-fiareapp) | Idea |
+| 3 | [Public home page at fiare.app](#3-public-home-page-at-fiareapp) | Brief [BRF-007](sdlc/artifacts/public-home-page/BRF-007.md) in review |
 | 4 | [Link to the apps in the stores from the home page](#4-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
 | 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
 | 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
