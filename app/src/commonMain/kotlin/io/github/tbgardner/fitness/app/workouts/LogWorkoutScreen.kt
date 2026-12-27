@@ -87,6 +87,7 @@ import io.github.tbgardner.fitness.app.ui.PlusButton
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.switchLabel
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
@@ -650,9 +651,12 @@ private fun ExerciseEntry(
             PreviousColumn { PreviousText(firstTime, Modifier.alpha(0f).clearAndSetSemantics {}) }
             when (previous) {
                 PreviousState.Loading -> Unit
+
                 PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
+
                 // The line stays in the previous-performance column, and wraps there (DES-002 §3.2, D-8).
                 PreviousState.FirstTime -> PreviousColumn { Message(firstTime, isError = false) }
+
                 is PreviousState.Found -> PreviousColumn { PreviousText(previousDate(previous.performance.performedAt.dateTime.date)) }
             }
         }
@@ -884,7 +888,7 @@ private fun DropButton(label: String, on: Boolean, enabled: Boolean, onToggle: (
             .focusable()
             .pointerInput(on, enabled) { detectTapGestures { if (enabled) onToggle() } }
             .semantics {
-                contentDescription = label
+                switchLabel(label, on)
                 role = Role.Switch
                 toggleableState = if (on) ToggleableState.On else ToggleableState.Off
                 if (!enabled) disabled()
@@ -936,9 +940,13 @@ private fun ProblemMessage(problem: WorkoutProblem) {
     when (problem) {
         // DES-001 maps no message to a text that is not a date and time: its catch-all (standing answer SA-2).
         WorkoutProblem.InvalidDateTime -> Message(Res.string.auth_error_unexpected, isError = true)
+
         WorkoutProblem.FutureDate -> Message(Res.string.workout_error_future_date, isError = true)
+
         WorkoutProblem.NoExercises -> Message(Res.string.workout_error_no_exercises, isError = true)
+
         is WorkoutProblem.NoSets -> Message(stringResource(Res.string.workout_error_no_sets, problem.exerciseName), isError = true)
+
         // Said at the set's fields.
         WorkoutProblem.InvalidSet -> Unit
     }

@@ -37,7 +37,7 @@ fun Visitor.logSets(exercise: String, sets: List<SetToLog>, dateTime: String? = 
         .waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED))
     sets.forEachIndexed { index, set ->
         val n = index + 1
-        addSet(exercise)
+        nextSet(exercise, n)
         fill(WorkoutTexts.reps(exercise, n), set.reps.toString())
         fill(weightLabel(exercise, n, bodyweight), set.weight)
         if (set.drop) pressDrop(exercise, n)

@@ -34,7 +34,7 @@ fun Visitor.logWorkoutOf(dateTime: String, exercises: List<String>, sets: List<W
         page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.addSet(exercise))).first()
             .waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED))
         sets.forEachIndexed { index, set ->
-            addSet(exercise)
+            nextSet(exercise, index + 1)
             fill(WorkoutTexts.reps(exercise, index + 1), set.reps.toString())
             fill(WorkoutTexts.weight(exercise, index + 1), set.weightKg.toString())
         }

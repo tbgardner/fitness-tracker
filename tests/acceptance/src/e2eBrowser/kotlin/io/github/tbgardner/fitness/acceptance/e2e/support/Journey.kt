@@ -213,6 +213,9 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
         return if (exact.count() > 0) exact.first() else page.getByLabel(label, Page.GetByLabelOptions().setExact(false)).first()
     }
 
+    /** The text the field [label] holds: Compose shows a field to the page as an editable element, not as an `<input>`. */
+    fun fieldText(label: String): String = field(label).innerText().trim()
+
     /** Replaces the text of the field [label] with [value], by keyboard (see [replaceTextByKeyboard]). */
     fun fill(label: String, value: String) = field(label).replaceTextByKeyboard(value)
 

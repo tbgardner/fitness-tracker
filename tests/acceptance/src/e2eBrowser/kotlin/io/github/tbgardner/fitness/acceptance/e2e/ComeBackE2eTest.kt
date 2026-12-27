@@ -53,12 +53,12 @@ class ComeBackE2eTest {
         visitor.screenshot("continue-workout")
         // Choosing it opens the workout with the date and time, Back Squat and the sets 5 × 100 and 5 × 105
         visitor.continueWorkout()
-        assertEquals(dateTime, visitor.field(ExerciseTexts.DATE_TIME).inputValue(), "the date and time")
+        assertEquals(dateTime, visitor.fieldText(ExerciseTexts.DATE_TIME), "the date and time")
         visitor.see("Back Squat")
         sets.forEachIndexed { index, set ->
             val n = index + 1
-            assertEquals(set.reps.toString(), visitor.field(WorkoutTexts.reps("Back Squat", n)).inputValue(), "set $n reps")
-            assertEquals(set.weight, visitor.field(WorkoutTexts.weight("Back Squat", n)).inputValue().removeSuffix(".0"), "set $n weight")
+            assertEquals(set.reps.toString(), visitor.fieldText(WorkoutTexts.reps("Back Squat", n)), "set $n reps")
+            assertEquals(set.weight, visitor.fieldText(WorkoutTexts.weight("Back Squat", n)).removeSuffix(".0"), "set $n weight")
         }
         visitor.screenshot("workout-as-entered")
     }

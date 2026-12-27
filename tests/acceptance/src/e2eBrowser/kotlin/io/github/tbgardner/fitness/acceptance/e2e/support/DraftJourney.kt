@@ -57,20 +57,21 @@ fun Visitor.seeDropSetOfSelectedDay() {
 
 /** The drop button of set [n] of [exercise] on the log-workout screen (accessibility label, from set 2 on). */
 fun Visitor.dropButton(exercise: String, n: Int): Locator =
-    page.getByLabel(DraftTexts.dropButton(exercise, n), Page.GetByLabelOptions().setExact(true)).first()
+    page.getByLabel(Pattern.compile("^${DraftTexts.dropButton(exercise, n)}, (on|off)$")).first()
 
-/** Presses the drop button of set [n] and waits for it to show its new state ("pressed" or "checked" in the accessibility tree). */
+/** The button's label ends with its state: Compose passes no `aria-pressed` or `aria-checked` on to the page. */
+private fun Locator.isOn(): Boolean = getAttribute("aria-label").orEmpty().endsWith(", on")
+
+/** Presses the drop button of set [n] and waits for it to say that it is on. */
 fun Visitor.pressDrop(exercise: String, n: Int) {
     val button = dropButton(exercise, n)
     button.clickByMouse()
-    page.waitForCondition {
-        listOf("aria-pressed", "aria-checked").any { button.getAttribute(it) == "true" }
-    }
+    page.waitForCondition { button.isOn() }
 }
 
 /** The drop button of set [n] is on (waits for it). */
 fun Visitor.seeDropOn(exercise: String, n: Int) {
     val button = dropButton(exercise, n)
     button.waitFor()
-    page.waitForCondition { listOf("aria-pressed", "aria-checked").any { button.getAttribute(it) == "true" } }
+    page.waitForCondition { button.isOn() }
 }
