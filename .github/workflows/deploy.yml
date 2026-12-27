@@ -19,6 +19,9 @@
 # only in a run started by hand from main ("Run workflow"), which builds, deploys to dev, runs the tests and, if they pass and
 # `deploy_prod` is ticked, goes on to prod after the tech lead's approval. Saves the wait and the Cognito users of a test run
 # on every merge while the app is in development.
+# Parallel Briefs (sdlc/run.yaml -> parallel_briefs; orchestrator card): a Brief's branch, epic/BRF-nnn, takes turns on dev with main and with the
+# other Briefs. A run started by hand from it deploys to dev and runs the tests, only when the branch contains the newest main
+# (epic-contains-main.sh) and once the turns before it are over (job dev-turn). It never reaches prod: deploy-prod runs from main only.
 # Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: deploy
 
@@ -58,7 +61,7 @@ jobs:
   # A new branch, a force push whose previous head is gone, a manual run and any event but a push count as code.
   changes:
     name: Which parts changed
-    if: github.ref == 'refs/heads/main'
+    if: (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/epic/') && github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -70,6 +73,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - name: The epic contains the newest main
+        if: startsWith(github.ref, 'refs/heads/epic/')
+        run: .github/scripts/epic-contains-main.sh
       - id: diff
         env:
           BEFORE_SHA: ${{ github.event.before }}
@@ -88,13 +94,13 @@ jobs:
             class="$(git diff --name-only --no-renames "$BEFORE_SHA" "$GITHUB_SHA" | .github/scripts/classify-paths.sh --app)"
             reason="the paths changed between ${BEFORE_SHA:0:12} and ${GITHUB_SHA:0:12}"
             # FLC-072: skip only if dev already has everything but the app. deploy-dev uploads dev-stack as its last step, so the
-            # newest one from main names the commit dev was last deployed from. Unknown, or anything else pending: deploy.
+            # newest one names the commit dev was last deployed from. Unknown, another branch's, or anything else pending: deploy.
             if [ "$class" = app ]; then
-              deployed="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=50" \
-                --jq '[.artifacts[] | select(.workflow_run.head_branch == "main")][0].workflow_run.head_sha // empty')" || deployed=""
+              deployed="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=1" \
+                --jq '.artifacts[0].workflow_run | select(.head_branch == "main") | .head_sha')" || deployed=""
               if [ -z "$deployed" ] || ! git cat-file -e "$deployed^{commit}" 2> /dev/null; then
                 class=code
-                reason="only the app changed, but the commit of the newest dev deployment is unknown"
+                reason="only the app changed, but dev was last deployed from another branch, or from an unknown commit"
               elif [ "$(git diff --name-only --no-renames "$deployed" "$GITHUB_SHA" | .github/scripts/classify-paths.sh --app)" = code ]; then
                 class=code
                 reason="only the app changed, but dev still lacks other changes since its newest deployment, ${deployed:0:12}"
@@ -122,7 +128,7 @@ jobs:
   build:
     name: Build the backend and check the CDK app
     needs: changes
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
+    if: (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/epic/') && github.event_name == 'workflow_dispatch')) && needs.changes.outputs.class == 'code'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -153,10 +159,29 @@ jobs:
           if-no-files-found: error
           retention-days: 30   # as long as a prod approval can wait in the environment (30 days)
 
+  # A job of its own before deploy-dev: waiting inside deploy-dev would hold its concurrency group, which the run waited for may need.
+  dev-turn:
+    name: Wait for the turn on dev
+    needs: [changes, build]
+    if: (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/epic/') && github.event_name == 'workflow_dispatch')) && needs.changes.outputs.class == 'code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350   # one turn with tests takes up to 270; the script gives up after 340
+    permissions:
+      contents: read
+      actions: read   # the other runs of this workflow, and the newest dev-stack artifact
+    outputs:
+      switch: ${{ steps.turn.outputs.switch }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: turn
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/dev-turn.sh wait
+
   deploy-dev:
     name: Deploy to dev
-    needs: [changes, build]
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
+    needs: [changes, build, dev-turn]
+    if: (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/epic/') && github.event_name == 'workflow_dispatch')) && needs.changes.outputs.class == 'code'
     runs-on: ubuntu-latest
     timeout-minutes: 60   # a first deployment creates the CloudFront distribution; the upload waits for its cache invalidation
     environment: dev
@@ -169,6 +194,11 @@ jobs:
       id-token: write   # OIDC token for the deploy role (DES-001 §9)
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # epic-contains-main.sh compares with main
+      - name: The epic still contains the newest main
+        if: startsWith(github.ref, 'refs/heads/epic/')
+        run: .github/scripts/epic-contains-main.sh
       - uses: actions/download-artifact@v7
         with:
           name: backend
@@ -185,6 +215,13 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true
+      # Another branch deployed last: what it added to dev goes with this deployment. Never a table, user pool, bucket, key or secret.
+      - name: No stored data of another branch is deleted
+        if: needs.dev-turn.outputs.switch == 'true'
+        shell: bash   # with pipefail: a diff that fails must fail the step
+        run: |
+          (cd infra && npx cdk diff fitness-dev fitness-account 2>&1) | tee "$RUNNER_TEMP/cdk-diff.txt"
+          .github/scripts/check-cdk-diff.py "$RUNNER_TEMP/cdk-diff.txt" --approved sdlc/approved-infra-changes.txt --stacks fitness-dev fitness-account
       # The dev stack and the account-level budget stack (DES-001 §10, D-9).
       - name: Deploy fitness-dev and fitness-account
         working-directory: infra
@@ -265,7 +302,8 @@ jobs:
     # FLC-054: only in a manual run, which is always `code`: after the dev deployment of this run. A failed or cancelled dev
     # deployment stops the tests, as before. (The `tests` steps below, FLC-032, serve no push any more; kept for a later return.)
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+      !cancelled() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/epic/'))
+      && github.event_name == 'workflow_dispatch'
       && !inputs.dev_web_real_providers
       && ((needs.changes.outputs.class == 'code' && needs.deploy-dev.result == 'success')
       || needs.changes.outputs.class == 'tests')
@@ -288,6 +326,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      - name: Dev holds this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/dev-turn.sh check
       # FLC-078: the fixed provider accounts are shared: wait for an earlier release-matrix run that still uses them (120 minutes at most).
       - name: Wait for the shared dev accounts
         if: matrix.part == 'provider'
