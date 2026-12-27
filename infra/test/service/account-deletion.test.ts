@@ -69,7 +69,7 @@ describe.each(['dev', 'prod'] as const)('account deletion in the %s stack', (env
     expect(conditioned('dynamodb:PutItem')).toEqual(
       stack.testProvider ? [{ 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['TESTPROVIDER#*'] } }] : [],
     );
-    const getUser = statements.filter((s) => s.Action === 'cognito-idp:AdminGetUser');
+    const getUser = statements.filter((s) => [s.Action].flat().includes('cognito-idp:AdminGetUser'));
     expect(getUser).toHaveLength(1);
     expect(JSON.stringify(getUser[0].Resource)).toContain(logicalId(stack.identity.userPool));
     expect(JSON.stringify(getUser[0].Resource)).not.toContain('"*"');
