@@ -1,0 +1,137 @@
+# The dev-destructive job (PLAN-004/TASK-38; ARCH-004 D-8, §11.2; TST-004 strategy, test_data, exit criteria; CP-004/NFR-1).
+# Runs the seven cases that need a truly new or re-created stand-in user, against the dev deployment: TC-3.4.1, TC-3.4.2, TC-5.5.1,
+# TC-6.3.2, TC-6.4.1, TC-6.5.1 and TC-7.2.1. Each makes new Cognito users of the stand-in, and Cognito bills those (50 free a month),
+# so they run here and nowhere else: deploy.yml's post-deployment job and the release matrix start the same tests without
+# ACCEPTANCE_DEV_DESTRUCTIVE=true, and they skip themselves.
+# When: every Monday from 1 to 28 of a month (the first four Mondays: a schedule has no "first four" rule, and day-of-month and
+# day-of-week in one cron line mean "or"), and by hand (the reserve run). Budget: 10 fixed ids + 6 new-user ids + 6 per run x 4 runs
+# = 40 of the cap of 45. Before anything else the job reads the stand-in's count and does not start when fewer than 6 units are left
+# (dev-destructive-count.sh). A run that skipped a case fails (check-dev-destructive-results.py).
+# The six new-user ids are reused every run; each case begins by deleting what the last run left of its id, through the deployed
+# deletion, so the stand-in counts the deletion (the acceptance tests do this, tests/acceptance; never AdminDeleteUser).
+# Only dev: the job runs in the GitHub environment `dev` (main only), assumes the dev test role and runs the tests against the dev
+# stack of the newest dev deployment. It has no prod environment, no prod role and no prod address.
+# The fixed provider accounts are not used here, so this job needs no wait for deploy.yml or release-matrix.yml (FLC-078). Two runs of
+# this job share the six new-user ids, so they run one after another (concurrency group, queued, never cancelled half-way).
+# Public repository (DES-001 D-12, §9): never use pull_request_target, never print codes, tokens, account ids or email addresses.
+name: dev-destructive
+
+on:
+  schedule:
+    - cron: '0 5 * * 1'   # Mondays, 05:00 UTC; the job `when` lets only days 1 to 28 through
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+
+jobs:
+  when:
+    name: Is it one of the first four Mondays, or a manual run
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.day.outputs.run }}
+    steps:
+      - id: day
+        run: |
+          day="$(date -u +%-d)"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$day" -le 28 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Runs: $GITHUB_EVENT_NAME on day $day."
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped: a scheduled Monday on day $day is a fifth Monday; at most four planned runs a month (ARCH-004 §11.2)."
+          fi
+
+  dev-destructive:
+    name: New-user cases against dev (dev-destructive)
+    needs: when
+    if: needs.when.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: dev
+    concurrency:
+      group: dev-destructive
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read     # the dev-stack artifact of the newest dev deployment, from another workflow run
+      id-token: write   # OIDC token for the test role (DES-001 §9)
+    env:
+      ACCEPTANCE_DEV_DESTRUCTIVE: 'true'   # lets the new-user cases run (tests/acceptance: NewUserAccount.requireRoom)
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      # The dev stack of the newest dev deployment, as the nightly iOS run and the release matrix find it.
+      - name: Newest dev deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then echo "::error::No dev-stack artifact: deploy to dev first."; exit 1; fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-stack
+          run-id: ${{ steps.deployment.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Dev stack properties
+        run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
+      # Build everything before the test role's session starts, so the session covers only the test runs.
+      - name: Build the tests and the helper
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance-helper-server:installDist :acceptance:compileTestKotlinJvm :acceptance:compileE2eBrowserKotlinJvm \
+            :acceptance:installPlaywrightBrowsers $DEV_STACK_PROPERTIES
+      - name: Test role
+        env:
+          DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: .github/scripts/test-role-arn.sh "$DEPLOY_ROLE_ARN"
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.TEST_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+          role-duration-seconds: 7200
+      # The count first: fewer than 6 units left of the cap of 45 stops the job with an error, before any user is made.
+      - name: Stand-in count of billed users (before)
+        run: .github/scripts/dev-destructive-count.sh check
+      - name: Start the acceptance helper
+        run: .github/scripts/start-acceptance-helper.sh dev-stack.json
+      # The cases run by name. jvmTest is the integration level (the lifecycle task integrationTest takes no filter).
+      - name: Integration level (TC-3.4.1, TC-3.4.2, TC-6.3.2, TC-6.5.1, TC-7.2.1)
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:jvmTest \
+            --tests '*tst_004_tc_3_4_1_*' --tests '*tst_004_tc_3_4_2_*' --tests '*tst_004_tc_6_3_2_*' \
+            --tests '*tst_004_tc_6_5_1_*' --tests '*tst_004_tc_7_2_1_*' $DEV_STACK_PROPERTIES
+      - name: e2e level in a browser (TC-5.5.1, TC-6.4.1)
+        if: ${{ !cancelled() }}
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:e2eBrowserTest --tests '*tst_004_tc_5_5_1*' --tests '*tst_004_tc_6_4_1*' $DEV_STACK_PROPERTIES
+      - name: Stand-in count of billed users (after)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/dev-destructive-count.sh report
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: dev-destructive-results
+          path: |
+            tests/acceptance/build/test-results/
+            tests/acceptance/build/e2e-artifacts/
+          if-no-files-found: ignore
+          retention-days: 30
+      # TST-004 exit criteria: the seven cases pass in the most recent run of this job. A case that skipped itself fails here.
+      - name: The seven cases passed
+        if: ${{ !cancelled() }}
+        run: python3 -I .github/scripts/check-dev-destructive-results.py tests/acceptance/build/test-results
