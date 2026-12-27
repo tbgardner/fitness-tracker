@@ -2,7 +2,7 @@ package io.github.tbgardner.fitness.backend.presignup
 
 /**
  * An identity provider of the pool (ARCH-004 D-2, D-8): [name] is the provider's name in the pool, [prefix] starts the user name
- * of each of its users (`<name>_<id>`). Apple's emails are always verified and its mapping has no flag ([alwaysVerified]).
+ * of each of its users (`<name>_<id>`). Apple's emails are always verified ([alwaysVerified]).
  */
 data class Provider(val name: String, val alwaysVerified: Boolean) {
     val prefix: String get() = "${name}_"

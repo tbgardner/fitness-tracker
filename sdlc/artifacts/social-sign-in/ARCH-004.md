@@ -2,8 +2,8 @@
 id: ARCH-004
 type: architecture
 title: "Fiare — sign in with Apple and Google"
-version: 7
-status: approved
+version: 8
+status: in_review
 parents:
   - id: CP-004
     version: 2
@@ -14,9 +14,9 @@ ui_components: [COMP-2, COMP-3, COMP-8]
 owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-25
-updated: 2026-12-26
-approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
-approved_at: 2026-12-26
+updated: 2026-12-27
+approved_by: null
+approved_at: null
 ---
 
 # Fiare — sign in with Apple and Google — Architecture
@@ -114,7 +114,7 @@ The browser sheet shows Apple's or Google's own page; its words are theirs and n
   - **DNS.** The environment stack writes the alias A record of the sign-in address to the distribution Cognito makes for it, read from the domain resource's attribute `CloudFrontDistribution`. Cognito creates a custom domain only when the parent name resolves: `fiare.app` and `dev.fiare.app` have A records today (checked on 2026-12-25), and the domain resource depends on the web address's A record, so a new stack deploys too.
   - **Settings.** The host is in `ADDRESSES` of `infra/lib/config.ts` (`authHost`), the only place with host names. The domain uses the classic hosted pages (branding version 1), the only ones of the Lite plan.
 
-  Google: scopes `openid email` only; attribute mapping `email` and `email_verified`. Apple: scope `email` only (no `name`); attribute mapping `email`. Nothing else is mapped, so what Fiare stores is the email address, its verified flag and the provider's id, which is the part of the Cognito user name after the provider prefix (`Google_<id>`, `SignInWithApple_<id>`) and the pool's `identities` attribute ([CP-004/BR-4](CP-004.md#br-4)). The providers' keys are never in the repository: the CDK reads them at deploy time with Secrets Manager dynamic references from the secrets of [D-9](#d-9), shared by dev and prod. The same CDK change keeps `featurePlan: LITE` and everything else of the pool as it is (no Schema, sign-in alias or name change: any of those replaces the pool, BRF-004 §9).
+  Google: scopes `openid email` only. Apple: scope `email` only (no `name`). Both: attribute mapping `email` and `email_verified`; without the flag Cognito marks an account's email as unverified at each sign-in with that provider, which ends the password reset and later joins ([D-3](#d-3)). Nothing else is mapped, so what Fiare stores is the email address, its verified flag and the provider's id, which is the part of the Cognito user name after the provider prefix (`Google_<id>`, `SignInWithApple_<id>`) and the pool's `identities` attribute ([CP-004/BR-4](CP-004.md#br-4)). The providers' keys are never in the repository: the CDK reads them at deploy time with Secrets Manager dynamic references from the secrets of [D-9](#d-9), shared by dev and prod. The same CDK change keeps `featurePlan: LITE` and everything else of the pool as it is (no Schema, sign-in alias or name change: any of those replaces the pool, BRF-004 §9).
 - **Alternatives:** Cognito prefix domains, `fiare-dev-auth` and `fiare-prod-auth` under `amazoncognito.com` (version 1 of this Architecture: no certificate and no DNS, but Google shows an app's name only after it has verified the brand, which needs proof of ownership of every domain the client uses, and nobody can prove that for Amazon's); a prefix domain for dev only (dev and prod share one Google client, so its address would block the verification too); a second name on the web address's certificate (replaces a certificate in use, and Cognito wants the sign-in address as the main name); a generic OpenID Connect provider for Apple and Google (billed apart with only 50 free users, [BRF-004 §8](BRF-004.md)); separate Google and Apple keys per environment (twice the secrets and consoles for no gain: both environments' return addresses are registered once).
 - **Consequences:** Each environment's redirect address is `https://<sign-in address>/oauth2/idpresponse`, registered in the human setup (§10.1). A new custom domain can take up to an hour to answer everywhere (§13). Sign-in traffic passes through CloudFront like the web app's; the user pool and everything stored stay in eu-central-1. The two sign-in addresses are not parent and child of each other, so Cognito's session cookie of one is never sent to the other. Google's page shows the name Fiare only after the brand verification of §10.2; until then it shows the address `fiare.app`.
 
@@ -377,3 +377,4 @@ Prices as known when drafting, not read from AWS today ([Q-8](#q-8)); without VA
 | 5 | 2026-12-26 | AI (Claude, project thread) | The tech lead's answer to [Q-12](#q-12): after a log-out the next provider sign-in goes back to Google or Apple. Changed: new [D-11](#d-11) (the start page), §3 ([COMP-1](#comp-1), [COMP-4](#comp-4), [COMP-8](#comp-8)), §3.1 (both rows, new paragraph on the start page), the last consequence of [D-1](#d-1), §3.2 (the "Signing in" row also covers the start page), §8 (the [CP-004/NFR-6](CP-004.md#nfr-6) row), §9, §13 (two rows), new [Q-12](#q-12). Unchanged: every other decision, the API contract, the data model, the wording of the screen texts, costs. v4 was approved on 2026-12-26 by Tiberiu Gradinariu (tech lead) |
 | 6 | 2026-12-26 | Claude (architecture agent, sdlc/run revise), for the tech lead | The answer to TASK-29's Q-TASK-29-3 (option a): the integration cases run the inbound federation handler in the test JVM, so the dev test role gets PutItem on `APPLETOKEN#*`. Changed: §9 (IAM bullet). Unchanged: components, decisions, API contract, data model, screen texts, costs. v5 was approved on 2026-12-26 by Tiberiu Gradinariu (tech lead) |
 | 7 | 2026-12-26 | Claude (architecture agent, sdlc/run revise), for the tech lead | The answer to TASK-30's Q-TASK-30-2 (option B): the deletion function reads the account's identities itself when the payload carries no Apple id, and deletes Apple's token item before it removes the account. Changed: §5.3 (row AP-6, used-by), §9 (IAM bullet: `AdminGetUser` for the deletion function). Unchanged: components, decisions (D-6's text stays), API contract, data model, screen texts, costs. v6 was approved on 2026-12-26 by AI gate (gate-reviewer@3, claude-opus-5-5) |
+| 8 | 2026-12-27 | AI (Claude, project thread) | A finding of PLAN-004/TASK-39 with a real Apple account on dev: after an Apple sign-in was joined to a password account, Cognito marked the account's email as unverified, because Apple's `email_verified` was not mapped. Changed: [D-2](#d-2) (Apple also maps `email_verified`, and so does the stand-in's Apple provider). Unchanged: every other decision, components, API contract, data model, screen texts, costs. v7 was approved on 2026-12-26 by AI gate (gate-reviewer@3, claude-opus-5-5) |
