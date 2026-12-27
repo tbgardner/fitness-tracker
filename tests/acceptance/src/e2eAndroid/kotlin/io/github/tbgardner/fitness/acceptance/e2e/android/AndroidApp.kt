@@ -386,9 +386,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         const val SIGN_UP_EVIDENCE = "sign-up"
 
         /** Where [close] saves the screen each case ended on; run-android-e2e.sh pulls it (FLC-016). */
+        const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
         const val KEYBOARD_TIMEOUT = 5_000L
         const val KEYBOARD_POLL = 200L
-        const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
         private val TYPED_VALUE = Regex("(EditableText|InputText) = '(.*)'")
 
         /** Screenshot file names stay short: the test names are long sentences. */
