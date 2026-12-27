@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
 
-import android.os.ParcelFileDescriptor
 import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -9,7 +8,6 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipFile
 import kotlin.test.assertTrue
@@ -159,7 +157,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
                 val focused = device.waitToFind(fieldSelector(label).focused(true), FOCUS_TIMEOUT)
                 if (focused != null) {
                     focused.text = ""
-                    shell("input text ${inputTextArgument(value)}")
+                    runShellQuietly("input text ${inputTextArgument(value)}")
                     device.waitForIdle()
                     // Compose reports a password field's masked text to accessibility: its text can never match, so it is not checked.
                     if (label == ScreenText.PASSWORD_FIELD) return
@@ -219,21 +217,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      * run-android-e2e.sh pulls into the uploaded results (FLC-016). Saving them is never the failure.
      */
     private fun failWithScreen(message: String): Nothing {
-        val name = "blackbox-${System.currentTimeMillis()}"
-        runCatching {
-            shell("mkdir -p $SCREENS_DIR")
-            shell("screencap -p $SCREENS_DIR/$name.png")
-            val tree = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toByteArray()
-            writeAsShell("$SCREENS_DIR/$name.xml", tree)
-        }
+        device.saveScreen()
         fail(message)
-    }
-
-    /** Writes [bytes] to [path] as the shell user (this test process may not write to /data/local/tmp), through `tee`. */
-    private fun writeAsShell(path: String, bytes: ByteArray) {
-        val (output, input) = instrumentation.uiAutomation.executeShellCommandRw("tee $path")
-        ParcelFileDescriptor.AutoCloseOutputStream(input).use { it.write(bytes) }
-        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 
     /** Closes the keyboard when it is shown. */
