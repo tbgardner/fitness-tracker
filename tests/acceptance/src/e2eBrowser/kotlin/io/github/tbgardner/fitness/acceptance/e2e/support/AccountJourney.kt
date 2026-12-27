@@ -21,7 +21,7 @@ object AccountTexts {
 /** Logs one workout with a custom exercise that the user creates in the picker (shoulders main), one set, dated now, and saves it. */
 fun Visitor.logWorkoutWithNewCustomExercise(name: String, reps: Int, weightKg: String) {
     startNewWorkout()
-    click(WorkoutTexts.ADD_EXERCISE)
+    openExerciseSearch()
     createExercise(name, main = "shoulders", secondary = null)
     seePickerAfterSave()
     seeRowInPicker(name)

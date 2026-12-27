@@ -44,7 +44,7 @@ class ExerciseE2eTest {
         // When the user adds squat to a new workout dated 10 March
         visitor.startNewWorkout()
         visitor.fill(ExerciseTexts.DATE_TIME, ExerciseTexts.DATE_FORMAT_EXAMPLE)
-        visitor.click(WorkoutTexts.ADD_EXERCISE)
+        visitor.openExerciseSearch()
         visitor.fill(WorkoutTexts.SEARCH_EXERCISES, "Back Squat")
         visitor.choose("Back Squat")
 

@@ -27,7 +27,7 @@ fun Visitor.logWorkoutOf(dateTime: String, exercises: List<String>, sets: List<W
     startNewWorkout()
     fill(ExerciseTexts.DATE_TIME, dateTime)
     exercises.forEach { exercise ->
-        click(WorkoutTexts.ADD_EXERCISE)
+        openExerciseSearch()
         fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
         choose(exercise)
         // Attached, not visible: the button can be below the window, where Compose reports it hidden; click() scrolls to it.

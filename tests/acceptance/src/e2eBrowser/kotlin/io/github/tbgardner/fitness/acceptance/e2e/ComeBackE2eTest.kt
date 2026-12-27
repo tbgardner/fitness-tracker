@@ -80,7 +80,7 @@ class ComeBackE2eTest {
             visitor.logInAsFixed(accounts, email, password)
             val day = visitor.today()
             visitor.startNewWorkout()
-            visitor.click(WorkoutTexts.ADD_EXERCISE)
+            visitor.openExerciseSearch()
             visitor.fill(WorkoutTexts.SEARCH_EXERCISES, "Back Squat")
             visitor.choose("Back Squat")
             visitor.addSet("Back Squat")

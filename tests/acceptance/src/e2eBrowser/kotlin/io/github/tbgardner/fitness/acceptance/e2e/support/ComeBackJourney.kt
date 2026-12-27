@@ -22,7 +22,7 @@ object ComeBackTexts {
 fun Visitor.enterUnsavedWorkout(exercise: String, sets: List<SetToLog>, dateTime: String) {
     startNewWorkout()
     fill(ExerciseTexts.DATE_TIME, dateTime)
-    click(WorkoutTexts.ADD_EXERCISE)
+    openExerciseSearch()
     fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
     choose(exercise)
     page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.addSet(exercise))).first()

@@ -31,9 +31,9 @@ class ComeBackE2eTest {
         app.assertLoggedIn()
     }
 
-    private fun fieldText(label: String): String =
-        rule.onAllNodes(hasSetTextAction() and (hasText(label) or hasContentDescription(label)), useUnmergedTree = true)
-            .fetchSemanticsNodes().first().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+    // In the merged tree, as [AndroidApp.typeInto]: the label is a node inside the field, so only there the field has it.
+    private fun fieldText(label: String): String = rule.onAllNodes(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
+        .fetchSemanticsNodes().first().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
     private fun comeBackCase(example: String, leave: (AndroidApp) -> Unit) {
         TestAccount.fixed("lifter@example.com", "Lift2026", "ComeBackE2eTest.tc_1_1_1_$example").use { account ->

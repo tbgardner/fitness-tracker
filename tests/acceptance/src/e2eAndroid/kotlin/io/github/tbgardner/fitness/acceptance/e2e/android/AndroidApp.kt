@@ -24,6 +24,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
@@ -193,23 +194,24 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
      */
     fun startNewWorkout() {
         rule.scrollToAndClick(
-            hasText(LOG_WORKOUT) and hasClickAction() and
+            hasText(LOG_WORKOUT) and hasClickAction() and isEnabled() and
                 !hasAnyAncestor(hasContentDescription(EMPTY_MONTH)) and
                 !hasAnyAncestor(hasContentDescription(DAY_PANEL)),
         )
     }
 
     /**
-     * Presses "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
-     * workout (FLC-019), so "Log workout" is shown and "Save workout" is gone. Fails after 10 s, with the screen saved by [close].
+     * Presses "Save workout" and waits until the save has finished. The calendar home is shown at once, while the workout is still
+     * being saved; "Log workout" can be pressed only after the API stored it (CP-005/US-3, ARCH-005 D-6). Fails after
+     * [SAVE_TIMEOUT], with the screen saved by [close]: after a failed save the button says "Continue workout".
      */
     fun saveWorkout() {
         // The keyboard covers the screen's lower part: close it first, so the last screen shows an error if the save fails (FLC-023).
         closeKeyboard()
         press(SAVE_WORKOUT)
         try {
-            rule.waitUntil("the calendar home is shown after Save workout", 10_000) {
-                rule.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() &&
+            rule.waitUntil("\"Log workout\" can be pressed after Save workout", SAVE_TIMEOUT) {
+                rule.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() &&
                     rule.onAllNodes(hasText(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
             }
         } catch (e: Throwable) {
@@ -371,6 +373,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         waitFor(workoutGroup)
     }
 
+    /** Opens the selected day's workout: the group "Workout <HH:mm>" is what can be pressed, not the texts inside it. */
+    fun openWorkoutOfSelectedDay() = rule.scrollToAndClick(workoutGroup)
+
     /** The text of a set (for example "5 × 105", "8 reps") is shown inside the selected day's workout (waits for it). */
     fun seeSetOfSelectedDay(text: String) {
         val matcher = workoutGroup and hasAnyDescendant(hasText(text))
@@ -448,6 +453,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         /** Where [close] saves the screen each case ended on; run-android-e2e.sh pulls it (FLC-016). */
         const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
         const val KEYBOARD_TIMEOUT = 5_000L
+
+        /** Above the 15 s after which the app itself gives a save up (ARCH-005 Q-2). */
+        const val SAVE_TIMEOUT = 20_000L
         const val KEYBOARD_POLL = 200L
         private val TYPED_VALUE = Regex("(EditableText|InputText) = '(.*)'")
 

@@ -14,6 +14,7 @@ import io.github.tbgardner.fitness.shared.model.PerformedAt
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -32,9 +33,11 @@ private const val DIP = "weighted-dip"
  */
 private fun daysBeforeToday(days: Long): LocalDate = LocalDate.now(ZoneOffset.UTC).minusDays(days)
 
-private fun noonOf(day: LocalDate): String = OffsetDateTime.of(day.atTime(12, 0), ZoneOffset.UTC).toString().replace("+00:00", "Z")
+/** Written with its seconds, as the app and the store write it: OffsetDateTime.toString() leaves out seconds that are zero. */
+private fun noonOf(day: LocalDate): String = "${day}T12:00:00Z"
 
-private fun nowAsPerformedAt(): PerformedAt = PerformedAt.parse(OffsetDateTime.now(ZoneOffset.UTC).withNano(0).toString())
+private fun nowAsPerformedAt(): PerformedAt =
+    PerformedAt.parse(DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(OffsetDateTime.now(ZoneOffset.UTC).withNano(0)))
 
 /** Bodyweight exercises over the HTTP API (CP-005/US-4, US-2.AC-6; ARCH-005 D-3), on dev with the test role. */
 class BodyweightExercisesTest {
