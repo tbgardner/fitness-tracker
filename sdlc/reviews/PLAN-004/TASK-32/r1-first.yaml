@@ -1,0 +1,84 @@
+id: REV-TASK-32-r1
+type: review
+task: PLAN-004/TASK-32
+change_request: "pull request #924"
+commit: "ca42c5c3a6557d1dac8b2dc5c2a2b4b3a244cdcf"
+round: 1
+date: 2026-12-27
+packet: "b972e8d033f37630cbb3a2b1c5850e88008d0b482cbb51abae974a733f24b3bd"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped (no iOS change)
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Kotlin lint (ktlint, Android lint)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; TC-5.5.1 (e2e) runs in the post-deployment dev-destructive job
+  contract: pass           # "Acceptance tests (compile all levels, helper, ui)": success; no contract change in the diff
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # the diff touches only app/src/commonMain/.../auth/NoticeStep.kt and app/src/commonTest/.../NoticeStepTest.kt (COMP-2/COMP-3); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-5.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/NoticeStep.kt:149: the link is labelled ScreenLabels.LOG_IN_WITH_YOUR_EMAIL and now calls logInWithEmail()"
+        - "NoticeStep.kt:102-126: logInWithEmail() sends requestAccountDeletion(AccountDeletionRequestDto(DELETION_CONFIRMATION_WORD)), then onLeave()"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:157-164: onLeave calls sessionEnd.askedByApp() and cognitoClient.signOut(), so the step is left and Log in is shown"
+        - "NoticeStepTest.theLinkSendsTheConfirmationWordWithoutADialogAndThenLeaves: exactly one request, POST /profile/deletion with {\"confirmation\":\"DELETE\"}, then onLeave"
+        - "ProviderSignInE2eTest.`tst_004_tc_5_5_1 the notice step's link to log in with email leaves the step, creates nothing and shows login` (post-deployment)"
+  test_cases:
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt:98-132, `tst_004_tc_5_5_1 the notice step's link to log in with email leaves the step, creates nothing and shows login`: e2e level (browser, dev-destructive). Given: a new Google stand-in user on the notice step, and the test checks that the user exists. When: it sees ProviderTexts.LOG_IN_WITH_YOUR_EMAIL and chooses it. Then: seeLoginScreenNotSignUp, assertNotLoggedIn, the notice step is gone, and the user is polled until it no longer exists ('creates nothing'). Every part of the case's then is asserted, and nothing more. The test was written by an earlier test task and is not changed here."
+        - "It runs in the post-deployment dev-destructive job against dev, not in this pipeline. The code path it relies on is NoticeStep.kt:102-126 and App.kt:157-164."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "NoticeStep.kt:112: the body is AccountDeletionRequestDto(DELETION_CONFIRMATION_WORD), the shared COMP-1 word, so no literal is re-implemented in the app; there is no dialog"
+        - "NoticeStep.kt:104-107: once acceptanceRecorded is true the link only leaves (see F-1 for the one case the app can't know about)"
+        - "NoticeStepTest.theCallIsNeverMadeForAnAccountThatAccepted: after a successful PUT /profile/privacy-notice, pressing the link sends no deletion and leaves once (the DoD item)"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "App.kt:139-140: the step is shown only after getProfile answers 403 PRIVACY_NOTICE_REQUIRED, so an account on the step has no accepted version; requestAccountDeletion is one of the two operations D-4 exempts from the gate"
+        - "NoticeStep.kt:88: acceptanceRecorded is set only after acceptPrivacyNotice succeeds"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "D-5 / NoticeStep.kt:84-98, 102-107"
+      text: "acceptanceRecorded is set only when the app sees acceptPrivacyNotice succeed. If the server records the acceptance but the answer is lost (a network failure or timeout after the commit), or the call fails after the attribute is set but before the profile is written, the step stays with an error and acceptanceRecorded is false. Pressing the link then deletes an account that has a version recorded. D-5 says the app never does this. The impact is small: the account still has no workouts, because the step was never left, and the user asked to leave. That is why this is minor."
+      suggestion: "After a failed acceptPrivacyNotice, don't trust the local flag. For example, call getProfile before the deletion and send it only when that call answers 403 PRIVACY_NOTICE_REQUIRED, or else just leave. A unit test for the failed-accept-then-link path would prove it."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Decided by standing answer: Q-TASK-32-1 (SA-2)"
+      text: "Q-TASK-32-1 matches SA-2. A failed deletion maps to no specific message, and the code uses the existing network and unexpected-error messages under the last control, as UXD-004 §5 says for errors on this step (NoticeStep.kt:119-123, 150). Staying on the step follows from the same UXD-004 §5 rule. The question is listed only in the description, not with the full field form of _shared.md §2 (status, blocking, answer). That is cosmetic."
+      suggestion: "Write it as '- **Q-TASK-32-1** (status: answered, blocking: no): … answer: \"SA-2: …\"' in the next description."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "UXD-004 §5 Busy / NoticeStep.kt:110, 149"
+      text: "The controls are disabled while the deletion runs, and they come back on failure. NoticeStepTest.theControlsAreDisabledWhileTheDeletionRuns checks Continue and the link. BackHandler(enabled = !busy) also keeps the back action off while it runs. The phone's back action still leaves without deleting. The task names only the link, and the account stays gated by D-4, so that is in scope as the coder describes it."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "NoticeStepTest.kt"
+      text: "These are the coder's own unit tests, not acceptance cases, so their names don't need a case ID. continueWithoutTheTickSendsNothing repeats behaviour from an earlier task and adds nothing for this task. That is harmless."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

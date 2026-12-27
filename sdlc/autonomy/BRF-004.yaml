@@ -2064,3 +2064,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/921
   status: to_confirm
   risk: sensitive code
+- id: D-148
+  at: '2026-12-27T03:19:17Z'
+  kind: decision
+  subject: PLAN-004/TASK-32
+  text: (standing answer) Q-TASK-32-1 — SA-2 — a failed deletion on the notice step shows the existing network or unexpected-error
+    message and keeps the step
+  link: https://github.com/tbgardner/fitness-tracker/pull/924
+  status: to_confirm
+- id: D-149
+  at: '2026-12-27T03:19:17Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-32
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/924
+  status: to_confirm
+  risk: sensitive code
