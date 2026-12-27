@@ -127,6 +127,9 @@ for entry in "${modules[@]}"; do
   "$gradle" -p "$root" ":$project:connectedDebugAndroidTest" "$@" > "$log" 2>&1
   gradle_status=$?
   stop_event_log "$screens/event-log.txt"
+  # The logs are uploaded: without the texts that the tests typed. Logs that can't be cleaned are not kept.
+  "$root/.github/scripts/remove-typed-text.py" "$dir/build/outputs/androidTest-results" "$log" \
+    || { echo ":$project: the logs could not be cleaned; deleting the results."; rm -rf "$dir/build/outputs/androidTest-results" "$log"; }
   "$adb" pull "$screens_on_device/." "$screens/" > /dev/null 2>&1 || echo ":$project: no screens to pull."
 
   if [ -n "$(find "$results" -name '*.xml' 2>/dev/null | head -n 1)" ]; then

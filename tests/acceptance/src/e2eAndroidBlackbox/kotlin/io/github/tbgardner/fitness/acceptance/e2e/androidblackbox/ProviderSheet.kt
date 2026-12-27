@@ -15,7 +15,8 @@ import io.github.tbgardner.fitness.acceptance.helper.TestProviderPageText as Tex
 /**
  * Drives the stand-in provider's page (ARCH-004 D-8, §3.2 "Test provider page") in the Custom Tab the app opens on Android, the way
  * a user does: by the page's texts, never by an id (PLAN-004/TASK-9). UiAutomator sees the page through the accessibility tree, so
- * a field is the edit field below its label's text, and a checkbox is found by its text. The access code is typed, never printed.
+ * a field is the edit field below its label's text, and a checkbox is found by its text. The access code is typed,
+ * never printed or logged.
  * After "Sign in", "Cancel" or "Fail" the tab hands the `fiare://auth/callback` address to the app, so [awaitClosed] waits for the
  * page to be gone and the app's package to be in front.
  */
@@ -65,9 +66,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
     }
 
     private fun type(label: String, value: String) {
-        val edit = fieldBelow(label)
-        edit.click()
-        edit.text = value
+        fieldBelow(label).setTextQuietly(value)
         device.waitForIdle()
     }
 
@@ -110,7 +109,10 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
             device.waitToFind(selector, POLL)?.let { return it }
             device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, SCROLL_PERCENT)
         }
-        return device.findObject(selector) ?: fail("not shown on the stand-in's page: $selector")
+        return device.findObject(selector) ?: run {
+            device.saveScreen()
+            fail("not shown on the stand-in's page: $selector")
+        }
     }
 
     /** Chrome's first-run screens that can come before the page when the emulator's browser was never opened. */
