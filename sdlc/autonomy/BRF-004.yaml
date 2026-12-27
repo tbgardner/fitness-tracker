@@ -1940,3 +1940,16 @@ entries:
   link: sdlc/reviews/gates/FLC-087-v1-r1.yaml
   status: to_confirm
   task: TASK-30
+- id: D-140
+  at: '2026-12-27T02:37:26Z'
+  kind: flc_done
+  subject: FLC-087
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: In both stacks the deletion function''s
+    role has one Cognito statement, with AdminDeleteUser and AdminGetUser on its own stack''s user pool only (test-role.test.ts,
+    account-deletion.test.ts); infra: npm run build and npm test pass without TASK-30''s work; With TASK-30''s branch merged
+    in and its two follow-up edits made, the infra build and tests pass; sdlc validators pass; After the merge, the infra
+    tests pass on PLAN-004/TASK-30 with origin/main merged in and the follow-up edits made, or fail for another reason than
+    the deletion role''s Cognito statement; Q-TASK-30-3 is closed on PLAN-004/TASK-30''s change request (#898) as resolved
+    by FLC-087'
+  link: '#914 merged (531d59c)'
+  status: to_confirm
