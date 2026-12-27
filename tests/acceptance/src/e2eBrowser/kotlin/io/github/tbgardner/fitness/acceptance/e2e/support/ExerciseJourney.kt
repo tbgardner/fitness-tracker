@@ -2,7 +2,6 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
-import com.microsoft.playwright.options.AriaRole
 import com.microsoft.playwright.options.WaitForSelectorState
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import kotlin.test.assertTrue
@@ -29,10 +28,10 @@ object ExerciseTexts {
     fun group(name: String) = name.replaceFirstChar { it.uppercase() }
 }
 
-/** From the signed-in screen to the exercise picker: "Log workout", then "Add exercise" (DES-001 §3.2). */
+/** From the signed-in screen to the exercise picker: "Log workout", then the exercise search (see [Visitor.openExerciseSearch]). */
 fun Visitor.openExercisePicker() {
     startNewWorkout()
-    click(WorkoutTexts.ADD_EXERCISE)
+    openExerciseSearch()
 }
 
 /** Picks [group] (a group's name such as "shoulders") in the form's selector with the label [selector]. */
@@ -56,7 +55,8 @@ fun Visitor.createExercise(name: String, main: String, secondary: String?) {
     fill(ExerciseTexts.NAME_FIELD, name)
     chooseGroup(ExerciseTexts.MAIN_GROUP_FIELD, main)
     if (secondary != null) chooseGroup(ExerciseTexts.SECONDARY_GROUP_FIELD, secondary)
-    click(ExerciseTexts.SAVE)
+    // By its whole name: in a wide window "Save workout" is on the screen too
+    choose(ExerciseTexts.SAVE)
 }
 
 /** The picker is shown again: its search field is there and the create form's Name field is gone. */
@@ -73,7 +73,7 @@ fun Visitor.seePickerAfterSave() {
  */
 fun Visitor.seeRowInPicker(name: String) {
     fill(WorkoutTexts.SEARCH_EXERCISES, name)
-    page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name).setExact(true)).first().waitFor()
+    buttonOrCard(name).first().waitFor()
 }
 
 /** The text of the previous-performance cell of set [number], once it shows something or after a short wait for an empty one. */

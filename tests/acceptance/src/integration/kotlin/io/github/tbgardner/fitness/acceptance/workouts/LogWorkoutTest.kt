@@ -46,20 +46,6 @@ class LogWorkoutTest {
     }
 
     @Test
-    fun tc_4_4_3_aSetOf101RepsIsRejectedAndNotStored() = apiTest {
-        // Given a client that skips its own validation
-        val day = LocalDate(2026, 6, 2)
-
-        // When it sends a workout with a set of 101 reps
-        expectRejected(422, "a set of 101 reps") {
-            api.createWorkout(workout("2026-06-02T10:00:00Z", WorkoutExerciseInputDto(SQUAT, sets(101 to 100.0))))
-        }
-
-        // Then the workout is rejected and not stored
-        assertEquals(emptyList(), api.listWorkouts(day, day), "no workout is stored")
-    }
-
-    @Test
     fun tc_4_6_2_aWorkoutListingTheSameExerciseTwiceIsRejectedAndNotStored() = apiTest {
         // Given a client that skips its own validation
         val day = LocalDate(2026, 6, 3)

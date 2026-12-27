@@ -1,0 +1,71 @@
+id: REV-TASK-2-r1
+type: review
+task: PLAN-005/TASK-2
+change_request: "pull request #783"
+commit: "b025bc43798929d1b9c0c5bd221f2f772421e519"
+round: 1
+date: 2026-12-26
+packet: "c2252449af820a7cb886eedc850bd9065118c74570e6d4b6d9660facc81a1b39"
+agents:
+  author: "coder@7 (runtime and model as recorded by sdlc/run)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds success; Release lanes success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend) success; Kotlin lint success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra) success; the task has no cases
+  contract: pass           # .github/scripts/check-contracts.py rerun by the reviewer: ok for all five copies, ARCH-005 included
+  security_scan: pass      # no failing security job in the pipeline results
+  scope: pass              # diff touches shared/** (COMP-1), backend/build.gradle.kts and backend/.../api/** (COMP-6), contracts/** (COMP-11); no acceptance tests
+  sdlc_validators: pass    # sdlc validators job success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: ARCH-005/D-1
+      verdict: met
+      evidence:
+        - "contracts/ARCH-005.openapi.yaml:96 (createWorkout's request body is CreateWorkoutInput)"
+        - "contracts/ARCH-005.openapi.yaml:478 (CreateWorkoutInput with an optional uuid id)"
+        - "copy is byte-identical to sdlc/artifacts/logging-and-calendar/ARCH-005.openapi.yaml (sha256 d5832cfa…403a3d, as in the packet's Sources)"
+        - "MergedOpenApiTest.arch005DeltaIsMergedLastAndKeepsArch004 (backend and shared, line 42) asserts the createWorkout $ref"
+    - id: ARCH-005/D-2
+      verdict: met
+      evidence:
+        - "contracts/ARCH-005.openapi.yaml:312 (Set.drop)"
+        - "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/MergedOpenApiTest.kt:50 and shared/src/jvmTest/kotlin/io/github/tbgardner/fitness/shared/api/MergedOpenApiTest.kt:50"
+    - id: ARCH-005/D-3
+      verdict: met
+      evidence:
+        - "contracts/ARCH-005.openapi.yaml:291 (Exercise.bodyweight) and :361 (WorkoutExercise.bodyweight)"
+        - "MergedOpenApiTest.arch005DeltaIsMergedLastAndKeepsArch004 asserts Exercise has bodyweight"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "MergedOpenApiTest.arch005DeltaIsMergedLastAndKeepsArch004 (backend and shared)"
+      text: "The test's name says ARCH-005 is merged last, but no assertion depends on the order. ARCH-004 doesn't define Set, Exercise or /workouts, so the test would still pass if ARCH-004 were merged over ARCH-005. The definition-of-done item asks only for the three checks, which the test makes, so DoD is met."
+      suggestion: "In a later task, assert one component that both deltas define (for example info.version == 3.1.0, or a response that ARCH-005 redefines), so that reversing the order fails the test."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "MergedOpenApi.kt (backend and shared)"
+      text: "The ARCH-005 merge is a new function, mergedOpenApiDocumentWithArch005(). mergedOpenApiDocument() is unchanged, so the existing contract tests keep ARCH-001 plus ARCH-004 until PLAN-005/TASK-9, TASK-12 and TASK-13 move them. This fits the task's description ('each contract test moves to them in the task that changes its code'). The function's name is an internal choice."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "MergedOpenApiTest.kt"
+      text: "The test builds a YAML ObjectMapper inline with fully qualified names, which repeats the class's own `delta` field. This is readability only."
+      suggestion: "Reuse the class's existing `delta` field for the ARCH-004 operation."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

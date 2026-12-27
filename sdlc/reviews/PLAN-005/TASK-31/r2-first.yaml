@@ -1,0 +1,104 @@
+id: REV-TASK-31-r2
+type: review
+task: PLAN-005/TASK-31
+change_request: "pull request #905"
+commit: "cda74133052d22aeab1e82c19b3f5843dd27c083"
+round: 2
+date: 2026-12-26
+packet: "15b702655a27df16e76d1767b1094e69b1f0cde32a9fe82be3ac490af920fb81"
+agents:
+  author: "coder@7 (Claude Agent SDK / model not stated in the hand-over)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)"; "Kotlin (iOS)" skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Kotlin lint (ktlint, Android lint)"
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)"
+  contract: pass           # acceptance gate; no contract file changed
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # "Which parts changed"; diff touches app/ (COMP-2, COMP-3) and the acceptance_support harness fix only
+  sdlc_validators: pass    # "sdlc validators"
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-1.AC-5
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt trackEdit (edit slot), openEdit; CalendarScreen.kt SavedDayWorkout with the Unsaved changes note; DayWorkout.kt note line"
+        - "LogWorkoutScreen.kt ownChanges heading and Discard changes button; DiscardWorkoutConfirmation.kt DiscardChangesConfirmation"
+        - "UnsavedChangesUiTest tst_005_tc_1_5_1..tc_1_5_4"
+    - id: CP-005/US-1.AC-9
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt newSlot / editSlot (one Slot per DraftKind)"
+        - "UnsavedChangesUiTest tst_005_tc_1_9_1; WorkoutKeeperTest `a change to a saved workout is kept next to the unfinished one, and a change back removes it`"
+    - id: CP-005/US-1.AC-10
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt trackEdit returns false for a change in a second saved workout; LogWorkoutScreen.kt held → OtherChangesQuestion"
+        - "WorkoutKeeper.kt:307 saveOtherEdit now goes through saveEdit/start in the keeper's scope (F-1 resolved)"
+        - "UnsavedChangesUiTest tst_005_tc_1_10_1; WorkoutKeeperTest `saving the other changes lets the change through, and a failed save keeps them as not saved`"
+    - id: CP-005/US-3.AC-8
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt saveEdit → start → finish(NOT_SAVED); CalendarScreen.kt SavedDayWorkout keeps the saved sets and adds UnsavedWorkoutCard with Try again / Open workout"
+        - "UnsavedChangesUiTest tst_005_tc_3_8_1, tst_005_tc_3_8_2"
+  test_cases:
+    - { id: TC-1.5.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_1: 2026-12-08, 5 × 100 → 5 × 105; saved set shown, the day says unsaved changes (unchanged since r1)"] }
+    - { id: TC-1.5.2, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_2: 5 × 105 with Save workout and Discard changes"] }
+    - { id: TC-1.5.3, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_3: Discard changes, confirm, day shows 5 × 100 without the unsaved mark"] }
+    - { id: TC-1.5.4, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_4: workout gone, no day says unsaved changes; the save-then-delete flow of r1 F-2 is now covered by WorkoutKeeper.deleted clearing lastSaved"] }
+    - { id: TC-1.9.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_9_1: Continue workout opens 5 × 100 and 5 × 105; 2026-12-08 says unsaved changes"] }
+    - { id: TC-1.10.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_10_1: 8 × 60 → 8 × 65 asks first; 2026-12-08 keeps 5 × 105, 2026-12-10 still 8 × 60"] }
+    - { id: TC-3.8.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_3_8_1: no connection, 5 × 100 shown, Not saved, Try again and Open workout"] }
+    - { id: TC-3.8.2, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_3_8_2: Try again, 5 × 105 shown, no Not saved mark"] }
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt start(): writes `saving`, then runs the request in the keeper's scope; save, saveEdit, retryEdit and now saveOtherEdit all use it"
+        - "WorkoutKeeper.kt saveOtherEdit: the caller only joins the keeper's Job, so cancelling the caller leaves the save running (WorkoutKeeperTest `leaving the screen that waits for Save changes does not cancel the save`)"
+        - "One save at a time: `saving` covers both slots; LogWorkoutScreen.kt locked (Q-1), SavedWorkoutLockTest"
+        - "Start check: load() checks drafts of both kinds found in `saving`"
+    - id: CP-005/BR-1
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt discardEdit; deleted() removes the edit draft and now also lastSaved and sentAt for that id; SignedInShell.kt:150"
+        - "WorkoutKeeperTest `deleting a workout removes its unsaved changes`, `deleting a workout clears its last answer`, `discarding the changes removes them`"
+    - id: CP-005/NFR-5
+      verdict: met
+      evidence: ["verified by the task's ui cases, all green in the acceptance gate"]
+  findings:
+    - id: F-7
+      severity: note
+      about: "WorkoutKeeper.kt saveOtherEdit, restore(stored, timeZone, sentAt[...])"
+      text: >-
+        When the other workout's changes were only kept and never sent in this session, sentAt has no entry. "Save changes"
+        then restores them without the saved PerformedAt, so they go out with the device zone's offset, not the workout's
+        saved offset. This is the same kind of gap as F-3 and was already there in round 1. The user can't see it today.
+        The SA-7 line in the description covers retries only.
+      suggestion: >-
+        Optional: keep the saved PerformedAt in the stored edit draft (for example next to `original`), so every path uses
+        it. Or add this path to the SA-7 wording.
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "LogWorkoutScreen.kt OtherChangesQuestion onCancel"
+      text: "Carried from r1: \"Cancel\" puts the opened workout back to its saved values (SA-7 choice). Still listed for the human to confirm."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1    # saveOtherEdit now starts the save with saveEdit → start() in the keeper's scope and only joins the Job; new unit test cancels the caller
+  - F-2    # deleted() clears lastSaved when its id matches; new unit test `deleting a workout clears its last answer`
+  - F-3    # retryEdit restores with sentAt[workoutId], so a retry in the same session keeps the saved offset; the SA-7 wording now says "after an app restart"
+  - F-5    # note, nothing to do
+  - F-6    # note, nothing to do

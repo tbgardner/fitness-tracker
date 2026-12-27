@@ -7,17 +7,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.ChipRow
 import io.github.tbgardner.fitness.app.ui.FilterChip
 import io.github.tbgardner.fitness.app.ui.LabelledField
-import io.github.tbgardner.fitness.app.ui.ListRow
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -41,7 +42,15 @@ private sealed interface PickerPage {
  * The search text and the filter stay while the details or the form are shown.
  */
 @Composable
-internal fun ExercisePicker(apiClient: FitnessApiClient, onChoose: (ExerciseDto) -> Unit, onClose: () -> Unit) {
+internal fun ExercisePicker(
+    apiClient: FitnessApiClient,
+    onChoose: (ExerciseDto) -> Unit,
+    // Null in the wide workout screen, where the list is a column that is always open (ARCH-005 D-9): nothing to close.
+    onClose: (() -> Unit)?,
+    compact: Boolean = false,
+    // False while the workout can't be changed (a save runs, or it is opened read-only): nothing can be chosen or created.
+    enabled: Boolean = true,
+) {
     var exercises by remember { mutableStateOf<List<ExerciseDto>?>(null) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
     var page by remember { mutableStateOf<PickerPage>(PickerPage.Search) }
@@ -79,20 +88,17 @@ internal fun ExercisePicker(apiClient: FitnessApiClient, onChoose: (ExerciseDto)
                 onCancel = { page = PickerPage.Search },
             )
         PickerPage.Search -> {
-            TextButton(ScreenLabels.CANCEL, onClick = onClose)
+            if (onClose != null) TextButton(ScreenLabels.CANCEL, onClick = onClose)
             LabelledField(ScreenLabels.SEARCH_EXERCISES, text, { text = it }, KeyboardType.Text)
             MuscleGroupFilters(group) { group = it }
-            PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = true) { page = PickerPage.Create }
+            PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = enabled) { page = PickerPage.Create }
             failure?.let { Message(it, isError = true) }
             filterExercises(exercises.orEmpty(), text, group).forEach { exercise ->
-                ListRow(
-                    title = exercise.name,
-                    detail = ScreenLabels.muscleGroup(exercise.mainMuscleGroup),
-                    onClick = { onChoose(exercise) },
-                    actionText = ScreenLabels.DETAILS,
-                    actionLabel = ScreenLabels.detailsOf(exercise.name),
-                    group = exercise.mainMuscleGroup,
-                    onAction = { page = PickerPage.Details(exercise) },
+                ExerciseCard(
+                    exercise,
+                    onChoose = { if (enabled) onChoose(exercise) },
+                    onDetails = { page = PickerPage.Details(exercise) },
+                    pictureHeight = if (compact) 64.dp else AppTheme.musclePictureHeight,
                 )
             }
         }

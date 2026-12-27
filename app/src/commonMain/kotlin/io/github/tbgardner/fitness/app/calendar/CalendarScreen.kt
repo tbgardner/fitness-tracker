@@ -2,13 +2,10 @@
 
 package io.github.tbgardner.fitness.app.calendar
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,14 +37,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -58,20 +52,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
-import io.github.tbgardner.fitness.app.prs.plainNumber
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
-import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.SkeletonBlock
 import io.github.tbgardner.fitness.app.ui.StartButton
-import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
+import io.github.tbgardner.fitness.app.workouts.UnsavedState
+import io.github.tbgardner.fitness.app.workouts.UnsavedWorkout
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
-import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import kotlinx.datetime.DateTimeUnit
@@ -110,43 +102,93 @@ internal fun CalendarScreen(
     onLogWorkout: () -> Unit,
     onDay: (LocalDate?) -> Unit,
     wide: Boolean = false,
+    cache: DayWorkoutCache = remember { DayWorkoutCache() },
+    startText: String = ScreenLabels.LOG_WORKOUT,
+    startEnabled: Boolean = true,
+    // The day of a workout that was just saved: the calendar opens on its month with the day selected (CP-005/US-3.AC-9).
+    initialDay: LocalDate? = null,
+    // The day of a workout found saved when the app started: selected when it is in the current month.
+    recoveredDay: LocalDate? = null,
+    saves: SaveView? = null,
 ) {
     val today = LocalClock.current.now().toLocalDateTime(LocalTimeZone.current).date
-    var month by remember { mutableStateOf(LocalDate(today.year, today.month, 1)) }
+    var month by remember { mutableStateOf((initialDay ?: today).let { LocalDate(it.year, it.month, 1) }) }
     // The wide layout selects today when the screen opens (SPEC-002/US-6.AC-4); the phone layout selects nothing until a tap.
-    var selected by remember { mutableStateOf<LocalDate?>(if (wide) today else null) }
+    // A workout that is being saved or not saved on a day of the current month has its day selected when the calendar is opened, so
+    // that its card is in sight (CP-005/US-3.AC-6).
+    // Changes that only wait for a save don't select a day: the user chooses it (CP-005/US-1.AC-5).
+    val editDay = saves?.edit?.takeIf { it.state != UnsavedState.Changes }?.date
+    val unsavedDay = (saves?.unsaved?.date ?: editDay ?: recoveredDay)?.takeIf { it.year == today.year && it.month == today.month }
+    var selected by remember { mutableStateOf<LocalDate?>(initialDay ?: unsavedDay ?: if (wide) today else null) }
     var loaded by remember { mutableStateOf<Loaded>(Loaded.Loading) }
+    // The month `loaded` belongs to: a save that is confirmed loads it again behind what is shown, without grey shapes.
+    var loadedMonth by remember { mutableStateOf<LocalDate?>(null) }
+    // A workout found saved when the app started, which the check settles after the calendar is shown (CP-005/US-3.AC-6).
+    LaunchedEffect(recoveredDay) {
+        if (recoveredDay != null && selected == null && recoveredDay.year == today.year && recoveredDay.month == today.month) {
+            selected = recoveredDay
+        }
+    }
     LaunchedEffect(wide) { if (wide && selected == null) selected = today }
     // A day selected in a month that is no longer shown is out of sight, so it doesn't date a new workout.
     val visibleDay = selected?.takeIf { it.year == month.year && it.month == month.month }
     SideEffect { onDay(visibleDay) }
 
-    LaunchedEffect(month) {
-        loaded = Loaded.Loading
+    LaunchedEffect(month, saves?.saved) {
+        val again = loadedMonth == month && loaded is Loaded.Workouts
+        if (!again) loaded = Loaded.Loading
         val last = month.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
-        loaded =
-            try {
-                Loaded.Workouts(apiClient.listWorkouts(month, last))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                // Any failure, ApiException or not (the web's engine reports a failed request as an Error): the catch-all message.
-                Loaded.Failed
-            }
+        try {
+            loaded = Loaded.Workouts(apiClient.listWorkouts(month, last))
+            loadedMonth = month
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Any failure, ApiException or not (the web's engine reports a failed request as an Error): the catch-all message.
+            if (!again) loaded = Loaded.Failed
+        }
     }
-    val summaries = (loaded as? Loaded.Workouts)?.summaries.orEmpty()
+    // The answer of a confirmed save is shown on its day at once, without another request (ARCH-005 D-6).
+    val answer = saves?.answer
+    remember(answer) { answer?.let { cache[it.id] = it } }
+    val unsaved = saves?.unsaved
+    val listed = (loaded as? Loaded.Workouts)?.summaries.orEmpty()
+    val summaries = buildList {
+        // A workout the keeper is saving, or could not save, is shown once, by the id they share (ARCH-005 D-6).
+        // The answer of a confirmed save replaces the workout of the list, which may be older (a saved workout that was changed).
+        addAll(listed.filter { it.id != unsaved?.id && it.id != answer?.id })
+        if (loaded is Loaded.Workouts && answer != null && answer.localDate.let { it.year == month.year && it.month == month.month }) {
+            add(answer.toSummary())
+        }
+    }
+    val unsavedInMonth = saves?.marked.orEmpty().filter { it.date.year == month.year && it.date.month == month.month }
     val month0 = month
     val monthSection: @Composable () -> Unit = {
-        MonthSection(month0, { month = it }, loaded, summaries, selected, today, onLogWorkout) { selected = it }
+        MonthSection(month0, { month = it }, loaded, summaries, selected, today, unsavedInMonth) { selected = it }
     }
 
     if (wide) {
-        WideCalendar(apiClient, loaded, summaries, selected, onOpenWorkout, onLogWorkout, monthSection)
+        WideCalendar(
+            apiClient,
+            cache,
+            loaded,
+            summaries,
+            selected,
+            onOpenWorkout,
+            onLogWorkout,
+            monthSection,
+            startText,
+            startEnabled,
+            saves,
+        )
         return
     }
     monthSection()
     selected?.let { day ->
-        summaries.filter { it.localDate == day }.forEach { WorkoutRow(it, onOpenWorkout) }
+        // Each workout of the day shows its sets as tiles, loaded once per session (ARCH-005 D-7).
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DayItems(apiClient, cache, summaries, day, saves, onOpenWorkout, card = true)
+        }
     }
     // Room under the content for the floating "Log workout" button, so that it never hides the last row.
     Spacer(Modifier.height(72.dp))
@@ -161,21 +203,49 @@ private fun MonthSection(
     summaries: List<WorkoutSummaryDto>,
     selected: LocalDate?,
     today: LocalDate,
-    onLogWorkout: () -> Unit,
+    unsaved: List<UnsavedWorkout>,
     onSelect: (LocalDate) -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { TextButton(ScreenLabels.PREVIOUS_MONTH, onClick = { onMonth(month.minus(1, DateTimeUnit.MONTH)) }) }
-        Line("${MONTH_NAMES[month.month.ordinal]} ${month.year}")
-        Box(Modifier.weight(1f)) { TextButton(ScreenLabels.NEXT_MONTH, onClick = { onMonth(month.plus(1, DateTimeUnit.MONTH)) }) }
+        // The month between two arrow buttons whose words are only their accessibility labels (CP-005/US-8.AC-1, ARCH-005 §3.2).
+        ArrowButton(ScreenLabels.PREVIOUS_MONTH, forward = false) { onMonth(month.minus(1, DateTimeUnit.MONTH)) }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Line("${MONTH_NAMES[month.month.ordinal]} ${month.year}") }
+        ArrowButton(ScreenLabels.NEXT_MONTH, forward = true) { onMonth(month.plus(1, DateTimeUnit.MONTH)) }
     }
     if (loaded == Loaded.Failed) ErrorCard(Res.string.auth_error_unexpected)
-    MonthGrid(month, summaries, selected, today, ready = loaded != Loaded.Loading, onSelect = onSelect)
+    MonthGrid(month, summaries, selected, today, ready = loaded != Loaded.Loading, unsaved = unsaved, onSelect = onSelect)
     Legend()
-    if (loaded is Loaded.Workouts && summaries.isEmpty()) EmptyMonth(onLogWorkout)
+    if (loaded is Loaded.Workouts && summaries.isEmpty() && unsaved.isEmpty()) EmptyMonth()
+}
+
+/** A 48 dp arrow button with no drawn words; [label] names it for screen readers. */
+@Composable
+private fun ArrowButton(label: String, forward: Boolean, onClick: () -> Unit) {
+    val colour = AppTheme.accent
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(24.dp)) {
+            val w = size.width
+            val h = size.height
+            val x0 = if (forward) w * 0.35f else w * 0.65f
+            val x1 = if (forward) w * 0.65f else w * 0.35f
+            val path = Path().apply {
+                moveTo(x0, h * 0.2f)
+                lineTo(x1, h * 0.5f)
+                lineTo(x0, h * 0.8f)
+            }
+            drawPath(path, colour, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
 }
 
 private val WideMonthMax = 560.dp
+private val WideContentMax = 1200.dp
 
 /**
  * The wide layout (DES-002 D-4, UXD-002 §3): the month (at most 560 dp wide, 60 % of the width at the narrowest) and next to it the
@@ -185,18 +255,23 @@ private val WideMonthMax = 560.dp
 @Composable
 private fun WideCalendar(
     apiClient: FitnessApiClient,
+    cache: DayWorkoutCache,
     loaded: Loaded,
     summaries: List<WorkoutSummaryDto>,
     selected: LocalDate?,
     onOpenWorkout: (String) -> Unit,
     onLogWorkout: () -> Unit,
     monthSection: @Composable () -> Unit,
+    startText: String,
+    startEnabled: Boolean,
+    saves: SaveView?,
 ) {
     val dayWorkouts = summaries.filter { it.localDate == selected }
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-            StartButton(ScreenLabels.LOG_WORKOUT, onClick = onLogWorkout)
-        }
+    // At most 1200 dp wide, at the left of the window (ARCH-005 D-9).
+    Column(
+        Modifier.widthIn(max = WideContentMax).fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val monthWidth = min(WideMonthMax, maxWidth * 0.6f)
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -205,7 +280,16 @@ private fun WideCalendar(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) { monthSection() }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    DayPanel(apiClient, loaded, dayWorkouts, selected != null, onOpenWorkout, onLogWorkout)
+                    DayPanel(apiClient, cache, loaded, dayWorkouts, selected, saves, onOpenWorkout)
+                    // The one "Log workout" button, at the bottom right of the panel, outside its scrolling content (CP-005/US-8.AC-5).
+                    Box(Modifier.fillMaxSize()) {
+                        StartButton(
+                            startText,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                            enabled = startEnabled,
+                            onClick = onLogWorkout,
+                        )
+                    }
                 }
             }
         }
@@ -219,15 +303,17 @@ private fun WideCalendar(
 @Composable
 private fun DayPanel(
     apiClient: FitnessApiClient,
+    cache: DayWorkoutCache,
     loaded: Loaded,
     dayWorkouts: List<WorkoutSummaryDto>,
-    daySelected: Boolean,
+    day: LocalDate?,
+    saves: SaveView?,
     onOpenWorkout: (String) -> Unit,
-    onLogWorkout: () -> Unit,
 ) {
+    val daySelected = day != null
+    val unsavedOfDay = saves?.unsaved?.takeIf { it.date == day }
     Column(
         modifier = Modifier
-            .widthIn(max = 480.dp)
             .fillMaxWidth()
             .fillMaxHeight()
             .background(AppTheme.surface, RoundedCornerShape(AppTheme.cornerLarge))
@@ -236,83 +322,86 @@ private fun DayPanel(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // The button floats over the panel's bottom right: the content scrolls clear of it.
+        val clearOfButton = Modifier.height(72.dp)
         when {
+            // The workout that is being saved or not saved is shown whatever the month's list did (CP-005/US-3.AC-3).
+            unsavedOfDay != null && loaded !is Loaded.Workouts -> DayItems(
+                apiClient,
+                cache,
+                emptyList(),
+                day!!,
+                saves,
+                onOpenWorkout,
+                card = false,
+            )
             loaded == Loaded.Loading && daySelected -> SkeletonBlock()
             loaded !is Loaded.Workouts || !daySelected -> Unit
-            dayWorkouts.isEmpty() -> StartButton(ScreenLabels.LOG_WORKOUT, onClick = onLogWorkout)
-            else -> dayWorkouts.forEach { PanelWorkout(apiClient, it, onOpenWorkout) }
+            dayWorkouts.isEmpty() && unsavedOfDay == null -> Line(ScreenLabels.NO_WORKOUTS_ON_THIS_DAY)
+            else -> DayItems(apiClient, cache, dayWorkouts, day!!, saves, onOpenWorkout, card = false)
         }
+        Spacer(clearOfButton)
     }
 }
 
 /**
- * An exercise's name in the panel, in the `title` style but not drawn upper case: the browser's accessibility tree then holds it as
- * text, which the browser e2e case TC-6.1.1 finds it by (the upper-case card title is exposed as a label only).
+ * The selected [day]'s workouts in the order of their times: the saved ones, and the one that is being saved or "Not saved"
+ * (CP-005/US-3, UXD-005 §3).
  */
 @Composable
-private fun ExerciseName(name: String) {
-    BasicText(name, style = AppTheme.title.toTextStyle())
+private fun DayItems(
+    apiClient: FitnessApiClient,
+    cache: DayWorkoutCache,
+    summaries: List<WorkoutSummaryDto>,
+    day: LocalDate,
+    saves: SaveView?,
+    onOpenWorkout: (String) -> Unit,
+    card: Boolean,
+) {
+    fun WorkoutSummaryDto.timeText() = performedAt.dateTime.time.let {
+        "${it.hour.toString().padStart(2, '0')}:${it.minute.toString().padStart(2, '0')}"
+    }
+    val unsaved = saves?.unsaved?.takeIf { it.date == day }
+    val items = summaries.filter { it.localDate == day }
+    val before = if (unsaved == null) items else items.filter { it.timeText() <= unsaved.time }
+    val after = items - before.toSet()
+    val edit = saves?.edit
+    before.forEach { SavedDayWorkout(apiClient, cache, it, onOpenWorkout, card, saves, edit?.takeIf { e -> e.id == it.id }) }
+    if (unsaved != null && saves != null) UnsavedWorkoutCard(unsaved, saves.onTryAgain, saves.onOpen, card)
+    after.forEach { SavedDayWorkout(apiClient, cache, it, onOpenWorkout, card, saves, edit?.takeIf { e -> e.id == it.id }) }
 }
 
-/** One workout in the day panel: pressing it opens it; its sets come from getWorkout once it is loaded. */
+/**
+ * A saved workout of the day with what the keeper knows of it: with unsaved changes it says so above its saved sets, and while their
+ * save runs or after it failed, its card follows it (CP-005/US-1.AC-5, US-3.AC-8).
+ */
 @Composable
-private fun PanelWorkout(apiClient: FitnessApiClient, summary: WorkoutSummaryDto, onOpen: (String) -> Unit) {
-    var workout by remember(summary.id) { mutableStateOf<WorkoutDto?>(null) }
-    var failed by remember(summary.id) { mutableStateOf(false) }
-    LaunchedEffect(summary.id) {
-        try {
-            workout = apiClient.getWorkout(summary.id)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            failed = true // DES-001's catch-all message (standing answer SA-2)
-        }
-    }
-    val time = summary.performedAt.dateTime.time
-    fun Int.pad() = toString().padStart(2, '0')
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Column(
-        // Pressed like a button, but its texts stay separate nodes (a clickable would merge them into one label).
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .pointerInput(summary.id) { detectTapGestures { onOpen(summary.id) } }
-            // Keyboard: the row takes focus (shown by the theme's focus ring) and Enter or Space opens it (WCAG 2.1.1).
-            .onKeyEvent { event ->
-                val opens = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
-                if (opens && event.type == KeyEventType.KeyUp) onOpen(summary.id)
-                opens
-            }
-            .then(if (focused) Modifier.border(AppTheme.todayRing, AppTheme.focus, RoundedCornerShape(AppTheme.cornerSmall)) else Modifier)
-            .focusable(interactionSource = interaction)
-            .semantics {
-                role = Role.Button
-                // The button's name is what a merged row would say, the time and the exercise names; its texts stay separate nodes.
-                contentDescription = (listOf("${time.hour.pad()}:${time.minute.pad()}") + summary.exerciseNames).joinToString(" ")
-                onClick { onOpen(summary.id).let { true } }
-            },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Line("${time.hour.pad()}:${time.minute.pad()}")
-        val exercises = workout?.exercises
-        if (exercises == null) {
-            summary.exerciseNames.forEach { ExerciseName(it) }
-        } else {
-            exercises.forEach { exercise ->
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    ExerciseName(exercise.exerciseName)
-                    exercise.sets.forEach { Line("${it.reps} × ${plainNumber(it.weightKg)}") }
-                }
-            }
-        }
-        if (failed) Message(Res.string.auth_error_unexpected, isError = true)
+private fun SavedDayWorkout(
+    apiClient: FitnessApiClient,
+    cache: DayWorkoutCache,
+    summary: WorkoutSummaryDto,
+    onOpenWorkout: (String) -> Unit,
+    card: Boolean,
+    saves: SaveView?,
+    mine: UnsavedWorkout?,
+) {
+    DayWorkout(
+        apiClient,
+        cache,
+        summary,
+        onOpenWorkout,
+        card = card,
+        note = if (mine?.state == UnsavedState.Changes) ScreenLabels.UNSAVED_CHANGES else null,
+        fresh = saves?.answer?.takeIf { it.id == summary.id },
+    )
+    if (mine != null && mine.state != UnsavedState.Changes && saves != null) {
+        UnsavedWorkoutCard(mine, saves.onTryAgainEdit, { saves.onOpenEdit(mine.id) }, card)
     }
 }
 
 /** The empty month's card (UXD-002 §3): a dashed outline, the message and a "Log workout" button next to it. */
 @Composable
-private fun EmptyMonth(onLogWorkout: () -> Unit) {
+private fun EmptyMonth() {
     val outline = AppTheme.border
     Column(
         modifier = Modifier
@@ -330,7 +419,6 @@ private fun EmptyMonth(onLogWorkout: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Line(ScreenLabels.NO_WORKOUTS_THIS_MONTH)
-        StartButton(ScreenLabels.LOG_WORKOUT, onClick = onLogWorkout)
     }
 }
 
@@ -341,6 +429,7 @@ private fun MonthGrid(
     selected: LocalDate?,
     today: LocalDate,
     ready: Boolean,
+    unsaved: List<UnsavedWorkout>,
     onSelect: (LocalDate) -> Unit,
 ) {
     // The month sits on `surface`, where the contrast of every dot colour is computed (D-7).
@@ -367,7 +456,13 @@ private fun MonthGrid(
                         } else if (day in 1..days) {
                             val date = LocalDate(month.year, month.month, day)
                             val groups = summaries.filter { it.localDate == date }.flatMap { it.mainMuscleGroups }.toSet()
-                            DayCell(date, groups, date == selected, date == today) { onSelect(date) }
+                            DayCell(
+                                date,
+                                groups,
+                                date == selected,
+                                date == today,
+                                unsaved.filter { it.date == date }.map { it.state },
+                            ) { onSelect(date) }
                         }
                     }
                 }
@@ -381,7 +476,14 @@ private fun MonthGrid(
  * 2 dp ring in `focus` and ", Today" last in its label, so the mark is not colour alone (D-6); a selected cell is filled with the accent.
  */
 @Composable
-internal fun DayCell(date: LocalDate, groups: Set<MuscleGroup>, selected: Boolean, isToday: Boolean, onClick: () -> Unit) {
+internal fun DayCell(
+    date: LocalDate,
+    groups: Set<MuscleGroup>,
+    selected: Boolean,
+    isToday: Boolean,
+    states: List<UnsavedState> = emptyList(),
+    onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(AppTheme.cornerSmall)
     Box(
         modifier = Modifier
@@ -413,6 +515,29 @@ internal fun DayCell(date: LocalDate, groups: Set<MuscleGroup>, selected: Boolea
                             .background(AppTheme.muscleGroups[group.ordinal], CircleShape)
                             .semantics { contentDescription = ScreenLabels.dot(group) },
                     )
+                }
+                // A workout being saved or not saved: a mark and its words after the dots, so not by colour alone (CP-005/US-3.AC-1).
+                states.distinct().forEach { state ->
+                    Box(
+                        Modifier.semantics {
+                            contentDescription = when (state) {
+                                UnsavedState.Saving -> ScreenLabels.CELL_SAVING
+                                UnsavedState.NotSaved -> ScreenLabels.NOT_SAVED
+                                UnsavedState.Changes -> ScreenLabels.UNSAVED_CHANGES
+                            }
+                        },
+                    ) {
+                        SaveMark(
+                            state,
+                            if (selected) {
+                                AppTheme.onAccent
+                            } else if (state == UnsavedState.NotSaved) {
+                                AppTheme.error
+                            } else {
+                                AppTheme.text
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -449,19 +574,5 @@ private fun Legend() {
                 }
             }
         }
-    }
-}
-
-/** A workout of the tapped day: its time and exercise names; pressing it opens the workout. */
-@Composable
-private fun WorkoutRow(summary: WorkoutSummaryDto, onOpen: (String) -> Unit) {
-    val time = summary.performedAt.dateTime.time
-    fun Int.pad() = toString().padStart(2, '0')
-    Column(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onOpen(summary.id) },
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Line("${time.hour.pad()}:${time.minute.pad()}")
-        summary.exerciseNames.forEach { Line(it) }
     }
 }

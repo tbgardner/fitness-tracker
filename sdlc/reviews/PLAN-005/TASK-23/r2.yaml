@@ -1,0 +1,120 @@
+id: REV-TASK-23-r2
+type: review
+task: PLAN-005/TASK-23
+change_request: "pull request #876"
+commit: "b0666478709d8e9caae2518558918fde8f27c363"
+round: 2
+date: 2026-12-26
+packet: "d92634c0e6d3d877e5663ab45a0b109f2f521e87b56a0e3a81d25194e189aa42"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-sonnet-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # app/ (COMP-2, COMP-3) plus one harness fix in acceptance_support (ui/support/HistoryScreens.kt)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-4.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/DayWorkout.kt SetTile: setText(set.reps, set.weightKg) from COMP-1 gives '6 × 10'"
+        - "tests/acceptance/src/e2eBrowser/.../DaysSetsE2eTest.kt tst_005_tc_4_3_1 (browser e2e, run after deployment)"
+    - id: CP-005/US-4.AC-4
+      verdict: met
+      evidence:
+        - "DayWorkout.kt SetTile uses the shared setText, which gives '8 reps' for weight 0"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_4_4_1 (calendar, saved workout, previous performance); acceptance gate: success"
+    - id: CP-005/US-5.AC-2
+      verdict: met
+      evidence:
+        - "DayWorkout.kt SetTiles: a set and the drops after it form one Row with contentDescription 'Drop set', with DropArrow between tiles, in order"
+        - "DaysSetsE2eTest tst_005_tc_5_2_1 (opened workout and selected day; browser e2e, run after deployment)"
+    - id: CP-005/US-7.AC-1
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: the phone layout and the wide DayPanel both render DayWorkout; DayWorkout.kt semantics: role Button, contentDescription 'Workout <HH:mm>', onClick opens"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_2, tst_005_tc_7_1_3; DaysSetsE2eTest tst_005_tc_7_1_1 (web 400 and 1280; Android and iOS suites)"
+    - id: CP-005/US-7.AC-2
+      verdict: met
+      evidence:
+        - "DayWorkout.kt: when exercises == null the summary's exerciseNames stay; when failed, Message(auth_error_unexpected); the group stays clickable"
+        - "OpenedWorkout.kt: when getWorkout fails the workout still opens with its date, time, names and the error"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_2_1; acceptance gate: success"
+  test_cases:
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "DaysSetsE2eTest tst_005_tc_4_3_1: e2e level, 6 reps with +10, shown as '6 × 10'. The browser e2e job runs it after deployment."
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_4_4_1 (three variants): ui level, 8 reps and weight 0; calendar reads Pull-Up with no × or kg; the saved workout has reps 8 and added weight 0, and neither '8 × 0' nor '×' is shown; previous performance is '8 reps'"
+        - "The harness fix (HistoryScreens.kt savedWorkout) sets bodyweight only for weighted-pull-up, matching contracts/catalogue.yaml:35 (bodyweight: true). No test, case data or assertion changed, and it makes no case easier: it makes the fake match the contract, so the 'added weight (kg)' field exists as the case expects."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "DaysSetsE2eTest tst_005_tc_5_2_1 (two variants): 8 × 60, 6 × 40, 5 × 30 as one drop set of three. The browser e2e job runs it after deployment."
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "DaysSetsE2eTest.kt:94-128: checks aria-label 'Workout 18:30' and getByText('18:30').first(), Back Squat and the two sets in order, then opens the workout. Since b066647 the children stay separate nodes on every layout, which settles F-2's risk at 400 px. Run by the post-deployment e2e jobs."
+    - id: TC-7.1.2
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_2: 07:30 Back Squat 5 × 100 and 18:30 Barbell Bench Press 8 × 70, each group holds only its own exercise and set; opening the 18:30 one shows Save workout and Bench Press but not Back Squat"
+    - id: TC-7.1.3
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_3: 40 exercises × 3 sets; asserts no unreached names or set texts after scrolling"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_2_1: failWorkoutDetails; the 08:00 group lists Back Squat; auth_error_unexpected is shown; '5 × 100' is not shown; the workout opens ('Date and time' and Back Squat shown)"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "DayWorkout.kt SetTile imports io.github.tbgardner.fitness.shared.calculation.setText (COMP-1); the local 'reps × plainNumber' texts were removed from CalendarScreen.kt"
+    - id: D-7
+      verdict: met
+      evidence:
+        - "DayWorkout.kt LaunchedEffect(summary.id): skips getWorkout when cache[summary.id] is set, otherwise loads and stores it"
+        - "SignedInShell.kt:54 the cache lives for the signed-in session; SignedInShell.kt:96-98 it is cleared on save, and on delete through OpenedWorkout's onDeleted = onSaved default. The other save path (SignedInShell.kt:85-87) only creates new workouts, whose ids are not cached."
+        - "DayWorkoutRequestsTest: selects 2026-12-03, then 2026-12-04, then 2026-12-03 again; asserts exactly one getWorkout call"
+  findings:
+    - id: F-6
+      severity: note
+      about: "DayWorkout.kt semantics { text = AnnotatedString(timeText) } and the child Line(timeText)"
+      text: >-
+        The group now carries the time as its own text, and its first child shows the same text. A screen
+        reader may say the time twice: once in the button and once as the child. The browser e2e test uses
+        getByText("18:30").first(), so the duplicate does no harm there.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "OpenedWorkout.kt failed branch; change request 'Decided by standing answer (to confirm)'"
+      text: >-
+        The read-only screen for a workout whose sets can't be loaded is now listed as a proposal to confirm,
+        as F-4 asked. In hands-off mode no human reads it before merge. It is a reading that CP-005/US-7.AC-2
+        allows ("can still be opened"), and it protects stored data: an editable screen would save the workout
+        without its sets. So nothing has to change before merge.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]

@@ -42,13 +42,57 @@ object ScreenLabels {
      */
     const val CANCEL = "Cancel"
 
-    /** The visible text of a picker row's details button (standing answer SA-1, for DES-001 §3.2's next version). */
-    const val DETAILS = "Details"
+    /** Marks the user's own exercise on its card, after the groups (UXD-005 §5, ARCH-005 §3.2). */
+    const val CUSTOM = "Custom"
 
     /** The choice that leaves the optional secondary muscle group unset (SA-1, for DES-001 §3.2's next version). */
     const val NO_MUSCLE_GROUP = "None"
 
     const val DELETE_WORKOUT = "Delete workout"
+
+    /** The start button of Calendar while a new workout is unfinished (UXD-005 §5, ARCH-005 §3.2). */
+    const val CONTINUE_WORKOUT = "Continue workout"
+
+    /** The words of a workout that is being saved or was not saved (UXD-005 §5, ARCH-005 §3.2). */
+    const val SAVING_WORKOUT = "Saving workout…"
+    const val NOT_SAVED = "Not saved"
+    const val TRY_AGAIN = "Try again"
+    const val OPEN_WORKOUT = "Open workout"
+
+    /** The parts a day cell's label gets after its dots, and before ", Today" (ARCH-005 §3.2). */
+    const val CELL_SAVING = "Saving"
+
+    /** The part of a day cell's label, and the text on the card, of a saved workout with unsaved changes (UXD-005 §5, ARCH-005 §3.2). */
+    const val UNSAVED_CHANGES = "Unsaved changes"
+
+    /** The line at the top of a saved workout with unsaved changes, and its button, above "Delete workout" (UXD-005 §5). */
+    const val THIS_WORKOUT_HAS_UNSAVED_CHANGES = "This workout has unsaved changes."
+    const val DISCARD_CHANGES = "Discard changes"
+
+    /** The confirmation of "Discard changes": its heading and the line under it (UXD-005 §5, ARCH-005 §3.2). */
+    const val DISCARD_YOUR_CHANGES = "Discard your changes?"
+    const val DISCARD_CHANGES_WARNING = "The workout stays as it was last saved. You can’t undo this."
+
+    /** The confirmation of "Log out" with a workout that isn't saved: its heading, the line under it and its button (UXD-005 §5). */
+    const val LOG_OUT_AND_DISCARD_HEADING = "Log out and discard your workout?"
+    const val LOG_OUT_WARNING = "You have a workout that isn’t saved. It is removed from this device when you log out."
+    const val LOG_OUT_AND_DISCARD = "Log out and discard"
+
+    /** The question of a first change in a second saved workout, and its button (UXD-005 §5, ARCH-005 §3.2). */
+    const val SAVE_OTHER_CHANGES_FIRST = "Save your other changes first?"
+    const val SAVE_CHANGES = "Save changes"
+
+    /** "You have unsaved changes in your workout of 8 December." (UXD-005 §5). */
+    fun otherChangesIn(day: Int, month: String) = "You have unsaved changes in your workout of $day $month."
+
+    /** The button of an unfinished new workout, and the confirmation's button (UXD-005 §5, ARCH-005 §3.2). */
+    const val DISCARD_WORKOUT = "Discard workout"
+
+    /** The heading of the discard confirmation (ARCH-005 §3.2). */
+    const val DISCARD_THIS_WORKOUT = "Discard this workout?"
+
+    /** The line under that heading (UXD-005 §5). */
+    const val DISCARD_WARNING = "Everything you entered in it is removed from this device. You can’t undo this."
 
     /** The offer shown when saving is blocked because the last exercise was removed (DES-001 §3.2). */
     const val DELETE_WORKOUT_INSTEAD = "Delete workout instead"
@@ -73,11 +117,20 @@ object ScreenLabels {
     /** The group of the wide layout that lists the selected day's workouts (DES-002 §3.2, SA-1). */
     const val DAY_PANEL = "Day panel"
 
+    /** The group of a workout of the selected day, "Workout <HH:mm>", that opens it (ARCH-005 §3.2). */
+    fun workoutGroup(time: String) = "Workout $time"
+
+    /** The group around a set and its drops on the selected day (ARCH-005 §3.2). */
+    const val DROP_SET = "Drop set"
+
     /** The group that holds the empty month's message and button (DES-002 §3.2, SA-1). */
     const val EMPTY_MONTH = "Empty month"
 
     /** The message of an empty month (SPEC-002/US-5.AC-3). */
     const val NO_WORKOUTS_THIS_MONTH = "No workouts this month"
+
+    /** The wide layout's day panel for a day without a workout (ARCH-005 §3.2, UXD-005 §5). */
+    const val NO_WORKOUTS_ON_THIS_DAY = "No workouts on this day"
 
     fun dot(group: MuscleGroup) = "${muscleGroup(group)} dot"
 
@@ -87,11 +140,22 @@ object ScreenLabels {
 
     fun weight(exerciseName: String, set: Int) = "$exerciseName set $set weight (kg)"
 
+    fun addedWeight(exerciseName: String, set: Int) = "$exerciseName set $set added weight (kg)"
+
+    /** The drop button of set [set], from 2 on (ARCH-005 §3.2). */
+    fun dropOf(exerciseName: String, set: Int) = "$exerciseName set $set is a drop of set ${set - 1}"
+
     fun previousOfSet(set: Int) = "Previous performance set $set"
 
     fun filter(group: MuscleGroup) = "${muscleGroup(group)} filter"
 
     fun detailsOf(exerciseName: String) = "Details of $exerciseName"
+
+    /** The line under an exercise card's name: "<Main>, <secondary>", followed by " · Custom" for the user's own (ARCH-005 §3.2). */
+    fun cardGroups(main: MuscleGroup, secondary: MuscleGroup?, custom: Boolean): String {
+        val groups = muscleGroup(main) + (secondary?.let { ", " + muscleGroup(it).lowercase() } ?: "")
+        return if (custom) "$groups · $CUSTOM" else groups
+    }
 
     /** The muscle group's name in title case, as the lists and lines show it. */
     fun muscleGroup(group: MuscleGroup) = group.name.lowercase().replaceFirstChar { it.uppercase() }

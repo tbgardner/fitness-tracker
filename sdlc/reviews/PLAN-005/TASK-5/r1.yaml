@@ -1,0 +1,66 @@
+id: REV-TASK-5-r1
+type: review
+task: PLAN-005/TASK-5
+change_request: "pull request #794"
+commit: "e710f6dbb62cb53d8d217a965a08e2885e33a131"
+round: 1
+date: 2026-12-26
+packet: "aa5727769f9601ab2dee3242ac06ca74b41581428fe592803c778f8c2ed16ad7"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt:80"
+      text: "The new DRAFT_NOW KDoc was put under the existing '/** The clock of a case: always [now]. */' comment. Two KDoc blocks now sit one above the other. DRAFT_NOW takes the second one, so the first is orphaned and clock() has lost its doc. DRAFT_TODAY has no doc."
+      suggestion: "Move the 'clock of a case' KDoc back above fun clock(), and give DRAFT_NOW and DRAFT_TODAY their own comments."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt:213"
+      text: "ApiBehaviour.Fails builds the error body by putting code and message straight into a JSON string. A message with a quote or a backslash makes the body invalid JSON. The app then sees a parse failure instead of the contract's error, which a future case could misread."
+      suggestion: "Encode the body with ApiJson from a small error object, or escape the values."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DraftHarness.kt:209 (ApiBehaviour.NeverAnswers)"
+      text: "NeverAnswers suspends with awaitCancellation(). ARCH-005 §3.1 gives createWorkout, updateWorkout and getWorkout a 15-second time limit. If the client applies that limit through Ktor's timeout plugin, a case that runs longer than 15 s of real time sees a timeout, not an answer that never comes. The smoke test asserts right after the save, so it is not affected. Later ui cases (for example TC-3.1.1) should keep this in mind, or the harness should document it."
+      suggestion: "Write down in the KDoc how NeverAnswers interacts with the client's time limit."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "UiHarness.kt:176 (AppUnderTest)"
+      text: "Before this change, a test that gave no store got App's default, rememberDeviceDraftStore(). Now every setAppContent test without a draftStore gets a fresh InMemoryDraftStore. This is listed under SA-7 and isolates tests better, so I see no defect. Existing tests still pass on the pipeline."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "DraftHarnessSmokeTest.kt:47-48"
+      text: "The drafts the smoke test reads are ones it wrote itself, through the store the app was given. No screen writes drafts yet (PLAN-005/TASK-4 only hands over the store). The handover says so, and it meets the DoD's 'reads the store' as the app stands."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

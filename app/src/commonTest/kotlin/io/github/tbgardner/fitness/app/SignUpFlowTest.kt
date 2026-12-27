@@ -14,6 +14,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,7 +76,7 @@ class SignUpFlowTest {
     }
 
     private fun ComposeUiTest.openCodeEntry(client: CognitoClient) {
-        setContent { App(cognitoClient = client) }
+        setContent { App(cognitoClient = client, draftStore = InMemoryDraftStore()) }
         press("Sign up")
         // With the space a keyboard's suggestion leaves behind.
         enter("Email", "new.user@example.com ")

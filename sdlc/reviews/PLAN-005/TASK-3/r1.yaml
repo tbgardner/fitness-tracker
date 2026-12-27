@@ -1,0 +1,78 @@
+id: REV-TASK-3-r1
+type: review
+task: PLAN-005/TASK-3
+change_request: "pull request #786"
+commit: "e50b00dc814b31aa5514af544a6c1f0864e356e4"
+round: 1
+date: 2026-12-26
+packet: "ae22d192c24b80814f7765f71182c1459086b4976aeae2d831493265d35b9e01"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin unit tests: success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate: success
+  cases: pass              # the task has no cases; Acceptance gate: success
+  contract: pass           # pr-pipeline success; contracts/theme.yaml equals UXD-005-theme.yaml (cmp, local)
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # sdlc validators: success; diff touches .github/scripts, the workflow, contracts/, app theme only
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # covers is empty
+  test_cases: []           # tests and writes_tests are empty
+  architecture_conformance:
+    - id: ARCH-005/D-8
+      verdict: met
+      evidence:
+        - "contracts/theme.yaml:60-64 (muscle_picture, identical to UXD-005-theme.yaml; cmp reports no difference)"
+        - ".github/scripts/generate-theme.py:46-54 (block read; missing block or value stops generation)"
+        - ".github/scripts/generate-theme.py:125-129 (musclePictureHeight, musclePictureNeutral, musclePictureSecondaryOpacity)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt:140-145 (84.dp, Color(0xFF3A414C), 0.42f)"
+  definition_of_done:
+    - item: "The generated theme has the three new values, and no other generated value changed"
+      evidence: "Theme.kt diff is 6 added lines only (lines 140-145); generate-theme.py --check exits 0 locally"
+    - item: "The generator's own tests cover the new block, also a missing value"
+      evidence: ".github/scripts/test-generate-theme.py:13-30 (three values; block, height, neutral, secondary_opacity removed in turn); ran locally: 'generate-theme: ok'"
+    - item: "The pull-request pipeline is green"
+      evidence: "pr-pipeline: success at e50b00d; step 'Theme generator (tests)' in the 'Workflows and release scripts' job, after 'pip install pyyaml==6.0.3' (pr-pipeline.yml:422, 437)"
+    - item: "Lint, type checks and existing tests pass"
+      evidence: "Kotlin lint (ktlint, Android lint): success; Kotlin unit tests: success; actionlint: success"
+    - item: "sdlc validators pass"
+      evidence: "sdlc validators: success"
+  findings:
+    - id: F-1
+      severity: minor
+      about: ".github/scripts/generate-theme.py:4,62,143"
+      text: "The generator's docstring and the header it writes into Theme.kt and the Android resource still say the source is 'UXD-002-theme.yaml'. contracts/sources.yaml now maps theme.yaml to UXD-005-theme.yaml, so the generated header names the wrong source. No value is affected."
+      suggestion: "In a later theme task, name the source as contracts/theme.yaml (or read the id from the theme file) instead of a fixed UXD version."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: ".github/scripts/test-generate-theme.py:11"
+      text: "The theme file is opened without a context manager or an explicit encoding-safe close. This is harmless in a short script."
+      suggestion: "Use 'with open(...) as f:'."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "security / data / cost"
+      text: "Offline script and generated constants only. No secrets, no stored data, no paid service, no acceptance tests edited. The workflow step runs a repository script with no inputs from the event payload."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "SA-7 decided by standing answer"
+      text: "The Kotlin names and the test script name are internal choices inside the task's paths, so SA-7 applies."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

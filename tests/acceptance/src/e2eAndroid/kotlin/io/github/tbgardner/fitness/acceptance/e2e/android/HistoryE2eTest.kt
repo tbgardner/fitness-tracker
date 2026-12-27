@@ -135,7 +135,7 @@ class HistoryE2eTest {
                 // A screenshot after each tap shows where it led, for the case that the edit screen does not open (FLC-021)
                 app.pressDay(today)
                 app.screenshot("TC-10.2.1", "android-day-opened")
-                tap(squat)
+                app.openWorkoutOfSelectedDay()
                 app.screenshot("TC-10.2.1", "android-workout-tapped")
                 val repsLabel = WorkoutTexts.reps(squat, 1)
                 val repsField = hasSetTextAction() and (hasText(repsLabel) or hasContentDescription(repsLabel))

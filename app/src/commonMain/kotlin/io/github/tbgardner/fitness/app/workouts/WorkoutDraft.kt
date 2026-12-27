@@ -11,13 +11,18 @@ import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.draft.DraftSet
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.github.tbgardner.fitness.shared.model.WorkoutSet
 import io.github.tbgardner.fitness.shared.validation.addExerciseViolation
 import io.github.tbgardner.fitness.shared.validation.addSetViolation
+import io.github.tbgardner.fitness.shared.validation.isEmptySet
 import io.github.tbgardner.fitness.shared.validation.isValidReps
 import io.github.tbgardner.fitness.shared.validation.isValidWeight
+import io.github.tbgardner.fitness.shared.validation.setsToSave
 import io.github.tbgardner.fitness.shared.validation.validatePerformedAt
+import io.github.tbgardner.fitness.shared.validation.withFirstDropOff
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -27,6 +32,8 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 // What the user has entered on the log-workout screen (SPEC-001/US-4), kept as typed, so that nothing is lost or rewritten
 // when saving fails (US-4.AC-7). The business rules are the shared validators' (DES-001 §7, D-1).
@@ -41,8 +48,8 @@ private val WEIGHT_NUMBER = Regex("""\d+([.,]\d{0,2})?|[.,]\d{1,2}""")
 internal fun repsOf(text: String): Int? = text.trim().takeIf(WHOLE_NUMBER::matches)?.toIntOrNull()?.takeIf { isValidReps(it) }
 
 /** The weight in kg typed in [text], or null when it is not a number SPEC-001/BR-4 allows. */
-internal fun weightOf(text: String): Double? =
-    text.trim().takeIf(WEIGHT_NUMBER::matches)?.replace(',', '.')?.toDoubleOrNull()?.takeIf(::isValidWeight)
+internal fun weightOf(text: String, bodyweight: Boolean = false): Double? =
+    text.trim().takeIf(WEIGHT_NUMBER::matches)?.replace(',', '.')?.toDoubleOrNull()?.takeIf { isValidWeight(it, bodyweight) }
 
 /** The "Date and time" field's text, "yyyy-MM-dd HH:mm" (DES-001 §3.2). */
 internal fun dateTimeText(dateTime: LocalDateTime): String {
@@ -50,28 +57,61 @@ internal fun dateTimeText(dateTime: LocalDateTime): String {
     return with(dateTime) { "${year.pad(4)}-${(month.ordinal + 1).pad()}-${day.pad()} ${hour.pad()}:${minute.pad()}" }
 }
 
-/** One set as typed. */
-internal class SetDraft {
+/**
+ * One set as typed. A set of a [bodyweight] exercise starts with added weight 0, which that kind accepts (CP-005/BR-2,
+ * ARCH-005 D-3); any other weight must be above 0.
+ */
+internal class SetDraft(val bodyweight: Boolean = false) {
     var reps by mutableStateOf("")
-    var weight by mutableStateOf("")
+    var weight by mutableStateOf(if (bodyweight) "0" else "")
+
+    /** The set is a drop of the set before it (CP-005/BR-5, ARCH-005 D-2). Only sets from the second on offer the button. */
+    var drop by mutableStateOf(false)
 
     /** A save was tried with this set on screen: from then on an empty field shows its error too. */
     var saveTried by mutableStateOf(false)
 
-    val repsError: Boolean get() = (saveTried || reps.isNotBlank()) && repsOf(reps) == null
+    /** The set as the shared rules read it (CP-005/BR-3): added weight 0 on a bodyweight set with no reps is no weight. */
+    fun asDraft(): DraftSet = DraftSet(reps, if (reps.isBlank() && bodyweight && weightOf(weight, true) == 0.0) "" else weight, drop)
 
-    val weightError: Boolean get() = (saveTried || weight.isNotBlank()) && weightOf(weight) == null
+    /** No reps and no weight (for a bodyweight set: no added weight either): the set is left out when saving (CP-005/BR-3). */
+    val isEmpty: Boolean get() = isEmptySet(asDraft())
+
+    /** The last set is complete when it would be saved as typed: the next set may then appear (CP-005/US-2.AC-1, AC-2). */
+    val isComplete: Boolean get() = toSet() != null
+
+    val repsError: Boolean get() = !isEmpty && (saveTried || reps.isNotBlank()) && repsOf(reps) == null
+
+    val weightError: Boolean get() = !isEmpty && (saveTried || weight.isNotBlank()) && weightOf(weight, bodyweight) == null
 
     fun toSet(): SetDto? {
         val reps = repsOf(reps) ?: return null
-        val weight = weightOf(weight) ?: return null
-        return SetDto(reps, weight)
+        val weight = weightOf(weight, bodyweight) ?: return null
+        return SetDto(reps, weight, drop)
     }
 }
 
 /** A workout exercise being entered; the position of a set in [sets] is its number. */
 internal class ExerciseDraft(val exercise: ExerciseDto) {
     val sets = mutableStateListOf<SetDraft>()
+
+    /** The sets to save: the empty ones left out, by the shared function (CP-005/BR-3); numbered 1…n by their place. */
+    fun setsToSave(): List<SetDraft> {
+        val kept = setsToSave(sets.map(SetDraft::asDraft)).size
+        return sets.filterNot { it.isEmpty }.also { check(it.size == kept) }
+    }
+
+    /** The drop marks of [setsToSave], by the shared function: the first set kept has none (ARCH-005 D-2). */
+    fun dropsToSave(): List<Boolean> = setsToSave(sets.map(SetDraft::asDraft)).map { it.drop }
+
+    /** Removes [set]; the marks are put right by the shared function, so a set that becomes the first is no drop (CP-005/US-5.AC-5, AC-6). */
+    fun removeSet(set: SetDraft) {
+        sets.remove(set)
+        val first = sets.firstOrNull() ?: return
+        // Only the marks are read: the reps and weight here are placeholders for the shared function's sets.
+        val marks = withFirstDropOff(sets.map { WorkoutSet(1, 1.0, it.drop) })
+        first.drop = marks.first().drop
+    }
 }
 
 /**
@@ -88,8 +128,17 @@ internal fun newWorkoutMoment(day: LocalDate?, now: Instant, timeZone: TimeZone)
  * A new workout. Its date and time is the moment it starts at, [openedAt], in [timeZone] (SPEC-001/US-4.AC-2, DES-001 D-8).
  * A saved workout opened for viewing or editing ([saved], SPEC-001/US-8.AC-4) starts with its own date and time and offset.
  */
-internal class WorkoutDraft(private val openedAt: Instant, private val timeZone: TimeZone, private val saved: PerformedAt? = null) {
+internal class WorkoutDraft(
+    val openedAt: Instant,
+    private val timeZone: TimeZone,
+    private val saved: PerformedAt? = null,
+    /** The id the workout is saved under, made when the draft is made and kept with it (ARCH-005 D-1). */
+    @OptIn(ExperimentalUuidApi::class) val id: String = Uuid.random().toString(),
+) {
     private val openedText = dateTimeText(saved?.dateTime ?: openedAt.toLocalDateTime(timeZone))
+
+    /** The draft equals its start: no exercise, and the date and time as it was opened. Nothing is kept for it (CP-005/US-1.AC-3). */
+    val isAtStart: Boolean get() = exercises.isEmpty() && dateTime == openedText
 
     var dateTime by mutableStateOf(openedText)
 
@@ -108,8 +157,17 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
     /** Adds a set to [entry]; false when it is full and nothing was added (SPEC-001/BR-11, US-4.AC-11). */
     fun addSet(entry: ExerciseDraft): Boolean {
         if (addSetViolation(exercises.indexOf(entry), entry.sets.size) != null) return false
-        entry.sets += SetDraft()
+        entry.sets += SetDraft(entry.exercise.bodyweight)
         return true
+    }
+
+    /**
+     * The next set after [set] was left (CP-005/US-2.AC-1 to AC-5): an empty set below the last one when [set] is the last, it is
+     * complete and the exercise has fewer than 50 sets. Silent at 50: no message. False when nothing was added.
+     */
+    fun addNextSet(entry: ExerciseDraft, set: SetDraft): Boolean {
+        if (entry.sets.lastOrNull() !== set || !set.isComplete) return false
+        return addSet(entry)
     }
 
     /**
@@ -142,8 +200,8 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
             problems += WorkoutProblem.FutureDate
         }
         if (exercises.isEmpty()) problems += WorkoutProblem.NoExercises
-        exercises.filter { it.sets.isEmpty() }.forEach { problems += WorkoutProblem.NoSets(it.exercise.name) }
-        if (exercises.any { entry -> entry.sets.any { it.toSet() == null } }) problems += WorkoutProblem.InvalidSet
+        exercises.filter { it.setsToSave().isEmpty() }.forEach { problems += WorkoutProblem.NoSets(it.exercise.name) }
+        if (exercises.any { entry -> entry.setsToSave().any { it.toSet() == null } }) problems += WorkoutProblem.InvalidSet
         return problems
     }
 
@@ -152,8 +210,10 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
         val performedAt = performedAt() ?: return null
         val entries =
             exercises.map { entry ->
-                val sets = entry.sets.mapNotNull { it.toSet() }
-                if (sets.size != entry.sets.size) return null
+                val kept = entry.setsToSave()
+                val drops = entry.dropsToSave()
+                val sets = kept.mapIndexedNotNull { index, set -> set.toSet()?.copy(drop = drops[index]) }
+                if (sets.size != kept.size) return null
                 WorkoutExerciseInputDto(entry.exercise.id, sets)
             }
         return WorkoutInputDto(performedAt, entries)
@@ -162,14 +222,23 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
 
 /** The draft of a saved [workout], opened for viewing or editing (SPEC-001/US-8.AC-4), with its sets as saved. */
 internal fun savedWorkoutDraft(workout: WorkoutDto, openedAt: Instant, timeZone: TimeZone): WorkoutDraft {
-    val draft = WorkoutDraft(openedAt, timeZone, workout.performedAt)
+    // It keeps the saved workout's id: the changes to it are kept under that id (CP-005/US-1.AC-5).
+    val draft = WorkoutDraft(openedAt, timeZone, workout.performedAt, id = workout.id)
     workout.exercises.forEach { saved ->
         // Only the id and the name of the exercise are used by the screen; the rest of the exercise is not in a workout.
-        val exercise = ExerciseDto(saved.exerciseId, saved.exerciseName, saved.mainMuscleGroup, null, ExerciseSource.CATALOGUE)
+        val exercise = ExerciseDto(
+            id = saved.exerciseId,
+            name = saved.exerciseName,
+            mainMuscleGroup = saved.mainMuscleGroup,
+            secondaryMuscleGroup = null,
+            source = ExerciseSource.CATALOGUE,
+            bodyweight = saved.bodyweight,
+        )
         val entry = ExerciseDraft(exercise)
         saved.sets.forEach { set ->
-            entry.sets += SetDraft().apply {
+            entry.sets += SetDraft(exercise.bodyweight).apply {
                 reps = set.reps.toString()
+                drop = set.drop
                 weight = set.weightKg.let { if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString() }
             }
         }

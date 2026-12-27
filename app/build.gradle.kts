@@ -129,7 +129,7 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.compose.ui.test)
             implementation(libs.ktor.client.mock)
-            // PLAN-004/TASK-33: runTest for the mapping of the provider sheet's results (already in the catalog).
+            // Coroutine tests: the workout keeper's store functions (PLAN-005/TASK-29) and the provider sheet's results (PLAN-004/TASK-33).
             implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {

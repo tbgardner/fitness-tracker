@@ -1,0 +1,65 @@
+id: REV-TASK-28-r2
+type: review
+task: PLAN-005/TASK-28
+change_request: "pull request #856"
+commit: "ae6e3bf750ae57b48b4af72ea6856b408afe05de"
+round: 2
+date: 2026-12-26
+packet: "713362f4a8bb2dca542799234158447026e544886cb92fd0eafee5c5679a4970"
+agents:
+  author: "implementation-test@7 (packet ce78a968c0c0f7f62bdf3ba7702f7efde7540d44f19e291b220425934d56f72a)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds"; "Acceptance tests (compile all levels, helper, ui)" runs :acceptance-android:assembleDebug and :acceptance-android-blackbox:assembleDebug (pr-pipeline.yml:225)
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance gate (unit, contract, ui, infra)"; the e2e cases run only in the post-deployment run against dev
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)"
+  contract: pass
+  security_scan: pass      # no separate job reported; no secrets in the diff; the fixed-account password is the existing test-data value; emails are example.com
+  scope: pass              # all files under tests/acceptance/src (COMP-11); no implementation code; "Kotlin lint (ktlint, Android lint)" passes
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "PRs row, browser: e2eBrowser ComeBackE2eTest.kt `tst_005_tc_1_1_1 after PRs in the navigation the button says Continue workout and the workout is as entered`. Android: e2eAndroid ComeBackE2eTest.kt tst_005_tc_1_1_1_afterPRsInTheNavigationTheButtonSaysContinueWorkoutAndTheWorkoutIsAsEntered."
+        - "Tab row, browser: `tst_005_tc_1_1_1 after the tab is closed and opened again ...` calls closeTabAndLogInAgain (closes the page, opens a new one and logs in again, as ARCH-005 D-5 and the TST-005 e2e strategy say)."
+        - "App-close row, Android: e2eAndroidBlackbox ComeBackBlackboxE2eTest.kt tst_005_tc_1_1_1_afterTheMobileAppIsClosedAndOpenedAgainTheButtonSaysContinueWorkoutAndTheWorkoutIsAsEntered. It records pid() (BlackboxApp.kt:52), then calls sendToBackgroundAndEndProcess (BlackboxApp.kt:61-68: Home, `am kill`, then asserts that the process ended). It opens the app from the launcher (BlackboxApp.kt:55) and asserts that the pid differs. The test runs in its own process, so a draft held only in memory can't survive. The row really closes the app, as TST-005 requires."
+        - "Data: Back Squat, 5 × 100 and 5 × 105, at 18:05 on the day before the run (TST-005 test_data moves case dates relative to the run day so that none is in the future). The test asserts: 'Continue workout' is shown; no 'Log workout'; after choosing it, the date and time, Back Squat, and reps and weight of sets 1 and 2."
+        - "Fixed accounts, no sign-up: TestAccount.fixed in both Android modules (e2eAndroidBlackbox TestAccount.kt follows the e2eAndroid rule, e2eAndroid TestAccount.kt:71-85); accounts.fixedEmail in the browser. The blackbox module is run by run-android-e2e.sh:31 in deploy.yml."
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "e2eBrowser ComeBackE2eTest.kt `tst_005_tc_3_2_1 when the server confirms the save the saving mark goes and the day shows the legs dot and 5 × 100`; e2eAndroid ComeBackE2eTest.kt tst_005_tc_3_2_1_whenTheServerConfirmsTheSaveTheSavingMarkGoesAndTheDayShowsTheLegsDotAnd5x100."
+        - "It asserts every part of the then: no ', Saving' in the day cell and no 'Saving workout…'; 'Legs dot' in the day cell; '5 × 100' in the selected day's workout; 'Log workout' shown and enabled, and no 'Continue workout'. Unchanged since round 1."
+        - "Since round 1, both tests also log whether the saving mark was seen (ComeBackJourney.kt waitUntilSaveEnded returns it; the Android test sets sawSaving). This is evidence only and is not asserted, as F-2 suggested."
+  architecture_conformance: []   # the task implements no decision, rule, access pattern or operation
+  findings:
+    - id: F-5
+      severity: note
+      about: "e2eAndroid ComeBackE2eTest.kt:16-19 and e2eBrowser ComeBackE2eTest.kt KDoc"
+      text: "The class KDoc still says each case date is moved to 'the day of the run'. TC-1.1.1 now uses the day before the run. This is documentation only and changes no behaviour."
+      suggestion: "When the file is next touched, say that TC-1.1.1 uses the day before the run."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "e2eAndroidBlackbox ComeBackBlackboxE2eTest.kt"
+      text: "The blackbox test writes the screen texts as plain strings ('Continue workout', 'Log workout', 'Date and time', 'Add exercise'). The e2eAndroid module uses constants. The words match ARCH-005 §3.2 and the existing labels, so this is only consistency."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3

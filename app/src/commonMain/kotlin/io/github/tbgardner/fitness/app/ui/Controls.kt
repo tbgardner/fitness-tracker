@@ -1,11 +1,13 @@
 package io.github.tbgardner.fitness.app.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -40,12 +42,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -93,28 +98,44 @@ private val Body @Composable get() = AppTheme.body.toTextStyle()
  * width of the column of content.
  */
 @Composable
-fun ScreenFrame(insets: Boolean = true, maxWidth: Dp = 400.dp, content: @Composable () -> Unit) {
+fun ScreenFrame(
+    insets: Boolean = true,
+    maxWidth: Dp = 400.dp,
+    // The wide workout screen stays at the left of the window when the window is wider than its content (UXD-005 §3).
+    alignStart: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val bottomBar = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     CompositionLocalProvider(LocalBottomBar provides bottomBar) {
         Column(
             modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier),
         ) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Column(
-                    // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
-                    modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                // The height the content can use without scrolling, less the frame's own padding (ARCH-005 D-9).
+                val viewport = maxHeight - FrameVerticalPadding * 2
+                Box(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    contentAlignment = if (alignStart) Alignment.TopStart else Alignment.TopCenter,
                 ) {
-                    content()
+                    Column(
+                        // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
+                        modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = FrameVerticalPadding),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CompositionLocalProvider(LocalViewportHeight provides viewport) { content() }
+                    }
                 }
             }
             bottomBar.value?.invoke()
         }
     }
 }
+
+private val FrameVerticalPadding = 24.dp
+
+/** The height of the frame's area, less its padding: what a screen that lays itself out in columns (the wide workout) can fill. */
+internal val LocalViewportHeight = compositionLocalOf { 600.dp }
 
 private val LocalBottomBar = compositionLocalOf<MutableState<(@Composable () -> Unit)?>> { mutableStateOf(null) }
 
@@ -322,13 +343,16 @@ fun LabelledField(
     keyboardType: KeyboardType,
     modifier: Modifier = Modifier,
     errorMessage: String? = null,
+    drawCaption: Boolean = true,
     enabled: Boolean = true,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA).fieldName(label)
+        modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)
+            // Without a drawn caption (a set's fields, under column headings) the label is the field's accessibility name.
+            .then(if (drawCaption) Modifier.fieldName(label) else Modifier.semantics { contentDescription = label })
             .semantics { if (errorMessage != null) error(errorMessage) },
         singleLine = true,
         textStyle = AppTheme.bodyStrong.toTextStyle(),
@@ -344,7 +368,7 @@ fun LabelledField(
                     .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else AppTheme.border, Corner)
                     .padding(12.dp, 8.dp),
             ) {
-                BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
+                if (drawCaption) BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
                 input()
             }
         },
@@ -439,12 +463,13 @@ fun OrDivider(text: String) {
  * placed by the caller outside the scrolling area.
  */
 @Composable
-fun StartButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun StartButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .heightIn(min = MinTouchTarget)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .background(AccentColour, PillCorner)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -468,6 +493,43 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AccentColour))
+    }
+}
+
+/** The semantics of a button that only has [label] for its words; a disabled one says so. */
+private fun SemanticsPropertyReceiver.named(label: String, enabled: Boolean) {
+    text = AnnotatedString(label)
+    if (!enabled) disabled()
+}
+
+/**
+ * A secondary action drawn as a button with a plus icon (UXD-005 §3: "Add set", "Add exercise"): a filled, outlined box with the
+ * icon before [text]. [accessibilityLabel], when given, names it for screen readers.
+ */
+@Composable
+fun PlusButton(text: String, enabled: Boolean = true, accessibilityLabel: String? = null, onClick: () -> Unit) {
+    val colour = AccentColour
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .background(AppTheme.surfaceRaised, ButtonCorner)
+            .border(1.dp, AppTheme.border, ButtonCorner)
+            .clip(ButtonCorner)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            // The label replaces the drawn words in the accessibility tree, as the drawn text of a button does elsewhere.
+            .then(accessibilityLabel?.let { label -> Modifier.clearAndSetSemantics { named(label, enabled) } } ?: Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(16.dp)) {
+                val stroke = 2.dp.toPx()
+                drawLine(colour, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), stroke)
+                drawLine(colour, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), stroke)
+            }
+            BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AccentColour))
+        }
     }
 }
 
@@ -509,47 +571,6 @@ fun ChipRow(content: @Composable () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
-}
-
-/**
- * A row of a list: pressing the [title] chooses it, the [detail] stands beside it, and the button [actionText], named
- * [actionLabel], does the row's other action. The detail is outside the title's button, so that the button is named by the
- * title alone: on the web a button's texts are read as one, and tests find a row by its exact title.
- */
-@Composable
-fun ListRow(
-    title: String,
-    detail: String,
-    onClick: () -> Unit,
-    actionText: String,
-    actionLabel: String,
-    onAction: () -> Unit,
-    group: MuscleGroup? = null,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().background(AppTheme.surface, ButtonCorner).padding(start = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        group?.let { MuscleGroupDot(it) }
-        Box(
-            modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget).clickable(role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BasicText(title, style = AppTheme.bodyStrong.toTextStyle(TextColour))
-        }
-        BasicText(detail, style = AppTheme.small.toTextStyle(MutedColour))
-        Box(
-            modifier = Modifier
-                .heightIn(min = MinTouchTarget)
-                .widthIn(min = MinTouchTarget)
-                .clickable(role = Role.Button, onClick = onAction)
-                .semantics { contentDescription = actionLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText(actionText, style = AppTheme.bodyStrong.toTextStyle(AccentColour), modifier = Modifier.padding(horizontal = 8.dp))
-        }
-    }
 }
 
 /**

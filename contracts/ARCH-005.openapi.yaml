@@ -1,0 +1,487 @@
+# ARCH-005 is a delta on the product's contract: ARCH-001.openapi.yaml with ARCH-004.openapi.yaml merged over it. It changes the
+# operations and schemas below; listWorkouts, createExercise, deleteWorkout and the profile operations keep their definitions.
+openapi: 3.1.0
+info:
+  title: Fitness tracker API (quicker logging and a clearer calendar)
+  version: 3.1.0
+  description: '3.1.0 (ARCH-005): createWorkout takes the workout''s id from the client, so that a repeated save never makes a
+    second workout; a set can be a drop; a bodyweight exercise takes weight 0. The changes add optional properties; an app build
+    from before them can''t read a workout that has a drop, or the list of exercises (ARCH-005 D-2).'
+  x-sdlc-artifact: ARCH-005
+servers:
+  - url: https://api.fiare.app
+    description: prod
+  - url: https://api.dev.fiare.app
+    description: dev
+security:
+  - cognitoJwt: []
+paths:
+  /exercises:
+    get:
+      operationId: listExercises
+      summary: Catalogue exercises plus the user's own custom exercises
+      x-sdlc-covers:
+        - CP-005/US-4.AC-1
+        - CP-005/US-4.AC-11
+      responses:
+        '200':
+          description: All exercises visible to the user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Exercise'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+      description: As before, with `bodyweight` on the four bodyweight exercises of ARCH-005-catalogue.yaml.
+  /exercises/{exerciseId}/previous-performance:
+    get:
+      operationId: getPreviousPerformance
+      summary: Sets of this exercise in the latest workout before a given time
+      x-sdlc-covers:
+        - CP-005/US-4.AC-5
+      parameters:
+        - $ref: '#/components/parameters/ExerciseId'
+        - name: before
+          in: query
+          required: true
+          description: performedAt of the workout being logged or edited
+          schema:
+            type: string
+            format: date-time
+        - name: excludeWorkoutId
+          in: query
+          required: false
+          description: The workout being edited, so it is never its own previous performance
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Previous performance, or `previous` null if none (US-5.AC-3)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviousPerformanceResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      description: As before; the sets carry `drop`.
+  /workouts:
+    post:
+      operationId: createWorkout
+      summary: Log a workout
+      x-sdlc-covers:
+        - CP-005/US-2.AC-6
+        - CP-005/US-2.AC-7
+        - CP-005/US-3.AC-2
+        - CP-005/US-3.AC-4
+        - CP-005/US-3.AC-5
+        - CP-005/US-4.AC-2
+        - CP-005/US-4.AC-3
+        - CP-005/US-4.AC-6
+        - CP-005/US-5.AC-2
+        - CP-005/US-5.AC-8
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkoutInput'
+      responses:
+        '201':
+          description: 'The workout is stored: created, or replaced when the caller already had a workout with this id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      description: 'Creates the workout with the id the client sends. Sending the same id again never creates a second workout
+        (CP-005/BR-6): the stored one is replaced by this content, under the same checks as updateWorkout, and the answer is again
+        201. An id is looked up among the caller''s own workouts only.'
+  /workouts/{workoutId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkoutId'
+    get:
+      operationId: getWorkout
+      summary: One workout with all sets
+      x-sdlc-covers:
+        - CP-005/US-3.AC-6
+        - CP-005/US-5.AC-2
+        - CP-005/US-7.AC-1
+      responses:
+        '200':
+          description: Workout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      description: As before; the sets carry `drop` and the exercises `bodyweight`.
+    put:
+      operationId: updateWorkout
+      summary: Replace a workout's date and contents
+      x-sdlc-covers:
+        - CP-005/US-2.AC-6
+        - CP-005/US-2.AC-7
+        - CP-005/US-3.AC-4
+        - CP-005/US-5.AC-3
+        - CP-005/US-5.AC-5
+        - CP-005/US-5.AC-6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkoutInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workout'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      description: As before, with the rules of createWorkout for weights and drops. Repeating it stores the same content again.
+  /personal-records:
+    get:
+      operationId: listPersonalRecords
+      summary: PR per exercise, computed from current data
+      x-sdlc-covers:
+        - CP-005/US-4.AC-5
+        - CP-005/US-4.AC-7
+        - CP-005/US-4.AC-8
+        - CP-005/US-4.AC-9
+        - CP-005/US-4.AC-10
+        - CP-005/US-5.AC-7
+      responses:
+        '200':
+          description: One entry per exercise with at least one logged set
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PersonalRecord'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+      description: As before, with the order of CP-005/BR-4 and drops counted as sets.
+components:
+  securitySchemes:
+    cognitoJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito access token, validated by the API Gateway JWT authorizer
+  parameters:
+    ExerciseId:
+      name: exerciseId
+      in: path
+      required: true
+      description: Catalogue slug or custom-exercise UUID
+      schema:
+        type: string
+        maxLength: 64
+    WorkoutId:
+      name: workoutId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Unauthorized:
+      description: 'Missing or invalid token. Answered by the API gateway''s JWT authorizer before the API function is called,
+        with API Gateway''s fixed body `{"message":"Unauthorized"}`, which an HTTP API can''t customise (ARCH-001 §6). The API
+        function never answers 401. Every route requires the scope aws.cognito.signin.user.admin: a valid token without it, such
+        as an id token, gets API Gateway''s 403 with the body {"message":"Forbidden"} (not listed per operation).'
+      content:
+        application/json:
+          schema:
+            type: object
+            description: API Gateway's body for a request its JWT authorizer rejects (ARCH-001 §6)
+            required:
+              - message
+            properties:
+              message:
+                type: string
+                examples:
+                  - Unauthorized
+    NotFound:
+      description: Does not exist or belongs to another user; for getProfile and the writes, also an account whose deletion has
+        started (ARCH-001 §9 "Deleted accounts")
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Input breaks a schema limit or business rule
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PrivacyNoticeRequired:
+      description: The account has not accepted the privacy notice (code PRIVACY_NOTICE_REQUIRED, ARCH-004 D-4)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    MuscleGroup:
+      type: string
+      enum:
+        - chest
+        - back
+        - legs
+        - shoulders
+        - arms
+        - core
+      description: Fixed order = calendar dot order (CP-001/BR-5)
+    Exercise:
+      type: object
+      required:
+        - id
+        - name
+        - mainMuscleGroup
+        - source
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: For a custom exercise, the trimmed name (CP-001/BR-6, CP-001/US-7.AC-8)
+        mainMuscleGroup:
+          $ref: '#/components/schemas/MuscleGroup'
+        secondaryMuscleGroup:
+          oneOf:
+            - $ref: '#/components/schemas/MuscleGroup'
+            - type: 'null'
+        source:
+          type: string
+          enum:
+            - catalogue
+            - custom
+        bodyweight:
+          type: boolean
+          default: false
+          description: True for a bodyweight exercise, whose weightKg is the added weight and may be 0 (CP-005/BR-2). Left out
+            when false. Never true for a custom exercise.
+    Set:
+      type: object
+      required:
+        - reps
+        - weightKg
+      properties:
+        reps:
+          type: integer
+          minimum: 1
+          maximum: 100
+        weightKg:
+          type: number
+          minimum: 0
+          maximum: 1000
+          description: At most 2 decimals. Greater than 0, except for a bodyweight exercise, where it is the added weight and may
+            be 0 (CP-005/BR-2). COMP-1 checks both.
+        drop:
+          type: boolean
+          default: false
+          description: True when the set is a drop of the set before it (CP-005/BR-5). Left out when false. On the first set of
+            an exercise, 422 VALIDATION_ERROR on that field.
+    WorkoutExerciseInput:
+      type: object
+      required:
+        - exerciseId
+        - sets
+      properties:
+        exerciseId:
+          type: string
+        sets:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: Order = set number
+          items:
+            $ref: '#/components/schemas/Set'
+    WorkoutInput:
+      type: object
+      required:
+        - performedAt
+        - exercises
+      properties:
+        performedAt:
+          type: string
+          format: date-time
+          description: Local date-time with UTC offset; not in the future (CP-001/BR-10)
+        exercises:
+          type: array
+          minItems: 1
+          maxItems: 40
+          description: Each exerciseId at most once (CP-001/BR-8)
+          items:
+            $ref: '#/components/schemas/WorkoutExerciseInput'
+    WorkoutExercise:
+      allOf:
+        - $ref: '#/components/schemas/WorkoutExerciseInput'
+        - type: object
+          required:
+            - exerciseName
+            - mainMuscleGroup
+          properties:
+            exerciseName:
+              type: string
+            mainMuscleGroup:
+              $ref: '#/components/schemas/MuscleGroup'
+            bodyweight:
+              type: boolean
+              default: false
+              description: As in Exercise; left out when false.
+    Workout:
+      type: object
+      required:
+        - id
+        - performedAt
+        - localDate
+        - exercises
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        performedAt:
+          type: string
+          format: date-time
+        localDate:
+          type: string
+          format: date
+        exercises:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkoutExercise'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PreviousPerformanceResult:
+      type: object
+      required:
+        - previous
+      properties:
+        previous:
+          oneOf:
+            - $ref: '#/components/schemas/PreviousPerformance'
+            - type: 'null'
+    PreviousPerformance:
+      type: object
+      required:
+        - workoutId
+        - performedAt
+        - sets
+      properties:
+        workoutId:
+          type: string
+          format: uuid
+        performedAt:
+          type: string
+          format: date-time
+        sets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Set'
+    PersonalRecord:
+      type: object
+      required:
+        - exerciseId
+        - exerciseName
+        - mainMuscleGroup
+        - reps
+        - weightKg
+        - setScore
+        - workoutId
+        - performedAt
+        - setNumber
+      properties:
+        exerciseId:
+          type: string
+        exerciseName:
+          type: string
+        mainMuscleGroup:
+          $ref: '#/components/schemas/MuscleGroup'
+        reps:
+          type: integer
+        weightKg:
+          type: number
+        setScore:
+          type: number
+          description: weightKg × reps (CP-001/BR-1); 0 for a bodyweight set without added weight, which the apps show as reps
+            only (CP-005/US-4.AC-10)
+        workoutId:
+          type: string
+          format: uuid
+        performedAt:
+          type: string
+          format: date-time
+        setNumber:
+          type: integer
+          minimum: 1
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - UNAUTHORIZED
+            - NOT_FOUND
+            - VALIDATION_ERROR
+            - FUTURE_DATE
+            - DUPLICATE_EXERCISE
+            - DUPLICATE_NAME
+            - CONFIRMATION_MISMATCH
+            - PRIVACY_NOTICE_REQUIRED
+        message:
+          type: string
+        field:
+          type: string
+          description: JSON path of the offending field, for VALIDATION_ERROR
+    CreateWorkoutInput:
+      allOf:
+        - $ref: '#/components/schemas/WorkoutInput'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: The workout's id, made by the client once per workout and sent again with every retry (CP-005/BR-6).
+                Without it the server makes one.

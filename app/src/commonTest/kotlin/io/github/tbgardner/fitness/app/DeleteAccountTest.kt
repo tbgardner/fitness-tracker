@@ -23,6 +23,13 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.DraftContent
+import io.github.tbgardner.fitness.shared.draft.DraftExercise
+import io.github.tbgardner.fitness.shared.draft.DraftKind
+import io.github.tbgardner.fitness.shared.draft.DraftSet
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
+import io.github.tbgardner.fitness.shared.draft.WorkoutDraft
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -41,6 +48,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** The confirmation of account deletion (SPEC-001/US-3), beyond the acceptance cases. */
 @OptIn(ExperimentalTestApi::class)
@@ -171,6 +180,33 @@ class DeleteAccountTest {
         }
     }
 
+    /** CP-005/US-1.AC-8: the drafts go only once the deletion is accepted; a failed deletion keeps both. */
+    @Test
+    fun aFailedDeletionKeepsTheDraftsAndAnAcceptedOneRemovesThem() = runComposeUiTest {
+        val store = InMemoryDraftStore()
+        val squat = DraftExercise("back-squat", "Back Squat", listOf(MuscleGroup.LEGS), false, listOf(DraftSet("5", "100")))
+        store.write("user-1", WorkoutDraft(DraftKind.NEW, "id-new", "2026-12-25", "18:05", 0L, listOf(squat)))
+        val original = DraftContent("2026-12-08", "17:00", listOf(squat))
+        store.write("user-1", WorkoutDraft(DraftKind.EDIT, "id-saved", "2026-12-08", "17:00", 0L, listOf(squat), original))
+        var answers = 0
+        val api = DeletionApi { if (answers++ == 0) HttpStatusCode.InternalServerError else HttpStatusCode.Accepted }
+        val client = DeletionClient()
+        openConfirmation(client, api, store)
+        typeConfirmation("DELETE")
+
+        press("Confirm deletion")
+
+        waitForNode(hasText(getString(Res.string.auth_error_unexpected)))
+        assertNotNull(store.read("user-1").new, "the unfinished workout is kept after a failed deletion")
+        assertNotNull(store.read("user-1").edit, "the unsaved changes are kept after a failed deletion")
+
+        press("Confirm deletion")
+
+        waitForNode(hasText("Log in") and hasClickAction())
+        assertNull(store.read("user-1").new, "the unfinished workout is removed once the deletion is accepted")
+        assertNull(store.read("user-1").edit, "the unsaved changes are removed once the deletion is accepted")
+    }
+
     private fun failedDeletion(message: StringResource, answer: suspend () -> HttpStatusCode) = runComposeUiTest {
         val client = DeletionClient()
         val api = DeletionApi(answer = answer)
@@ -188,8 +224,12 @@ class DeleteAccountTest {
         assertEquals(1, client.signOuts)
     }
 
-    private suspend fun ComposeUiTest.openConfirmation(client: CognitoClient, api: DeletionApi) {
-        setContent { App(cognitoClient = client, apiClient = api.client) }
+    private suspend fun ComposeUiTest.openConfirmation(
+        client: CognitoClient,
+        api: DeletionApi,
+        store: InMemoryDraftStore = InMemoryDraftStore(),
+    ) {
+        setContent { App(cognitoClient = client, apiClient = api.client, draftStore = store) }
         onNode(hasSetTextAction() and hasText("Email")).performTextInput("user@example.com")
         onNode(hasSetTextAction() and hasText("Password")).performTextInput("Lift2026")
         press("Log in")

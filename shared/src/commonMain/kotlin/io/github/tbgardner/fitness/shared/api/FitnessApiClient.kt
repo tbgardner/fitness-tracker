@@ -104,6 +104,12 @@ class FitnessApiClient(baseUrl: String, private val tokenProvider: AccessTokenPr
     /** `createWorkout` — POST /workouts (201). */
     suspend fun createWorkout(input: WorkoutInputDto): WorkoutDto = http.post("workouts") { jsonBody(input) }.bodyOrThrow()
 
+    /**
+     * `createWorkout` with the workout's own `id` (ARCH-005 D-1): sent again with every try of the same save, so a repeat never
+     * makes a second workout (CP-005/BR-6).
+     */
+    suspend fun createWorkout(input: CreateWorkoutInputDto): WorkoutDto = http.post("workouts") { jsonBody(input) }.bodyOrThrow()
+
     /** `getWorkout` — GET /workouts/{workoutId}. */
     suspend fun getWorkout(workoutId: String): WorkoutDto = http.get(workoutPath(workoutId)).bodyOrThrow()
 

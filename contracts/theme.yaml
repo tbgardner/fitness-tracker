@@ -1,8 +1,7 @@
-# UXD-004-theme.yaml — the theme of UXD-004: UXD-002's theme (direction A "Iron") with every value unchanged, plus
-# `provider_buttons`, the values Apple and Google prescribe for their sign-in buttons. Approved by the PM with UXD-004.
-# The task that builds the buttons copies this file to contracts/theme.yaml, names it in contracts/sources.yaml and extends
-# .github/scripts/generate-theme.py with the new block, so that no screen code holds a colour (CP-002/BR-3).
-id: UXD-004-theme
+# UXD-005-theme.yaml — the theme of UXD-005: UXD-004's theme with every value unchanged, plus `muscle_picture`, the
+# values of the body outline on the exercise cards. Approved by the PM with UXD-005. The task that builds the cards copies this file
+# to contracts/theme.yaml, names it in contracts/sources.yaml and extends .github/scripts/generate-theme.py with the new block.
+id: UXD-005-theme
 type: theme
 version: 1
 status: approved
@@ -58,3 +57,8 @@ provider_buttons:        # "Continue with Apple" and "Continue with Google"; onl
   title: { family: "Google Sans", size: 21, weight: 500 }   # sp; 43% of the height, Apple's proportion. SIL Open Font License
   logo_box: 24           # dp, the width kept for each logo, so that both logos and both titles start at the same place
   logo_gap: 10           # dp between that box and the title
+
+muscle_picture:          # the body outline on an exercise card, front and back side by side
+  height: 84             # dp on phones; 64 in the wide layout's exercise list
+  neutral: "#3A414C"     # every part the exercise doesn't work
+  secondary_opacity: 0.42   # the secondary muscle group: its own colour at this opacity; the main one is at full strength

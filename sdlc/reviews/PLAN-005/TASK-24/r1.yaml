@@ -1,0 +1,66 @@
+id: REV-TASK-24-r1
+type: review
+task: PLAN-005/TASK-24
+change_request: "pull request #870"
+commit: "e5896148143484dc33fd8a0e7521a06d43b16d23"
+round: 1
+date: 2026-12-26
+packet: "4d8a185b6da5585deadfb55312b11b87ce9eb270ddabc43baf2a829453309264"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # covered by "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; the diff touches only app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt; no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-4.AC-10
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt:89-95: weightKg == 0.0 shows setText(reps, weightKg) and no score line; otherwise '<reps> × <weight> kg' and 'Score: <score>'"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt:95-96: the workout date '<day> <Month> <yyyy>' on both kinds of row"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/PrListUiTest.kt:28 'tst_005_tc_4_10_1 Back Squat shows weight, reps, score and date, Pull-Up only its reps and date'"
+  test_cases:
+    - id: TC-4.10.1
+      verdict: proven
+      evidence:
+        - "PrListUiTest.tst_005_tc_4_10_1 (level ui, ui source set): the name starts with the case id in underscore form, with the Test design in front"
+        - "Data matches the case: Back Squat 5 × 105.0 of 2026-12-22 and Pull-Up 12 reps with 0.0 of 2026-12-11 (PrListUiTest.kt:33-41)"
+        - "Asserts every part of the then: '5 × 105 kg', 'Score: 525', '22 December 2026' (lines 52-54); '12 reps', '11 December 2026', no 'kg' or '×', no 'Score' (lines 58-61)"
+        - "Passed in the pipeline job 'Acceptance tests (compile all levels, helper, ui)' and the acceptance gate"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "The PR row without weight uses COMP-1's setText (shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/calculation/Calculations.kt:127), imported at PrDashboardScreen.kt:30 and called at PrDashboardScreen.kt:90"
+        - "ARCH-005 §3.2 'PRs | Row of a PR without weight': '<reps> reps' and the date, without a score: PrDashboardScreen.kt:89-96"
+  findings:
+    - id: F-1
+      severity: note
+      about: "D-4 / PrDashboardScreen.kt:92"
+      text: "A row with weight still writes its own text ('${reps} × ${plainNumber(weightKg)} kg') rather than setText(reps, weightKg) + ' kg'. So the PR list has two ways to format a weight. The behaviour is correct now, and TC-4.10.1 requires the ' kg' suffix that CP-001/US-9.AC-1 kept."
+      suggestion: "In a later change, consider setText(record.reps, record.weightKg) + \" kg\" so that the calendar, previous performance and the PR list share one formatter."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "PrDashboardScreen.kt:89"
+      text: "The branch tests weightKg == 0.0 exactly, but setText decides on the weight rounded to hundredths. The two would differ only for a weight above 0 and below 0.005 kg, which validation prevents (at most 2 decimals, CP-005/US-2.AC-6). Today this has no effect."
+      suggestion: "None needed now."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

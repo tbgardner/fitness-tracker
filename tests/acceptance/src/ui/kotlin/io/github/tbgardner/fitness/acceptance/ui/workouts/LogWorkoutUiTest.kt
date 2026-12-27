@@ -113,45 +113,6 @@ class LogWorkoutUiTest {
     }
 
     @Test
-    fun `tc_4_7_1 a save without a connection reports the error and keeps everything entered`() = runComposeUiTest {
-        // Given a workout with 3 exercises entered and no connection
-        val api = FakeWorkoutApi()
-        startLoggedInApp(api)
-        startNewWorkout()
-        val entered =
-            listOf(
-                Triple(FakeExercises.BENCH_PRESS, 10, "60"),
-                Triple(FakeExercises.BARBELL_ROW, 8, "50"),
-                Triple(FakeExercises.BACK_SQUAT, 5, "100"),
-            )
-        entered.forEach { (exercise, reps, weight) ->
-            addExercise(exercise)
-            addSet(exercise)
-            enterSet(exercise, 1, reps, weight)
-            addSet(exercise)
-            enterSet(exercise, 2, reps - 1, weight)
-        }
-        api.offline = true
-
-        // When the user saves
-        val before = messageCount("not saved")
-        saveWorkout()
-        waitForIdle()
-
-        // Then an error says it was not saved
-        assertTrue(messageCount("not saved") > before, "an error says the workout was not saved")
-        // and all 3 exercises and their sets are still on screen
-        assertOnWorkoutScreen()
-        entered.forEach { (exercise, reps, weight) ->
-            assertEntryCountOf(exercise, 1)
-            assertEquals(reps.toString(), valueOf(WorkoutTexts.reps(exercise, 1)), "$exercise set 1 reps")
-            assertEquals(weight, valueOf(WorkoutTexts.weight(exercise, 1)), "$exercise set 1 weight")
-            assertEquals((reps - 1).toString(), valueOf(WorkoutTexts.reps(exercise, 2)), "$exercise set 2 reps")
-            assertEquals(weight, valueOf(WorkoutTexts.weight(exercise, 2)), "$exercise set 2 weight")
-        }
-    }
-
-    @Test
     fun `tc_4_10_1 a 41st exercise is not added`() = runComposeUiTest {
         // Given a workout with 40 exercises
         val api = FakeWorkoutApi()

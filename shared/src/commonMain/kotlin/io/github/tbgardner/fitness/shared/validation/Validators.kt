@@ -4,6 +4,7 @@ package io.github.tbgardner.fitness.shared.validation
 
 import io.github.tbgardner.fitness.shared.api.ExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.draft.DraftSet
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.WorkoutExercise
@@ -74,7 +75,14 @@ fun isValidReps(reps: Double): Boolean = reps % 1.0 == 0.0 && reps >= MIN_REPS &
  * type such a value with 2 decimals; a check of the exact decimal text would need the raw input, before it is read into
  * a Double.
  */
-fun isValidWeight(weightKg: Double): Boolean = weightKg > 0.0 && weightKg <= MAX_WEIGHT_KG && isWholeNumberOfHundredths(weightKg)
+fun isValidWeight(weightKg: Double): Boolean = isValidWeight(weightKg, bodyweight = false)
+
+/**
+ * CP-005/BR-2 with ARCH-005 D-3: [isValidWeight] for an exercise of a given kind. For a [bodyweight] exercise the weight is the
+ * added weight, which may be 0; every other rule is the same. A caller that doesn't know the kind passes false.
+ */
+fun isValidWeight(weightKg: Double, bodyweight: Boolean): Boolean =
+    (bodyweight && weightKg == 0.0) || (weightKg > 0.0 && weightKg <= MAX_WEIGHT_KG && isWholeNumberOfHundredths(weightKg))
 
 /** True when [weightKg] is a whole number of hundredths of a kg, at least 1, up to [HUNDREDTHS_TOLERANCE]. */
 private fun isWholeNumberOfHundredths(weightKg: Double): Boolean {
@@ -90,12 +98,27 @@ private fun isWholeNumberOfHundredths(weightKg: Double): Boolean {
  * [WorkoutSet.reps] is an `Int`, so a reps value entered with decimals never reaches this function: clients must reject
  * it with [isValidReps] (Double) before they build the [WorkoutSet].
  */
-fun validateSet(set: WorkoutSet, field: String): List<Violation> {
+fun validateSet(set: WorkoutSet, field: String, bodyweight: Boolean = false): List<Violation> {
     val violations = mutableListOf<Violation>()
     if (!isValidReps(set.reps)) violations += Violation(ViolationType.REPS_INVALID, "$field.reps")
-    if (!isValidWeight(set.weightKg)) violations += Violation(ViolationType.WEIGHT_INVALID, "$field.weightKg")
+    if (!isValidWeight(set.weightKg, bodyweight)) violations += Violation(ViolationType.WEIGHT_INVALID, "$field.weightKg")
     return violations
 }
+
+/** CP-005/BR-3: a set as typed with no reps and no weight (for a bodyweight exercise: no reps and no added weight). */
+fun isEmptySet(set: DraftSet): Boolean = set.reps.isBlank() && set.weight.isBlank()
+
+/**
+ * CP-005/BR-3, BR-5 with ARCH-005 D-2: the sets to save from the sets as typed. Empty sets are left out, the other sets keep
+ * their order (their number is their place in the result, 1…n), and the first set's drop mark is taken off: a drop belongs to
+ * the set before it, and the first set has none. Every other mark stays. Also the rule after a set is removed.
+ */
+fun setsToSave(sets: List<DraftSet>): List<DraftSet> =
+    sets.filterNot(::isEmptySet).mapIndexed { index, set -> if (index == 0 && set.drop) set.copy(drop = false) else set }
+
+/** The first set's drop mark taken off, as [setsToSave] does for a list of saved sets (after a set is removed, ARCH-005 D-2). */
+fun withFirstDropOff(sets: List<WorkoutSet>): List<WorkoutSet> =
+    sets.mapIndexed { index, set -> if (index == 0 && set.drop) set.copy(drop = false) else set }
 
 /**
  * SPEC-001/BR-10 with DES-001 D-8: a workout may be dated any moment up to [now], compared as UTC instants.
@@ -120,9 +143,17 @@ fun addSetViolation(exerciseIndex: Int, setCount: Int): Violation? =
 /**
  * A workout about to be saved: date/time (SPEC-001/BR-10), required content (BR-7), workout size (BR-11), one entry per
  * exercise (BR-8, reported at the repeated entry) and every set (BR-4).
- * [now] and [clockTolerance] are as in [validatePerformedAt].
+ * [now] and [clockTolerance] are as in [validatePerformedAt]. [bodyweightExerciseIds] are the exercises of the workout that are
+ * bodyweight exercises (CP-005/BR-2); a caller that passes none gets the rule for weighted exercises everywhere. A drop mark on
+ * the first set of an exercise is refused (CP-005/BR-5, ARCH-005 D-2).
  */
-fun validateWorkout(performedAt: PerformedAt, exercises: List<WorkoutExercise>, now: Instant, clockTolerance: Duration): List<Violation> {
+fun validateWorkout(
+    performedAt: PerformedAt,
+    exercises: List<WorkoutExercise>,
+    now: Instant,
+    clockTolerance: Duration,
+    bodyweightExerciseIds: Set<String> = emptySet(),
+): List<Violation> {
     val violations = mutableListOf<Violation>()
     validatePerformedAt(performedAt, now, clockTolerance)?.let { violations += it }
     if (exercises.isEmpty()) violations += Violation(ViolationType.NO_EXERCISES, EXERCISES_FIELD)
@@ -135,21 +166,28 @@ fun validateWorkout(performedAt: PerformedAt, exercises: List<WorkoutExercise>, 
         if (exercise.sets.isEmpty()) violations += Violation(ViolationType.NO_SETS, setsField(exerciseIndex))
         if (exercise.sets.size > MAX_SETS_PER_EXERCISE) violations += Violation(ViolationType.TOO_MANY_SETS, setsField(exerciseIndex))
         for ((setIndex, set) in exercise.sets.withIndex()) {
-            violations += validateSet(set, "${setsField(exerciseIndex)}[$setIndex]")
+            val setField = "${setsField(exerciseIndex)}[$setIndex]"
+            violations += validateSet(set, setField, exercise.exerciseId in bodyweightExerciseIds)
+            if (set.drop && setIndex == 0) violations += Violation(ViolationType.DROP_ON_FIRST_SET, "$setField.drop")
         }
     }
     return violations
 }
 
 /** [validateWorkout] for the API's `WorkoutInput` (the backend's request body). */
-fun validateWorkout(input: WorkoutInputDto, now: Instant, clockTolerance: Duration): List<Violation> {
+fun validateWorkout(
+    input: WorkoutInputDto,
+    now: Instant,
+    clockTolerance: Duration,
+    bodyweightExerciseIds: Set<String> = emptySet(),
+): List<Violation> {
     val exercises = mutableListOf<WorkoutExercise>()
     for (exercise in input.exercises) {
         val sets = mutableListOf<WorkoutSet>()
-        for (set in exercise.sets) sets += WorkoutSet(set.reps, set.weightKg)
+        for (set in exercise.sets) sets += WorkoutSet(set.reps, set.weightKg, set.drop)
         exercises += WorkoutExercise(exercise.exerciseId, sets)
     }
-    return validateWorkout(input.performedAt, exercises, now, clockTolerance)
+    return validateWorkout(input.performedAt, exercises, now, clockTolerance, bodyweightExerciseIds)
 }
 
 /**

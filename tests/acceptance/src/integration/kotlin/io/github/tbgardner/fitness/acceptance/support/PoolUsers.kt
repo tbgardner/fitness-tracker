@@ -18,6 +18,7 @@ data class LinkedIdentity(val providerName: String, val userId: String, val prov
 class PoolUser(val username: String, val attributes: Map<String, String>) {
     val sub: String get() = attributes["sub"] ?: fail("the account has no sub")
     val privacyVersion: String? get() = attributes["custom:privacy_version"]
+    val emailVerified: Boolean get() = attributes["email_verified"] == "true"
 
     /** The names of every attribute the account has: for the attribute-list assertions. */
     val attributeNames: Set<String> get() = attributes.keys
@@ -151,7 +152,7 @@ enum class FixedProviderAccount(
     /** (6) a TestGoogle account joined to a TestApple identity: TC-3.5.1. */
     BOTH(6, io.github.tbgardner.fitness.shared.auth.SignInProvider.Google, "both", "both"),
 
-    /** (7) a TestGoogle account for the notice step: new.provider1 (TC-1.1.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-4.6.2, TC-4.7.1, TC-5.x). */
+    /** (7) a TestGoogle account for the notice step: new.provider1 (TC-1.1.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-4.6.2, TST-004 TC-4.7.1, TC-5.x). */
     NEW_PROVIDER1(7, io.github.tbgardner.fitness.shared.auth.SignInProvider.Google, "new.provider1", "new-provider1"),
 
     /** (8) a TestApple account for the notice step: new.apple (TC-1.2.1, TC-1.5.2). */

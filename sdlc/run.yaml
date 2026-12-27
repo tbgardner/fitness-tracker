@@ -30,6 +30,7 @@ autonomy:
   max_cost_usd: 280             # estimated cost of the Brief's agents (sdlc/usage/) at which the run stops
   dev_tests: { workflow: deploy.yml, inputs: { deploy_prod: 'false' } }   # each milestone's tests on dev; never prod
   watch_later: [deploy]         # the run doesn't wait for the deployment to dev after each merge; it looks at it with the next task
+  review_during_pipeline: true  # the AI review of a change runs while its pipeline does, and counts once that has passed
   prod_deploy: gh workflow run deploy.yml --ref main -f deploy_prod=true   # shown at the end; no agent runs it
 
 # `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;

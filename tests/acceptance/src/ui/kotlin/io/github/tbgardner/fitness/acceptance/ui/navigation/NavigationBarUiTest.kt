@@ -36,6 +36,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.seedPersonalRecord
 import io.github.tbgardner.fitness.acceptance.ui.support.signOut
 import io.github.tbgardner.fitness.acceptance.ui.support.startNewWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.startSignedIn
+import io.github.tbgardner.fitness.acceptance.ui.support.wideWorkoutLayoutShown
 import io.github.tbgardner.fitness.shared.auth.SessionState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -251,10 +252,11 @@ class NavigationBarUiTest {
         startSignedIn(WindowWidth.WIDER, allowWide = true)
         startNewWorkout()
 
-        // When they choose "Add exercise"
-        click(WorkoutTexts.ADD_EXERCISE)
+        // When the workout is shown (the exercise picker is open at the right, UXD-005 layout A)
+        // Until PLAN-005/TASK-34 builds that layout, "Add exercise" opens the picker (FLC-091)
+        if (!wideWorkoutLayoutShown()) click(WorkoutTexts.ADD_EXERCISE)
         // Then the exercise picker is shown and the bar stays on the left side
-        assertShownText(HistoryTexts.CANCEL)
+        assertTrue(wideWorkoutLayoutShown(), "the exercise picker is shown")
         assertBarAtLeft()
     }
 }

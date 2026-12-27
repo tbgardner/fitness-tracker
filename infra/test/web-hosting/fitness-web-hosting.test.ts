@@ -6,6 +6,7 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { ENVIRONMENTS, REGION } from '../../lib/config';
 import { FitnessStack, webAppDirContextKey } from '../../lib/fitness-stack';
 import {
+  ABOUT_DIR,
   FitnessWebHosting,
   PRIVACY_NOTICE_DIR,
   PRIVACY_NOTICE_REWRITE,
@@ -134,7 +135,8 @@ describe('privacy notice at /privacy', () => {
     const published = (deployments[0].Properties.SourceObjectKeys as string[]).map((key) =>
       fs.readdirSync(path.join(assembly.directory, `asset.${key.replace('.zip', '')}`)).sort(),
     );
-    expect(published).toEqual([['index.html'], ['privacy.html'], ['sign-in-start.html']]);
+    expect(published).toEqual([['index.html'], ['privacy.html'], ['sign-in-start.html'],
+      ['about-barlow-condensed-OFL.txt', 'about-barlow-condensed-bold.ttf', 'about.html']]);
   });
 
   test('the page has no value left to fill in', () => {
@@ -166,6 +168,42 @@ describe('privacy notice at /privacy', () => {
       'utf8',
     );
     expect(/const val PRIVACY_NOTICE_VERSION = "([^"]*)"/.exec(signUpScreen)?.[1]).toBe(version);
+  });
+});
+
+// The home page of Fiare's Google sign-in. Google's brand verification reads it: https://support.google.com/cloud/answer/13807376
+describe('public page at /about', () => {
+  const page = fs.readFileSync(path.join(ABOUT_DIR, 'about.html'), 'utf8');
+
+  test('the CloudFront function maps /about to the page and leaves similar addresses as they are', () => {
+    const rewrite = (uri: string): string =>
+      new Function(`${PRIVACY_NOTICE_REWRITE}; return handler;`)()({ request: { uri } }).uri;
+    expect(rewrite('/about')).toBe('/about.html');
+    expect(rewrite('/about/')).toBe('/about.html');
+    for (const uri of ['/about.html', '/about-other', '/a/about']) {
+      expect(rewrite(uri)).toBe(uri);
+    }
+  });
+
+  test('it can be read without JavaScript and does not send the visitor elsewhere', () => {
+    expect(page).not.toMatch(/<script/i);
+    expect(page).not.toMatch(/http-equiv/i);
+  });
+
+  test('it names Fiare, says what Google data is used for and links the privacy notice', () => {
+    expect(page).toContain('<title>Fiare – a workout log for lifters</title>');
+    expect(page).toContain('Fiare is a workout log for people who lift weights.');
+    expect(page).toContain('<h2>Signing in with Google</h2>');
+    expect(page).toContain('<a href="/privacy">privacy notice</a>');
+  });
+
+  test('every file it loads is published with it or with the web app', () => {
+    const loaded = [...page.matchAll(/(?:<link[^>]* href=|url\()"([^"]+)"/g)].map((match) => match[1]);
+    expect(loaded).toContain('/about-barlow-condensed-bold.ttf');
+    for (const file of loaded) {
+      const folders = [ABOUT_DIR, path.join(__dirname, '../../../app/src/wasmJsMain/resources')];
+      expect(folders.some((folder) => fs.existsSync(path.join(folder, file)))).toBe(true);
+    }
   });
 });
 

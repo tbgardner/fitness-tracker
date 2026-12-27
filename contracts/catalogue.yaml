@@ -1,15 +1,16 @@
-# Predefined exercise catalogue for ARCH-001 (CP-001/US-6.AC-4, answer to CP-001 Q-3)
-# Strength exercises with external weight only (BRF-001 Q-9; CP-001/BR-4 requires weight > 0),
-# so bodyweight movements appear only in weighted form.
-# Ids are permanent slugs: never rename or reuse an id; to retire an exercise, set retired: true.
-artifact: ARCH-001
+# Predefined exercise catalogue for ARCH-005: ARCH-001's catalogue with the bodyweight exercises of CP-005/US-4.
+# Changes: `bodyweight: true` on four exercises; Weighted Dip, Weighted Pull-Up and Weighted Chin-Up are now Dip, Pull-Up and
+# Chin-Up; Push-Up is new. Nothing else differs.
+# Ids are permanent slugs: never rename or reuse an id. That is why Pull-Up keeps the id weighted-pull-up: every set logged
+# before the change belongs to it without a migration (CP-005/US-4.AC-5, ARCH-005 D-3).
+artifact: ARCH-005
 version: 1
 status: approved
-approved_by: "Tiberiu (PM)"
-approved_at: 2026-11-20
+approved_by: "Tiberiu Gradinariu (PM)"
+approved_at: 2026-12-25
 
 exercises:
-  # chest (10)
+  # chest (11)
   - { id: barbell-bench-press,        name: Barbell Bench Press,        main: chest,     secondary: arms }
   - { id: incline-barbell-bench-press, name: Incline Barbell Bench Press, main: chest,    secondary: shoulders }
   - { id: decline-barbell-bench-press, name: Decline Barbell Bench Press, main: chest,    secondary: arms }
@@ -19,7 +20,8 @@ exercises:
   - { id: cable-crossover,            name: Cable Crossover,            main: chest,     secondary: null }
   - { id: machine-chest-press,        name: Machine Chest Press,        main: chest,     secondary: arms }
   - { id: pec-deck,                   name: Pec Deck,                   main: chest,     secondary: null }
-  - { id: weighted-dip,               name: Weighted Dip,               main: chest,     secondary: arms }
+  - { id: weighted-dip,               name: Dip,                        main: chest,     secondary: arms, bodyweight: true }
+  - { id: push-up,                    name: Push-Up,                    main: chest,     secondary: arms, bodyweight: true }
 
   # back (11)
   - { id: deadlift,                   name: Deadlift,                   main: back,      secondary: legs }
@@ -30,8 +32,8 @@ exercises:
   - { id: t-bar-row,                  name: T-Bar Row,                  main: back,      secondary: arms }
   - { id: seated-cable-row,           name: Seated Cable Row,           main: back,      secondary: arms }
   - { id: lat-pulldown,               name: Lat Pulldown,               main: back,      secondary: arms }
-  - { id: weighted-pull-up,           name: Weighted Pull-Up,           main: back,      secondary: arms }
-  - { id: weighted-chin-up,           name: Weighted Chin-Up,           main: back,      secondary: arms }
+  - { id: weighted-pull-up,           name: Pull-Up,                    main: back,      secondary: arms, bodyweight: true }
+  - { id: weighted-chin-up,           name: Chin-Up,                    main: back,      secondary: arms, bodyweight: true }
   - { id: barbell-shrug,              name: Barbell Shrug,              main: back,      secondary: null }
 
   # legs (12)

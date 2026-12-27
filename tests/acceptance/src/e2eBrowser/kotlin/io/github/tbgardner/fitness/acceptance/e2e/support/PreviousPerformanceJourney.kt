@@ -42,6 +42,18 @@ fun Visitor.addSet(exercise: String) {
     click(WorkoutTexts.addSet(exercise))
 }
 
+/**
+ * Makes the row of set [n] of [exercise] ready for typing. The first one is added with "Add set to <exercise>". A later one appears by
+ * itself when the weight field of the complete set before it is left (CP-005/US-2.AC-1), here with the Tab key: pressing "Add set"
+ * instead leaves the field too, so rows are added and scrolled while the next field is being clicked.
+ */
+fun Visitor.nextSet(exercise: String, n: Int) {
+    if (n == 1) return addSet(exercise)
+    page.keyboard().press("Tab")
+    val reps = page.getByLabel(WorkoutTexts.reps(exercise, n), Page.GetByLabelOptions().setExact(true))
+    waitUntil("set $n of $exercise appears after set ${n - 1} was left") { reps.count() > 0 }
+}
+
 /** Polls [condition] until it holds; fails after [ANSWER_MS]. */
 internal fun Visitor.waitUntil(what: String, condition: BooleanSupplier) {
     var waited = 0.0

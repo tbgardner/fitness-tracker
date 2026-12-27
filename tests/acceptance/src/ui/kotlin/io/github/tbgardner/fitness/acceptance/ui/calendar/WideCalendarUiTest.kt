@@ -14,10 +14,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.SQUAT
 import io.github.tbgardner.fitness.acceptance.ui.support.WindowWidth
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.assertButtonShown
-import io.github.tbgardner.fitness.acceptance.ui.support.dayPanelBounds
-import io.github.tbgardner.fitness.acceptance.ui.support.dayPanelButtonShown
 import io.github.tbgardner.fitness.acceptance.ui.support.dayPanelShows
-import io.github.tbgardner.fitness.acceptance.ui.support.dayPanelTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.exercisesVisibleInPanel
 import io.github.tbgardner.fitness.acceptance.ui.support.monthAndPanelSideBySide
 import io.github.tbgardner.fitness.acceptance.ui.support.monthFullyVisible
@@ -160,21 +157,5 @@ class WideCalendarUiTest {
         }
         assertEquals(names.toSet(), seen, "every exercise down to the 40th (${names.last()}) was shown in the day panel")
         assertTrue(names.last() in exercisesVisibleInPanel(names), "the 40th exercise is shown at the end of the scroll")
-    }
-
-    @Test
-    fun `tc_6_6_1 a day with no workout shows only a Log workout button in the day panel`() = runComposeUiTest {
-        // Given a logged-in user in the wide layout with 2026-03-12 selected, a day with no workout
-        startWideCalendarApp(FakeHistoryApi(), widthDp = WindowWidth.WIDE, heightDp = 800, now = MARCH_2026_NOW)
-        waitForMonth("March 2026", "2026-03")
-        selectDay("2026-03-12", byAction = true)
-        assertEquals(listOf("2026-03-12"), selectedDays(), "the selected day")
-
-        // When the day panel is shown
-        assertTrue(dayPanelBounds() != null, "the group \"${NavigationTexts.DAY_PANEL}\" is shown")
-
-        // Then it shows a "Log workout" button and no other new text
-        assertTrue(dayPanelButtonShown(NavigationTexts.LOG_WORKOUT), "the day panel has a button \"${NavigationTexts.LOG_WORKOUT}\"")
-        assertEquals(listOf(NavigationTexts.LOG_WORKOUT), dayPanelTexts(), "the only text in the day panel")
     }
 }

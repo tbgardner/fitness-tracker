@@ -85,7 +85,7 @@ class HistoryE2eTest {
 
             // When it is edited (8 reps, moved to 5 March 2026) and saved
             app.pressDay(today.toString())
-            tap(squat)
+            app.openWorkoutOfSelectedDay()
             app.typeInto(WorkoutTexts.reps(squat, 1), "8")
             app.typeInto(HistoryTexts.DATE_TIME, HistoryTexts.dateTime("2026-03-05", "10:00"))
             app.screenshot("TC-10.2.1", "ios-workout-edited")

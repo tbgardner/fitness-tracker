@@ -1,0 +1,116 @@
+id: REV-TASK-34-r1
+type: review
+task: PLAN-005/TASK-34
+change_request: "pull request #919"
+commit: "ceafeb1a8dcc8c974fc64ff2ab281d3470eca7a7"
+round: 1
+date: 2026-12-27
+packet: "f624dedf5233f22e5600d51db0553ee06d2171eab08f2a9df3921bf4675e0592"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Which parts changed: success; only COMP-2/COMP-3 paths plus one acceptance_support file (harness fix)
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-9.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:479-516 (two columns of cards, list at the right)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/OpenedWorkout.kt:40 (wide passed to an opened workout)"
+        - "WideWindowUiTest.tst_005_tc_9_1_1 a workout of 2 exercises with 3 sets each is visible without scrolling in the wide layout"
+    - id: CP-005/US-9.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:272-285 (month 560 dp, day panel takes the rest, at most 1200 dp)"
+        - "WideWindowUiTest.tst_005_tc_9_2_1 the whole month and the whole workout of 5 exercises are side by side without scrolling"
+        - "WideCalendarUiTest (CP-002/US-6.AC-1, AC-5) passes in the ui gate"
+    - id: CP-005/US-9.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:479 / :517-524: the same draft drawn in either placement; SignedInShell.kt:163,193 pass the mode only"
+        - "WideWindowUiTest.tst_005_tc_9_3_1 making the window 400 px wide shows the phone layout and keeps the workout"
+  test_cases:
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.kt:54 tst_005_tc_9_1_1: 1280 × 800 (UiHarness.kt:67,72), 2 exercises × 3 sets, asserts all 6 sets in the window, two columns, picker at the right"
+    - id: TC-9.2.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.kt:86 tst_005_tc_9_2_1: 5 exercises × 3 sets; asserts whole month, side by side, whole workout in the panel, no gap > 80 dp"
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.kt:107,111,115 tst_005_tc_9_3_1 at 400 / 1023 / 1024 (UiHarness.kt:64-66): layout and Back Squat 5 × 100 asserted after the resize"
+  architecture_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:490 cards in two columns, left to right then down (chunked(2)), so keyboard order goes card by card"
+        - "LogWorkoutScreen.kt:510,529 exercise list 304 dp, own verticalScroll, always open; ExercisePicker.kt compact 64 dp picture (theme muscle_picture)"
+        - "SignedInShell.kt:238,242,282 + Controls.kt:115 content at most 1200 dp, at the left"
+        - "CalendarScreen.kt:248,272,276 month min(560, 60 %), panel weight(1f), content at most 1200 dp"
+        - "The draft is not keyed on the layout; TC-9.3.1 proves it survives a resize"
+        - "The always-open list ignores the locked state: see F-1"
+  findings:
+    - id: F-1
+      severity: major
+      about: "LogWorkoutScreen.kt:240-246, :512 (ARCH-005 D-6 / Q-1; D-9 'reuses the phone's parts')"
+      text: >-
+        In the wide layout the exercise list is always open, and choosing an exercise calls chooseExercise() with no check of
+        `saving` or `locked`. On the phone, the only way to reach the picker is "Add exercise", which is disabled when
+        `saving || locked` (LogWorkoutScreen.kt:520). So at 1024 px or more, a user can add an exercise to an opened saved workout
+        while its save runs. ARCH-005 Q-1 (answered, option 1) and D-6 say that workout "can be read but not changed". The user
+        can also add one to their own workout while its save is in flight. The phone layout prevents both. D-9 calls for the same
+        parts with only a different placement, so this is a behaviour regression of the wide placement.
+      suggestion: >-
+        Gate the wide list the same way as "Add exercise". Either pass an `enabled = !saving && !locked` flag into ExercisePicker
+        (disable the cards and "Create exercise") or skip chooseExercise when locked. If an existing ui case covers "opened while
+        saving", run it at 1280 px too.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "LogWorkoutScreen.kt:506"
+      text: >-
+        For a saved workout (`kept == null`), discardWorkout() draws nothing, but its 200 dp Box is still laid out. That leaves an
+        empty slot to the left of "Save workout" at the bottom right.
+      suggestion: "Only add the Box when kept != null."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Harness fix tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WideWorkoutScreens.kt:125-128"
+      text: >-
+        The file is in acceptance_support (sdlc/scope.yaml:71). The fix changes only how the helper reaches the case's `given`.
+        It now waits for the exercise card's "Add set to <name>", then adds set 1 as on the phone. No test, case data or assertion
+        changed, and TC-9.3.1 is no easier to pass. Per conventions, the review of this change request becomes human.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Decided by standing answer"
+      text: >-
+        SA-7 (bottom buttons 200 dp wide, rows built with chunked(2)) is an internal layout detail that no artifact covers, so it
+        matches SA-7. Q-TASK-34-1 is answered and resolved by FLC-091. The DoD item "local browser run at 1280 × 800 and 400 px"
+        relies on the ui-level runs at those widths, with no manual session. The pipeline is green for the lint, existing-tests
+        and validators items.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: true           # harness fix in acceptance_support makes the review human
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

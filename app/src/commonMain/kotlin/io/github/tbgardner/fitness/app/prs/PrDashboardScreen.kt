@@ -27,6 +27,7 @@ import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
+import io.github.tbgardner.fitness.shared.calculation.setText
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import org.jetbrains.compose.resources.StringResource
 import kotlin.coroutines.cancellation.CancellationException
@@ -84,8 +85,13 @@ internal fun PrDashboardScreen(apiClient: FitnessApiClient) {
             // The group's name as well as its dot, so that the group is not marked by colour alone (UXD-002 §3 PRs).
             BasicText(ScreenLabels.muscleGroup(record.mainMuscleGroup), style = AppTheme.small.toTextStyle(AppTheme.textMuted))
             // "<reps> × <weight>" (DES-001 §3.2) in the display face; the score and the date are SA-1 words.
-            BasicText("${record.reps} × ${plainNumber(record.weightKg)} kg", style = AppTheme.title.toTextStyle())
-            Line("Score: ${plainNumber(record.setScore)}")
+            // A record without added weight shows its reps and date only (CP-005/US-4.AC-10, ARCH-005 D-4, §3.2).
+            if (record.weightKg == 0.0) {
+                BasicText(setText(record.reps, record.weightKg), style = AppTheme.title.toTextStyle())
+            } else {
+                BasicText("${record.reps} × ${plainNumber(record.weightKg)} kg", style = AppTheme.title.toTextStyle())
+                Line("Score: ${plainNumber(record.setScore)}")
+            }
             val date = record.performedAt.localDate
             Line("${date.day} ${MONTH_NAMES[date.month.ordinal]} ${date.year}")
         }

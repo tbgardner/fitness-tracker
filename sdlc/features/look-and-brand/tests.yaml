@@ -1,4 +1,6 @@
-# Built by sdlc/tools/build_feature.py from the Test designs of CP-002: do not edit the cases.
+# The current test cases of this feature (conventions: Feature). Each was copied from its Test design when its
+# Change proposal was consolidated (build_feature.py --consolidating); from then on this file is their source
+# of truth, changed only by a consolidation or a fast-lane change (L-063).
 feature: look-and-brand
 change_proposals:
 - CP-002
@@ -165,7 +167,8 @@ cases:
   kind: boundary
   level: ui
   given: a logged-in user in a browser window 1280 × 800 px (allowWide), on Log workout
-  when: they choose "Add exercise"
+  when: the workout is shown; in the wide layout the exercise picker is already open at the right (UXD-005 layout A, ARCH-005
+    D-9)
   then: the exercise picker is shown and the navigation bar stays on the left side as a rail
 - id: TST-002/TC-7.1.1
   verifies:

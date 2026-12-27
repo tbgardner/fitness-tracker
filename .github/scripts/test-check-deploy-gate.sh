@@ -37,7 +37,11 @@ mutate always-override "t.replace(\"|| (github.event_name == 'workflow_dispatch'
 mutate other-override "t.replace(\"inputs.override_reason != ''\", \"inputs.deploy_prod\", 1)" || fail=1
 mutate acceptance-not-after-dev "t.replace('needs: [changes, deploy-dev]\n    # FLC-054: only in a manual run, which', 'needs: [changes]\n    # FLC-054: only in a manual run, which')" || fail=1
 mutate continue-on-error "t.replace('    name: Acceptance tests against dev (integration, e2e)\n', '    name: Acceptance tests against dev (integration, e2e)\n    continue-on-error: true\n')" || fail=1
-for m in no-needs no-success always-override other-override acceptance-not-after-dev continue-on-error; do
+mutate gate-not-after-tests "t.replace('needs: [changes, deploy-dev, acceptance-dev-tests]', 'needs: [changes, deploy-dev]')" || fail=1
+mutate failed-part-ignored "t.replace(\"needs.acceptance-dev-tests.result != 'success'\", \"needs.acceptance-dev-tests.result == 'x'\")" || fail=1
+mutate tests-continue-on-error "t.replace('  acceptance-dev-tests:\n', '  acceptance-dev-tests:\n    continue-on-error: true\n')" || fail=1
+for m in no-needs no-success always-override other-override acceptance-not-after-dev continue-on-error gate-not-after-tests \
+  failed-part-ignored tests-continue-on-error; do
   [ -f "$tmp/$m.yml" ] && expect 1 "broken copy $m fails the structure check" ./check-deploy-gate.py structure "$tmp/$m.yml"
 done
 # a copy without the gate: the scenario of a failed dev test must then run prod, so the scenario check fails

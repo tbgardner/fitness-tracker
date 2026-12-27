@@ -2,30 +2,64 @@
 
 package io.github.tbgardner.fitness.app.workouts
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
@@ -47,19 +81,24 @@ import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.LabelledField
+import io.github.tbgardner.fitness.app.ui.LocalViewportHeight
 import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.app.ui.PlusButton
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.switchLabel
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ErrorCode
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.calculation.setText
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -85,20 +124,97 @@ internal fun LogWorkoutScreen(
     existing: WorkoutDto? = null,
     onDeleted: () -> Unit = onSaved,
     onCoversNavigation: (Boolean) -> Unit = {},
+    keeper: WorkoutKeeper? = null,
+    onDiscarded: () -> Unit = {},
+    // A new workout's save was handed to the keeper (ARCH-005 D-6); told the workout's day, so that the calendar shows it.
+    onSaving: (LocalDate) -> Unit = { onSaved() },
+    // The wide layout of the web (ARCH-005 D-9): two columns of cards and the exercise list always open at the right.
+    wide: Boolean = false,
 ) {
     val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
+    // What the saved workout holds as saved: the changes to it are measured against this (CP-005/US-1.AC-5).
+    val original = remember { existing?.let { savedWorkoutDraft(it, clock.now(), timeZone).content() } }
     val draft = remember {
-        existing?.let { savedWorkoutDraft(it, clock.now(), timeZone) }
+        // A saved workout opens with its unsaved changes when it has some (CP-005/US-1.AC-5).
+        existing?.let { keeper?.openEdit(it, clock.now(), timeZone) ?: savedWorkoutDraft(it, clock.now(), timeZone) }
+            // The unfinished workout of the keeper opens with its own date and time, whichever day is selected (CP-005/US-1.AC-2).
+            ?: keeper?.open({ newWorkoutMoment(day, clock.now(), timeZone) }, timeZone)
             ?: WorkoutDraft(newWorkoutMoment(day, clock.now(), timeZone), timeZone)
     }
+    // A new workout is kept on the device from the first entry (CP-005/US-1.AC-1, ARCH-005 D-5).
+    val kept = if (existing == null) keeper else null
+    // A saved workout opened while its own changes are being saved can be read, not changed (ARCH-005 Q-1): it keeps nothing.
+    val viewOnly = remember {
+        existing != null &&
+            keeper?.unsavedEdit?.let { it.id == existing.id && it.state == UnsavedState.Saving } == true
+    }
+    val gone = remember { Gone().also { it.value = viewOnly } }
+    if (kept != null) {
+        LaunchedEffect(draft) { snapshotFlow { draft.toStored() }.collect { kept.track(draft) } }
+        // The screen is left: what was entered is written at once, unless the workout was saved or discarded.
+        DisposableEffect(draft) {
+            onDispose {
+                if (!gone.value) {
+                    kept.track(draft)
+                    kept.flush()
+                }
+            }
+        }
+        OnAppBackground {
+            if (!gone.value) {
+                kept.track(draft)
+                kept.flush()
+            }
+        }
+    }
+    // The changes to a saved workout are kept on the device too, next to the unfinished new workout (CP-005/BR-1).
+    val edit = if (existing != null && original != null) keeper else null
+    // The first change in this workout while the changes to another one are kept is held back, and the question is asked.
+    var held by remember { mutableStateOf(false) }
+    var otherFailed by remember { mutableStateOf(false) }
+    if (edit != null && existing != null && original != null) {
+        LaunchedEffect(draft) {
+            snapshotFlow { draft.content() }.collect {
+                if (!edit.trackEdit(existing.id, original, draft)) held = true
+            }
+        }
+        DisposableEffect(draft) {
+            onDispose {
+                if (!gone.value) {
+                    edit.trackEdit(existing.id, original, draft)
+                    edit.flush()
+                }
+            }
+        }
+        OnAppBackground {
+            if (!gone.value) {
+                edit.trackEdit(existing.id, original, draft)
+                edit.flush()
+            }
+        }
+    }
+    var confirmingDiscard by remember { mutableStateOf(false) }
+    var confirmingDiscardChanges by remember { mutableStateOf(false) }
+    // While a save runs an opened saved workout can be read, not changed (ARCH-005 Q-1).
+    val locked = viewOnly || (existing != null && keeper?.saving == true)
+    val ownChanges = existing != null && edit?.unsavedEdit?.id == existing.id
     var picking by remember { mutableStateOf(false) }
     // The exercise screens cover the phone's navigation bar (SPEC-002/US-2.AC-8); the bar returns when the screen is left.
     DisposableEffect(picking) {
         onCoversNavigation(picking)
         onDispose { onCoversNavigation(false) }
     }
+    // A workout that was "Not saved" and is opened again says so, until it is changed (CP-005/US-3.AC-3, AC-7).
+    val reopened = remember {
+        if (existing == null) {
+            keeper?.unsaved?.takeIf { it.state == UnsavedState.NotSaved }
+        } else {
+            keeper?.unsavedEdit?.takeIf { it.id == existing.id && it.state == UnsavedState.NotSaved }
+        }
+    }
+    var notSavedLine by remember { mutableStateOf(reopened != null) }
     var saving by remember { mutableStateOf(false) }
     var problems by remember { mutableStateOf(emptyList<WorkoutProblem>()) }
     var failure by remember { mutableStateOf<SaveFailure?>(null) }
@@ -115,10 +231,21 @@ internal fun LogWorkoutScreen(
 
     // What the screen said about the workout no longer holds once it is changed.
     fun changed() {
+        notSavedLine = false
         problems = emptyList()
         failure = null
         full = null
         offerDelete = false
+    }
+
+    fun chooseExercise(exercise: ExerciseDto) {
+        // The wide layout's list is always open: a workout that can't be changed takes nothing from it (ARCH-005 Q-1, D-6).
+        if (saving || locked) return
+        changed()
+        val entry = draft.addExercise(exercise)
+        if (entry == null) full = Full.Workout
+        opened = entry?.let(::Opened)
+        picking = false
     }
 
     fun send(input: WorkoutInputDto) {
@@ -126,6 +253,11 @@ internal fun LogWorkoutScreen(
         scope.launch {
             try {
                 if (existing == null) apiClient.createWorkout(input) else apiClient.updateWorkout(existing.id, input)
+                // Saved: nothing is left to continue.
+                if (kept != null) {
+                    gone.value = true
+                    kept.discard()
+                }
                 onSaved()
             } catch (e: CancellationException) {
                 throw e
@@ -149,39 +281,127 @@ internal fun LogWorkoutScreen(
         draft.exercises.forEach { entry -> entry.sets.forEach { it.saveTried = true } }
         problems = draft.problems(clock.now())
         offerDelete = existing != null && draft.exercises.isEmpty()
-        if (problems.isEmpty()) draft.toInput()?.let(::send)
+        if (problems.isEmpty()) {
+            val moment = draft.performedAt()
+            if (kept != null && moment != null && kept.save(draft)) {
+                // The calendar comes first; the request runs in the keeper, which leaving this screen can't cancel (D-6).
+                gone.value = true
+                onSaving(moment.localDate)
+            } else if (edit != null && existing != null && original != null) {
+                if (moment != null && edit.saveEdit(draft, original)) {
+                    gone.value = true
+                    onSaving(moment.localDate)
+                } else if (edit.otherEditDay(existing.id) != null) {
+                    // The changes to another saved workout are saved or discarded first (CP-005/US-1.AC-10).
+                    held = true
+                }
+            } else if (kept == null) {
+                draft.toInput()?.let(::send)
+            }
+        }
     }
 
     if (confirmingDelete && existing != null) {
-        DeleteWorkoutConfirmation(apiClient, existing, onDeleted = onDeleted, onCancel = { confirmingDelete = false })
-        return
-    }
-
-    if (picking) {
-        ExercisePicker(
+        DeleteWorkoutConfirmation(
             apiClient,
-            onChoose = { exercise ->
-                changed()
-                val entry = draft.addExercise(exercise)
-                if (entry == null) full = Full.Workout
-                opened = entry?.let(::Opened)
-                picking = false
+            existing,
+            onDeleted = {
+                // The workout and its unsaved changes are gone: leaving the screen keeps nothing (CP-005/BR-1).
+                gone.value = true
+                onDeleted()
             },
-            onClose = { picking = false },
+            onCancel = { confirmingDelete = false },
         )
         return
     }
 
-    LabelledField(
-        ScreenLabels.DATE_AND_TIME,
-        draft.dateTime,
-        {
-            draft.dateTime = it
-            changed()
-        },
-        KeyboardType.Text,
-    )
-    draft.exercises.forEach { entry ->
+    if (confirmingDiscardChanges && edit != null) {
+        DiscardChangesConfirmation(
+            draft,
+            onDiscard = {
+                gone.value = true
+                edit.discardEdit()
+                onDiscarded()
+            },
+            onCancel = { confirmingDiscardChanges = false },
+        )
+        return
+    }
+
+    // The question is above the workout, which stays as it is on screen (CP-005/US-1.AC-10).
+    if (held && edit != null && existing != null && original != null) {
+        OtherChangesQuestion(
+            edit.otherEditDay(existing.id),
+            otherFailed,
+            onSave = {
+                scope.launch {
+                    if (edit.saveOtherEdit(timeZone)) {
+                        otherFailed = false
+                        held = false
+                        edit.trackEdit(existing.id, original, draft)
+                    } else {
+                        otherFailed = true
+                    }
+                }
+            },
+            onDiscard = {
+                edit.discardEdit()
+                otherFailed = false
+                held = false
+                edit.trackEdit(existing.id, original, draft)
+            },
+            onCancel = {
+                // Both workouts stay as they are: this one goes back to what was saved.
+                val saved = savedWorkoutDraft(existing, clock.now(), timeZone)
+                draft.dateTime = saved.dateTime
+                draft.exercises.clear()
+                draft.exercises.addAll(saved.exercises)
+                otherFailed = false
+                held = false
+            },
+        )
+    }
+
+    if (confirmingDiscard && kept != null) {
+        DiscardWorkoutConfirmation(
+            draft,
+            onDiscard = {
+                gone.value = true
+                kept.discard()
+                onDiscarded()
+            },
+            onCancel = { confirmingDiscard = false },
+        )
+        return
+    }
+
+    if (picking && !wide) {
+        ExercisePicker(apiClient, onChoose = { chosen -> chooseExercise(chosen) }, onClose = { picking = false })
+        return
+    }
+
+    val topMessages: @Composable () -> Unit = {
+        if (notSavedLine) {
+            // For a date only the server refused, the existing message about the date instead (ARCH-005 §3.2).
+            if (reopened?.errorCode == ErrorCode.FUTURE_DATE.name) {
+                ProblemMessage(WorkoutProblem.FutureDate)
+            } else {
+                Message(Res.string.workout_error_not_saved, isError = true)
+            }
+        }
+        if (ownChanges) Message(ScreenLabels.THIS_WORKOUT_HAS_UNSAVED_CHANGES, isError = false)
+        LabelledField(
+            ScreenLabels.DATE_AND_TIME,
+            draft.dateTime,
+            {
+                draft.dateTime = it
+                changed()
+            },
+            KeyboardType.Text,
+            enabled = !locked,
+        )
+    }
+    val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
         ExerciseEntry(
             entry,
             previous = previous(apiClient, draft, entry, excludeWorkoutId),
@@ -189,14 +409,14 @@ internal fun LogWorkoutScreen(
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
             onChange = ::changed,
-            enabled = !saving,
+            enabled = !saving && !locked,
             onRemoveSet = if (existing == null) {
                 null
             } else {
                 (
                     { set ->
                         changed()
-                        entry.sets.remove(set)
+                        entry.removeSet(set)
                     }
                     )
             },
@@ -209,29 +429,117 @@ internal fun LogWorkoutScreen(
                     draft.exercises.remove(entry)
                 }
             },
+            // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
+            onLeaveSet = { set ->
+                if (draft.addNextSet(entry, set)) changed()
+                // A field was left: what was entered is written at once (ARCH-005 D-5).
+                kept?.let {
+                    it.track(draft)
+                    it.flush()
+                }
+            },
             onAddSet = {
                 changed()
                 if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
             },
         )
     }
-    AddExercise(full = full == Full.Workout, enabled = !saving) { picking = true }
-    problems.forEach { ProblemMessage(it) }
-    when (failure) {
-        SaveFailure.NoConnection -> Message(Res.string.workout_error_not_saved, isError = true)
-        SaveFailure.Unexpected -> Message(Res.string.auth_error_unexpected, isError = true)
-        null -> Unit
-    }
-    // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
-    BottomBar { PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving, onClick = ::save) }
-    if (existing != null) {
-        if (offerDelete) {
-            TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving) { confirmingDelete = true }
-        } else {
-            TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving) { confirmingDelete = true }
+    val discardWorkout: @Composable () -> Unit = {
+        if (kept != null) {
+            DiscardButton(ScreenLabels.DISCARD_WORKOUT) {
+                kept.track(draft)
+                kept.flush()
+                confirmingDiscard = true
+            }
         }
     }
+    val messages: @Composable () -> Unit = {
+        problems.forEach { ProblemMessage(it) }
+        when (failure) {
+            SaveFailure.NoConnection -> Message(Res.string.workout_error_not_saved, isError = true)
+            SaveFailure.Unexpected -> Message(Res.string.auth_error_unexpected, isError = true)
+            null -> Unit
+        }
+    }
+    val savedWorkoutButtons: @Composable () -> Unit = {
+        if (ownChanges && edit != null && !locked) {
+            DiscardButton(ScreenLabels.DISCARD_CHANGES) {
+                edit.trackEdit(existing!!.id, original!!, draft)
+                edit.flush()
+                confirmingDiscardChanges = true
+            }
+        }
+        if (existing != null) {
+            if (offerDelete) {
+                TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving && !locked) { confirmingDelete = true }
+            } else {
+                TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving && !locked) { confirmingDelete = true }
+            }
+        }
+    }
+    val saveButton: @Composable () -> Unit = { PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving && !locked, onClick = ::save) }
+
+    if (wide) {
+        // The wide layout (ARCH-005 D-9): the exercise cards in two columns, left to right, then down, and the exercise list as a
+        // column of 304 dp at the right, always open, with its own scrolling. The draft is the same one as the phone's.
+        Row(Modifier.fillMaxWidth().height(LocalViewportHeight.current), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    topMessages()
+                    if (full == Full.Workout) Message(Res.string.workout_error_too_many_exercises, isError = true)
+                    draft.exercises.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            pair.forEach { entry -> Box(Modifier.weight(1f)) { key(entry) { entryView(entry) } } }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    messages()
+                    savedWorkoutButtons()
+                }
+                // The buttons at the bottom right of the workout, outside the scrolling (UXD-005 §3).
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Each button has its own width: both fill the width they are given.
+                    if (kept != null) Box(Modifier.width(WideButtonWidth)) { discardWorkout() }
+                    Box(Modifier.width(WideButtonWidth)) { saveButton() }
+                }
+            }
+            Column(Modifier.width(WideListWidth).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+                CardTitle(ScreenLabels.ADD_EXERCISE)
+                ExercisePicker(
+                    apiClient,
+                    onChoose = { chosen -> chooseExercise(chosen) },
+                    onClose = null,
+                    compact = true,
+                    enabled =
+                    !saving && !locked,
+                )
+            }
+        }
+        return
+    }
+
+    topMessages()
+    draft.exercises.forEach { entry -> key(entry) { entryView(entry) } }
+    AddExercise(full = full == Full.Workout, enabled = !saving && !locked) { picking = true }
+    discardWorkout()
+    messages()
+    // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
+    BottomBar(saveButton)
+    savedWorkoutButtons()
 }
+
+/** The width of the exercise list in the wide workout screen (ARCH-005 D-9). */
+private val WideListWidth = 304.dp
+
+/** The width of "Discard workout" and "Save workout" at the bottom right of the wide workout screen. */
+private val WideButtonWidth = 200.dp
 
 /**
  * The previous performance of [entry]'s exercise for the workout's date (SPEC-001/BR-3, getPreviousPerformance), fetched when
@@ -268,17 +576,19 @@ private sealed interface PreviousState {
     class Found(val performance: PreviousPerformanceDto) : PreviousState
 }
 
-private fun previousCellText(set: SetDto): String {
-    val weight = set.weightKg
-    val text = if (weight == weight.toLong().toDouble()) weight.toLong().toString() else weight.toString()
-    return "${set.reps} × $text"
-}
+/** The text of a set, as on the calendar (ARCH-005 D-4): "5 × 105", "8 reps". */
+private fun previousCellText(set: SetDto): String = setText(set.reps, set.weightKg)
 
 internal val MONTH_NAMES =
     listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 /** "<day> <month>", for example "8 March" (DES-001 §3.2). */
 private fun previousDate(date: LocalDate) = "${date.day} ${MONTH_NAMES[date.month.ordinal]}"
+
+/** Set once the workout was saved or discarded: leaving the screen then keeps nothing. Not state: nothing is drawn from it. */
+private class Gone {
+    var value = false
+}
 
 private enum class SaveFailure { NoConnection, Unexpected }
 
@@ -304,7 +614,7 @@ private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
     }
     Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester)) {
         if (full) Message(Res.string.workout_error_too_many_exercises, isError = true)
-        TextButton(ScreenLabels.ADD_EXERCISE, enabled = enabled, onClick = onClick)
+        PlusButton(ScreenLabels.ADD_EXERCISE, enabled = enabled, onClick = onClick)
     }
 }
 
@@ -320,6 +630,7 @@ private fun ExerciseEntry(
     onRemove: (() -> Unit)?,
     enabled: Boolean,
     onRemoveSet: ((SetDraft) -> Unit)?,
+    onLeaveSet: (SetDraft) -> Unit,
     onAddSet: () -> Unit,
 ) {
     val name = entry.exercise.name
@@ -340,13 +651,16 @@ private fun ExerciseEntry(
             PreviousColumn { PreviousText(firstTime, Modifier.alpha(0f).clearAndSetSemantics {}) }
             when (previous) {
                 PreviousState.Loading -> Unit
+
                 PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
+
                 // The line stays in the previous-performance column, and wraps there (DES-002 §3.2, D-8).
                 PreviousState.FirstTime -> PreviousColumn { Message(firstTime, isError = false) }
+
                 is PreviousState.Found -> PreviousColumn { PreviousText(previousDate(previous.performance.performedAt.dateTime.date)) }
             }
         }
-        SetColumnHeadings()
+        SetColumnHeadings(entry.exercise.bodyweight)
         // A row per set number up to the longer of the two: a previous set with no set entered yet shows alone (US-5.AC-1).
         val previousSets = (previous as? PreviousState.Found)?.performance?.sets.orEmpty()
         repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
@@ -358,25 +672,43 @@ private fun ExerciseEntry(
                     set,
                     previousSets.getOrNull(index),
                     onChange,
+                    { onLeaveSet(set) },
+                    enabled,
                     onRemoveSet?.takeIf {
                         enabled
                     }?.let { remove -> { remove(set) } },
+                    nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
                 )
             } else {
                 // A previous set with no set entered yet: its cell alone, in the first column.
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+                ) {
+                    SetNumber(index + 1)
                     PreviousCell(index + 1, previousSets[index], Modifier.weight(1f))
                     Spacer(Modifier.weight(1f))
                     Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(DROP_WIDTH))
                 }
             }
         }
         if (full) Message(Res.string.workout_error_too_many_sets, isError = true)
         Column(modifier = Modifier.bringIntoViewRequester(addSet)) {
-            TextButton(ScreenLabels.addSet(name), onClick = onAddSet)
+            PlusButton("Add set", accessibilityLabel = ScreenLabels.addSet(name), onClick = onAddSet)
         }
     }
 }
+
+/** The width of the set number that starts a row. */
+private val NUMBER_WIDTH = 20.dp
+
+/** The width of the slot at the end of a set row that holds "Drop"; set 1 leaves it empty so that the fields line up. */
+private val DROP_WIDTH = 64.dp
+
+/** Half the height of a set number's digits, plus a little air: the line to the set above stops this far from the middle of a number. */
+private val NUMBER_CLEARANCE = 12.dp
 
 /** The gap between the three columns of a set row. */
 private val COLUMN_GAP = 8.dp
@@ -391,20 +723,34 @@ private fun PreviousText(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun PreviousColumn(content: @Composable () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+        Spacer(Modifier.width(NUMBER_WIDTH))
         Box(Modifier.weight(1f)) { content() }
         Spacer(Modifier.weight(1f))
         Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(DROP_WIDTH))
     }
 }
 
 /** The headings "Previous", "Reps" and "kg" over the three columns, hidden from the accessibility tree. */
 @Composable
-private fun SetColumnHeadings() {
+private fun SetColumnHeadings(bodyweight: Boolean) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+        Spacer(Modifier.width(NUMBER_WIDTH))
         ColumnHeading("Previous", Modifier.weight(1f))
         ColumnHeading("Reps", Modifier.weight(1f))
-        ColumnHeading("kg", Modifier.weight(1f))
+        ColumnHeading(if (bodyweight) "+ kg" else "kg", Modifier.weight(1f))
+        Spacer(Modifier.width(DROP_WIDTH))
     }
+}
+
+/** The number of a set; the fields carry it in their names. */
+@Composable
+private fun SetNumber(number: Int) {
+    BasicText(
+        number.toString(),
+        modifier = Modifier.width(NUMBER_WIDTH).clearAndSetSemantics {},
+        style = AppTheme.bodyStrong.toTextStyle(AppTheme.textMuted),
+    )
 }
 
 /** The cell of set [number]'s previous performance; empty when there is none. */
@@ -416,40 +762,177 @@ private fun PreviousCell(number: Int, previous: SetDto?, modifier: Modifier) {
     )
 }
 
+/** A modifier that calls [onLeave] when the field it is on loses the focus it had. */
 @Composable
-private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: SetDto?, onChange: () -> Unit, onRemove: (() -> Unit)?) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
-    ) {
-        PreviousCell(number, previous, Modifier.weight(1f))
-        LabelledField(
-            ScreenLabels.reps(exerciseName, number),
-            set.reps,
-            {
-                set.reps = it
-                onChange()
-            },
-            KeyboardType.Number,
-            modifier = Modifier.weight(1f),
-            errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
-        )
-        LabelledField(
-            ScreenLabels.weight(exerciseName, number),
-            set.weight,
-            {
-                set.weight = it
-                onChange()
-            },
-            KeyboardType.Decimal,
-            modifier = Modifier.weight(1f),
-            errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
-        )
+private fun leaveWhenFocusLost(onLeave: () -> Unit): Modifier {
+    var hadFocus by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(onLeave)
+    return Modifier.onFocusChanged {
+        if (hadFocus && !it.hasFocus) latest()
+        hadFocus = it.hasFocus
     }
-    if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
-    if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
-    if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
+}
+
+@Composable
+private fun SetRow(
+    exerciseName: String,
+    number: Int,
+    set: SetDraft,
+    previous: SetDto?,
+    onChange: () -> Unit,
+    onLeave: () -> Unit,
+    enabled: Boolean,
+    onRemove: (() -> Unit)?,
+    nextIsDrop: Boolean,
+) {
+    val leave = leaveWhenFocusLost(onLeave)
+    val lineColour = AppTheme.accent
+    // The height of the row proper: the number is centred in it. What follows the row (the remove button, the field messages) lies
+    // between this number and the next one, and the line crosses it.
+    var rowHeight by remember { mutableStateOf(0) }
+    Column(
+        modifier = Modifier.fillMaxWidth().drawBehind {
+            // A drop's number is joined to the number above by a line in the accent colour (UXD-005 §3): from the middle of the
+            // number above, through the gap and whatever lies between, to this number; the digits themselves are left clear.
+            val x = NUMBER_WIDTH.toPx() / 2
+            val centre = rowHeight / 2f
+            val clear = NUMBER_CLEARANCE.toPx()
+            val stroke = 2.dp.toPx()
+            if (set.drop) drawLine(lineColour, Offset(x, -COLUMN_GAP.toPx()), Offset(x, centre - clear), stroke)
+            if (nextIsDrop) drawLine(lineColour, Offset(x, centre + clear), Offset(x, size.height + COLUMN_GAP.toPx()), stroke)
+        },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+        ) {
+            SetNumber(number)
+            PreviousCell(number, previous, Modifier.weight(1f))
+            LabelledField(
+                ScreenLabels.reps(exerciseName, number),
+                set.reps,
+                {
+                    set.reps = it
+                    onChange()
+                },
+                KeyboardType.Number,
+                modifier = Modifier.weight(1f).then(leave),
+                errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
+                drawCaption = false,
+                enabled = enabled,
+            )
+            LabelledField(
+                if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
+                set.weight,
+                {
+                    set.weight = it
+                    onChange()
+                },
+                KeyboardType.Decimal,
+                modifier = Modifier.weight(1f).then(leave),
+                errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
+                drawCaption = false,
+                enabled = enabled,
+            )
+            // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
+            if (number >= 2) {
+                DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop, enabled) {
+                    set.drop = !set.drop
+                    onChange()
+                }
+            } else {
+                Spacer(Modifier.width(DROP_WIDTH))
+            }
+        }
+        if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
+        if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
+        if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
+    }
+}
+
+/** "Drop", a button that is on or off: on, it has a 2 dp accent border (UXD-005 §3); the on state is also in the accessibility tree. */
+@Composable
+private fun DropButton(label: String, on: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+    val shape = RoundedCornerShape(AppTheme.cornerSmall)
+    var focused by remember { mutableStateOf(false) }
+    val focusColour = AppTheme.focus
+    Box(
+        modifier = Modifier
+            .width(DROP_WIDTH)
+            .drawBehind {
+                // The keyboard focus ring: 2 dp in the focus colour, just outside the button.
+                if (focused) {
+                    val outset = 3.dp.toPx()
+                    drawRoundRect(
+                        focusColour,
+                        Offset(-outset, -outset),
+                        Size(size.width + 2 * outset, size.height + 2 * outset),
+                        CornerRadius(AppTheme.cornerSmall.toPx() + outset),
+                        style = Stroke(2.dp.toPx()),
+                    )
+                }
+            }
+            .heightIn(min = AppTheme.touchTargetMin)
+            .clip(shape)
+            .background(AppTheme.surfaceRaised, shape)
+            .border(if (on) 2.dp else 1.dp, if (on) AppTheme.accent else AppTheme.border, shape)
+            // Not `toggleable`: pressing it must not take the focus from the field being edited, or leaving that field would add
+            // the next set under the set the user is marking (CP-005/US-2). The keyboard still reaches it through the focus.
+            .onKeyEvent { event ->
+                val toggles = event.key == Key.Enter || event.key == Key.Spacebar
+                if (enabled && toggles && event.type == KeyEventType.KeyUp) onToggle()
+                toggles
+            }
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .pointerInput(on, enabled) { detectTapGestures { if (enabled) onToggle() } }
+            .semantics {
+                switchLabel(label, on)
+                role = Role.Switch
+                toggleableState = if (on) ToggleableState.On else ToggleableState.Off
+                if (!enabled) disabled()
+                onClick {
+                    if (enabled) onToggle()
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText("Drop", style = AppTheme.bodyStrong.toTextStyle(if (on) AppTheme.accent else AppTheme.text))
+    }
+}
+
+/**
+ * "Discard workout" in the error colour (UXD-005 §3). Pressing it must not take the focus from the field being edited, or leaving
+ * that field would add the next set under it and move the button away from the press (CP-005/US-2), as with [DropButton]. The
+ * keyboard still reaches it through the focus.
+ */
+@Composable
+private fun DiscardButton(text: String, onClick: () -> Unit) {
+    val latest by rememberUpdatedState(onClick)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AppTheme.touchTargetMin)
+            .onKeyEvent { event ->
+                val presses = event.key == Key.Enter || event.key == Key.Spacebar
+                if (presses && event.type == KeyEventType.KeyUp) latest()
+                presses
+            }
+            .focusable()
+            .pointerInput(Unit) { detectTapGestures { latest() } }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick {
+                    latest()
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AppTheme.error))
+    }
 }
 
 @Composable
@@ -457,9 +940,13 @@ private fun ProblemMessage(problem: WorkoutProblem) {
     when (problem) {
         // DES-001 maps no message to a text that is not a date and time: its catch-all (standing answer SA-2).
         WorkoutProblem.InvalidDateTime -> Message(Res.string.auth_error_unexpected, isError = true)
+
         WorkoutProblem.FutureDate -> Message(Res.string.workout_error_future_date, isError = true)
+
         WorkoutProblem.NoExercises -> Message(Res.string.workout_error_no_exercises, isError = true)
+
         is WorkoutProblem.NoSets -> Message(stringResource(Res.string.workout_error_no_sets, problem.exerciseName), isError = true)
+
         // Said at the set's fields.
         WorkoutProblem.InvalidSet -> Unit
     }

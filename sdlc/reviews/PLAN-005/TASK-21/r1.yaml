@@ -1,0 +1,88 @@
+id: REV-TASK-21-r1
+type: review
+task: PLAN-005/TASK-21
+change_request: "pull request #844"
+commit: "df0ca5ff7ab34d7ef06102ca8a865878229fdc8e"
+round: 1
+date: 2026-12-26
+packet: "79d1dd7bcb0b686bbf581099bff2ee3946027de3b8e740b811fbe514aff6d499"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / not stated)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests; acceptance compile incl. :acceptance-android:assembleDebug
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra); the e2e cases run in the post-deployment job
+  contract: pass
+  security_scan: pass      # no separate job named; pr-pipeline success
+  scope: pass              # only tests/acceptance/src/e2eBrowser and src/e2eAndroid; a test task, no implementation code
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC (type: test)
+  test_cases:
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/DaysSetsE2eTest.kt:27 `tst_005_tc_4_3_1 a Pull-Up of 6 reps with added weight 10 is saved and shown as 6 × 10`"
+        - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/DaysSetsE2eTest.kt:93 tst_005_tc_4_3_1_aPullUpOf6RepsWithAddedWeight10IsSavedAndShownAs6x10"
+        - "Pull-Up is the catalogue's bodyweight exercise (ARCH-005-catalogue.yaml:35); the set is entered in '<exercise> set 1 added weight (kg)' (ARCH-005 §3.2); after logging out and in, the selected day's group 'Workout <HH:mm>' holds exactly ['6 × 10'] (DaySetsJourney.kt:52-56). Level e2e against dev; fixed account, no sign-up."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "browser DaysSetsE2eTest.kt:63 `tst_005_tc_5_2_1 the workout opened again shows one drop set of three, 8 × 60, 6 × 40, 5 × 30`: Lat Pulldown 8×60, 6×40 drop, 5×30 drop saved; opened from the calendar; the drop buttons of sets 2 and 3 are on (DraftJourney.kt:72-76); the fields of sets 1 to 3 hold 8/60, 6/40, 5/30 in order"
+        - "browser DaysSetsE2eTest.kt:83 `tst_005_tc_5_2_1 the selected day shows one drop set of three, 8 × 60, 6 × 40, 5 × 30`: exactly one 'Drop set' group in the selected day's workout, holding ['8 × 60','6 × 40','5 × 30'] in order"
+        - "Android DaysSetsE2eTest.kt:127 tst_005_tc_5_2_1_theWorkoutOpenedAgainShowsOneDropSetOfThree and :155 tst_005_tc_5_2_1_theSelectedDayShowsOneDropSetOfThree, same assertions"
+        - "Both examples (opened again, day selected) have one test per platform; level e2e."
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "browser DaysSetsE2eTest.kt:122 and :126 (400 and 1280 px wide, daySetsCase at :94): Back Squat 5×100, 5×105 at '<day> 18:30', with the day 3 days before the run (TST-005 test_data); asserts aria-label 'Workout 18:30', the text '18:30', 'Back Squat' (exact), sets ['5 × 100','5 × 105'] in order, and that the workout opens to its edit screen"
+        - "Android DaysSetsE2eTest.kt:173 tst_005_tc_7_1_1_onTheAndroidAppTheDayListsTheWorkoutWith1830BackSquatAndItsSets, same assertions through seeInside('Workout 18:30', …) (AndroidApp.kt:292-298)"
+        - "The iOS row is left to the PM's demo, as the TST-005 e2e strategy (FLC-034) and the task description say."
+  architecture_conformance:
+    - id: "ARCH-005 §3.2"
+      verdict: met
+      evidence:
+        - "The tests find elements only by §3.2 words: 'Workout <HH:mm>', 'Drop set', '<reps> × <weight>', '<exercise> set <n> reps', '… weight (kg)', '… added weight (kg)', '<exercise> set <n> is a drop of set <n - 1>' (DaySetsJourney.kt:23-24, DraftJourney.kt:15,34; AndroidApp.kt:315-318,377)"
+    - id: "TST-005 test_data (fixed accounts, dates moved)"
+      verdict: met
+      evidence:
+        - "Browser: accounts.fixedEmail + logInAsFixed, which empties the account first (Journey.kt:105-111,315-320). Android: TestAccount.fixed with a key per test, never deleted (TestAccount.kt:71-86). No sign-up."
+        - "TC-7.1.1's date is moved to today minus 3 days, keeping 18:30 (browser DaysSetsE2eTest.kt:101, Android :180)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-4.3.1, TC-5.2.1, TC-7.1.1 (Android): e2eAndroid/.../DaysSetsE2eTest.kt:79"
+      text: "On Android, setTexts() removes a trailing '.0' before it compares, so a set shown as '6 × 10.0' would pass, although ARCH-005 §3.2 and the cases give '6 × 10'. The browser's final assertEquals (DaySetsJourney.kt:55) compares the raw text, so the two platforms check different things. This follows the tolerance of earlier tests (HistoryJourney.kt:26) and doesn't change what is proven today."
+      suggestion: "Compare the raw text on Android, as the browser's final assertion does, or document the tolerance in both helpers."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "e2eBrowser/.../support/DaySetsJourney.kt:54-55"
+      text: "seeSetsInOrder waits on the texts with '.0' removed, then asserts the raw texts. With '6 × 10.0' shown, the wait succeeds and the assertion fails. The result is right, but the wait and the assertion disagree."
+      suggestion: "Use one normalisation for the wait and the assertion."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "browser TC-5.2.1 and TC-7.1.1"
+      text: "Both browser tests of a case use the same fixed account, because fixedEmail is keyed by case id and email (Journey.kt:107). This is safe because the browser e2e tests run one after another and each test empties the account first. If they ever run in parallel, the tests would clear each other's data."
+      suggestion: null
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-4.3.1, TC-5.2.1: today's date"
+      text: "These tests save at 'now' and then select today's date, read after the save. A run that crosses midnight would look at the wrong day. This is rare in the post-deployment run."
+      suggestion: null
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

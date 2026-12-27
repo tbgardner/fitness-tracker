@@ -1,0 +1,60 @@
+id: REV-TASK-8-r1
+type: review
+task: PLAN-005/TASK-8
+change_request: "pull request #799"
+commit: "5dd7fc0b01fa5d07ab9028aa82573b0352e544b1"
+round: 1
+date: 2026-12-26
+packet: "70bda8763f7a54db7888bd0c1abe41e23fb575a1a075ef1b8ee52698785abdb7"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin (iOS) skipped
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # in the acceptance gate
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # check_change.py in sdlc validators; diff only under tests/acceptance/src (COMP-11)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests; retired cases are checked under findings N-1
+  architecture_conformance: []  # the task implements no decision, rule, access pattern or operation
+  findings:
+    - id: N-1
+      severity: note
+      about: "retires_tests (14 cases); DoD 'No acceptance test names one of the retired cases'"
+      text: "Each retired case was checked against the diff and with a grep over tests/acceptance/src. TST-001 TC-4.4.3: removed from integration/.../workouts/LogWorkoutTest.kt. TST-001 TC-4.7.1: removed from ui/.../workouts/LogWorkoutUiTest.kt. TST-001 TC-8.3.1 and TC-8.4.1: removed with ui/.../history/CalendarUiTest.kt, which held only these two. TST-001 TC-9.1.1: removed from integration/.../history/HistoryAndPersonalRecordsTest.kt. TST-002 TC-3.2.1: all four tests (a), (b), (c) and the day-panel variant removed from ui/.../calendar/CalendarButtonAndDotsUiTest.kt. TST-002 TC-5.3.1, TC-5.3.2 and TC-5.5.1: removed from ui/.../calendar/CalendarTodayUiTest.kt. TST-002 TC-6.6.1: removed from ui/.../calendar/WideCalendarUiTest.kt. TST-001 TC-4.4.1, TC-4.4.2, TC-9.3.1 and TC-9.3.2 are unit cases in the shared module, which the task leaves for TASK-9. The remaining grep hits belong to other Test designs and are not retired: TST-002 TC-4.4.1/4.4.2 (PreviousPerformanceColumnUiTest.kt:118,135), TST-004 TC-4.4.2/4.7.1/5.3.1, TST-002 TC-9.1.1/9.3.1/9.3.2 (infra tests), TST-003 TC-3.2.1/5.3.1, TST-001 TC-5.3.1/5.3.2 (LogWorkoutTest.kt:112,124) and TST-002 manual TC-8.3.1. The PoolUsers.kt:153 comment now says 'TST-004 TC-4.7.1', which is correct and removes a false match."
+      suggestion: ""
+      waits_on: null
+    - id: N-2
+      severity: note
+      about: "DoD 'No test of a case that is not retired was removed or weakened'"
+      text: "The diff has 1 insertion (a comment) and 371 deleted lines. Every deleted @Test belongs to a retired case. In the unchanged tests, only unused imports and three unused helpers were removed: emptyMonthButtonShown (CalendarScreens.kt), dayPanelButtonShown and pressLogWorkoutInDayPanel (WideCalendarScreens.kt). Their only callers were the retired tests, and the compile and ktlint jobs pass. No assertion, data or matcher of a remaining test changed. Helpers that remaining tests still use were kept: startHistoryApp, openWorkoutAt (EditWorkoutUiTest.kt:29,63), messageCount and assertOnWorkoutScreen (LogWorkoutUiTest.kt:69-85)."
+      suggestion: ""
+      waits_on: null
+    - id: N-3
+      severity: note
+      about: "task description: move shared support code away from the second 'Log workout' button and from waiting on the workout screen for a save's answer"
+      text: "No support helper waits on the workout screen for a save's answer. saveWorkout (WorkoutScreens.kt:275) only clicks, and every remaining test that saves either asserts that the save was blocked or waits on the fake API. startNewWorkout (WorkoutScreens.kt:209-215) still skips 'Log workout' buttons inside the groups 'Empty month' and 'Day panel', and its KDoc (lines 206-207) still describes the second button. Under the one-button design (CP-005/US-8.AC-2, AC-4) this filter does no harm. It can't make a case pass more easily: if the single button ever ended up inside one of those groups, the helper would time out and fail loudly. Keeping it lets the remaining tests run against today's app, which has two buttons, as the DoD requires. A later task should drop the filter and update the KDoc once the app has one button."
+      suggestion: "Drop the exclusion and update the KDoc in the task that removes the second button."
+      waits_on: null
+    - id: N-4
+      severity: note
+      about: "security, data, cost (second reviewer)"
+      text: "The change only deletes tests and test helpers. It adds no request, account, fixture or pipeline job, and touches no stored data or secret. Fewer integration tests run against dev, so the cost goes down slightly. No paid service is added."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

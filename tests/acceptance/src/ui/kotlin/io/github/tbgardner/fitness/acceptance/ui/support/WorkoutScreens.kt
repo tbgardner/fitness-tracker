@@ -15,15 +15,18 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
@@ -80,6 +83,12 @@ object FakeExercises {
     const val BARBELL_ROW = "Barbell Row"
     const val BACK_SQUAT = "Back Squat"
 
+    /** The catalogue's bodyweight exercise (ARCH-005 D-3: id weighted-pull-up, name Pull-Up, `bodyweight`). */
+    const val PULL_UP = "Pull-Up"
+
+    /** The user's own exercise of TC-4.6.1 (source CUSTOM; a custom exercise is never a bodyweight one). */
+    const val BELT_SQUAT = "Belt Squat"
+
     fun numbered(n: Int) = "Exercise ${n.toString().padStart(2, '0')}"
 
     val all: List<ExerciseDto> =
@@ -87,10 +96,17 @@ object FakeExercises {
             exercise("barbell-bench-press", BENCH_PRESS, MuscleGroup.CHEST),
             exercise("barbell-row", BARBELL_ROW, MuscleGroup.BACK),
             exercise("back-squat", BACK_SQUAT, MuscleGroup.LEGS),
+            exercise("weighted-pull-up", PULL_UP, MuscleGroup.BACK, bodyweight = true),
+            exercise("custom-belt-squat", BELT_SQUAT, MuscleGroup.LEGS, source = ExerciseSource.CUSTOM),
         ) + (1..45).map { exercise("exercise-${numbered(it).takeLast(2)}", numbered(it), MuscleGroup.CORE) }
 
-    private fun exercise(id: String, name: String, main: MuscleGroup) =
-        ExerciseDto(id = id, name = name, mainMuscleGroup = main, secondaryMuscleGroup = null, source = ExerciseSource.CATALOGUE)
+    private fun exercise(
+        id: String,
+        name: String,
+        main: MuscleGroup,
+        bodyweight: Boolean = false,
+        source: ExerciseSource = ExerciseSource.CATALOGUE,
+    ) = ExerciseDto(id = id, name = name, mainMuscleGroup = main, secondaryMuscleGroup = null, source = source, bodyweight = bodyweight)
 }
 
 /**
@@ -120,7 +136,9 @@ class FakeWorkoutApi {
                         request.method == HttpMethod.Get && request.url.encodedPath == "/exercises" ->
                             respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
                         request.method == HttpMethod.Post && request.url.encodedPath == "/workouts" -> {
-                            val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
+                            // The app sends the workout's own id with a new workout (ARCH-005 D-1); the fake keeps the content.
+                            val input = ApiJson.decodeFromString<CreateWorkoutInputDto>(request.body.toByteArray().decodeToString())
+                                .let { WorkoutInputDto(it.performedAt, it.exercises) }
                             createdWorkouts += input
                             respond(ApiJson.encodeToString(created(input)), HttpStatusCode.Created, json)
                         }
@@ -213,7 +231,15 @@ fun ComposeUiTest.startNewWorkout() {
             !hasAnyAncestor(hasContentDescription(NavigationTexts.EMPTY_MONTH)) and
             !hasAnyAncestor(hasContentDescription(NavigationTexts.DAY_PANEL))
     waitUntil("the \"${WorkoutTexts.LOG_WORKOUT}\" button is shown", 5_000) { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
-    onNode(button).performClick()
+    // A window wider than the test's root (1280 dp in a 1024 dp root) puts the button, at the bottom right (CP-005/US-8.AC-5), where a
+    // mouse click can't start: its click action is invoked instead. In a window inside the root it is pressed as a user does.
+    val centre = onNode(button).fetchSemanticsNode().boundsInRoot.center
+    val root = onRoot().fetchSemanticsNode().size
+    if (centre.x < root.width && centre.y < root.height) {
+        onNode(button).performClick()
+    } else {
+        onNode(button).performSemanticsAction(SemanticsActions.OnClick) { it() }
+    }
     waitForIdle()
     scanAccessibility()
 }
@@ -244,7 +270,7 @@ fun ComposeUiTest.addSet(exercise: String) {
  * A click is a touch at the node's place, which a node below the window never gets: the page is scrolled to it first, as a user
  * does.
  */
-private fun ComposeUiTest.scrollToAndClick(matcher: SemanticsMatcher) {
+internal fun ComposeUiTest.scrollToAndClick(matcher: SemanticsMatcher) {
     // A node in a bar outside the scrolling area (the bottom bar, UXD-002 §3) has nothing to scroll in and is always in view.
     val node = onNode(matcher)
     var parent = node.fetchSemanticsNode().parent

@@ -1,0 +1,111 @@
+id: REV-TASK-33-r1
+type: review
+task: PLAN-005/TASK-33
+change_request: "pull request #858"
+commit: "edeea929ed9c6c3500fb356ab81728b3d26b7c63"
+round: 1
+date: 2026-12-26
+packet: "f2ea54133efaa8b54f9c8359d945daef4b1786fe4fff79220919d5e7c7a0a5a3"
+agents:
+  author: "implementation-test@7 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass                # "Android and web builds", "Kotlin (iOS)" skipped
+  tests: pass                # "Kotlin unit tests", "Acceptance tests (compile all levels, helper, ui)"
+  cases: pass                # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass             # part of the acceptance gate
+  security_scan: "not reported: no security scan job in the pipeline results for edeea92"
+  scope: pass                # "Which parts changed"; diff adds 2 files under tests/acceptance/src/ui only
+  sdlc_validators: pass      # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []    # TASK-33 is a test task; covers is empty
+  test_cases:
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.`tst_005_tc_9_1_1 a workout of 2 exercises with 3 sets each is visible without scrolling in the wide layout` (WideWindowUiTest.kt:54), level ui"
+        - "Given: window 1280 x 800 dp (WindowWidth.WIDER, WindowHeight.WIDE), workout of 2 exercises (Barbell Bench Press, Back Squat) with 3 sets each (workoutWithSets, THREE_SETS)"
+        - "When: opens the workout from the day panel (openWorkoutInDayPanelByAction)"
+        - "Then: all 12 fields of the 6 sets lie inside the window (WideWorkoutScreens.kt:133), the two exercises are in two columns, and the picker column is at the right (WideWindowUiTest.kt:70-82, WideWorkoutScreens.kt:150). This is the wide layout A of D-9 / UXD-005 Q-1"
+        - "Pending: fails because the wide workout screen is missing (hand-over evidence), as the DoD allows"
+    - id: TC-9.2.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.`tst_005_tc_9_2_1 the whole month and the whole workout of 5 exercises are side by side without scrolling` (WideWindowUiTest.kt:86), level ui"
+        - "Given: 1280 x 800 dp on Calendar, workout of 5 exercises x 3 sets on 2026-12-25"
+        - "Then: month of 31 cells inside the window (monthFullyVisible), month and panel side by side (monthAndPanelSideBySide), 5 names and 15 set texts (§3.2 '<reps> × <weight>') inside the panel and the window (WideWindowUiTest.kt:101), and no gap wider than 80 dp left of the month, between month and panel, or right of the panel (WideWorkoutScreens.kt:191)"
+        - "Passes in the pipeline: the existing wide calendar already meets it"
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "Three tests named `tst_005_tc_9_3_1 …`, one per example row: 400 px phone (WideWindowUiTest.kt:107), 1023 px phone (:111), 1024 px wide (:115)"
+        - "Given: new workout, Back Squat 5 x 100 entered at 1280 dp, wide layout asserted first (:126)"
+        - "When: the same composition is resized (ResizableWindowApp.resizeTo, :129)"
+        - "Then: the expected layout (:132), with Back Squat and reps 5 / weight 100 in set 1 still there"
+        - "Pending: fails at the 1280 px precondition because the wide workout layout is missing"
+  architecture_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "The tests read 'wide layout' as D-9 and UXD-005 layout A: two columns of cards and the picker always open at the right (WideWindowUiTest.kt:70-82, WideWorkoutScreens.kt:110,150)"
+        - "AC-3 is proven as a redraw of the same draft on a width change, the same composition (WideWorkoutScreens.kt:44-70)"
+    - id: "ARCH-005 §3.2"
+      verdict: met
+      evidence:
+        - "Elements are found by the words of §3.2 and earlier ARCH texts: group 'Day panel', set text '<reps> × <weight>', fields '<exercise> set <n> reps/weight (kg)', 'Log workout', 'Save workout'"
+        - "'Search exercises' is an existing app label (app/.../ScreenLabels.kt:25, WorkoutScreens.kt:62)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: TC-9.3.1
+      text: "WideWindowUiTest.kt:137 asserts api.saveCalls == 0. TC-9.3.1's then doesn't state this, and the strategy's NFR-4 rule is for the ui tests of US-1. Correct behaviour still passes it, so the proof is not weakened."
+      suggestion: "Drop the assertion, or note in a comment that it is outside the case."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: TC-9.2.1
+      text: "'The whole workout is visible' is checked with the exercise names and set texts. The time of the 'Workout <HH:mm>' group (§3.2) is not checked."
+      suggestion: "Also assert that the workout's time (08:00) is inside the panel and the window."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "WideWorkoutScreens.kt"
+      text: "Housekeeping: (a) SEARCH_FIELD (:42) repeats WorkoutTexts.SEARCH_EXERCISES; (b) the KDoc at :161 names a parameter [wanted] that doesn't exist; (c) panelBounds() only wraps dayPanelBounds(); (d) `first` in WideWindowUiTest.kt:69 is only used in a message."
+      suggestion: "Reuse WorkoutTexts.SEARCH_EXERCISES, fix the KDoc, and inline the wrapper."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "WideWorkoutScreens.kt:174"
+      text: "A file-level opt-in and fully qualified androidx.compose.ui.semantics names are used where an import would be shorter."
+      suggestion: "Import SemanticsConfiguration, SemanticsProperties and SemanticsPropertyKey."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-9.1.1, TC-9.2.1"
+      text: "'Visible without scrolling' means the node's unclipped bounds are inside the 1280 x 800 window. A field inside the window but clipped by a smaller scroll viewport, or covered by the bottom-right 'Save workout' bar, would still count as visible. This is acceptable for ui level. The implementing task should keep it in mind."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: TC-9.2.1
+      text: "The 80 px check measures the gaps outside the month and the day panel, not empty space inside the panel. This matches D-9 ('the day panel takes the rest') and UXD-005 ('fills the rest of the window')."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "SA-7 choices"
+      text: "The choices listed under 'Decided by SA-7' are internal to the tests and match SA-7: wide layout detected by the always-open picker, the column check, one test per example row. The wide-layout signal follows the PM's answer to UXD-005 Q-1 (layout A)."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

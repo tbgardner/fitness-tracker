@@ -1,11 +1,11 @@
 id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
-version: 8
+version: 9
 status: approved
 parents:
 - id: ARCH-004
-  version: 7
+  version: 8
 - id: TST-004
   version: 5
 - id: UXD-004
@@ -13,9 +13,9 @@ parents:
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-25'
-updated: '2026-12-26'
-approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
-approved_at: 2026-12-26
+updated: '2026-12-27'
+approved_by: "Tiberiu Gradinariu (tech lead)"
+approved_at: 2026-12-27
 milestones:
 - id: MS-1
   name: Walking skeleton
@@ -1984,3 +1984,7 @@ changelog:
   date: '2026-12-26'
   author: Claude (planning agent, sdlc/run revise), for the tech lead
   change: 'Parent ARCH-004 v6 -> v7, from TASK-30''s Q-TASK-30-2. The answer: option B, the deletion function reads the account''s identities itself (AdminGetUser) when the payload carries no Apple id and deletes Apple''s token item before it removes the account; ARCH-004 §9 gives the function AdminGetUser on its pool and §5.3 AP-6 lists it as a user. TASK-30: description and definition of done say so (read, skip on a gone account, throw on failure; three unit tests; CDK test of the grant). No task added, removed or renumbered, and no dependency, case, scope or acceptance criterion moved. v7 was approved on 2026-12-26 by AI gate (gate-reviewer@3, claude-opus-5-5)'
+- version: 9
+  date: '2026-12-27'
+  author: AI (Claude, project thread)
+  change: 'Parent ARCH-004 v7 -> v8, from a finding of TASK-39: Apple''s email_verified is mapped too, so an account keeps its verified email after a sign-in with Apple. No task changes: the fix is a pull request of its own with its tests. v8 was approved on 2026-12-26 by AI gate (gate-reviewer@3, claude-opus-5-5)'

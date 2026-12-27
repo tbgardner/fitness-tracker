@@ -1,0 +1,48 @@
+id: REV-TASK-8-r1
+type: review
+task: PLAN-005/TASK-8
+change_request: "pull request #799"
+commit: "5dd7fc0b01fa5d07ab9028aa82573b0352e544b1"
+round: 1
+date: 2026-12-26
+packet: "70bda8763f7a54db7888bd0c1abe41e23fb575a1a075ef1b8ee52698785abdb7"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Acceptance tests (compile all levels, helper, ui): success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra): success
+  cases: pass              # Acceptance gate: success; the task has no cases to prove (tests: [], writes_tests: [])
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Reviewer re-ran check_change.py on the 10 changed paths: "change checks passed"
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # tests: [] and writes_tests: []; retired cases are checked under findings and the DoD below
+  architecture_conformance: []   # implements: nothing
+  findings:
+    - id: F-1
+      severity: note
+      about: "DoD: No acceptance test names one of the retired cases"
+      text: "Met. A grep of tests/acceptance/src for the retired IDs, in both the dotted and the underscore form, finds only cases of other Test designs: TST-002 TC-4.4.1/4.4.2 (PreviousPerformanceColumnUiTest.kt:118,135), TST-004 TC-4.4.2 (ProviderButtonsUiTest.kt:113), TST-002 TC-9.1.1/9.3.1/9.3.2 (infra), TST-003 TC-3.2.1/5.3.1, TST-004 TC-4.7.1 and TC-5.3.1, and TST-001 TC-5.3.1/5.3.2 (LogWorkoutTest.kt:112,124). None of these is retired. The PoolUsers.kt:153 comment is now marked TST-004. The two TST-001 unit cases, TC-4.4.1/4.4.2, and TC-9.3.1/9.3.2 live in the shared module, which the task leaves for TASK-9."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt:206-219"
+      text: "startNewWorkout still leaves out a 'Log workout' button inside the 'Empty month' or 'Day panel' group. Its doc comment still describes the second button of DES-002 §3.2. The code doesn't depend on that button existing: with the single button of CP-005/US-8.AC-2 and AC-4, the filter excludes nothing. It is still needed for the app of today, as the DoD's 'every remaining test passes against the code of today' requires. No support code waits on the workout screen for a save's answer: saveWorkout (WorkoutScreens.kt:275-277) only clicks. The only test that read that answer was the retired TC-4.7.1."
+      suggestion: "The task that removes the second button (CP-005/US-8) can drop the two exclusions and update the doc comment."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

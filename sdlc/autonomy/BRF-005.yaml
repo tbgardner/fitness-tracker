@@ -1,0 +1,672 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-005
+type: autonomy_digest
+brief: BRF-005
+entries:
+- id: D-1
+  at: '2026-12-26T05:44:15Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-6
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/775
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-2
+  at: '2026-12-26T06:24:25Z'
+  kind: decision
+  subject: PLAN-005/TASK-3
+  text: '(standing answer) SA-7: the Kotlin names `musclePictureHeight`, `musclePictureNeutral` and `musclePictureSecondaryOpacity`,
+    and the test script name. Nothing outside the task sees them.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/786
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-3
+  at: '2026-12-26T06:24:25Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-3
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/786
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-4
+  at: '2026-12-26T07:16:36Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-8
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/history/HistoryAndPersonalRecordsTest.kt,
+    tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/workouts/LogWorkoutTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/calendar/CalendarButtonAndDotsUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/calendar/CalendarTodayUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/calendar/WideCalendarUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/CalendarUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/LogWorkoutUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/799
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-5
+  at: '2026-12-26T08:47:34Z'
+  kind: decision
+  subject: PLAN-005/TASK-13
+  text: '(standing answer) SA-7: an id sent in upper case is stored in lower case, because getWorkout''s path pattern accepts
+    only lower case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/812
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-6
+  at: '2026-12-26T08:47:34Z'
+  kind: decision
+  subject: PLAN-005/TASK-13
+  text: '(standing answer) SA-7: the store method is `createOnce` and the result enum is `WorkoutCreateResult`. `create` keeps
+    its old signature so the acceptance stand-in (COMP-11) compiles unchanged.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/812
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-7
+  at: '2026-12-26T10:32:59Z'
+  kind: decision
+  subject: PLAN-005/TASK-19
+  text: '(agent) **Q-TASK-19-1** (status: answered, blocking: no): should every group have a shape on both sides? Options:
+    (a) each group on at least one side, tested as main and as secondary on both sides; (b) add shapes so every group appears
+    on both sides. Pick: (a). Chest is drawn on the front only and back on the back only; core and every other group are on
+    both sides. A chest shape on the back is not anatomical, and (b) would change the pixels the acceptance tests count.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/824
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-8
+  at: '2026-12-26T10:32:59Z'
+  kind: decision
+  subject: PLAN-005/TASK-19
+  text: '(agent) **Q-TASK-19-2** (status: answered, blocking: no): do the shapes in `MusclePicture.kt:68-94` match the UXD-005
+    mockup board "Exercise picker" closely enough? The board is only an external link, so the coder could not compare them.
+    Options: (a) accept the shapes as they are; (b) the PM supplies the board''s shapes and the coder redraws `BodyShapes`.
+    Pick: (a). The PM compares the cards with the UXD-005 board "Exercise picker" during the human review of #824, which the
+    harness fix needs anyway. If the PM later finds that the shapes differ from the board, only the `BodyShapes` list is redrawn,
+    one muscle group per shape and no overlaps (so the acceptance tests'' pixel counts and the secondary colour still hold),
+    in a follow-up change by COMP-2''s owner.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/824
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-9
+  at: '2026-12-26T10:32:59Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-19
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/ExerciseScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/824
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-10
+  at: '2026-12-26T10:32:59Z'
+  kind: decision
+  subject: PLAN-005/TASK-19
+  text: 'Q-TASK-19-2: - **Q-TASK-19-2** (status: open, blocking: yes): do the shapes in `MusclePicture.kt:68-94` match the
+    UXD-005 mockup board "Exercise picker" closely enough? The board is only an external link, so I could not compare them.
+    Options: (a) yes, accept them; (b) no: give the shapes to copy (an export of the board, or its coordinates) and the coder
+    redraws `BodyShapes`, keeping one group per shape so the acceptance tests'' pixel counts still hold. — decided: Option
+    (a): accept the shapes in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:68-94 as
+    they are. The coder changes nothing for this question, closes Q-TASK-19-2 as answered by the deciding agent, and lists
+    it in the change request under the decisions to confirm, with the note: ''The PM compares the cards with the UXD-005 board
+    "Exercise picker" during the human review of #824, which the harness fix needs anyway.'' The reviewer closes F-1 on this
+    answer. If the PM later finds that the shapes differ from the board, only the BodyShapes list is redrawn, one muscle group
+    per shape and no overlaps (so the acceptance tests'' pixel counts and the secondary colour still hold), in a follow-up
+    change by COMP-2''s owner. Nothing else changes.. Why: Every written requirement for the picture is met and proven, and
+    only the external board can''t be compared here. The human review of #824 is required anyway, so the PM can check the
+    board at no extra cost, and a redraw later is a small change to one data list. Rejected: Option (b) needs an export or
+    the coordinates of the board. No agent can supply them, so the task would wait with nothing to show. set_aside doesn''t
+    apply: no money, account, secret or production data is involved, no test or check gets easier to pass, and no approved
+    artifact changes.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/824
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-11
+  at: '2026-12-26T14:32:53Z'
+  kind: decision
+  subject: PLAN-005/TASK-33
+  text: (agent) The wide workout layout is detected by the picker's "Search exercises" field being on screen next to the sets.
+    The phone layout shows it only after "Add exercise".
+  link: https://github.com/tbgardner/fitness-tracker/pull/858
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-12
+  at: '2026-12-26T14:32:53Z'
+  kind: decision
+  subject: PLAN-005/TASK-33
+  text: (agent) The two-column check compares where the first set of each exercise sits. The picker check asks for the field
+    to be right of all the cards.
+  link: https://github.com/tbgardner/fitness-tracker/pull/858
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-13
+  at: '2026-12-26T14:32:53Z'
+  kind: decision
+  subject: PLAN-005/TASK-33
+  text: (agent) TC-9.3.1 is three tests, one per example row, so each row reports separately.
+  link: https://github.com/tbgardner/fitness-tracker/pull/858
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-14
+  at: '2026-12-26T14:42:47Z'
+  kind: gate_approval
+  subject: ARCH-005 v2
+  text: 'approved by the AI gate in place of the tech_lead: ARCH-005 v2 is a revision from task questions. Its only parent
+    change is CP-005 v2 (US-4.AC-4: the opened workout shows a bodyweight set in its fields, 8 and 0). The diff from the approved
+    v1 (commit f035cc3 → 4635bbc) touches only the front matter, §2 (parent version), one §3.2 example (PR date "11 Dec" →
+    "11 December 2026", now the same as the PM-approved TST-005/TC-4.10.1) and §15/Changelog. Decisions, components, API contract,
+    data model, catalogue, cost and §11.2 are unchanged from v1, which the tech lead approved on 2026-12-25. No new cost,
+    account, secret, platform setting or change to identity, account deletion or permissions. All checklist items hold; approve.'
+  link: sdlc/reviews/gates/ARCH-005-v2-r1.yaml
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-15
+  at: '2026-12-26T14:44:35Z'
+  kind: gate_approval
+  subject: TST-005 v2 (strategy)
+  text: 'approved by the AI gate in place of the tech_lead: Judged the strategy part of TST-005 v2 against the TST rules (conventions
+    Test design 1–14), the test-design card''s run 3c and revision Musts, and its parents CP-005 v2 and ARCH-005 v2 (both
+    approved). The strategy is unchanged from v1, whose strategy the tech lead approved on 2026-12-25. The changes from ARCH-005
+    v1 to v2 (one §3.2 example date) and CP-005 v1 to v2 (US-4.AC-4 wording) leave every level, environment, the test data,
+    ownership, NFR approach and paid services valid. The two reworded cases (TC-1.1.3, TC-4.4.1) keep `level: ui`, still the
+    lowest level that proves their ACs. paid_services matches ARCH-005 §11.2 row for row with $0 of Cognito charges; nothing
+    adds cost, an account, a secret or a platform setting, and nothing touches identity, account deletion or permissions.
+    check_test.py passes: 89 cases, 61/61 ACs, 89/89 automated. Verdict: approve.'
+  link: sdlc/reviews/gates/TST-005-v2-strategy-r1.yaml
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-16
+  at: '2026-12-26T14:47:03Z'
+  kind: decision
+  subject: PLAN-005 v2 (Q-2)
+  text: 'Contract tests, app and tests change together with the shared models. Options: (a) one task brings the contract copy
+    (TASK-2) and each later task moves its own tests; (b) one large task changes all. — Decided by the agent (to confirm):
+    (a), as PLAN-004 did (its Q-4). Why: (b) is more than one review can hold.'
+  link: sdlc/artifacts/logging-and-calendar/PLAN-005.yaml
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-17
+  at: '2026-12-26T14:47:03Z'
+  kind: decision
+  subject: PLAN-005 v2 (Q-3)
+  text: 'From TASK-12 on the backend renames the three weighted exercises, while the workout screen allows weight 0 only from
+    TASK-16 on. Options: (a) accept this on dev for the tasks in between; (b) hold the catalogue back until the screens are
+    ready. — Decided by the agent (to confirm): (a). Why: production is deployed only after TASK-34, and (b) would leave the
+    integration cases without their data.'
+  link: sdlc/artifacts/logging-and-calendar/PLAN-005.yaml
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-18
+  at: '2026-12-26T14:47:03Z'
+  kind: gate_approval
+  subject: PLAN-005 v2
+  text: 'approved by the AI gate in place of the tech_lead: PLAN-005 v2 is a parents-only revision: ARCH-005, TST-005 and
+    UXD-005 v1 → v2, after CP-005 v2 changed US-4.AC-4 (an opened workout shows a bodyweight set in its fields). All three
+    parents are approved at v2 (ARCH-005 and the TST-005 strategy by the AI gate, the TST-005 cases and UXD-005 by the PM).
+    I compared the parents'' v1→v2 diffs with the plan. No task''s content has to change: TC-4.4.1 (new example) stays with
+    TASK-23, which comes after the set fields of TASK-16 through TASK-18 → TASK-17 → TASK-16; TC-1.1.3 (new given) stays with
+    TASK-29; the new §3.2 example of the PR row reaches TASK-24 through its context. The test tasks that write those cases
+    (TASK-20, TASK-25) are not merged yet, so no merged task needs a follow-up. check_plan.py passes (89/89 cases, 61/61 ACs,
+    6/6 ops, APs, BRs, NFRs and COMPs). One minor finding about the changelog entry. Verdict: approve.'
+  link: sdlc/reviews/gates/PLAN-005-v2-r1.yaml
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-19
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: '(standing answer) SA-1: the existing words are reused: "Score: <score>", "<reps> × <weight> kg" and the "Legend"
+    label. "No workouts on this day" comes from §3.2.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-20
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: '(standing answer) SA-7: TC-8.4.1 gives the user a workout on another day, so the empty-month message does not appear.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-21
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: '(standing answer) SA-7: "bottom right" in TC-8.5.1 means the button''s centre is in the right 40% and bottom 25%
+    of the window (to confirm, F-5).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-22
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: 'Q-TASK-20-1: - **Q-TASK-20-1** (status: open, blocking: yes, changes_artifact: [ARCH-005] or [TST-005]): TC-4.4.1,
+    example "the saved workout". A saved workout opens as editable fields, and §3.2 names no read-only "8 reps" text. The
+    test asserts reps field "8", added-weight field "0" and no "8 × 0" text. Options: - (b, recommended) a new ARCH-005 §3.2
+    row names the saved workout''s set text, and the test asserts "8 reps". - (a) keep the test, and a new TST-005 version
+    states the fields in the example. — decided: Option (a). Keep the test `tst_005_tc_4_4_1 the saved workout reads 8 reps
+    ...` (CalendarDayWorkoutsUiTest.kt:186) as it is: reps field "8", added-weight field "0", and no "8 × 0" text. The next
+    TST-005 version changes the expected text of TC-4.4.1''s example "the saved workout" to: ''the reps field of set 1 holds
+    8 and its added-weight field (under "+ kg") holds 0; no "8 × 0" and no "× <weight>" text is shown''. The calendar and
+    previous-performance examples keep "8 reps". ARCH-005 doesn''t change. The test needs no change in this task.. Why: UXD-005
+    §3 (Log workout) and ARCH-005 §3.2 show an opened saved workout as editable fields with the "+ kg" heading for a bodyweight
+    exercise. There is no read-only set text there. The added-weight 0 sits in a field marked as added weight, so the set
+    is still not shown as a weight (CP-005/US-4.AC-4). Writing this into the case changes only the Test design and keeps the
+    approved UX design. Rejected: (b) A new ARCH-005 §3.2 row with a read-only "8 reps" text in the saved workout adds an
+    element that the approved UXD-005 Log workout screen doesn''t have. That would in effect change the UX design, and it
+    is a bigger change in the apps (TASK-23).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-23
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: 'Q-TASK-20-2: - **Q-TASK-20-2** (status: open, blocking: yes, changes_artifact: [ARCH-005]): TC-4.10.1 says "11 December
+    2026", while ARCH-005 §3.2 gives "11 Dec" as the example for the same row. The test follows the case, which matches today''s
+    dashboard format, so it is the same under either option. Options: - (a, recommended) the next ARCH-005 version changes
+    the example to "11 December 2026". - (b) the case changes to "11 Dec". - It must be answered before TASK-24 starts. —
+    decided: Option (a). In the next ARCH-005 version, the §3.2 row ''PRs | Row of a PR without weight'' gets the example
+    ''"12 reps" and "11 December 2026"'' instead of ''"11 Dec"''. TC-4.10.1 and PrListUiTest.kt stay as they are. This must
+    be approved before TASK-24 starts. It doesn''t block TASK-20, whose test is the same under either option.. Why: TC-4.10.1
+    (approved) and today''s dashboard both use ''11 December 2026''. UXD-005 says the PRs screen stays ''as today''. So only
+    the §3.2 example is out of line. It is the smaller change, and it is a documentation fix. Rejected: (b) Changing the case
+    to ''11 Dec'' would change the date format on the PR dashboard. Nothing approved asks for that, and it goes against UXD-005''s
+    ''as today''.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-24
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: 'Q-TASK-20-3: - **Q-TASK-20-3** (status: open, blocking: yes, changes_artifact: [TST-005] or the TASK-23 implementation):
+    TC-7.2.1, "the workout can still be opened". Opening re-reads the workout through the call that failed. The test ends
+    the simulated failure before it opens the workout. Options: - (a, recommended) keep this, and TST-005 says so. Today''s
+    app opens through the same call. - (b) the failure still holds, the workout opens anyway, and TASK-23 must open from the
+    summary. The test then keeps `failWorkoutDetails` on. — decided: Option (b). In `tst_005_tc_7_2_1` (CalendarDayWorkoutsUiTest.kt:126),
+    delete the line `api.failWorkoutDetails = false` and change its comment to ''and the workout can still be opened while
+    its sets still cannot be loaded''. Keep `failWorkoutDetails = true` until the test ends. After `openWorkoutGroup("08:00")`,
+    assert two things: the opened workout is shown (the calendar''s workout group is no longer the screen, for example `waitForField`
+    on the ''Date and time'' field), and `FakeExercises.BACK_SQUAT` is shown. Don''t assert the sets or the "Save workout"
+    button. What the opened workout shows and allows while its sets are missing is up to TASK-23. TST-005 and the Plan don''t
+    change: TASK-23''s description already says ''still opens''.. Why: CP-005/US-7.AC-2 says ''each workout can still be opened''
+    for a day whose sets cannot be loaded. PLAN-005/TASK-23 says a workout whose sets can''t be loaded ''still opens''. Turning
+    the failure off before opening proves less than the case, so the test has to keep it on. Rejected: (a) Ending the failure
+    before opening only proves that a workout opens once loading works again. That is less than CP-005/US-7.AC-2 and TC-7.2.1
+    say, and the decider can''t make a test easier to pass than its approved case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-25
+  at: '2026-12-26T15:25:32Z'
+  kind: decision
+  subject: PLAN-005/TASK-25
+  text: 'Q-TASK-25-1: - "**Q-TASK-25-1** (status: open, blocking: yes, changes_artifact: [TST-005]): TC-1.1.3 says the connection
+    is lost before Back Squat is added, but the exercise picker needs listExercises (ExercisePicker.kt:52-55), so no exercise
+    can be chosen offline. Options: (a) recommended: keep the test as written (exercise chosen online, sets entered offline)
+    and reword TC-1.1.3''s given in the next TST-005 as ''A new workout with Back Squat on a device that then loses its connection.
+    The user enters 5 × 100.'' (b) choosing an exercise works offline: changes_artifact [CP-005, ARCH-005] so the picker keeps
+    i — decided: Option (a). Keep UnfinishedWorkoutUiTest.kt `tc_1_1_3 ...` as committed at f0bd129: Back Squat is added while
+    the fake API is online, then DraftApi goes to NoConnection, then 5 × 100 is entered, the app is closed and opened again,
+    and "Continue workout" shows Back Squat with 5 × 100, with no workout request. The test-design agent writes the next TST-005
+    version, where TC-1.1.3''s `given` becomes: "A new workout with Back Squat on a device that then loses its connection.
+    The user then enters 5 × 100." Its `when` and `then` stay as they are. Leave the test''s name and comments alone except
+    one line: the given comment at :114 gets the new wording. No code changes in the app. Q-TASK-25-1 stays blocking until
+    the new TST-005 is approved, then it closes as resolved by that version. Once it is approved, the reviewer checks TC-1.1.3
+    against the new wording.. Why: CP-005 promises that what the user enters offline is kept (line 105). It doesn''t promise
+    that choosing an exercise works offline, and ARCH-005 loads the picker from listExercises. The test already proves what
+    CP-005/US-1.AC-1 asks: sets typed with no connection survive closing the app. So the case''s wording is wrong, not the
+    product. Rejected: (b) Making the exercise picker work offline would change the approved Change proposal and the Architecture:
+    new behaviour that CP-005 doesn''t state. A decider can''t make that change. Rewriting the test to go offline before addExercise
+    would only fail, because the product doesn''t support that.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/848
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-26
+  at: '2026-12-26T16:08:43Z'
+  kind: decision
+  subject: PLAN-005/TASK-22
+  text: '(standing answer) SA-7: the arrow is a drawn chevron on a 48 dp touch target, and one existing test in `LogWorkoutFlowTest.kt`
+    now presses the arrow by its label.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/868
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-27
+  at: '2026-12-26T16:08:43Z'
+  kind: decision
+  subject: PLAN-005/TASK-22
+  text: '(agent) Q-TASK-22-1: TC-8.5.1 on a phone needs the day''s sets (''1 × 100'', ''40 × 110''), which the Plan gives
+    to TASK-23, which depends on TASK-22. Options: (a) accept a minimal phone version here, which TASK-23 replaces; (b) change
+    PLAN-005 to move the phone sets into TASK-22. Pick: (a), because this task''s own case can''t pass without it and (b)
+    needs a new Plan version. The phone row loads getWorkout and lists each exercise''s name and sets as plain lines, and
+    keeps its merged click semantics. TASK-23 builds the tiles, the drops and the cache on top. `status: answered`, `blocking:
+    no`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/868
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-28
+  at: '2026-12-26T16:08:43Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-22
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/868
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-29
+  at: '2026-12-26T17:24:55Z'
+  kind: decision
+  subject: PLAN-005/TASK-23
+  text: '(standing answer) none by standing answer. One proposal for the human to confirm (not SA-7, because users see it):
+    when getWorkout fails on opening, the opened workout is a read-only screen with "Date and time", the date and time, the
+    exercise names and the load error message. Editing it would save a workout without its sets, so it has no editing controls.
+    CP-005/US-7.AC-2 asks only that the workout "can still be opened".'
+  link: https://github.com/tbgardner/fitness-tracker/pull/876
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-30
+  at: '2026-12-26T17:24:55Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-23
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/876
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-31
+  at: '2026-12-26T18:05:35Z'
+  kind: gate_approval
+  subject: FLC-089 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, hands-off mode. I judged the record and
+    its change (git diff origin/epic/BRF-005...HEAD) on my own, against conventions §6 Fast lane, the template and the fast-lane
+    card. I looked hardest at the existing smoke test it changes. The diff touches only the record and DraftHarnessSmokeTest.kt
+    (acceptance_tests / acceptance_support), and makes exactly the three edits in task.change. Every assertion, its expected
+    value and the test''s name are unchanged. Moving the store writes after the close is the human''s own answer, option (a).
+    The third start, option (i), is agent setup between blocks: it changes no assertion and no shared helper. There is no
+    cost, account, secret, identity, permission or production change, and no stored user data is touched; store.clear acts
+    on the test''s in-memory store. Approve.'
+  link: sdlc/reviews/gates/FLC-089-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-29
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-32
+  at: '2026-12-26T18:12:11Z'
+  kind: flc_done
+  subject: FLC-089
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The smoke test passes on epic/BRF-005
+    without TASK-29''s work; With TASK-29''s work, the smoke test failed before the change and passes after it; No assertion
+    of the smoke test is changed or removed; Lint and sdlc validators pass; With this change merged into TASK-29''s branch,
+    :acceptance:wasmJsBrowserTest passes the smoke test there; Q-TASK-29-1 is closed on PLAN-005/TASK-29''s change request
+    as resolved by FLC-089'
+  link: '#884 merged (3dfe32f)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-33
+  at: '2026-12-26T18:42:19Z'
+  kind: decision
+  subject: PLAN-005/TASK-29
+  text: 'Q-TASK-29-1: - **Q-TASK-29-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): `DraftHarnessSmokeTest`
+    (lines 49–55) writes drafts by hand while the app is open, then expects them after closing the app. The keeper now writes
+    the open workout on close, which overwrites them. Fix: move the two `store.write(...)` lines after `app.close()`. Alternative:
+    leave it to a later task. — decided: Option (a), done as a fast-lane change to the acceptance tests. In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarnessSmokeTest.kt,
+    move the two lines `store.write(DraftUsers.FIRST_ID, first)` and `store.write(DraftUsers.SECOND_ID, second)` (now lines
+    49–50) to just after `assertTrue(!app.isOpen)` (line 54) and before `assertEquals(first, store.read(DraftUsers.FIRST_ID).new)`
+    (line 55). Keep every assertion as it is. Change the doc comment''s sentence ''No screen writes drafts yet (PLAN-005/TASK-4),
+    so the drafts it reads are the ones the test writes through the store the app was given.'' to: ''The app writes the open
+    workout to the store when it closes (PLAN-005/TASK-29), so the test writes its own drafts after the close and reads them
+    back across the next start.'' TASK-29''s code stays as it is. After the fast-lane change, the coding agent re-runs :acceptance:wasmJsBrowserTest
+    and closes the question as ''resolved by FLC-NNN''.. Why: The smoke test has no case id. It was written when no screen
+    wrote drafts, and TASK-29 now correctly saves the open workout on close (D-5, D-6). With the writes moved after the close,
+    the test still proves everything it was for: the store survives a restart, each user keeps a separate draft, and a second
+    user''s start leaves the first user''s draft alone (lines 64–67). Rejected: (b) Leave it to a later task: TASK-29''s ''existing
+    tests pass'' item would stay failing, and every later task that keeps drafts would hit the same conflict. Changing the
+    app so it doesn''t save on close: that goes against D-5 and CP-005/US-1. Rewriting the test to check the draft the keeper
+    wrote: a bigger change to a test that has no case behind it, and the UnfinishedWorkoutUiTest cases already cover that
+    behaviour.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/891
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-34
+  at: '2026-12-26T19:21:17Z'
+  kind: decision
+  subject: PLAN-005/TASK-30
+  text: '(agent) Q-TASK-30-1 (superseded by review F-2): the ring now turns, with a reduced-motion check on Android, iOS and
+    the web. This follows UXD-005 §5, so there is no departure from the design.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/897
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-35
+  at: '2026-12-26T19:21:17Z'
+  kind: decision
+  subject: PLAN-005/TASK-30
+  text: '(agent) Review F-3: kept the recovered-day selection and made it work. `recoveredDay` is snapshot state, and the
+    calendar selects the day of a workout found saved at the start when it is in the current month and nothing is selected.
+    Option: remove it; I kept it because TC-3.6.1 (saved variant) needs it.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/897
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-36
+  at: '2026-12-26T19:21:17Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-30
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/897
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-37
+  at: '2026-12-26T19:46:31Z'
+  kind: gate_approval
+  subject: FLC-090 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, because the change touches an existing acceptance
+    test. I checked FLC-090 v1 again on my own against the Fast lane rules, the fastlane card and the gate table, with its
+    change (git diff origin/epic/BRF-005...HEAD: the record and one file, EditWorkoutUiTest.kt, in acceptance_tests). The
+    diff is exactly the record''s `change`: one comment line and `- setOf("This workout has unsaved changes.", "Discard changes")`
+    on editRepsMessages in tc_10_1_2. I compared the test with its approved case TST-001/TC-10.1.2 (given a saved workout;
+    when 101 reps or tomorrow''s date; then saving is blocked with the same messages as when logging) and with what it checked
+    before: every assertion stays, and the subtraction removes only two texts that ARCH-005 §3.2 and UXD-005 §3/§5 require
+    for any unsaved change to a saved workout, not messages of the save. The test checks no less. No security, stored-data,
+    cost, account or secret impact. Approve.'
+  link: sdlc/reviews/gates/FLC-090-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-31
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-38
+  at: '2026-12-26T19:51:32Z'
+  kind: flc_done
+  subject: FLC-090
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: tc_10_1_2 passes on epic/BRF-005 without
+    TASK-31''s work; With TASK-31''s work, tc_10_1_2 failed before the change and passes after it; No assertion of tc_10_1_2
+    is changed or removed; Lint and sdlc validators pass; With this change merged into TASK-31''s branch, its agent reruns
+    tc_10_1_2 together with its own cases, and tc_10_1_2 passes; Q-TASK-31-1 is closed on PLAN-005/TASK-31''s change request
+    as resolved by FLC-090'
+  link: '#902 merged (da07237)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-39
+  at: '2026-12-26T20:20:08Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-31
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/905
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-40
+  at: '2026-12-26T20:20:08Z'
+  kind: decision
+  subject: PLAN-005/TASK-31
+  text: 'Q-TASK-31-1: - **Q-TASK-31-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests], changes_artifact:
+    none): `EditWorkoutUiTest` tc_10_1_2 fails once a saved workout shows its unsaved-changes line and "Discard changes".
+    Options: - **A (I recommend this):** edit `EditWorkoutUiTest.kt:99-104` so `editRepsMessages` ignores those two texts,
+    and keep the UXD behaviour. In that edit, change `val editRepsMessages = newMessagesAfter {…}` to `newMessagesAfter {…}
+    - setOf("This workout has unsaved changes.", "Discard changes")`. - **B:** show the line and the button on every saved
+    workout, even without — decided: Option A. In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/EditWorkoutUiTest.kt,
+    test tc_10_1_2 (lines 99-104), subtract the two texts of a saved workout with unsaved changes from the edit-side set:
+    `val editRepsMessages = newMessagesAfter { replaceValue(repsField, "101"); saveWorkout() } - setOf("This workout has unsaved
+    changes.", UnsavedChangesTexts.DISCARD_CHANGES)`. Use the existing constant from support/UnsavedChangesScreens.kt for
+    "Discard changes" (or the literal if the object''s name differs), and the UXD-005 §5 / ARCH-005 §3.2 literal for the line.
+    Leave every other line and assertion as it is, including `assertEquals(logRepsMessages, editRepsMessages, ...)`, the updateCalls
+    checks and both FUTURE_DATE checks. The app keeps the UXD-005 §3 behaviour: the line and "Discard changes" show only once
+    there are unsaved changes. After the fast-lane change, TASK-31''s agent reruns tc_10_1_2 together with its own cases..
+    Why: TC-10.1.2 asks only that a blocked save shows the same messages as logging. The unsaved-changes line and button are
+    not save messages. They are the approved state of a changed saved workout (UXD-005 §3, ARCH-005 §3.2), which a new workout
+    can''t have. Leaving them out keeps every check the case asks for. Rejected: B (show the line and the button on every
+    saved workout): goes against UXD-005 §3 and breaks TC-1.5.3. Filtering the texts inside the shared helper newMessagesAfter:
+    changes what a support function measures for every caller, a wider change than one test needs, and not a harness defect
+    under SA-6.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/905
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-41
+  at: '2026-12-27T02:40:09Z'
+  kind: decision
+  subject: PLAN-005/TASK-32
+  text: '(standing answer) **Q-TASK-32-2** (status: answered, blocking: no, answer: "SA-6: harness fix, in its own commit
+    d3a699c, listed under Harness fixes"): the fake''s answer for the deletion was off the contract.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/907
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-42
+  at: '2026-12-27T02:40:09Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-32
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/907
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-43
+  at: '2026-12-27T02:40:09Z'
+  kind: decision
+  subject: PLAN-005/TASK-32
+  text: 'Q-TASK-32-1: - **Q-TASK-32-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests] for option b): When
+    are the drafts cleared at account deletion? CP-005/BR-1 doesn''t say what happens to the drafts when the deletion request
+    fails. - **(a) Clear when the user confirms, before the request.** This is the current code (aea96eb). If the request
+    fails, the account stays and its drafts are gone. TC-1.8.1 passes with it. - **(b) Clear only after the server accepts
+    the deletion.** The change is to call `keeper.clearAll()` in the `onDeleted` lambda at `SignedInShell.kt:103` and remove
+    `onRequested`. It — decided: Option (b): clear the drafts only after the server accepts the deletion. In app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt
+    (around line 98-107), remove `onRequested = keeper::clearAll` and pass `onDeleted = { keeper.clearAll(); onSignOut() }`,
+    so the drafts are fully cleared before the sign-out, the same order "Log out" uses at lines 114-117. Remove the `onRequested`
+    parameter added to DeleteAccountConfirmation.kt (line 61) if nothing else uses it. If the deletion fails (no connection,
+    5xx, a timeout), the account''s drafts stay on the device. Also fix the fake as a harness fix (shared §2a SA-6; conventions:
+    Task execution, "Harness fixes"), inside the task: in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt:292-295,
+    answer POST /profile/deletion with HttpStatusCode.Accepted, the body {"appleAccessRemoved": true} (AccountDeletionAccepted
+    in contracts/ARCH-004.openapi.yaml: always true for an account that isn''t an Apple account, and the fake''s user isn''t
+    one) and `headers = json`, as the fake''s other JSON answers do. Keep recording `deletions += body`. Don''t change UnsavedChangesUiTest
+    or any case data or assertion. List the fix under "Harness fixes" in the change request, naming TC-1.8.1 as the case it
+    unblocks. Add a unit test in the app that a failed deletion keeps both drafts. Reopen Q-TASK-32-1 in the change request
+    and close it as answered here.. Why: BR-1 lists account deletion as a reason to remove drafts, and a deletion the server
+    refused or never got leaves the account in place, so (b) keeps the user''s data as the Change proposal says. The empty
+    202 breaks the contract and keeps TC-1.8.1 from showing a real deletion. Fixing it is a harness fix in support paths the
+    task may change, so no fast-lane change and no new artifact version are needed. Rejected: (a) Clear when the user confirms:
+    if the request fails, the account stays and its drafts are lost, a removal BR-1 doesn''t list. It passes today only because
+    the fake''s answer is broken. A fast-lane change to fix the fake (the question''s route for b): not needed, because scope.yaml''s
+    acceptance_support paths let the task fix it under SA-6, and the fix doesn''t make the case''s check any weaker.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/907
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-44
+  at: '2026-12-27T03:03:36Z'
+  kind: decision
+  subject: PLAN-005/TASK-34
+  text: '(standing answer) SA-7: bottom buttons 200 dp wide; rows built with `chunked(2)`'
+  link: https://github.com/tbgardner/fitness-tracker/pull/919
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-45
+  at: '2026-12-27T03:03:36Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-34
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WideWorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/919
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'
+- id: D-46
+  at: '2026-12-27T03:03:36Z'
+  kind: decision
+  subject: PLAN-005/TASK-34
+  text: 'Q-TASK-34-1: - Q-TASK-34-1 (status: open, blocking: yes, needs_change_in: [acceptance_tests]): the wide layout has
+    no "Add exercise" button (D-9, UXD-005 layout A), but `tst_002_tc_2_8_2` (`NavigationBarUiTest.kt:255`) and `DraftHarnessSmokeTest`
+    (line 29) press it at 1280 px. - Option 1 (recommended): a fast-lane change updates both tests to the wide flow (type
+    in "Search exercises", press the card, use `startWorkoutWithAnyLayout`). - Option 2: keep a second button. That needs
+    a UX design change. - I can''t change those tests or the design myself. — decided: Option 1, as a fast-lane change (type
+    test, size S) to the acceptance tests only. TASK-34''s code stays as it is. (a) tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt,
+    `tst_002_tc_2_8_2`: keep startSignedIn(WindowWidth.WIDER, allowWide = true) and startNewWorkout(). Replace `click(WorkoutTexts.ADD_EXERCISE)`
+    and `assertShownText(HistoryTexts.CANCEL)` with an assertion that the exercise picker is shown, i.e. its field "Search
+    exercises" is on the screen (`assertTrue(wideWorkoutLayoutShown(), "the exercise picker is shown")`, from WideWorkoutScreens.kt).
+    Keep `assertBarAtLeft()`. Change the comments to: "When the workout is shown (the exercise picker is open at the right,
+    UXD-005 layout A)" and "Then the exercise picker is shown and the bar stays on the left side". (b) tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarnessSmokeTest.kt:
+    in both places (lines 41–43 and 78–80), replace `startNewWorkout(); addExercise(FakeExercises.BENCH_PRESS); addSet(FakeExercises.BENCH_PRESS)`
+    with `startWorkoutWithAnyLayout(Lift(FakeExercises.BENCH_PRESS))`. Keep the 1280 px window and every assertion as they
+    are. (c) The fast-lane change''s artifact_changes: in TST-002, case TC-2.8.2 changes `when` from ''they choose "Add exercise"''
+    to ''the workout is shown; in the wide layout the exercise picker is already open at the right (UXD-005 layout A, ARCH-005
+    D-9)''. `given`, `then` and `verifies` (CP-002/US-2.AC-8) stay as they are. Then TASK-34 reruns both tests unchanged on
+    its own branch.. Why: UXD-005 Q-1 (layout A) and ARCH-005 D-9 removed "Add exercise" from the wide workout screen, so
+    the old step can''t be performed. The case''s expected result is still checked in full, so no test checks less than before.
+    The smoke test has no case at all. Rejected: Option 2 (keep a second "Add exercise" button at wide widths): it contradicts
+    the approved UXD-005 layout A and D-9, and it would change the UX design. Changing only the test without TST-002''s wording:
+    the test would then no longer match its approved case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/919
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-27T03:18:52Z'

@@ -24,6 +24,9 @@ enum class ViolationType(val code: ErrorCode, val message: String?) {
     /** SPEC-001/BR-4: weight is not a number greater than 0 and at most 1000 kg with up to 2 decimals. */
     WEIGHT_INVALID(ErrorCode.VALIDATION_ERROR, null),
 
+    /** CP-005/BR-5, ARCH-005 D-2: the first set of an exercise is marked as a drop. */
+    DROP_ON_FIRST_SET(ErrorCode.VALIDATION_ERROR, null),
+
     /** SPEC-001/BR-7: the workout has no workout exercise. */
     NO_EXERCISES(ErrorCode.VALIDATION_ERROR, null),
 

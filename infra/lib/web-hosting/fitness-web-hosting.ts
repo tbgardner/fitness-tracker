@@ -18,13 +18,15 @@ import { Construct } from 'constructs';
 
 /** The folder with the privacy notice page, `privacy.html`; every file in it is published next to the web app. */
 export const PRIVACY_NOTICE_DIR = path.join(__dirname, '../../../web/privacy');
+/** The folder with the public page about Fiare, `about.html`, and its font; every file in it is published next to the web app. */
+export const ABOUT_DIR = path.join(__dirname, '../../../web/about');
 /** The folder with the sign-in start page, `sign-in-start.html` (ARCH-004 D-11); every file in it is published next to the web app. */
 export const SIGN_IN_START_DIR = path.join(__dirname, '../../../web/sign-in');
 
 /**
  * The CloudFront viewer-request function (ARCH-003 D-3). For a redirect host (prod: `www.fiare.app`) it answers 301 to the web
- * host with the same path and query string. Every other request gets the privacy notice rewrite: `/privacy` (with or without a
- * trailing slash) becomes the page's object key, because the private bucket has no index documents.
+ * host with the same path and query string. Every other request gets the page rewrites: `/privacy` and `/about` (with or without a
+ * trailing slash) become the page's object key, because the private bucket has no index documents.
  *
  * The query string is rebuilt from CloudFront's parsed form without decoding or encoding it. A parameter without a value is
  * written without `=`. Parameters with number-like names come first (object key order).
@@ -52,11 +54,14 @@ export function webViewerRequest(redirect?: { readonly hosts: readonly string[];
   if (request.uri === '/privacy' || request.uri === '/privacy/') {
     request.uri = '/privacy.html';
   }
+  if (request.uri === '/about' || request.uri === '/about/') {
+    request.uri = '/about.html';
+  }
   return request;
 }`;
 }
 
-/** The function without a redirect host (dev): only the `/privacy` rewrite. */
+/** The function without a redirect host (dev): only the `/privacy` and `/about` rewrites. */
 export const PRIVACY_NOTICE_REWRITE = webViewerRequest();
 
 export interface FitnessWebHostingProps {
@@ -83,7 +88,8 @@ export interface FitnessWebHostingProps {
  * COMP-8: the web app's static files in a private S3 bucket, served only through a CloudFront distribution at its default
  * generated distribution address (DES-001 §3, Q-1). CloudFront reads the bucket with origin access control; viewers get HTTPS only
  * (DES-001 §9). CloudFront serves only static files (DES-001 §8, SPEC-001/NFR-3). The privacy notice is at `/privacy`, the
- * privacy-policy URL the app stores require (DES-001 §3, D-10).
+ * privacy-policy URL the app stores require (DES-001 §3, D-10). The public page about Fiare is at `/about`, the home page that
+ * Google's brand verification requires.
  */
 export class FitnessWebHosting extends Construct {
   readonly bucket: Bucket;
@@ -140,11 +146,12 @@ export class FitnessWebHosting extends Construct {
     if (props.webAppDir !== undefined) {
       this.deployment = new BucketDeployment(this, 'WebApp', {
         // One deployment for both: a deployment removes the objects that are not in its sources.
-        sources: [Source.asset(props.webAppDir), Source.asset(PRIVACY_NOTICE_DIR), Source.asset(SIGN_IN_START_DIR)],
+        sources: [Source.asset(props.webAppDir), Source.asset(PRIVACY_NOTICE_DIR), Source.asset(SIGN_IN_START_DIR),
+          Source.asset(ABOUT_DIR)],
         destinationBucket: this.bucket,
         distribution: this.distribution,
         distributionPaths: ['/*'],
-        // index.html, app.js and privacy.html keep their names between builds, so browsers check for a newer copy on every visit.
+        // index.html, app.js, privacy.html and about.html keep their names between builds, so browsers check for a newer copy on every visit.
         cacheControl: [CacheControl.noCache()],
       });
     }

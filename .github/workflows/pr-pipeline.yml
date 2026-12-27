@@ -105,7 +105,22 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: sdlc/ci/sdlc-change-check.sh "$TITLE" "$(sdlc/ci/pr-base.sh "$BASE_SHA")"
+        # The pull request that merges a Brief's epic branch into main brings the epic's own fast-lane changes of the feature folders,
+        # which passed this check there (epic-branch.md, "What went wrong"). So for it, the newest commit of the epic that changed a
+        # feature file must be such a step; any other change of a feature file is refused, as in every pull request.
+        run: |
+          base="$(sdlc/ci/pr-base.sh "$BASE_SHA")"
+          if [[ "$GITHUB_HEAD_REF" == epic/* && "$TITLE" != PLAN-* ]]; then
+            git diff --name-only "$base"...HEAD -- sdlc/features | while read -r file; do
+              step="$(git log -1 --no-merges --format=%s "$base..HEAD" -- "$file")"
+              if [[ ! "$step" =~ ^(FLC-[0-9]{3}/TASK-1:|Consolidate\ CP-[0-9]{3}\ |Retire\ ) ]]; then
+                echo "::error::$file was last changed on the epic by \"$step\", which may not change the feature folders"; exit 1
+              fi
+              echo "$file: $step"
+            done
+            exit 0
+          fi
+          sdlc/ci/sdlc-change-check.sh "$TITLE" "$base"
       - name: Framework change records a lesson
         if: github.event_name == 'pull_request'
         env:
@@ -394,7 +409,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh
+        run: shellcheck .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       # PLAN-004/TASK-14: the configuration the deploy passes to the app builds, run on sample stack outputs.
@@ -428,6 +443,9 @@ jobs:
       # FLC-078: a run waits for an earlier one that uses the shared dev accounts, never for a later one, and gives up in the end.
       - name: Wait for the shared dev accounts (faked gh)
         run: .github/scripts/test-wait-for-dev-accounts.sh
+      # The dev tests run in three jobs at once: the tests that share the provider accounts all belong to one of them (TST-004 test_data).
+      - name: Provider tests in one part of the dev tests (and fixtures)
+        run: .github/scripts/test-dev-tests-part.sh
       # PLAN-004/TASK-38: the dev-destructive job reads the stand-in's count first and stops with fewer than 6 units left (faked aws);
       # its seven cases must all pass; deploy.yml runs none of them.
       - name: Dev-destructive job (faked aws, fixtures, workflow structure)
@@ -436,6 +454,9 @@ jobs:
         run: .github/scripts/test-remove-typed-text.sh
       - name: Stored-data check of the CDK diff (fixtures)
         run: .github/scripts/test-check-cdk-diff.py
+      # PLAN-005/TASK-3 (ARCH-005 D-8): the theme generator's block muscle_picture, also a missing value.
+      - name: Theme generator (tests)
+        run: .github/scripts/test-generate-theme.py
 
   # FLC-018 (conventions: pipeline and release changes are proven in the pipeline): the release lanes on both release runners,
   # with the Ruby and the locked gems of release.yml. No secrets, no environment, no upload keystore.
