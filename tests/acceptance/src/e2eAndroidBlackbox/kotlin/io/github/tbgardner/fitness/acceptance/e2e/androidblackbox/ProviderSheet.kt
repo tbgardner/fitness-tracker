@@ -29,7 +29,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         while (System.currentTimeMillis() < deadline) {
             if (device.hasObject(heading)) return
             dismissFirstRun()
-            device.wait(Until.hasObject(heading), POLL)
+            device.waitToSee(heading, POLL)
         }
         fail("the stand-in's page \"${Text.heading(provider)}\" is not shown")
     }
@@ -59,11 +59,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
 
     /** Waits until the page is gone and the app is in front again: the callback address was handed to the app. */
     fun awaitClosed() {
-        if (!device.wait(
-                Until.hasObject(By.pkg(appPackage).depth(0)),
-                SHEET_TIMEOUT,
-            )
-        ) {
+        if (!device.waitToSee(By.pkg(appPackage).depth(0), SHEET_TIMEOUT)) {
             fail("the app did not come back from the stand-in's page")
         }
     }
@@ -93,7 +89,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         )
         repeat(if (wait) 2 else 1) {
             selectors.forEach { selector -> device.findObject(selector)?.let { return it } }
-            if (wait) device.wait(Until.hasObject(selectors[0]), POLL)
+            if (wait) device.waitToSee(selectors[0], POLL)
         }
         return null
     }
@@ -111,7 +107,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
     /** The object of [selector], scrolling the page down when it is below the keyboard or the screen's edge. */
     private fun find(selector: BySelector): UiObject2 {
         repeat(SCROLLS) {
-            device.wait(Until.findObject(selector), POLL)?.let { return it }
+            device.waitToFind(selector, POLL)?.let { return it }
             device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, SCROLL_PERCENT)
         }
         return device.findObject(selector) ?: fail("not shown on the stand-in's page: $selector")
