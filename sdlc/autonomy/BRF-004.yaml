@@ -1926,3 +1926,17 @@ entries:
     change request (#901) as resolved by FLC-086'
   link: '#908 merged (8f532d6)'
   status: to_confirm
+- id: D-139
+  at: '2026-12-27T02:33:19Z'
+  kind: gate_approval
+  subject: FLC-087 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against conventions §Fast lane rules 1-6 and
+    the template, and its change (git diff origin/main...HEAD) against the record. The grant (cognito-idp:AdminGetUser for
+    the deletion function on its own stack''s pool) is the one the approved ARCH-004 v7 §9 and §5.3 AP-6 already give, so
+    this is maintenance with no new decision, behaviour or API change. The diff has the four edits the record names, and nothing
+    else, in COMP-11 paths and in COMP-6''s infra/test/service/account-deletion.test.ts only. The grant stays one statement
+    on the pool''s ARN, and the tests assert that exactly. infra build passes and 251 of 251 infra tests pass here. In hands-off
+    mode this permissions change is mine to judge. It widens no role beyond what the Architecture approved, so I approve.'
+  link: sdlc/reviews/gates/FLC-087-v1-r1.yaml
+  status: to_confirm
+  task: TASK-30

@@ -39,6 +39,8 @@ describe.each(['dev', 'prod'] as const)('account deletion in the %s stack', (env
       .flatMap((p) => p.Properties.PolicyDocument.Statement);
     expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual([
       'cognito-idp:AdminDeleteUser',
+      // ARCH-004 §9 (Q-TASK-30-2): Apple's id when the API function could not find it.
+      'cognito-idp:AdminGetUser',
       'dynamodb:BatchWriteItem',
       'dynamodb:DeleteItem',
       'dynamodb:Query',
