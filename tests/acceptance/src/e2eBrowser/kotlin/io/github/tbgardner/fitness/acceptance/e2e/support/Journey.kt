@@ -41,6 +41,9 @@ import kotlin.time.Duration.Companion.seconds
 /** The group of the empty month on the calendar (DES-002 §3.2). */
 private const val EMPTY_MONTH = "Empty month"
 
+/** The muscle groups an exercise card starts its second line with. */
+private const val MUSCLE_GROUPS = "Chest|Back|Legs|Shoulders|Arms|Core"
+
 /** Above the 15 s after which the app itself gives a save up (ARCH-005 Q-2). */
 private const val SAVE_LIMIT_MS = 20_000L
 
@@ -214,10 +217,21 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     fun fill(label: String, value: String) = field(label).replaceTextByKeyboard(value)
 
     /**
-     * Chooses the row or button named exactly [name], such as an exercise in the picker. Not by its text: the search field that
-     * holds the same text can come first and take the click (FLC-015).
+     * Chooses the button named exactly [name], or the card of the exercise [name] in the picker. Not by its text: the search field
+     * that holds the same text can come first and take the click (FLC-015).
      */
-    fun choose(name: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name).setExact(true)).clickByMouse()
+    fun choose(name: String) = buttonOrCard(name).clickByMouse()
+
+    /**
+     * The button named exactly [name], or the exercise card of [name]: a card is named by the exercise and its muscle groups, such as
+     * "Back Squat" and "Legs, core" (CP-005/US-6.AC-4). A group must follow, so that "Back Squat set 2 ..." is not taken.
+     */
+    fun buttonOrCard(name: String): Locator {
+        // Playwright turns the Pattern into a JavaScript regular expression, which has no \Q...\E: escape the name by hand.
+        val escaped = name.replace(Regex("""[.*+?^${'$'}{}()|\[\]\\]""")) { "\\" + it.value }
+        val named = Pattern.compile("^$escaped([,\\s]*($MUSCLE_GROUPS)\\b.*)?$")
+        return page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(named))
+    }
 
     /** Clicks the button with this text, with the mouse (Compose draws on a canvas; see [clickByMouse]). */
     fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
