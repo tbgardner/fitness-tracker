@@ -1,0 +1,104 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-005/TASK-34's Q-TASK-34-1.
+
+id: FLC-078
+version: 1
+type: small_change         # two acceptance tests, and the `when` of one approved test case; no product or infrastructure change
+title: "Let two wide-window tests use the exercise picker that is already open"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-005/Q-TASK-34-1]
+origin: >
+  PLAN-005/TASK-34's Q-TASK-34-1 (needs_change_in acceptance_tests, changes_artifact TST-002): the wide layout has no "Add exercise"
+  button, because the exercise picker is always open at the right (UXD-005 Q-1, layout A; ARCH-005 D-9; CP-005/US-9), but
+  tst_002_tc_2_8_2 (NavigationBarUiTest.kt) and the harness smoke test (DraftHarnessSmokeTest.kt, no case id) press it at 1280 px.
+  The human's answer is option 1: (a) tst_002_tc_2_8_2 asserts that the picker's field "Search exercises" is shown instead of pressing
+  the button, and keeps assertBarAtLeft(); (b) the smoke test uses startWorkoutWithAnyLayout in both places; (c) the `when` of
+  TST-002/TC-2.8.2 says that the picker is already open. TASK-34's code stays as it is.
+
+  Two points differ from the answer's letter.
+  (1) The answer to (a) describes only the state after TASK-34. This change merges first, and until then the picker opens only with
+  "Add exercise" at 1280 px too: with (a) as written, the test fails on epic/BRF-005 (measurement 1). So the test accepts both states:
+  it presses "Add exercise" only when the picker is not open yet, then makes the answer's assertions. That the wide layout has the
+  picker open without a press is required by TASK-34's own case TST-005/TC-9.1.1.
+  (2) The answer puts (c) under artifact_changes, in TST-002. CP-002 is consolidated, so the feature folders own its cases and
+  TST-002 is history (Fast lane rule 7, L-063). The same edit is made in sdlc/features/look-and-brand/tests.yaml and listed under
+  feature_changes, so this record needs the PM's approval too.
+
+  Measured with `./gradlew :acceptance:wasmJsBrowserTest --tests '*NavigationBarUiTest*' --tests '*DraftHarnessSmokeTest*'` (14 tests,
+  Playwright's headless Chromium 159). (1) epic/BRF-005 at 68aee98 with (a) as written and (b): tst_002_tc_2_8_2 fails with "the
+  exercise picker is shown"; the other 13 pass. (2) The same commit with this change: all 14 pass. (3) TASK-34's commit ae5297c, tests
+  unchanged: tst_002_tc_2_8_2 and the smoke test fail, both because there is no "Add exercise" button; the other 12 pass. (4) The same
+  commit with this change, in a local copy that was not pushed: all 14 pass.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []           # CP-002/US-2.AC-8, which the case verifies, doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-002/TC-2.8.2]    # only its `when`
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the open picker is UXD-005 layout A and ARCH-005 D-9, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: two tests, one case
+
+artifact_changes: []       # TST-002 belongs to CP-002, which the feature folders own: see feature_changes
+
+feature_changes:
+  - file: sdlc/features/look-and-brand/tests.yaml
+    change: >
+      TST-002/TC-2.8.2: `when` changes from 'they choose "Add exercise"' to 'the workout is shown; in the wide layout the exercise
+      picker is already open at the right (UXD-005 layout A, ARCH-005 D-9)'. `given`, `then` and `verifies` stay.
+      build_feature.py, run after the edit, also writes its current header comment (it replaces the one from before L-063).
+  - file: sdlc/features/look-and-brand/spec.md
+    change: "A Change log row naming FLC-078"
+
+task:
+  id: FLC-078/TASK-1
+  title: "Let two wide-window tests use the exercise picker that is already open"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # acceptance tests, hands-off run mode (Review rule 6); the record's approval is the human's (feature_changes)
+  covers: []
+  tests: [TST-002/TC-2.8.2]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "UXD-005 §3 and Q-1 (layout A)"
+    - "ARCH-005 §4 D-9"
+    - "CP-002/US-2.AC-8 and CP-005/US-9"
+    - "PLAN-005/TASK-34"
+  change: >
+    Two test files under tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/, and the two feature-folder files
+    under feature_changes.
+    1. navigation/NavigationBarUiTest.kt, tst_002_tc_2_8_2: the comment `When they choose "Add exercise"` becomes "When the workout is
+    shown (the exercise picker is open at the right, UXD-005 layout A)", followed by the comment "Until PLAN-005/TASK-34 builds that
+    layout, "Add exercise" opens the picker (FLC-078)". `click(WorkoutTexts.ADD_EXERCISE)` becomes
+    `if (!wideWorkoutLayoutShown()) click(WorkoutTexts.ADD_EXERCISE)`. `assertShownText(HistoryTexts.CANCEL)` becomes
+    `assertTrue(wideWorkoutLayoutShown(), "the exercise picker is shown")`. The import of wideWorkoutLayoutShown is added. The test's
+    name, startSignedIn(WindowWidth.WIDER, allowWide = true), startNewWorkout(), the "Then" comment and assertBarAtLeft() stay.
+    2. support/DraftHarnessSmokeTest.kt: in both places, the three lines startNewWorkout(), addExercise(FakeExercises.BENCH_PRESS) and
+    addSet(FakeExercises.BENCH_PRESS) become `startWorkoutWithAnyLayout(Lift(FakeExercises.BENCH_PRESS))`. The 1280 px window and
+    every assertion stay.
+    Nothing else changes.
+  definition_of_done:
+    - "tst_002_tc_2_8_2 and the harness smoke test pass on epic/BRF-005 without TASK-34's work"
+    - "With TASK-34's work, both tests failed before the change and pass after it"
+    - "tst_002_tc_2_8_2 still asserts that the picker is shown and the bar is at the left; no assertion of the smoke test is changed or removed"
+    - "TST-002/TC-2.8.2 in the feature folder has the new `when`; its given, then and verifies are unchanged"
+    - "Lint and sdlc validators pass"
+    - "With this change merged into TASK-34's branch, its agent reruns both tests unchanged, and they pass"
+    - "Q-TASK-34-1 is closed on PLAN-005/TASK-34's change request as resolved by FLC-078"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # small_change with feature_changes (Fast lane rule 7)
+
+links:
+  reviews: []
+  release: null

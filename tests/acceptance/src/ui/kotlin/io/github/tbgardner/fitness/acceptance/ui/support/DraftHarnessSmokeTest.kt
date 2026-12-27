@@ -38,9 +38,7 @@ class DraftHarnessSmokeTest {
         assertEquals(1280.dp, windowWidth(), "the window width the app is given")
         silent.behaviour = ApiBehaviour.Succeeds
         silent.saveBehaviour = ApiBehaviour.NeverAnswers
-        startNewWorkout()
-        addExercise(FakeExercises.BENCH_PRESS)
-        addSet(FakeExercises.BENCH_PRESS)
+        startWorkoutWithAnyLayout(Lift(FakeExercises.BENCH_PRESS))
         enterSet(FakeExercises.BENCH_PRESS, 1, 5, "105")
         assertEquals(0, silent.saveCalls, "nothing is sent before \"Save workout\"")
         saveWorkout()
@@ -75,9 +73,7 @@ class DraftHarnessSmokeTest {
 
         // The API that succeeds, fails and has no connection counts its requests
         answering.saveBehaviour = ApiBehaviour.Fails(io.ktor.http.HttpStatusCode.UnprocessableEntity, "FUTURE_DATE")
-        startNewWorkout()
-        addExercise(FakeExercises.BENCH_PRESS)
-        addSet(FakeExercises.BENCH_PRESS)
+        startWorkoutWithAnyLayout(Lift(FakeExercises.BENCH_PRESS))
         enterSet(FakeExercises.BENCH_PRESS, 1, 5, "105")
         saveWorkout()
         assertEquals(1, answering.saveCalls, "the failed save is counted")
