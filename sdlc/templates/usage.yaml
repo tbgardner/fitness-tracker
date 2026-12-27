@@ -17,7 +17,7 @@ not_measured: []           # phases done before usage was logged, e.g. [intake, 
 entries:
   # One agent run
   - kind: agent
-    at: YYYY-MM-DDThh:mm:ssZ        # start, UTC
+    at: YYYY-MM-DDThh:mm:ssZ        # end of the run, UTC
     phase: implementation           # intake | proposal | test_design | architecture | ux | planning | orchestration |
                                     # implementation | review | acceptance | release | feedback | fastlane
     subject: PLAN-000/TASK-1        # the artifact (with version) or task the run worked on, e.g. "CP-000 v2",

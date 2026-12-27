@@ -123,7 +123,7 @@ sdlc/
   reviews/gates/           AI gate records (autonomous run mode)
   autonomy/                one digest per Brief: what agents decided and AI gates approved, questions postponed
   releases/                REL, ACC, FBK
-  usage/                   one usage ledger per Brief (+ product.yaml)
+  usage/                   one usage ledger per Brief (+ product.yaml), and its measured times (BRF-NNN.timings.jsonl)
   run.yaml                 settings for sdlc/run (template: templates/run.yaml)
   framework.lock.yaml      the framework release installed here, and a checksum per file
   templates/  tools/  agents/  ci/  design/  conventions.md  README.md  run  framework   (the framework itself)
@@ -175,7 +175,9 @@ sdlc/run close TASK-n --evidence RUN [--approve]   # no-change task (hand-over n
 
 **Shipping a change made by hand.** For a branch you made yourself (a framework fix, a runbook, a record), `sdlc/run ship` pushes it, opens its change request (title: the commit's subject, or `--title`; body: the commit messages) or uses the one already open, waits for the pipeline, squash-merges it, switches to the protected branch and pulls, and deletes the local branch. A failed pipeline leaves the change request open: fix, commit and run `sdlc/run ship` again. `--no-merge` stops after the pipeline, for a review first. It refuses the protected branch and branches an `sdlc/run` command made (`task/`, `flc/`, `approve/`, …), whose own command merges them and does the bookkeeping. Uncommitted changes are not shipped and stay in your checkout (L-031).
 
-**Where the waiting goes.** Every local check, push and pipeline wait is timed: the step prints a `Timings:` line (pipeline wait, slowest job, how long until the first job started) and appends the figures to `.sdlc/timings.jsonl` (local, not committed). `python3 sdlc/tools/timings_report.py [--since YYYY-MM-DD] [--subject TASK-]` sums them per phase, per local check, per pipeline job and per subject (pipeline rounds) (L-030).
+**Where the time goes.** `sdlc/run` times every agent run, local check, push, pipeline wait, wait after a merge and test run on dev, and appends them to `.sdlc/timings.jsonl`; a pipeline wait also prints a `Timings:` line (slowest job, how long until the first job started) (L-030). With a Brief's usage entries, its measurements are committed too, to `sdlc/usage/BRF-NNN.timings.jsonl` (a pipeline's single jobs stay local) (L-094).
+- `python3 sdlc/tools/timings_report.py BRF-NNN`: how long each task took: implementation, review, fixing, questions and plan changes, extra (fast-lane) changes, local checks, pipeline, after the merge; and the test runs on dev per milestone.
+- `python3 sdlc/tools/timings_report.py [--since YYYY-MM-DD] [--subject TASK-]`: this checkout's local checks and pipelines, per check, per job and per subject (pipeline rounds).
 
 Run the same command again to continue from where it stopped. Every agent run is logged in the usage ledger as usual.
 
@@ -290,7 +292,9 @@ sdlc/run signoff BRF-004 --clients web   # after the demo and the production dep
 It ends early only for `max_cost_usd` (150 by default, an estimate), a protected branch it can't repair, or GitHub or the agents
 being out of reach. Set `dev_tests` and `prod_deploy` in `sdlc/run.yaml` first. With `watch_later: [<deploy workflow's name>]`
 the run doesn't wait for the deployment to dev after each merge; it finds a broken one a task later. With
-`review_during_pipeline: true` the AI review starts while the pull request's pipeline runs, and counts once that has passed. A constitution that asks for a human review of
+`review_during_pipeline: true` the AI review starts while the pull request's pipeline runs, and counts once that has passed. With `local_tests: { cmd: <your script> {results} }`
+your own tests that need no dev environment run before each round of tests on dev, which starts only once the milestone's cases pass
+there; the script puts its JUnit XML into `{results}`. A constitution that asks for a human review of
 some code needs a new version before this mode may review it with agents. The rules: orchestrator card, Hands-off mode.
 
 ## Status

@@ -17,6 +17,28 @@ def fmt_cost(costs):
     return ', '.join(f'{v:.2f} {u}' for u, v in sorted(costs.items())) or '—'
 
 
+def task_mapper(root):
+    """current_task(subject, at): PLAN-NNN/TASK-n as logged at `at` -> PLAN-NNN/TASK-m under the plan's current numbering."""
+    plans = {}
+
+    def current_task(subject, at):
+        plan_id, tid = subject.split('/')
+        if plan_id not in plans:
+            try:
+                pp = find_artifact(root, plan_id)
+                pl = yaml.safe_load(open(pp, encoding='utf-8'))
+                plans[plan_id] = (pl, renumbering_commits(root, pp, pl) if renumberings(pl) else {})
+            except LookupError:
+                plans[plan_id] = None
+        if not plans[plan_id]:
+            return subject
+        pl, commits = plans[plan_id]
+        t = datetime.datetime.fromisoformat(str(at).replace('Z', '+00:00')).timestamp() if at else 0
+        vs = {r['plan_version'] for r in renumberings(pl) if r['plan_version'] not in commits or t < commits[r['plan_version']][1]}
+        return f'{plan_id}/{map_task_id(pl, tid, vs)}'
+    return current_task
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('brief'); ap.add_argument('--root'); ap.add_argument('--format', choices=('md', 'yaml'), default='md')
@@ -35,24 +57,8 @@ def main():
                 'agent_s': 0, 'human_min': 0.0, 'failed': 0}
     by_phase = defaultdict(blank); by_task = defaultdict(blank); total = blank()
     rounds = defaultdict(int)
-    plans, owners = {}, {}
-
-    def current_task(subject, at):
-        """PLAN-NNN/TASK-n as logged -> PLAN-NNN/TASK-m under the plan's current numbering."""
-        plan_id, tid = subject.split('/')
-        if plan_id not in plans:
-            try:
-                pp = find_artifact(root, plan_id)
-                pl = yaml.safe_load(open(pp, encoding='utf-8'))
-                plans[plan_id] = (pl, renumbering_commits(root, pp, pl) if renumberings(pl) else {})
-            except LookupError:
-                plans[plan_id] = None
-        if not plans[plan_id]:
-            return subject
-        pl, commits = plans[plan_id]
-        t = datetime.datetime.fromisoformat(str(at).replace('Z', '+00:00')).timestamp() if at else 0
-        vs = {r['plan_version'] for r in renumberings(pl) if r['plan_version'] not in commits or t < commits[r['plan_version']][1]}
-        return f'{plan_id}/{map_task_id(pl, tid, vs)}'
+    owners = {}
+    current_task = task_mapper(root)
 
     for i, e in enumerate(entries, 1):
         where = f"entry {i} ({e.get('phase')}, {e.get('subject')})"

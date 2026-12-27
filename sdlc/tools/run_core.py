@@ -292,11 +292,33 @@ def _fmt_s(sec):
     return f'{m}m{s:02d}s'
 
 
+_BRIEFS = {}   # artifact or task → its Brief: following its parents reads whole Plans
+
+
+def _timing_owner(subject):
+    """(Brief, task) a measurement belongs to, either None. The task is the one this command works for (SDLC_TASK, set by
+    run.py and passed on to the commands it starts: a task's fast-lane change is its time too), else the subject itself;
+    the Brief is the task's, or that of the first artifact the subject names that has one (a title: "Draft CP-004 … for BRF-004")."""
+    task = f'{PLAN_ID}/{subject}' if re.fullmatch(r'TASK-\d+', str(subject)) else os.environ.get('SDLC_TASK')
+    for ref in [task] if task else re.findall(r'\b[A-Z]{3,4}-\d{3}\b', str(subject)):
+        try:
+            brief = _BRIEFS[ref] if ref in _BRIEFS else _BRIEFS.setdefault(ref, brief_of(ROOT, ref))
+        except Exception:   # not in this checkout yet (a draft), or not an artifact: measurement only, never stop the step
+            continue
+        if brief:
+            return brief, task
+    return None, task
+
+
 def _timing(subject, phase, name, seconds, **extra):
-    """Append one measurement to .sdlc/timings.jsonl (local, not committed; `tools/timings_report.py` sums it up).
-    phase: local_check | push | pipeline_wait | pipeline_job. Never stops a step: a measurement that can't be written is lost."""
+    """Append one measurement to .sdlc/timings.jsonl; `at` is when it ended. `_usage_entries` takes a Brief's rows to the
+    protected branch, `tools/timings_report.py` sums them up. phase: agent | local_check | push | pipeline_wait |
+    pipeline_job | branch_wait (the protected branch after a merge) | dev_tests. Never stops a step: a measurement that
+    can't be written is lost."""
+    brief, task = _timing_owner(subject)
     row = {'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'subject': subject,
-           'phase': phase, 'name': name, 'seconds': round(seconds, 1), **extra}
+           'phase': phase, 'name': name, 'seconds': round(seconds, 1), **({'brief': brief} if brief else {}),
+           **({'task': task} if task else {}), **extra}
     try:
         os.makedirs(os.path.dirname(TIMINGS), exist_ok=True)
         with open(TIMINGS, 'a', encoding='utf-8') as f:
@@ -373,8 +395,9 @@ def stop_on_agent_error(s, task, step, summary, rerun):
 
 
 def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None, extra=None, resume=None,
-              message=None, round_=None, step=None, rerun=None, subject=None):
-    """Run one agent through the agent adapter; returns its summary dict (or None if the adapter gave none)."""
+              message=None, round_=None, step=None, rerun=None, subject=None, work=None):
+    """Run one agent through the agent adapter; returns its summary dict (or None if the adapter gave none). `work`: what
+    the run is for in the time report, when the phase doesn't say it (fix | answers)."""
     role = role_at.split('@')[0]
     summary = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.{out_name}.json')
     cmd = [sys.executable, os.path.join(ROOT, CFG['adapters']['agent']), '--worktree', st['worktree'],
@@ -396,10 +419,13 @@ def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None,
     if os.path.exists(summary):
         os.unlink(summary)
     progress(f'Running the {role} agent for {task} (this can take a while)…')
+    t0 = time.monotonic()
     with still_running(f'the {role} agent, {task}'):
         p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
-    sys.stderr.write(p.stderr)
     s = json.load(open(summary, encoding='utf-8')) if os.path.isfile(summary) else None
+    _timing(task, 'agent', role, time.monotonic() - t0, work=work or phase, **({'round': round_} if round_ else {}),
+            result='fail' if not s or s.get('is_error') else 'pass')
+    sys.stderr.write(p.stderr)
     stop_on_agent_error(s, task, step or f'{phase} ({role})', summary, rerun or f'sdlc/run task {task}')
     return s
 
@@ -468,7 +494,32 @@ def _usage_entries(wt):
         with open(target, 'w', encoding='utf-8') as f:
             f.write(header + yaml.safe_dump(merged, sort_keys=False, allow_unicode=True))
         files.append(os.path.relpath(target, wt)); moved += len(new)
-    return files, moved
+    return files + (_timing_rows(wt) if files else []), moved   # waiting times alone don't open a change request
+
+
+def _timing_rows(wt):
+    """Copy the measurements of .sdlc/timings.jsonl that belong to a Brief into worktree `wt`, as
+    sdlc/usage/BRF-NNN.timings.jsonl, where they aren't there yet (L-094). A pipeline's single jobs stay local: they are
+    three rows in four, and no part of a task's time. Returns the changed files, relative to wt."""
+    by = {}
+    for line in open(TIMINGS, encoding='utf-8') if os.path.isfile(TIMINGS) else []:
+        try:
+            row = json.loads(line)
+        except ValueError:   # cut off by a crash
+            continue
+        if row.get('brief') and row.get('phase') != 'pipeline_job':
+            by.setdefault(row['brief'], []).append(line.strip())
+    files = []
+    for brief, lines in by.items():
+        rel = os.path.join('sdlc', 'usage', f'{brief}.timings.jsonl')
+        target = os.path.join(wt, rel)
+        have = set(open(target, encoding='utf-8').read().splitlines()) if os.path.isfile(target) else set()
+        new = [l for l in dict.fromkeys(lines) if l not in have]
+        if new:
+            with open(target, 'a', encoding='utf-8') as f:
+                f.write('\n'.join(new) + '\n')
+            files.append(rel)
+    return files
 
 
 def _reset_usage():

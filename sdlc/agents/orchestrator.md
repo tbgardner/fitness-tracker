@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 14
+version: 15
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -130,7 +130,7 @@ twice: for the setup before the first agent task, and for one approval at the en
    | A revision or fast-lane record its gate doesn't approve | Its author fixes the findings, at most twice (`sdlc/run redraft`). Two gate reviewers for changed acceptance tests and sensitive components |
    | An escalated review, a pipeline still failing after 2 fixes, a step that breaks twice | The task starts over once with fresh agents, which read what went wrong the first time; then it is set aside |
    | A red protected branch after a merge | `sdlc/run watch`: failed jobs run again once, one fast-lane fix, then the merge is reverted and the task set aside. The workflows in `autonomy.watch_later` (e.g. the deployment to dev) aren't waited for: the next task's watch looks at them, and everything has finished before the tests on dev and before the run ends |
-   | A milestone's sign-off | `sdlc/run devtest`: its tests run on dev (`autonomy.dev_tests`), the run repeats once when at most `autonomy.dev_rerun_max` tests failed, failing cases get at most two rounds of fixes, and the next milestone starts |
+   | A milestone's sign-off | `sdlc/run devtest`, once every task that its cases need is merged (a task set aside keeps the round waiting, not the next milestone): first the project's local tests (`autonomy.local_tests`), where a failing case is fixed at most twice and holds the round back while it fails; then its tests run on dev (`autonomy.dev_tests`), the run repeats once when at most `autonomy.dev_rerun_max` tests failed, failing cases get at most two rounds of fixes, and the next milestone starts |
 
 3. **Set aside** means: the task stops, its change request says why, and the run goes on with every task that doesn't depend
    on it. The human decides at the end (`sdlc/run aside`).

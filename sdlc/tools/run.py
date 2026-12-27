@@ -142,7 +142,8 @@ tasks are done no task waits for you: what the agents can't settle is set aside,
   sdlc/run watch TASK-n           the protected branch after the task's merge: one re-run, one fix, else the revert;
                                   autonomy.watch_later names workflows it leaves for the next task's watch
                                   (`pr` also runs the review while the pipeline runs: autonomy.review_during_pipeline)
-  sdlc/run devtest MS-n           the milestone's tests on dev (autonomy.dev_tests), with at most two rounds of fixes
+  sdlc/run devtest MS-n           the milestone's tests on dev (autonomy.dev_tests), with at most two rounds of fixes; the project's
+                                  local tests come first (autonomy.local_tests) and hold them back while a case fails
   sdlc/run rework BRF-nnn         agents change what you overturned in the digest
 `approve`, `done`, `records`, `close`, `confirm`, `draft`, `answer` and `digest` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
@@ -165,8 +166,8 @@ and 5 when the whole run has to stop."""
 #   run_finish     ship, accept, consolidate, retire, release, close and confirm
 #   run_handsoff   the hands-off run mode: decide, redraft, watch, devtest, aside, rework and signoff
 #   run_auto       use, wave, auto and digest
-import argparse, sys, traceback
-from run_core import BASE, BROKE, report
+import argparse, os, re, sys, traceback
+from run_core import BASE, BROKE, PLAN_ID, report
 from run_worktrees import cmd_cleanup
 from run_gates import STEP_KIND, cmd_answer, cmd_approve, cmd_draft
 from run_revise import cmd_revise
@@ -367,6 +368,7 @@ def main():
     p.set_defaults(fn=cmd_redraft)
     p = sub.add_parser('devtest', help='hands-off run mode: a milestone\'s tests on dev, with fixes')
     p.add_argument('milestone')
+    p.add_argument('--skip-local', action='store_true', help='without the local tests before them (autonomy.local_tests)')
     p.set_defaults(fn=cmd_devtest)
     p = sub.add_parser('rework', help='hands-off run mode: agents change what you overturned in the digest')
     p.add_argument('brief')
@@ -404,6 +406,9 @@ def main():
     # Each line at once, also into a pipe: `auto`, `wave` and `task` read each other's output through one, and Python
     # would hold it back until a block is full or the step ends (L-078).
     sys.stdout.reconfigure(line_buffering=True)
+    task = getattr(a, 'task', None) or getattr(a, 'target', None)
+    if re.fullmatch(r'TASK-\d+', str(task)):   # whose time this command's agents and waits are, and of those it starts (L-094)
+        os.environ['SDLC_TASK'] = f'{PLAN_ID}/{task}'
     try:
         a.fn(a)
     except SystemExit as e:
