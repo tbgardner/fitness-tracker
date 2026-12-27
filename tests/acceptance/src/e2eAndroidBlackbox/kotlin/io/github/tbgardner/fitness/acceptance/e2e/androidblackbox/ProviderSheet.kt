@@ -23,16 +23,29 @@ import io.github.tbgardner.fitness.acceptance.helper.TestProviderPageText as Tex
 class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
     private val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
-    /** Waits until the page for [provider] is shown: its heading. Dismisses the browser's first-run questions on the way. */
-    fun awaitShown(provider: StandInProvider) {
+    /**
+     * Waits until the page for [provider] is shown, and tells whether the test can read it: true once its first field's label is there.
+     * Dismisses the browser's first-run questions on the way. The heading is not enough: the page's title has the same words, and the
+     * emulator's Chrome at times draws the whole page but gives the accessibility tree only its title or heading, and stays so (the
+     * dev rounds of 2026-12-27). Then the answer is false, and the page must be opened again ([openProviderSheet]).
+     */
+    fun awaitShown(provider: StandInProvider): Boolean {
         val heading = By.text(Text.heading(provider))
+        val firstLabel = By.text(Text.ACCOUNT_ID)
         val deadline = System.currentTimeMillis() + SHEET_TIMEOUT
         while (System.currentTimeMillis() < deadline) {
-            if (device.hasObject(heading)) return
+            if (device.hasObject(heading)) return device.waitToSee(firstLabel, CONTENT_TIMEOUT)
             dismissFirstRun()
             device.waitToSee(heading, POLL)
         }
         fail("the stand-in's page \"${Text.heading(provider)}\" is not shown")
+    }
+
+    /** Saves the screen as evidence and leaves the page with Back, as a user would: the app is in front again. */
+    fun leave() {
+        device.saveScreen()
+        device.pressBack()
+        awaitClosed()
     }
 
     /** Fills the page for [form] with [accessCode] and presses "Sign in". "Hide my email" exists on Apple's page only. */
@@ -129,6 +142,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
     private companion object {
         const val SHEET_TIMEOUT = 30_000L
         const val POLL = 2_000L
+        const val CONTENT_TIMEOUT = 6_000L
         const val CHECK_TIMEOUT = 5_000L
         const val SCROLLS = 4
         const val SCROLL_PERCENT = 0.8f

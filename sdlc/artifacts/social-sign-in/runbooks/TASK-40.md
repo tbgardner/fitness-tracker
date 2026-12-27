@@ -14,7 +14,7 @@ Definition of done (PLAN-004): the prod pool has only the real providers, the co
 ## Outputs
 | What | Name | Where |
 |---|---|---|
-| Providers in the prod pool | `SignInWithApple`, `Google` only | Cognito, `fitness-prod`, eu-central-1 |
-| Accounts with an accepted version | count and share, date | this table, filled at confirm |
-| Google brand verification | verified, or Google's reason, with date | this table, filled at confirm |
+| Providers in the prod pool | `SignInWithApple`, `Google` only; read 2026-12-27: these two and no stand-in in the stack | Cognito, `fitness-prod`, eu-central-1 |
+| Accounts with an accepted version | 2026-12-27: 1 of 1 (100%). The PM signed in on fiare.app on the iPhone with Google and with Apple, both worked, and Google's page says "Fiare"; the test accounts were deleted in the app, one Google account is left | this table |
+| Google brand verification | 2026-12-27: refused first (home page behind a login, purpose of the app not explained); with the public page https://fiare.app/about (PR 958) as the home page, the branding is published | this table |
 | Added monthly cost | amount, date read | this table, filled at confirm |
