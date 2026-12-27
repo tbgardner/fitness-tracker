@@ -18,8 +18,8 @@ Definition of done (PLAN-005): the Outputs table is filled in, and logging one e
 ## Outputs
 | What | Name | Where |
 |---|---|---|
-| Times in seconds, next to those of TASK-1 | to fill in | this table |
-| iPhone, Android and browser demo | date and result, to fill in | this table |
+| Times in seconds, next to those of TASK-1 | 21.25, 19.56, 20.20 (median 20.20; TASK-1: 23.42, 16.61, 16.70, median 16.70); limit 45 | 2026-12-27, iPhone 17 Pro Max, dev build of 7c78ccd |
+| iPhone, Android and browser demo | iPhone, 2026-12-27: steps 1, 2 and 5 passed (continued after closing the app, "Not saved" and "Try again", Weighted Pull-Up now Pull-Up with its sets); Android and browser to fill in | this table |
 | Real workout, logged set by set | date, length and findings, to fill in | this table |
 | Screen-reader pass | date and findings, to fill in | this table |
 | Production deployment | run and date, to fill in | this table |
