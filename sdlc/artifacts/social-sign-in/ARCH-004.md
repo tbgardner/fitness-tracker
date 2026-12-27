@@ -3,7 +3,7 @@ id: ARCH-004
 type: architecture
 title: "Fiare — sign in with Apple and Google"
 version: 8
-status: in_review
+status: approved
 parents:
   - id: CP-004
     version: 2
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-25
 updated: 2026-12-27
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu (tech lead)"
+approved_at: 2026-12-27
 ---
 
 # Fiare — sign in with Apple and Google — Architecture
