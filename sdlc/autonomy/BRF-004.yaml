@@ -1953,3 +1953,106 @@ entries:
     by FLC-087'
   link: '#914 merged (531d59c)'
   status: to_confirm
+- id: D-141
+  at: '2026-12-27T02:50:11Z'
+  kind: decision
+  subject: PLAN-004/TASK-30
+  text: '(standing answer) **Q-TASK-30-1** (status: answered, blocking: no, needs_change_in: [COMP-11], answer: "SA-4: the
+    grant wiring is written once, inside the task''s paths, in `infra/lib/service/{api-function,account-deletion-function}.ts`
+    (COMP-6)"). The Architecture puts it in `FitnessStack` (COMP-11). Proposed fast-lane change: move the wiring into `infra/lib/fitness-stack.ts`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/898
+  status: to_confirm
+- id: D-142
+  at: '2026-12-27T02:50:11Z'
+  kind: decision
+  subject: PLAN-004/TASK-30
+  text: '(standing answer) SA-7: the revoker interface is `revoke(appleUserId, refreshToken?): Boolean`, the shape of the
+    acceptance fake.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/898
+  status: to_confirm
+- id: D-143
+  at: '2026-12-27T02:50:11Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-30
+  text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/898
+  status: to_confirm
+  risk: sensitive code
+- id: D-144
+  at: '2026-12-27T02:50:11Z'
+  kind: decision
+  subject: PLAN-004/TASK-30
+  text: 'Q-TASK-30-2: - **Q-TASK-30-2** (status: open, blocking: yes, changes_artifact: [ARCH-004]): a linked account (for
+    example Google first) whose identity read fails in the API function has no Apple id for the deletion function, so its
+    token item stays. That is against D-6 ("deleted with the account in both cases") and NFR-4. - **Option B (recommended):**
+    add `cognito-idp:AdminGetUser` on the pool to the deletion function. It reads the identities before `AdminDeleteUser`,
+    and deletes the token item. The deletion function is retried and has a dead-letter queue, so this closes the gap. - follow-up:
+    edit ARCH-004 — decided: Option B. The deletion function reads the account''s identities itself when the payload carries
+    no Apple id, and deletes Apple''s token item before it removes the account. (1) ARCH-004, new version: in §9 (IAM), add
+    to the bullet''s deletion-function grants "the deletion function: `cognito-idp:AdminGetUser` on its stack''s pool, to
+    find Apple''s id when the API function could not (D-6)". In §5.3, add "the deletion function, when the payload has no
+    Apple id" to the row AP-6 under used-by. D-6''s text stays as it is. (2) Code, inside TASK-30''s paths. In infra/lib/service/account-deletion-function.ts,
+    add `cognito-idp:AdminGetUser` on the environment''s user pool, next to grantApple() and in the same way, under the SA-4
+    note already given for Q-TASK-30-1. In infra/test/service, add a CDK test that this role has the action on that pool only.
+    In DeleteAccount, before data.deleteProfile: take `deletion.appleUserId` when it is set. Otherwise read the account with
+    AdminGetUser (the CognitoAppleIdentities lookup of AP-6, reused) and take the SignInWithApple identity''s userId. If the
+    account is already gone (UserNotFoundException on a repeated run), skip this step. If the read or the DeleteItem fails,
+    throw, so that Lambda retries and the dead-letter queue catches a run that keeps failing. The order stays: token, profile,
+    partition, account last. Unit tests: a payload without an Apple id for a linked account still deletes the token item;
+    a failed identity read throws and deletes neither the data nor the account; a repeated run after the account is gone does
+    not fail.. Why: D-6 says the token is deleted "with the account in both cases", and NFR-4''s target is 0 tokens left.
+    Only the retried deletion function can promise that. Without its own identity read, a linked account whose read failed
+    in the API function has no key for the item. The change is one extra grant, costs nothing, can be undone, and changes
+    no contract or data model. Rejected: Option A (accept the gap) breaks D-6 and NFR-4 as approved. Stopping the deletion
+    when the read fails breaks CP-004/US-6.AC-5. Keying a second copy of the token by the Cognito sub would change the data
+    model (§5.1), a larger change than one grant. Retrying the read in the API function only narrows the gap and spends the
+    10-second budget that F-2 is about.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/898
+  status: to_confirm
+  risk: unsettled question
+- id: D-145
+  at: '2026-12-27T02:50:11Z'
+  kind: decision
+  subject: PLAN-004/TASK-30
+  text: 'Q-TASK-30-3: - **Q-TASK-30-3** (status: open, blocking: yes, needs_change_in: [COMP-11]): the grant of ARCH-004 v7
+    §9 (`AdminGetUser` for the deletion function) makes `infra/test/test-role.test.ts` fail (`infra/test/*` belongs to COMP-11,
+    outside this task''s paths). Failing: "dev stack test role › no other role or resource policy grants access…" and "dev/prod
+    stack Cognito calls › the deletion function''s role may call only AdminDeleteUser, on this stack''s user pool". Option
+    1 (recommended): a fast-lane change to that file in two places. - In `allowed()` (line 218), the deletion role''s entry
+    becomes `[''cogn — decided: Option 1, widened. A fast-lane change in COMP-11 makes three edits. Both test changes (step
+    3) are needed. (1) infra/lib/fitness-stack.ts:147 becomes `this.identity.userPool.grant(this.accountDeletion.function,
+    ''cognito-idp:AdminDeleteUser'', ''cognito-idp:AdminGetUser'');` so the role gets one Cognito statement, both actions,
+    on the pool''s Fn::GetAtt Arn. (2) infra/test/test-role.test.ts:224, in allowed(): the deletion role''s entry becomes
+    `[''cognito-idp:AdminDeleteUser'', ''cognito-idp:AdminGetUser'']`. Its comment above also cites ARCH-004 §9 and PLAN-004/TASK-30.
+    (3) infra/test/test-role.test.ts:294: the test is renamed "the deletion function''s role may call only AdminDeleteUser
+    and AdminGetUser, on this stack''s user pool". It expects exactly `[{ Effect: ''Allow'', Action: [''cognito-idp:AdminDeleteUser'',
+    ''cognito-idp:AdminGetUser''], Resource: pool }]`. Nothing else changes. After that change merges, TASK-30''s agent runs
+    `git merge origin/main` and makes two edits inside its own paths. (a) In account-deletion-function.ts, grantApple drops
+    its own AdminGetUser PolicyStatement (the formatArn one) and the userPoolId parameter used only for it. USER_POOL_ID stays
+    in the environment. (b) In infra/test/service/account-deletion.test.ts, the test finds the one Cognito statement whose
+    Action includes ''cognito-idp:AdminGetUser''. It no longer looks for a statement whose Action equals it. It keeps its
+    pool-only and no-"*" checks. Then it runs the infra tests again.. Why: It carries out ARCH-004 v7 §9 as approved: AdminGetUser
+    for the deletion function on its stack''s pool only. It reuses the way that role already gets its Cognito permission (one
+    grant on the pool construct), and the test keeps its strict check that the address is exactly this pool. The question''s
+    option 1 alone would still fail: forbidden() treats the task''s Fn::Join address as a different resource. Rejected: The
+    question''s option 1 as written (only test-role.test.ts): forbidden() would still flag the task''s formatArn address,
+    so the first failing test stays red. A variant that loosens forbidden() to accept a joined address: it makes a permission
+    check easier to pass, and it isn''t needed. Option 2 (drop the grant): it undoes approved ARCH-004 v7 §9 and PLAN-004
+    v8''s TASK-30 definition of done.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/898
+  status: to_confirm
+  risk: unsettled question
+- id: D-146
+  at: '2026-12-27T02:50:11Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-2
+  text: 'MS-2 on dev: TC-1.2.1 fails: tst_004_tc_1_2_1_aNewAppleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid
+    [fail] (run 52008179967); TC-2.2.1 fails: tst_004_tc_2_2_1_aReturningAppleUserSeesTheSameWorkoutCalendarAndPr_onAndroid
+    [fail] (run 52008179967); TC-4.3.1 fails: tst_004_tc_4_3_1_cancellingOnTheProvidersPageLeadsBackToTheScreenTheVisitorStartedFromWithNoAccount
+    [fail] (run 52008179967); TC-7.1.1 fails: tst_004_tc_7_1_1 an Apple user who hides their email logs a workout and logs
+    in again to the same account [fail] (run 52008179967); tst_004_tc_7_1_1_anAppleUserWhoHidesTheirEmailLogsAWorkoutAndLogsInAgainToTheSameAccount
+    [fail] (run 52008179967); no result: TC-3.4.1, TC-3.4.2, TC-4.4.2, TC-4.6.1, TC-5.5.1, TC-6.3.2, TC-6.4.1, TC-6.5.1, TC-7.2.1.
+    Fixed on the way: FLC-086'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52008179967
+  status: to_confirm
+  risk: failing tests
