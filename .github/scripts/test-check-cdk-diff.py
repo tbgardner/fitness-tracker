@@ -31,6 +31,13 @@ assert of('Stack fitness-account\nResources\n[~] AWS::Budgets::Budget B B1\n') a
 assert of('Stack fitness-dev\nsomething went wrong\n'), 'a difference nobody can read is no all-clear'
 assert len(c.check('')[0]) == len(c.STACKS) and len(c.check('Error: no credentials')[0]) == len(c.STACKS)
 
+# a store that only another branch has: not this change's to remove, but only in dev, and only when the base says so
+gone = 'Stack fitness-{}\nResources\n[-] AWS::DynamoDB::Table T Timer1 destroy\n'
+base = lambda *there: {s: set(there) for s in c.STACKS}
+left = lambda stack, b: [f for f in c.check(gone.format(stack), base=b)[0] if 'not in the output' not in f]
+assert left('dev', None) and left('dev', base('Timer1')) and not left('dev', base('Other')) and left('prod', base('Other'))
+assert not c.check('Stack fitness-dev\nThere were no differences\n', stacks=['fitness-dev'])[0]
+
 with tempfile.TemporaryDirectory() as d:
     diff, ok = os.path.join(d, 'diff.txt'), os.path.join(d, 'approved.txt')
     open(diff, 'w', encoding='utf-8').write(fixture('delete'))
@@ -39,7 +46,7 @@ with tempfile.TemporaryDirectory() as d:
     assert r.returncode == 1 and '::error::fitness-prod OldTable' in r.stdout, r
     open(ok, 'w', encoding='utf-8').write('# header\nfitness-prod OldTable   # Ana, 2026-01-01: moved\nfitness-prod OldBucket\n')
     r = run()
-    assert r.returncode == 0 and 'approved: fitness-prod OldTable' in r.stdout, r
+    assert r.returncode == 0 and 'fine: fitness-prod OldTable' in r.stdout, r
     open(ok, 'w', encoding='utf-8').write('OldTable\n')
     assert run().returncode == 1
 print('check-cdk-diff: all cases pass')
