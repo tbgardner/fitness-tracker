@@ -489,3 +489,49 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/905
   status: to_confirm
   risk: unsettled question
+- id: D-41
+  at: '2026-12-27T02:40:09Z'
+  kind: decision
+  subject: PLAN-005/TASK-32
+  text: '(standing answer) **Q-TASK-32-2** (status: answered, blocking: no, answer: "SA-6: harness fix, in its own commit
+    d3a699c, listed under Harness fixes"): the fake''s answer for the deletion was off the contract.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/907
+  status: to_confirm
+- id: D-42
+  at: '2026-12-27T02:40:09Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-32
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/907
+  status: to_confirm
+  risk: sensitive code
+- id: D-43
+  at: '2026-12-27T02:40:09Z'
+  kind: decision
+  subject: PLAN-005/TASK-32
+  text: 'Q-TASK-32-1: - **Q-TASK-32-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests] for option b): When
+    are the drafts cleared at account deletion? CP-005/BR-1 doesn''t say what happens to the drafts when the deletion request
+    fails. - **(a) Clear when the user confirms, before the request.** This is the current code (aea96eb). If the request
+    fails, the account stays and its drafts are gone. TC-1.8.1 passes with it. - **(b) Clear only after the server accepts
+    the deletion.** The change is to call `keeper.clearAll()` in the `onDeleted` lambda at `SignedInShell.kt:103` and remove
+    `onRequested`. It — decided: Option (b): clear the drafts only after the server accepts the deletion. In app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt
+    (around line 98-107), remove `onRequested = keeper::clearAll` and pass `onDeleted = { keeper.clearAll(); onSignOut() }`,
+    so the drafts are fully cleared before the sign-out, the same order "Log out" uses at lines 114-117. Remove the `onRequested`
+    parameter added to DeleteAccountConfirmation.kt (line 61) if nothing else uses it. If the deletion fails (no connection,
+    5xx, a timeout), the account''s drafts stay on the device. Also fix the fake as a harness fix (shared §2a SA-6; conventions:
+    Task execution, "Harness fixes"), inside the task: in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt:292-295,
+    answer POST /profile/deletion with HttpStatusCode.Accepted, the body {"appleAccessRemoved": true} (AccountDeletionAccepted
+    in contracts/ARCH-004.openapi.yaml: always true for an account that isn''t an Apple account, and the fake''s user isn''t
+    one) and `headers = json`, as the fake''s other JSON answers do. Keep recording `deletions += body`. Don''t change UnsavedChangesUiTest
+    or any case data or assertion. List the fix under "Harness fixes" in the change request, naming TC-1.8.1 as the case it
+    unblocks. Add a unit test in the app that a failed deletion keeps both drafts. Reopen Q-TASK-32-1 in the change request
+    and close it as answered here.. Why: BR-1 lists account deletion as a reason to remove drafts, and a deletion the server
+    refused or never got leaves the account in place, so (b) keeps the user''s data as the Change proposal says. The empty
+    202 breaks the contract and keeps TC-1.8.1 from showing a real deletion. Fixing it is a harness fix in support paths the
+    task may change, so no fast-lane change and no new artifact version are needed. Rejected: (a) Clear when the user confirms:
+    if the request fails, the account stays and its drafts are lost, a removal BR-1 doesn''t list. It passes today only because
+    the fake''s answer is broken. A fast-lane change to fix the fake (the question''s route for b): not needed, because scope.yaml''s
+    acceptance_support paths let the task fix it under SA-6, and the fix doesn''t make the case''s check any weaker.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/907
+  status: to_confirm
+  risk: unsettled question
