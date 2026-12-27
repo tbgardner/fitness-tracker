@@ -360,7 +360,9 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     /** The title of the browser tab (TC-9.2.1). */
     fun tabTitle(): String = page.title()
 
-    fun seeLoginScreen() = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN)).first().waitFor()
+    /** The exact name: the notice step's "Already have an account? Log in with your email" contains it too (TC-5.5.1). */
+    fun seeLoginScreen() =
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN).setExact(true)).first().waitFor()
 
     /**
      * Starts the visit again in a browser context whose time zone is [zoneId] (Playwright's `timezoneId`, which works in every
