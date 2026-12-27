@@ -2080,3 +2080,28 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/924
   status: to_confirm
   risk: sensitive code
+- id: D-150
+  at: '2026-12-27T03:35:53Z'
+  kind: decision
+  subject: PLAN-004/TASK-41
+  text: '(standing answer) Q-TASK-41-1 — SA-4: the start page address is built in `fitness-user-pool.ts` (inside COMP-4) from
+    `signIn.webCallbackUrl` plus `sign-in-start.html`. Architecture §3 puts the stack wiring in `infra/lib/fitness-stack.ts`
+    (COMP-11), which is outside my paths. A fast-lane change could move it there: `blocking: no`, `needs_change_in: [COMP-11]`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/927
+  status: to_confirm
+- id: D-151
+  at: '2026-12-27T03:35:53Z'
+  kind: decision
+  subject: PLAN-004/TASK-41
+  text: '(standing answer) SA-7: the page''s session-storage key is `fiare.signInStart`, and it has no wordmark. D-11 says
+    the page has "no other text or control".'
+  link: https://github.com/tbgardner/fitness-tracker/pull/927
+  status: to_confirm
+- id: D-152
+  at: '2026-12-27T03:35:53Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-41
+  text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/927
+  status: to_confirm
+  risk: sensitive code

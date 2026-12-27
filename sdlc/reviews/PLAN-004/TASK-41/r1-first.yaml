@@ -1,0 +1,104 @@
+id: REV-TASK-41-r1
+type: review
+task: PLAN-004/TASK-41
+change_request: "pull request #927"
+commit: "5409ef402868aba8121753c432c81e41692f5bdd"
+round: 1
+date: 2026-12-27
+packet: "0b808ee58389ef45a32911fdaa8c8f0a4a77efb81f694d32b51014ab8ef787a7"
+agents:
+  author: "coder@7 (packet cb53ca1ad04e160722dce3bb28d0e549b64bcba752e2b7d0ec4796c4de3e99ee)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin (iOS) skipped by the pipeline
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # diff touches COMP-1 (shared), COMP-2/3 (app), COMP-4 (infra/lib/identity), COMP-8 (web/sign-in, infra/lib/web-hosting) and their tests; no file under tests/acceptance/src changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-7.AC-1
+      verdict: met
+      evidence:
+        - "The second login with Apple after a log-out reaches the provider's page again because every provider sign-in goes through the start page: DefaultProviderSignIn.kt:62-63, MobileApp.kt:50, WebProviderSignIn.kt:122, web/sign-in/sign-in-start.html:60-68"
+        - "Account creation, the workout, the calendar and the PR are earlier tasks' work, unchanged here"
+        - "Proven end to end by ProviderSignInE2eTest.kt:177 (browser) and ProviderSignInBlackboxE2eTest.kt:88 (Android), in the post-deployment job"
+  test_cases:
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "e2eBrowser/ProviderSignInE2eTest.kt:177 tst_004_tc_7_1_1 an Apple user who hides their email logs a workout and logs in again to the same account: the fixed hidden-email Apple account, Overhead Press 3 x 5 at 40 kg, calendar dot and PR, sign-out, a second sign-in with Apple to the same userId without the notice step. Written by an earlier test task, unchanged here."
+        - "e2eAndroidBlackbox/ProviderSignInBlackboxE2eTest.kt:88 tst_004_tc_7_1_1_anAppleUserWhoHidesTheirEmailLogsAWorkoutAndLogsInAgainToTheSameAccount"
+        - "Not run against this commit: e2e on dev, in the post-deployment job after merge, as in REV-TASK-33-r1"
+  architecture_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "Step 1, parameters after #: DefaultProviderSignIn.kt:63 builds <startPage>#<query>; ProviderSignInTest.kt:275 withAStartPageTheAddressIsThePageWithTheSameParametersAfterTheHash"
+        - "Step 2: the page keeps only the §3.1 names in session storage, clears its address and goes to https://auth.<own host>/logout with client_id and logout_uri set to its own address: sign-in-start.html:33, 58-63"
+        - "Step 3: the page reads the stored names, removes them and goes to /oauth2/authorize, encoding them again: sign-in-start.html:46-56, 66-69"
+        - "Nothing after # and nothing stored goes to the root address: sign-in-start.html:71"
+        - "Each step uses location.replace (and history.replaceState in step 1), so the back button returns to the app: sign-in-start.html:62, 63, 68, 71"
+        - "No open redirect: the host is 'auth.' + location.host, the two paths are fixed, and only the §3.1 names are passed on. Proven by sign-in-start.test.ts, which runs the page's script with a faked browser on two hosts and checks the unknown names, broken storage, the root fallback and the allowed origins and paths"
+        - "Shows only 'Signing you in' in the theme's background and text colours: sign-in-start.html:21-28; sign-in-start.test.ts 'the page shows only \"Signing you in\"'"
+        - "Published next to the web app in the one BucketDeployment: fitness-web-hosting.ts:21, 143; fitness-web-hosting.test.ts expects [index.html], [privacy.html], [sign-in-start.html]. CloudFront serves the file directly: only /privacy is rewritten, fitness-web-hosting.ts:52"
+        - "Only sign-out address of the mobile and the web client: fitness-user-pool.ts:197-198, 285, 299; social-sign-in.test.ts 'D-11: the start page is the only sign-out address of both clients', on dev and prod"
+        - "Fiare's own log-out is unchanged: no log-out code in the diff"
+    - id: "ARCH-004 §3.1 startPage"
+      verdict: met
+      evidence:
+        - "Optional config, null by default: ProviderSignIn.kt (ProviderSignInConfig.startPage)"
+        - "Set from AuthDomain without the leading 'auth.'; null when AuthDomain doesn't start with 'auth.': MobileProviderSignIn.kt signInStartPage; SignInStartPageTest.kt"
+        - "The D-3 silent retry always opens the authorize address: DefaultProviderSignIn.kt:116; ProviderSignInTest.kt:301 theRetryOpensTheAuthorizeAddressEvenWithAStartPage"
+        - "Without a start page the authorize address is opened directly (local fake, integration tests): ProviderSignInTest.kt:294 withoutAStartPageTheAddressIsTheAuthorizeAddress"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Q-TASK-41-1 (listed under Decided by standing answer, SA-4)"
+      text: "SA-4 applies to code the Architecture puts in a component outside the task's paths. ARCH-004 §3 gives COMP-4 'OAuth on the two app clients and their sign-out address (D-11)'. So building the logout URL in infra/lib/identity/fitness-user-pool.ts is already where the Architecture puts it, and COMP-4 is in this task's paths. The proposed fast-lane change to move the code to COMP-11 (fitness-stack.ts) would move it away from where the Architecture places it."
+      suggestion: "Close Q-TASK-41-1 as not needed. Don't start a fast-lane change for it."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "social-sign-in.test.ts 'D-11: the clients are updated in place, not replaced'"
+      text: "The test checks only that ClientName keeps its form. Adding LogoutURLs to an AWS::Cognito::UserPoolClient is an update without replacement. Real proof that nothing is replaced comes from the unchanged construct ids (MobileClient, WebClient) and from the 'CDK synth and diff' job (check-cdk-diff.py), which passed."
+      suggestion: "Optionally, assert the logical ids of the two clients, or rely on check-cdk-diff.py by name."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "web/sign-in/sign-in-start.html:23-24"
+      text: "The page names Inter and Barlow Condensed but loads neither, so it shows in the system font. D-11 asks for the app's colours, which the page uses. It shows for under a second."
+      suggestion: "none"
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "SA-7: no wordmark on the start page"
+      text: "UXD-004 §3 gives the in-app 'Signing in' screen a wordmark. D-11 says the start page shows 'Signing you in' and 'has no other text or control'. The author's reading follows D-11, which is specific to this page. It is listed for the human to confirm."
+      suggestion: "none"
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Cognito /logout with logout_uri; the iOS consent alert"
+      text: "The redirect through Cognito's /logout and back to the page has not been run in a browser against this commit. Only the faked-browser test covers it. TC-7.1.1 in the post-deployment run (browser and Android) is the first real proof."
+      suggestion: "Read the TC-7.1.1 screenshots of the first post-deployment run after merge."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Author's noticed item: local app:testDebugUnitTest Compose UI tests"
+      text: "The author's local Compose UI tests failed on a null Build.FINGERPRINT. The pipeline's 'Kotlin unit tests (JVM, Android, wasmJs, backend)' and 'Acceptance tests (... ui)' jobs passed on this commit, so this points to the author's local setup."
+      suggestion: "none"
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

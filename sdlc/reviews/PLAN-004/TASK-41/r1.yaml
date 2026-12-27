@@ -1,0 +1,97 @@
+id: REV-TASK-41-r1
+type: review
+task: PLAN-004/TASK-41
+change_request: "pull request #927"
+commit: "5409ef402868aba8121753c432c81e41692f5bdd"
+round: 1
+date: 2026-12-27
+packet: "0b808ee58389ef45a32911fdaa8c8f0a4a77efb81f694d32b51014ab8ef787a7"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # Android and web builds; Kotlin lint; CDK synth and diff
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # Acceptance gate; TC-7.1.1 is e2e on dev, post-deployment job (not a pull-request check)
+  contract: pass
+  security_scan: pass      # pr-pipeline success (secret check)
+  scope: pass              # sdlc validators success (check_change.py); no file under tests/acceptance/src changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria:
+    - id: CP-004/US-7.AC-1
+      verdict: met
+      evidence:
+        - "The account creation, notice step, workout, calendar and PR parts are earlier tasks' work (TASK-21, TASK-31, TASK-33). This task adds the part that makes 'log in again later with Apple' go through Apple's page again after a log-out (D-11)."
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/DefaultProviderSignIn.kt:59-65 (the begin address goes through the start page)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/MobileApp.kt:50 and app/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/app/auth/WebProviderSignIn.kt:122 (startPage set from AuthDomain on Android, iOS and web)"
+        - "web/sign-in/sign-in-start.html:60-71; infra/lib/identity/fitness-user-pool.ts:197-198,299"
+        - "Proven end to end by tst_004_tc_7_1_1 (browser and Android), run by the post-deployment job on dev"
+  test_cases:
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt:176-218, `tst_004_tc_7_1_1 an Apple user who hides their email logs a workout and logs in again to the same account`: e2e level. Given: the fixed hidden-email Apple stand-in account. When: notice step accepted, Overhead Press 3 x 5 at 40 kg logged, sign out, signInWithProvider again. Then: the hidden email on the profile, the shoulders dot on today, the PR row 5 x 40, and the same userId and email on the second login. Every part of `then` is asserted and nothing more. signInWithProvider drives the stand-in's page, so the second login passes only when the page shows again, which is D-11's purpose."
+        - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/ProviderSignInBlackboxE2eTest.kt:88 (the Android leg)"
+        - "This change doesn't edit either test. Not run here: the post-deployment job runs it on dev."
+  architecture_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "Step 1: web/sign-in/sign-in-start.html:59-64 reads only the §3.1 names (NAMES, line 30) from the part after #, keeps them in session storage, replaces its history entry with the bare path and goes, by location.replace, to https://auth.<own host>/logout?client_id=…&logout_uri=<own origin + path>"
+        - "Step 3: sign-in-start.html:66-69 removes the stored values (removeItem inside stored()) and goes to https://auth.<own host>/oauth2/authorize with only the known names, encoded again with encodeURIComponent"
+        - "With nothing after # and nothing stored: sign-in-start.html:71 goes to location.origin + '/'"
+        - "No open redirect: the host is always 'auth.' + location.host (line 33), the paths are fixed, and unknown names are dropped. Proven by infra/test/web-hosting/sign-in-start.test.ts (the 'goes only to /logout and /oauth2/authorize' and 'stored values with unknown names' tests). The web hosting sends no Content-Security-Policy, so nothing blocks the inline script (infra/lib/web-hosting/fitness-web-hosting.ts has no response-headers policy)."
+        - "Shows only 'Signing you in' (h1) in the theme's background #0E1013 and text #F2F4F5, with no control (sign-in-start.test.ts 'the page shows only')"
+        - "Published next to the web app in the one deployment: fitness-web-hosting.ts:22,143; the deployment test now expects sign-in-start.html (fitness-web-hosting.test.ts). The viewer-request function rewrites only /privacy, so /sign-in-start.html is served as is."
+        - "Only sign-out address of both clients: fitness-user-pool.ts:197-198 (webCallbackUrl 'https://<web host>/' from fitness-stack.ts:112, plus 'sign-in-start.html'), which equals the page's own address that it sends as logout_uri. social-sign-in.test.ts:89 checks this on dev and prod."
+        - "§3.1 startPage: ProviderSignIn.kt:22 (optional, default null); DefaultProviderSignIn.kt:63 uses `<startPage>#<query>`; the retry at DefaultProviderSignIn.kt:116 always opens authorizeAddress. Tests at ProviderSignInTest.kt:275,294,301."
+        - "No start page for the local fake: MobileProviderSignIn.kt:34 returns null unless AuthDomain starts with 'auth.' (SignInStartPageTest)"
+        - "Fiare's own log-out is unchanged: the diff doesn't touch signOut"
+    - id: D-7
+      verdict: met
+      evidence:
+        - "Callback addresses are unchanged (fitness-user-pool.ts:197-198 keep MOBILE_CALLBACK_URL and webCallbackUrl). redirect_uri passes through the page unchanged (sign-in-start.test.ts step 2 asserts it)."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "infra/test/identity/social-sign-in.test.ts:97 (DoD: the clients are updated in place, not replaced)"
+      text: "The test 'the clients are updated in place, not replaced' checks only ClientName. ClientName doesn't decide replacement: a UserPoolClient is replaced when its logical id, UserPoolId or GenerateSecret changes. check-cdk-diff.py doesn't guard UserPoolClient either (its STORES pattern ends at Cognito::UserPool$). The claim is still true by inspection: the construct ids 'MobileClient' and 'WebClient' are unchanged, and LogoutURLs updates with no interruption. The test proves less than its name says."
+      suggestion: "Pin the clients' logical ids (or their construct paths), and assert that UserPoolId and GenerateSecret are the same as before."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "web/sign-in/sign-in-start.html:61-63"
+      text: "When the part after # has known names but no client_id, the page still stores the values and goes to /logout with an empty client_id. Cognito then stops on its own error page, and the stored values stay until the next visit to the page with nothing after #. This is harmless: the stale state can't match the app's pending sign-in, and the app always sends client_id. It is an untidy edge case."
+      suggestion: "Store and go to /logout only when client_id is present; otherwise go to the root."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "web/sign-in/sign-in-start.html:19-24 (UXD-004-theme.yaml typography)"
+      text: "The page names Inter and Barlow Condensed but loads neither font. The browser's own font is used, so the heading is not in the app's display face. D-11 asks only for the app's colours, which are right."
+      suggestion: "Leave as is, or load the bundled web fonts if the same-origin files are served."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-41-1 (SA-4)"
+      text: "The Architecture's §3 gives COMP-4 'their sign-out address (D-11)'. So building it in fitness-user-pool.ts is already inside COMP-4, and the SA-4 question is not strictly needed. Its fast-lane option, moving it to COMP-11's address settings, is non-blocking and changes no behaviour. Accepting the SA-4 decision is fine. SA-7 (storage key; no wordmark, because D-11 says 'no other text or control') matches."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Pipeline evidence"
+      text: "Cognito's /logout with logout_uri, the iOS consent alert and the Custom Tab path are not tried by any pull-request check. TC-7.1.1 in the post-deployment job is the first real run. The coder's local app:testDebugUnitTest failures (null Build.FINGERPRINT) don't show in the pipeline, where the Kotlin unit tests (JVM, Android, wasmJs, backend) job passed."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
