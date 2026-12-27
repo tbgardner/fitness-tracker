@@ -4,7 +4,7 @@ id: FLC-078
 version: 1
 type: small_change         # two acceptance tests, and the `when` of one approved test case; no product or infrastructure change
 title: "Let two wide-window tests use the exercise picker that is already open"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-005/Q-TASK-34-1]
 origin: >
   PLAN-005/TASK-34's Q-TASK-34-1 (needs_change_in acceptance_tests, changes_artifact TST-002): the wide layout has no "Add exercise"
@@ -96,8 +96,8 @@ task:
     - "Q-TASK-34-1 is closed on PLAN-005/TASK-34's change request as resolved by FLC-078"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # small_change with feature_changes (Fast lane rule 7)
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-27 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-27 }          # small_change with feature_changes (Fast lane rule 7)
 
 links:
   reviews: []
