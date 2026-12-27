@@ -19,6 +19,8 @@ class StandInUser(
     var password: String,
     var privacyVersion: String?,
     val createdAt: Instant = Instant.now(),
+    /** The account's email: the user name of a password account, and what the provider gave for a provider account. */
+    val email: String = username,
 ) {
     var confirmed = false
     var enabled = true

@@ -377,13 +377,8 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     }
 
     /** No navigation entry is shown, as every signed-in screen has: nobody is logged in, whichever screen this is. */
-    fun assertNoNavigation() {
-        assertEquals(
-            0,
-            page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE)).count(),
-            "no navigation entry is shown",
-        )
-    }
+    fun assertNoNavigation() =
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE)).waitForNone("a navigation entry")
 
     /** Signs out: "Log out" is on Profile (DES-002 D-5, Q-1), so "Profile" is chosen first. */
     fun signOut() {

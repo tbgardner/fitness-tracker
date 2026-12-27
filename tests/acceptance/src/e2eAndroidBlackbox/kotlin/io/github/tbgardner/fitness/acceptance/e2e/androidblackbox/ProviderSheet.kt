@@ -44,11 +44,8 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         // reach the button (FLC-086).
         device.closeKeyboard()
         setChecked(Text.EMAIL_IS_VERIFIED, form.emailVerified)
-        if (checkbox(Text.HIDE_MY_EMAIL, wait = false) != null) {
-            setChecked(Text.HIDE_MY_EMAIL, form.hideEmail)
-        } else {
-            check(!form.hideEmail) { "this page has no \"${Text.HIDE_MY_EMAIL}\"" }
-        }
+        // Google's page has no such checkbox, so only a form that needs it waits for it.
+        if (form.hideEmail || checkbox(Text.HIDE_MY_EMAIL, wait = false) != null) setChecked(Text.HIDE_MY_EMAIL, form.hideEmail)
         press(Text.SIGN_IN)
     }
 
@@ -93,12 +90,19 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         return null
     }
 
+    /** Sets the checkbox, and returns once the page shows it so: "Sign in" pressed earlier would send the old value. */
     private fun setChecked(label: String, wanted: Boolean) {
         val box = checkbox(label) ?: fail("no checkbox \"$label\"")
-        if (box.isChecked != wanted) {
-            box.click()
+        if (box.isChecked == wanted) return
+        box.click()
+        val deadline = System.currentTimeMillis() + CHECK_TIMEOUT
+        while (System.currentTimeMillis() < deadline) {
             device.waitForIdle()
+            dropKeptScreen()
+            if (checkbox(label)?.isChecked == wanted) return
         }
+        device.saveScreen()
+        fail("the checkbox \"$label\" did not become ${if (wanted) "checked" else "unchecked"}")
     }
 
     private fun press(name: String) = find(By.clazz("android.widget.Button").text(name)).click()
@@ -125,6 +129,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
     private companion object {
         const val SHEET_TIMEOUT = 30_000L
         const val POLL = 2_000L
+        const val CHECK_TIMEOUT = 5_000L
         const val SCROLLS = 4
         const val SCROLL_PERCENT = 0.8f
         const val TOLERANCE = 4

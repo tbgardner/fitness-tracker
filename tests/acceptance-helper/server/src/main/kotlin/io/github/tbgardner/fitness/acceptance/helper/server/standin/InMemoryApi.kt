@@ -11,10 +11,13 @@ import io.github.tbgardner.fitness.backend.exercise.CreateExercise
 import io.github.tbgardner.fitness.backend.exercise.CreateResult
 import io.github.tbgardner.fitness.backend.exercise.ExerciseStore
 import io.github.tbgardner.fitness.backend.exercise.ListExercises
+import io.github.tbgardner.fitness.backend.profile.AcceptPrivacyNotice
 import io.github.tbgardner.fitness.backend.profile.Account
 import io.github.tbgardner.fitness.backend.profile.AccountDirectory
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
+import io.github.tbgardner.fitness.backend.profile.NoticeGate
+import io.github.tbgardner.fitness.backend.profile.PrivacyVersionRecorder
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
 import io.github.tbgardner.fitness.backend.workout.ChangeResult
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
@@ -59,8 +62,11 @@ class InMemoryApi(private val state: StandInState) {
 
     private val accounts =
         AccountDirectory { username ->
-            state.user(username)?.let { Account(it.enabled, it.username, it.privacyVersion, it.createdAt.toKotlinInstant()) }
+            state.user(username)?.let { Account(it.enabled, it.email, it.privacyVersion, it.createdAt.toKotlinInstant()) }
         }
+
+    /** The user pool's side of `acceptPrivacyNotice` (ARCH-004 AP-2): the version goes on the account. */
+    private val versionRecorder = PrivacyVersionRecorder { username, version -> state.user(username)?.privacyVersion = version }
 
     private val exerciseStore =
         object : ExerciseStore {
@@ -162,6 +168,8 @@ class InMemoryApi(private val state: StandInState) {
                 GetPreviousPerformance(visible, workoutStore),
                 ListWorkouts(visible, workoutStore),
                 ListPersonalRecords(visible, workoutStore),
+                AcceptPrivacyNotice(profileStore, accounts, versionRecorder, ensureProfile),
+                NoticeGate(profileStore, accounts),
             )
         }
 }

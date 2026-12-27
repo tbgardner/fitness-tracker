@@ -38,7 +38,7 @@ class TokenIssuer : TokenVerifier {
         val id = jwt(
             buildJsonObject {
                 put("sub", user.userId)
-                put("email", user.username)
+                put("email", user.email)
                 put("token_use", "id")
                 put("iat", now)
                 put("exp", now + LIFETIME_SECONDS)

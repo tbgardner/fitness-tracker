@@ -97,11 +97,7 @@ class ProviderSignInBlackboxE2eTest {
 
         // When they accept the notice step (a fixed account has accepted it in an earlier run), log a workout
         // (Overhead Press 3 sets of 5 at 40 kg), then log out and log in again with Apple
-        app.assertNoticeOrSignedIn()
-        if (app.isShown("One more step")) {
-            app.tick("I accept the privacy notice")
-            app.press("Continue")
-        }
+        if (app.noticeStepOrSignedIn(ProviderTexts.ONE_MORE_STEP)) app.acceptNotice()
         app.assertLoggedIn()
         app.logWorkoutOfSets("Overhead Press", sets = 3, reps = 5, weightKg = "40")
 

@@ -4,8 +4,38 @@ Two programs for the end-to-end level (TST-001 strategy):
 
 - **The helper** (`server/`, `client/`): runs on the CI runner against dev and gives device and browser tests the codes and the
   Cognito admin calls (PLAN-001/TASK-12). See `Main.kt`.
-- **The local stand-in** (`server/.../standin/`, PLAN-001/TASK-61): runs the browser e2e level on your machine, with no AWS
-  account. It never replaces the post-deployment run against dev, which stays the proof `check_cases.py` gates.
+- **The local stand-in** (`server/.../standin/`, PLAN-001/TASK-61): runs the browser and Android e2e levels on your machine, with no
+  AWS account. It never replaces the post-deployment run against dev, which stays the proof `check_cases.py` gates.
+
+## Run what can run without dev: one command
+
+```sh
+tests/acceptance-helper/run-e2e-local.sh                      # the browser level, then the Android level
+tests/acceptance-helper/run-e2e-local.sh --web /tmp/results   # one level (--web or --android); the JUnit results also go to the folder
+```
+
+Run it before a round of the acceptance tests against dev. It prints `FAILED <class> > <test>` for each failed test and the totals. Exit
+code: 0 every test passed, 1 a test failed, 2 a level could not run (which says nothing about the app). It leaves nothing running, also
+when it is stopped. The cases in `dev-only-cases.txt` need the real dev and are left out; add a case there only for that reason, never
+because it fails. No local run can reach dev or prod.
+
+## Run the Android e2e level locally
+
+```sh
+tests/acceptance-helper/run-android-e2e-local.sh
+tests/acceptance-helper/run-android-e2e-local.sh -Pandroid.testInstrumentationRunnerArguments.class=<class>#<test>
+```
+
+It builds the debug app with the stand-in's addresses, starts the stand-in and an emulator of its own (`fiare-local-e2e-api34`, without a
+window), and runs `.github/scripts/run-android-e2e.sh`, the script of the post-deployment job. `LOCAL_E2E_KEEP_EMULATOR=1` leaves the
+emulator on for the next run. Results: `tests/acceptance-android*/build/outputs/androidTest-results/connected/`, screens in
+`build/e2e-screens/`.
+
+Needs the Android SDK with its emulator and command-line tools, and once: `sdkmanager "system-images;android-34;google_apis;arm64-v8a"`
+(`x86_64` on an Intel machine). It must be a "Google APIs" image: the run needs `adb root`, which "Google Play" images refuse.
+
+The app is the normal debug build, so the emulator is set up for it, with mounts that a restart undoes: the Cognito host name leads to
+the stand-in (`adb reverse`), and the stand-in's throwaway certificate is trusted. The script checks the first before a test starts.
 
 ## Run the browser e2e level locally
 
@@ -37,7 +67,7 @@ value stops the start with a message. The stand-in prints the delay in use at st
 What it catches: a control that moves, or a case that acts too early, when an answer arrives 100 ms or more after the screen
 appeared (for example TC-4.1.1 and TST-002 TC-6.1.1 before FLC-041). What it doesn't: anything that comes from the web app's own
 files (an image that loads late and moves a button: they are not held back), an OPTIONS preflight, the helper's protocol, and
-Android and iOS.
+iOS. The Android run takes it too.
 
 When to use it: before merging a change to web screens or to the browser e2e tests, not for every change. A run took 4 min 2 s with 200-300 and 3 min 49 s without, both with the build.
 
@@ -70,8 +100,8 @@ The local stand-in (`standin/ProviderStandIn.kt`) serves, on its https port (the
 `/oauth2/idpresponse` and `/oauth2/token` (authorization code with PKCE, public client), and the provider page itself: the real COMP-13 handler runs in the
 process with an in-memory secret and usage count, so the page, its words and its cap of 45 billed users are dev's. Differences from dev:
 
-- No pre-sign-up trigger: a provider user is never joined to a password account, there is no notice step and no federation event. An unverified provider
-  email comes back as `error=invalid_request`, as a refused sign-in does.
+- No pre-sign-up trigger: a provider user is never joined to a password account, and there is no federation event. The notice step is
+  the API's, as in dev: a new provider user has no privacy-notice version until it accepts the notice. An unverified provider email comes back as `error=invalid_request`, as a refused sign-in does.
 - The page's content security policy gets `http://127.0.0.1:*` as a form target, since the stand-in's web app is served over http.
 - Cognito's own error pages do not exist: a bad authorize request answers 400 as plain text.
 

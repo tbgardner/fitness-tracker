@@ -33,9 +33,10 @@ class ProviderAnswer(val status: Int, val headers: Map<String, String>, val body
  *   app's `state`; or with the provider's `error`;
  * - Cognito's `POST /oauth2/token` (authorization code with the PKCE verifier, public client, no secret).
  *
- * What it does not do: the pre-sign-up trigger's join of accounts (a provider user is never joined to a password account), the
- * notice step, and Cognito's own error page. An unverified provider email is refused as the trigger refuses it: the callback has an
- * `error`. The access code is made at start-up and told to tests only through the helper (testProviderAccessCode).
+ * What it does not do: the pre-sign-up trigger's join of accounts (a provider user is never joined to a password account) and
+ * Cognito's own error page. A new user has no privacy-notice version, so the API asks for the notice step, as in dev ([InMemoryApi]).
+ * An unverified provider email is refused as the trigger refuses it: the callback has an `error`. The access code is made at start-up
+ * and told to tests only through the helper (testProviderAccessCode).
  * It prints nothing of what it handles.
  */
 class ProviderStandIn(private val state: StandInState, private val tokens: TokenIssuer, private val clock: Clock = Clock.systemUTC()) {
@@ -158,11 +159,15 @@ class ProviderStandIn(private val state: StandInState, private val tokens: Token
         if (!verified) return redirectApp(request, "error" to "invalid_request", "error_description" to "email not verified")
         val prefix = if (kind == "apple") "TestApple_" else "TestGoogle_"
         val username = prefix + claims.string("sub").orEmpty()
-        val user = state.user(username) ?: StandInUser(username, password = randomToken(), privacyVersion = null)
-            .also {
-                it.confirmed = true
-                state.add(it)
-            }
+        val user = state.user(username) ?: StandInUser(
+            username,
+            password = randomToken(),
+            privacyVersion = null,
+            email = claims.string("email") ?: username,
+        ).also {
+            it.confirmed = true
+            state.add(it)
+        }
         val code = randomToken()
         codes[code] = IssuedCode(user, request, clock.instant().plusSeconds(CODE_SECONDS))
         return redirectApp(request, "code" to code)

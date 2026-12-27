@@ -14,6 +14,7 @@ import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.nio.file.Files
 import java.security.KeyStore
+import java.util.Base64
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadLocalRandom
 import javax.net.ssl.KeyManagerFactory
@@ -28,13 +29,20 @@ const val STANDIN_POOL_NAME = "StandIn"
 const val DEFAULT_WEB_PORT = 47620
 const val DEFAULT_COGNITO_PORT = 47621
 
+/** The address the app calls Cognito at (shared/.../auth/CognitoApi.kt), for the region the run scripts build it with. */
+private const val COGNITO_HOST = "cognito-idp.eu-central-1.amazonaws.com"
+private const val PEM_LINE = 64
+
 private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
 
 /**
  * The local stand-in for the browser e2e level (PLAN-001/TASK-61, README.md). One process, on the loopback address only:
- * - the web app's local build, from STANDIN_WEB_DIR, and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT;
+ * - the web app's local build, from STANDIN_WEB_DIR, and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT. Without
+ *   STANDIN_WEB_DIR there is no web app: every page answers 404 (the Android run needs none);
  * - the Cognito JSON API over https on STANDIN_COGNITO_PORT, with a throwaway self-signed certificate made at start-up (the run
- *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate);
+ *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate), and the API again:
+ *   the Android app talks https only. STANDIN_CERTIFICATE_FILE names a file that gets the certificate (PEM, never its key), for
+ *   the emulator to trust;
  * - the acceptance helper's protocol on HELPER_PORT, backed by the same in-memory state, so codes and account status are the ones
  *   the stand-in made.
  * It holds no real credentials and calls no AWS service. Prints `standin ready` when every listener is up, and never an email,
@@ -42,8 +50,8 @@ private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0,
  */
 fun main() {
     val webDir = System.getenv("STANDIN_WEB_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
-    if (webDir == null || !File(webDir, "index.html").isFile) {
-        System.err.println("STANDIN_WEB_DIR must be the web app's build folder (with index.html)")
+    if (webDir != null && !File(webDir, "index.html").isFile) {
+        System.err.println("STANDIN_WEB_DIR must be the web app's build folder (with index.html), or unset")
         exitProcess(2)
     }
     val webPort = System.getenv("STANDIN_WEB_PORT")?.toIntOrNull() ?: DEFAULT_WEB_PORT
@@ -82,7 +90,7 @@ fun main() {
     }
     val cognitoServer = HttpsServer.create(InetSocketAddress(LOOPBACK, cognitoPort), 0).apply {
         httpsConfigurator = HttpsConfigurator(selfSignedContext())
-        createContext("/") { exchange -> exchange.guarded { serveCognito(it, cognito, providers) } }
+        createContext("/") { exchange -> exchange.guarded { serveHttps(it, cognito, providers, gateway) } }
         setExecutor(executor)
         start()
     }
@@ -146,7 +154,7 @@ private fun HttpExchange.reply(status: Int, type: String, body: ByteArray, extra
     if (body.isNotEmpty()) responseBody.use { it.write(body) }
 }
 
-private fun serveCognito(exchange: HttpExchange, cognito: FakeCognito, providers: ProviderStandIn) {
+private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: ProviderStandIn, gateway: ApiGateway) {
     // PLAN-004/TASK-9: Cognito's hosted sign-in address and the stand-in provider's page share this port.
     val path = exchange.requestURI.path
     if (providers.handles(path)) {
@@ -163,6 +171,9 @@ private fun serveCognito(exchange: HttpExchange, cognito: FakeCognito, providers
         logRequest("provider ${exchange.requestMethod} $path ${answer.status}")
         return exchange.reply(answer.status, answer.headers["content-type"] ?: "text/plain", answer.body, answer.headers - "content-type")
     }
+    // Only a Cognito call names its action in this header; the web app's preflight has it in a list of header names.
+    val target = exchange.requestHeaders.getFirst("X-Amz-Target")
+    if (target == null && exchange.requestMethod != "OPTIONS") return serveWeb(exchange, null, gateway)
     // The app runs on another origin (the web server's port): allow it, and answer its preflight.
     val cors = mapOf(
         "Access-Control-Allow-Origin" to "*",
@@ -170,7 +181,7 @@ private fun serveCognito(exchange: HttpExchange, cognito: FakeCognito, providers
         "Access-Control-Allow-Methods" to "POST, OPTIONS",
     )
     if (exchange.requestMethod == "OPTIONS") return exchange.reply(204, "text/plain", ByteArray(0), cors)
-    val action = exchange.requestHeaders.getFirst("X-Amz-Target").orEmpty().removePrefix("AWSCognitoIdentityProviderService.")
+    val action = target.orEmpty().removePrefix("AWSCognitoIdentityProviderService.")
     val body = exchange.requestBody.readBytes().decodeToString()
     // Before the call, so the helper has a new code only when the app is about to get its answer.
     holdBack()
@@ -184,7 +195,8 @@ private fun serveCognito(exchange: HttpExchange, cognito: FakeCognito, providers
     }
 }
 
-private fun serveWeb(exchange: HttpExchange, webDir: File, gateway: ApiGateway) {
+/** The API, and the web app's pages when there is a [webDir]. */
+private fun serveWeb(exchange: HttpExchange, webDir: File?, gateway: ApiGateway) {
     val method = exchange.requestMethod
     val path = exchange.requestURI.path
     // A navigation is the browser opening a page; every other request is the app calling the API.
@@ -200,7 +212,7 @@ private fun serveWeb(exchange: HttpExchange, webDir: File, gateway: ApiGateway) 
             return exchange.reply(response.status, "application/json", response.body.toByteArray())
         }
     }
-    if (method != "GET" && method != "HEAD") return exchange.reply(404, "text/plain", "not found".toByteArray())
+    if (webDir == null || (method != "GET" && method != "HEAD")) return exchange.reply(404, "text/plain", "not found".toByteArray())
     val file = File(webDir, path.trimStart('/')).canonicalFile
     val inside = file.path.startsWith(webDir.canonicalPath + File.separator)
     val target = if (inside && file.isFile) file else File(webDir, "index.html")
@@ -219,21 +231,30 @@ private fun contentType(name: String): String = when (name.substringAfterLast('.
     else -> "application/octet-stream"
 }
 
-/** A TLS context with a self-signed certificate made now with the JDK's keytool, for the throwaway key of this run only. */
+/**
+ * A TLS context with a self-signed certificate made now with the JDK's keytool, for the throwaway key of this run only. It names the
+ * Cognito host and 127.0.0.1, so a client that trusts it (the Android emulator) can check the host name. Valid from yesterday, for an
+ * emulator whose clock is behind.
+ */
 private fun selfSignedContext(): SSLContext {
     val dir = Files.createTempDirectory("standin-tls")
     val store = dir.resolve("standin.p12").toFile()
     val password = "standin".toCharArray()
     val keytool = File(System.getProperty("java.home"), "bin/keytool").path
     val process = ProcessBuilder(
-        keytool, "-genkeypair", "-alias", "standin", "-keyalg", "RSA", "-keysize", "2048", "-validity", "2",
-        "-dname", "CN=cognito-idp.stand-in", "-ext", "san=dns:localhost,ip:127.0.0.1", "-storetype", "PKCS12",
+        keytool, "-genkeypair", "-alias", "standin", "-keyalg", "RSA", "-keysize", "2048", "-startdate", "-1d", "-validity", "3",
+        "-dname", "CN=cognito-idp.stand-in", "-ext", "san=dns:$COGNITO_HOST,dns:localhost,ip:127.0.0.1", "-ext", "bc:c=ca:true",
+        "-storetype", "PKCS12",
         "-keystore", store.path, "-storepass", String(password),
     ).redirectErrorStream(true).start()
     check(process.waitFor() == 0) { "keytool failed" }
     val keys = KeyStore.getInstance("PKCS12").apply { store.inputStream().use { load(it, password) } }
     store.delete()
     dir.toFile().delete()
+    System.getenv("STANDIN_CERTIFICATE_FILE")?.takeIf { it.isNotBlank() }?.let { file ->
+        val certificate = Base64.getMimeEncoder(PEM_LINE, "\n".toByteArray()).encodeToString(keys.getCertificate("standin").encoded)
+        File(file).writeText("-----BEGIN CERTIFICATE-----\n$certificate\n-----END CERTIFICATE-----\n")
+    }
     val factory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, password) }
     return SSLContext.getInstance("TLS").apply { init(factory.keyManagers, null, null) }
 }

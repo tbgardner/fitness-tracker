@@ -62,12 +62,18 @@ fun Visitor.logOutAndIn(email: String, password: String) {
     see(Texts.CALENDAR)
 }
 
-/** Shows the month of [isoDate] on the calendar, which opens on the current month, by choosing "Previous month". */
+/**
+ * Shows the month of [isoDate] on the calendar, which opens on the current month, by choosing "Previous month". Each month is waited
+ * for: its day cells are there once its workouts are loaded, and only then has the calendar stopped moving.
+ */
 fun Visitor.showMonthOf(isoDate: String) {
     val target = LocalDate.parse(isoDate)
     val now = LocalDate.parse(today())
     val months = (now.year - target.year) * 12 + (now.monthValue - target.monthValue)
-    repeat(months) { click(HistoryTexts.PREVIOUS_MONTH) }
+    repeat(months) { index ->
+        click(HistoryTexts.PREVIOUS_MONTH)
+        dayCellOf(now.withDayOfMonth(1).minusMonths(index + 1L).toString()).first().waitFor()
+    }
 }
 
 /** Playwright turns a Pattern into a JavaScript regular expression, which has no \Q...\E: escape the text by hand. */

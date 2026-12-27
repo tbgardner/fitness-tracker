@@ -16,7 +16,24 @@ private const val POLL_MS = 100.0
 private const val MAX_SCROLLS = 10
 private const val SEARCH_MS = 1_000.0
 private const val MAX_FIELD_LENGTH = 40
-private const val FOCUS_MS = 300.0
+private const val FOCUS_POLL_MS = 20.0
+private const val TYPED_MS = 1_000.0
+private const val MAX_TYPING = 3
+
+/**
+ * Looks at the element that has the page's focus, also inside shadow roots. Compose puts an <input> there for the text field that has
+ * its focus: it holds the field's text, and its box is the caret, inside the field. Answers "elsewhere" when the focus is not on such an
+ * element inside the field's box, else "holds" or "differs": whether its text is the given one. Never answers the text itself.
+ */
+private const val FOCUSED_FIELD = """([x, y, width, height, text]) => {
+  let active = document.activeElement
+  while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement
+  if (!active || !['INPUT', 'TEXTAREA'].includes(active.tagName)) return 'elsewhere'
+  const caret = active.getBoundingClientRect()
+  const middle = caret.y + caret.height / 2
+  const inside = caret.height > 0 && caret.x >= x && caret.x <= x + width && middle >= y && middle <= y + height
+  return !inside ? 'elsewhere' : active.value === text ? 'holds' : 'differs'
+}"""
 
 /** The height that the bar of "Save workout" covers at the bottom of the window, with some margin. */
 private const val BOTTOM_BAR_PX = 100.0
@@ -60,6 +77,19 @@ fun Locator.clickByMouse() {
     }
 }
 
+/**
+ * Waits until nothing matches this locator; fails after [SETTLE_MS]. For "is not shown" right after a screen change: the accessibility
+ * tree follows the canvas a moment later, so a look at once can still find the screen that was left.
+ */
+fun Locator.waitForNone(what: String) {
+    var waited = 0.0
+    while (count() > 0) {
+        check(waited < SETTLE_MS) { "still shown after ${SETTLE_MS.toInt() / 1000} s: $what" }
+        page().waitForTimeout(POLL_MS)
+        waited += POLL_MS
+    }
+}
+
 /** The element's box once it is non-empty and unchanged between two polls; null after [settleMs]. */
 private fun settledBox(element: Locator, settleMs: Double): BoundingBox? {
     val page = element.page()
@@ -85,13 +115,31 @@ private fun BoundingBox.sameAs(o: BoundingBox) = x == o.x && y == o.y && width =
  */
 fun Locator.replaceTextByKeyboard(value: String) {
     first().clearOfBottomBar()
-    clickByMouse()
-    // The canvas gives the field its focus a moment after the click: keys sent at once can be lost (FLC-040).
-    page().waitForTimeout(FOCUS_MS)
     val keyboard = page().keyboard()
-    repeat(MAX_FIELD_LENGTH) { keyboard.press("Backspace") }
-    repeat(MAX_FIELD_LENGTH) { keyboard.press("Delete") }
-    keyboard.type(value)
+    repeat(MAX_TYPING) {
+        clickByMouse()
+        // The canvas gives the field its focus a moment after the click: keys sent at once can be lost (FLC-040).
+        check(waitForFocusedField(value, SETTLE_MS) { it != "elsewhere" }) { "the text field did not get the focus after a click on it" }
+        repeat(MAX_FIELD_LENGTH) { keyboard.press("Backspace") }
+        repeat(MAX_FIELD_LENGTH) { keyboard.press("Delete") }
+        keyboard.type(value)
+        // "elsewhere": the app took the text and moved on, so there is no field to look at.
+        if (waitForFocusedField(value, TYPED_MS) { it != "differs" }) return
+    }
+    error("the text field does not hold the typed text after $MAX_TYPING tries")
+}
+
+/** Polls what [FOCUSED_FIELD] says of this text field until [accept] takes it; false after [limitMs]. */
+private fun Locator.waitForFocusedField(value: String, limitMs: Double, accept: (String) -> Boolean): Boolean {
+    var waited = 0.0
+    while (true) {
+        val box = if (count() > 0) first().boundingBox() else null
+        val state = if (box == null) "elsewhere" else page().evaluate(FOCUSED_FIELD, listOf(box.x, box.y, box.width, box.height, value))
+        if (accept(state.toString())) return true
+        if (waited >= limitMs) return false
+        page().waitForTimeout(FOCUS_POLL_MS)
+        waited += FOCUS_POLL_MS
+    }
 }
 
 /**
