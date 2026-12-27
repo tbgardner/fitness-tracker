@@ -4,7 +4,7 @@ id: FLC-088
 version: 1
 type: maintenance          # test driver only: no behaviour, no artifact and no case changes
 title: "Read the screen itself in the remaining Android checks of TC-2.2.1 and TC-4.3.1"
-status: draft                  # draft | in_review | approved | done | rejected
+status: approved                  # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-33-903]
 origin: >
   PLAN-004/TASK-33's Q-TASK-33-903, found by sdlc/run: on dev, on main at ea6ccf4 (run 52052267504), the Android tests of TC-2.2.1 and
@@ -80,7 +80,7 @@ task:
     - "Q-TASK-33-903 is closed on PLAN-004/TASK-33's change request (#901) as resolved by FLC-088"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-27 }   # always
   # pm: not needed for maintenance
 
 links:
