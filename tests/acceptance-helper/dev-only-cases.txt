@@ -1,0 +1,4 @@
+# e2e cases that can't pass against the local stand-in, because they check something only the real dev has. run-e2e-local.sh leaves them
+# out of its results and its exit code; the post-deployment run against dev stays their proof.
+# One case per line: <Test design>/<case id>  <why>. A test without a Test design in its name (tc_1_6_2_...) belongs to TST-001.
+TST-003/TC-7.2.1  the API address on the domain, api.dev.fiare.app

@@ -17,6 +17,7 @@ import java.util.UUID
 /** The routes of DES-001.openapi.yaml, as API Gateway names them (`GET /workouts/{workoutId}`). */
 private val ROUTES = listOf(
     "GET /profile",
+    "PUT /profile/privacy-notice",
     "POST /profile/deletion",
     "GET /exercises",
     "POST /exercises",
