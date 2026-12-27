@@ -56,6 +56,9 @@ export const APPLE_SECRET_NAME = 'fiare/identity/apple';
 /** ARCH-004 D-7: where a mobile sign-in returns to (Android and iOS). The web app returns to its own root address. */
 export const MOBILE_CALLBACK_URL = 'fiare://auth/callback';
 
+/** ARCH-004 D-11: the sign-in start page's path on the web address; its address is the only sign-out address of both clients. */
+export const SIGN_IN_START_PATH = 'sign-in-start.html';
+
 /**
  * A field of a secret as a Secrets Manager dynamic reference (`{{resolve:secretsmanager:name:SecretString:field::}}`).
  * CloudFormation reads it at deploy time; the template and the repository never hold the value (ARCH-004 D-9).
@@ -191,8 +194,8 @@ export class FitnessUserPool extends Construct {
       if (testProvider) providers.push(...this.addTestProviders(testProvider.functionUrl.url));
       this.domain = this.addSignInAddress(signIn);
     }
-    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers, testNames);
-    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl], providers, testNames);
+    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers, testNames, signIn && [`${signIn.webCallbackUrl}${SIGN_IN_START_PATH}`]);
+    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl], providers, testNames, signIn && [`${signIn.webCallbackUrl}${SIGN_IN_START_PATH}`]);
   }
 
   /**
@@ -279,6 +282,7 @@ export class FitnessUserPool extends Construct {
   private addAppClient(id: string, name: string, callbackUrls: string[] | undefined,
     providers: IDependable[],
     testProviderNames: string[],
+    logoutUrls?: string[],
   ): UserPoolClient {
     const client = this.userPool.addClient(id, {
       userPoolClientName: name,
@@ -292,6 +296,7 @@ export class FitnessUserPool extends Construct {
               flows: { authorizationCodeGrant: true },
               scopes: [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.COGNITO_ADMIN],
               callbackUrls,
+              logoutUrls,
             },
             supportedIdentityProviders: [
               UserPoolClientIdentityProvider.GOOGLE,

@@ -134,7 +134,7 @@ describe('privacy notice at /privacy', () => {
     const published = (deployments[0].Properties.SourceObjectKeys as string[]).map((key) =>
       fs.readdirSync(path.join(assembly.directory, `asset.${key.replace('.zip', '')}`)).sort(),
     );
-    expect(published).toEqual([['index.html'], ['privacy.html']]);
+    expect(published).toEqual([['index.html'], ['privacy.html'], ['sign-in-start.html']]);
   });
 
   test('the page has no value left to fill in', () => {

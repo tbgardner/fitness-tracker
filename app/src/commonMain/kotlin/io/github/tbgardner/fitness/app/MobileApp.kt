@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import io.github.tbgardner.fitness.app.auth.MOBILE_REDIRECT_ADDRESS
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.auth.mobileProviderSignInLauncher
+import io.github.tbgardner.fitness.app.auth.signInStartPage
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.InMemoryPendingProviderSignInStorage
@@ -46,6 +47,7 @@ fun MobileApp(sheet: ProviderSheet) {
                             clientId = BuildConfigurationValues.APP_CLIENT_ID,
                             redirectUri = BuildConfigurationValues.REDIRECT_URL.ifEmpty { MOBILE_REDIRECT_ADDRESS },
                             identityProviderNames = mobileIdentityProviderNames(),
+                            startPage = signInStartPage(BuildConfigurationValues.AUTH_DOMAIN),
                         ),
                         InMemoryPendingProviderSignInStorage(),
                         sheet,

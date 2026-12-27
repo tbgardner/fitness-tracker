@@ -25,3 +25,12 @@ internal fun mobileProviderSignInLauncher(providerSignIn: ProviderSignIn, sheet:
             ProviderSheetResult.CouldNotOpen -> AuthResult.Failure(AuthError.ProviderFailed)
         }
     }
+
+/**
+ * The sign-in start page of ARCH-004 D-11 and §3.1: `https://<web host>/sign-in-start.html`, where the web host is [authDomain]
+ * without its leading `auth.`. Null when [authDomain] doesn't start with `auth.` (the local fake of the test harness): the
+ * authorize address is then opened directly.
+ */
+fun signInStartPage(authDomain: String): String? = authDomain.takeIf {
+    it.startsWith("auth.") && it.length > "auth.".length
+}?.let { "https://${it.removePrefix("auth.")}/sign-in-start.html" }

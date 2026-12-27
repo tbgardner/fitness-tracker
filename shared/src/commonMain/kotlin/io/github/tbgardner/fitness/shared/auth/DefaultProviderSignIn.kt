@@ -56,9 +56,17 @@ internal class DefaultProviderSignIn(
         if (engine == null) HttpClient(configure) else HttpClient(engine, configure)
     }
 
-    override suspend fun beginProviderSignIn(provider: SignInProvider): ProviderSignInStart = begin(provider, retry = false)
+    override suspend fun beginProviderSignIn(provider: SignInProvider): ProviderSignInStart {
+        val begun = begin(provider, retry = false)
+        // D-11: through the start page when there is one; its parameters follow `#`, so they reach no server.
+        val startPage = config.startPage
+        val address = if (startPage == null) begun.authorizeAddress else "$startPage#${begun.query}"
+        return ProviderSignInStart(address, begun.pending)
+    }
 
-    private suspend fun begin(provider: SignInProvider, retry: Boolean): ProviderSignInStart {
+    private class Begun(val pending: PendingProviderSignIn, val query: String, val authorizeAddress: String)
+
+    private suspend fun begin(provider: SignInProvider, retry: Boolean): Begun {
         val pending =
             PendingProviderSignIn(
                 provider = provider,
@@ -78,7 +86,7 @@ internal class DefaultProviderSignIn(
                 "code_challenge" to pkceChallenge(pending.codeVerifier),
                 "code_challenge_method" to "S256",
             ).joinToString("&") { (name, value) -> "$name=${value.encodeURLParameter()}" }
-        return ProviderSignInStart("https://${config.authDomain}/oauth2/authorize?$query", pending)
+        return Begun(pending, query, "https://${config.authDomain}/oauth2/authorize?$query")
     }
 
     override suspend fun completeProviderSignIn(callback: String): AuthResult<AuthSuccess.SignedIn> {
@@ -103,9 +111,9 @@ internal class DefaultProviderSignIn(
         else -> failed(AuthError.ProviderFailed)
     }
 
-    /** The one silent retry of D-3: a new sign-in with the same provider, marked `retry`, through the sheet. */
+    /** The one silent retry of D-3: a new sign-in with the same provider, marked `retry`, at the authorize address (never the start page) through the sheet. */
     private suspend fun retry(provider: SignInProvider): AuthResult<AuthSuccess.SignedIn> =
-        when (val opened = sheet.open(begin(provider, retry = true).address)) {
+        when (val opened = sheet.open(begin(provider, retry = true).authorizeAddress)) {
             is ProviderSheetResult.Callback -> completeProviderSignIn(opened.address)
             ProviderSheetResult.Closed -> failed(AuthError.ProviderCancelled)
             ProviderSheetResult.CouldNotOpen -> failed(AuthError.ProviderFailed)
