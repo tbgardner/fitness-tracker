@@ -26,7 +26,7 @@ and the summary's cost hold only what this run added: the session's last result 
 
 Output: the agent's final report on stdout, a usage line on stderr, the raw CLI result in <worktree>/.sdlc/runs/.
 Exit code: 0 if the agent finished and its usage entry was written; 1 otherwise (the step failed)."""
-import argparse, datetime, glob, hashlib, json, os, shutil, subprocess, sys
+import argparse, datetime, glob, hashlib, json, os, shutil, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -99,7 +99,9 @@ if a.model:
     cmd += ['--model', a.model]
 
 started = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+t0 = time.monotonic()
 proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd)
+took = round(time.monotonic() - t0)   # the CLI's duration_ms leaves out the turns before a background task's end (L-094)
 runs = os.path.join(os.path.abspath(cwd), '.sdlc', 'runs')
 os.makedirs(runs, exist_ok=True)
 raw = os.path.join(runs, f'{started}-{a.subject.replace("/", "_")}-{a.phase}.json')
@@ -121,7 +123,7 @@ own, _ = run_delta(result, load_result(baseline) if baseline else None)
 
 log = [sys.executable, os.path.join(HERE, 'log_usage.py'), raw, '--subject', a.subject, '--phase', a.phase,
        '--role', a.role, '--root', ROOT, '--runtime', 'Claude Code ' + subprocess.run(
-           ['claude', '--version'], capture_output=True, text=True).stdout.split()[0]]
+           ['claude', '--version'], capture_output=True, text=True).stdout.split()[0], '--duration', str(took)]
 if a.round:
     log += ['--round', str(a.round)]
 if packet_hash:
@@ -137,10 +139,10 @@ if a.summary_out:
     with open(a.summary_out, 'w', encoding='utf-8') as f:
         json.dump({'session_id': result.get('session_id'), 'is_error': bool(result.get('is_error')),
                    'result': result.get('result') or '', 'cost_usd': own.get('total_cost_usd'),
-                   'duration_s': (result.get('duration_ms') or 0) // 1000, 'usage_logged': logged, 'raw': raw}, f)
+                   'duration_s': took, 'usage_logged': logged, 'raw': raw}, f)
 print(result.get('result') or '')
 cost = own.get('total_cost_usd')
 sys.stderr.write(f"run_agent: session {result.get('session_id')}, {result.get('num_turns')} turns, "
-                 f"{(result.get('duration_ms') or 0) // 1000}s, cost {cost} USD (estimate), "
+                 f"{took}s, cost {cost} USD (estimate), "
                  f"usage {'logged' if logged else 'NOT LOGGED'}, raw result {raw}\n")
 sys.exit(0 if logged and not result.get('is_error') else 1)

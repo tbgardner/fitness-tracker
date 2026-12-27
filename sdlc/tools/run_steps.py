@@ -188,8 +188,10 @@ def cmd_implement(a):
     if model:
         cmd += ['--model', model]
     progress(f'Running the {role} agent for {a.task} (this can take a while)…')
+    t0 = time.monotonic()
     with still_running(f'the {role} agent, {a.task}'):
         p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+    _timing(a.task, 'agent', role, time.monotonic() - t0, work='implementation', result='pass' if p.returncode == 0 else 'fail')
     sys.stderr.write(p.stderr)
     if not os.path.isfile(summary):
         report(f'S2 Implementation failed — the agent adapter gave no result for {a.task}.',
@@ -924,12 +926,13 @@ def cmd_fix(a):
         message += _ahead_findings(st)
     message += DESCRIPTION_ASK + BRANCH_RULE
     msg_file = write_tmp(message)
+    work = 'answers' if kind == 'answers to open questions' else 'fix'
     if st.get('agent_session'):
         s = run_agent(st, a.task, 'implementation', st['role'], 'fix', resume=st['agent_session'], message=msg_file, round_=round_,
-                      step=f'S4 Fix ({kind})', rerun=_fix_rerun(a))
+                      step=f'S4 Fix ({kind})', rerun=_fix_rerun(a), work=work)
     else:   # adopted: the original session is unknown, start a fresh agent with the packet and the message
         s = run_agent(st, a.task, 'implementation', st['role'], 'fix', packet=st['packet'], packet_hash=st['packet_hash'],
-                      extra=msg_file, round_=round_, step=f'S4 Fix ({kind})', rerun=_fix_rerun(a))
+                      extra=msg_file, round_=round_, step=f'S4 Fix ({kind})', rerun=_fix_rerun(a), work=work)
     os.unlink(msg_file)
     if not s:
         report(f'S4 Fix failed — the agent adapter gave no result for {a.task}.', ok=False)

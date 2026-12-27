@@ -117,7 +117,7 @@ def main():
     # A no-change close (`sdlc/run close`): the task's own close record, approved by a human, and usage entries,
     # nothing else. The task needed no code; its cases passed in pipeline runs of the protected branch.
     record = f'sdlc/reviews/{plan["id"]}/{a.task}/no-change.yaml'
-    if record in changed and all(p == record or matches(p, ['sdlc/usage/*.yaml']) for p in changed):
+    if record in changed and all(p == record or matches(p, ['sdlc/usage/**']) for p in changed):
         rec = os.path.join(root, record)
         doc = yaml.safe_load(open(rec, encoding='utf-8')) if os.path.isfile(rec) else None
         ok = isinstance(doc, dict) and doc.get('type') == 'no_change_close' and \
@@ -127,7 +127,7 @@ def main():
         sys.exit(0 if ok else 1)
     # A human task confirmed done (`sdlc/run confirm`): its confirm record and usage entries, nothing else.
     record = f'sdlc/reviews/{plan["id"]}/{a.task}/human.yaml'
-    if record in changed and all(p == record or matches(p, ['sdlc/usage/*.yaml']) for p in changed):
+    if record in changed and all(p == record or matches(p, ['sdlc/usage/**']) for p in changed):
         rec = os.path.join(root, record)
         doc = yaml.safe_load(open(rec, encoding='utf-8')) if os.path.isfile(rec) else None
         ok = task.get('executor') == 'human' and isinstance(doc, dict) and doc.get('type') == 'human_task_confirm' and \

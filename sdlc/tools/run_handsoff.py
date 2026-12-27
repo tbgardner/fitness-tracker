@@ -3,10 +3,10 @@ the agents implement a Plan, and the one approval at the end. `decide` (a separa
 `redraft` (a drafted fast-lane change or revision that wasn't approved), `watch` (the protected branch after a merge),
 `devtest` (a milestone's tests on dev), `aside` (the human's word on a task that was set aside), `rework` (decisions the
 human overturned) and `signoff` (one sign-off for the Brief). `sdlc/run auto` calls them in order (hands_off_next)."""
-import datetime, glob, hashlib, os, re, shlex, shutil, subprocess, sys, time, yaml
+import datetime, glob, hashlib, os, re, shlex, shutil, signal, subprocess, sys, time, yaml
 import xml.etree.ElementTree as ET
 from run_core import (ART_ID, ASIDE, AUTO, BASE, DIGEST_HEADER, GATE_DIR, GATE_FOR, HALT, PLAN, PLAN_ID, PLAN_PATH, REMOTE,
-    ROOT, RUN_PY, STATE_DIR, TASKS, _auto_save, _auto_state, _digest_add, _digest_count, _finish_bookkeeping, _wait_pipeline, card_version,
+    ROOT, RUN_PY, STATE_DIR, TASKS, _auto_save, _auto_state, _digest_add, _digest_count, _finish_bookkeeping, _timing, _wait_pipeline, card_version,
     drop_pending, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, pend_digest,
     pending_digest, platform, progress, report, run_agent, save_state, set_aside, sh, still_running, tasks_aside, write_tmp)
 from run_gates import _gate_findings_text, _snapshot, _undo
@@ -395,6 +395,7 @@ def _waited_runs(plat, since, later=()):
             busy = [r for r in _busy(runs) if r.get('name') not in later]
             waited = time.time() - start
             if not busy and waited >= (30 if runs else APPEAR_S):
+                _timing(PLAN_ID, 'branch_wait', f'{BASE} after {since[:7]}', waited)
                 return runs
             if waited > WATCH_S:
                 raise RuntimeError(f"{BASE}: {', '.join(str(r.get('url')) for r in busy)} not finished after {WATCH_S // 60} minutes")
@@ -621,26 +622,45 @@ def _code_since(sha):
     return out.returncode != 0 or any(not p.startswith('sdlc/') for p in out.stdout.split())
 
 
-def dev_runs(plat, brief):
-    """The dev test runs of the protected branch as it is now: the last ones when only records changed since, else new ones,
-    started and waited for. Returns [run_info], and keeps them for the next caller."""
+def awaited(plan, plan_path, ms, merged):
+    """The agent tasks that a milestone's cases still need: a case that the milestone's report judges on dev has no result before
+    the tasks that write and implement it are merged, so a round before that is bound to fail (L-093). Cases that a later
+    milestone's task implements are judged there, and what a human's task brings is not waited for."""
+    import build_acceptance as ba
+    doc = ba.build(plan_path, ms, merged, [], None, {}, ROOT, {}, digest={})
+    owners = case_owners(plan)
+    need = {who.get(c['id']) for s in doc['stories'] for ac in s['acceptance_criteria'] for c in ac['cases']
+            if c['result'] != 'later' and c.get('level') != 'manual' for who in owners}
+    agents = {t['id'] for t in plan['tasks'] if t.get('executor') != 'human'}
+    return sorted((need & agents) - set(merged) - dropped_tasks(ROOT, plan['id']), key=lambda t: int(t[5:]))
+
+
+def _kept_runs(brief):
+    """The ids of the last dev test runs when only records changed on the protected branch since, else None."""
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     kept = _auto_state(brief).get('dev_runs') or {}
-    if kept.get('commit') and not _code_since(kept['commit']):
-        return [plat.run_info(r) for r in kept['ids']]
+    return kept['ids'] if kept.get('commit') and not _code_since(kept['commit']) else None
+
+
+def dev_runs(plat, brief, subject=PLAN_ID):
+    """The dev test runs of the protected branch as it is now: the last ones when only records changed since, else new ones,
+    started and waited for. Returns [run_info], and keeps them for the next caller. `subject`: whose time it is."""
+    kept = _kept_runs(brief)
+    if kept is not None:
+        return [plat.run_info(r) for r in kept]
     head = sh(['git', 'rev-parse', f'{REMOTE}/{BASE}']).stdout.strip()
     runs = [plat.start_run(wf, BASE, inputs) for wf, inputs in _dev_workflows()]
     out = []
     for r in runs:
         progress(f"Tests on dev started: {r.get('url')}")
-        out.append(_finished(plat, r['id']))
+        out.append(_finished(plat, r['id'], subject))
     again = [r for r in out if r.get('conclusion') in RED and _worth_a_rerun(plat, r)]
     if again:
         for r in again:
             progress(f"{r.get('url')} failed; its failed jobs run again once.")
             plat.rerun_run(r['id'])
         time.sleep(30)
-        out = [_finished(plat, r['id']) for r in out]
+        out = [_finished(plat, r['id'], subject) for r in out]
     st = _auto_state(brief)
     st['dev_runs'] = {'commit': head, 'ids': [r['id'] for r in out]}
     _auto_save(brief, st)
@@ -676,12 +696,14 @@ def failed_tests(folder):
     return out
 
 
-def _finished(plat, rid):
+def _finished(plat, rid, subject):
     start = time.time()
     with still_running(f'the dev test run {rid}'):
         while True:
             info = plat.run_info(rid)
             if info.get('status') in ('completed', 'waiting'):   # waiting: only a deployment someone has to approve is left
+                _timing(subject, 'dev_tests', info.get('name') or str(rid), time.time() - start, number=rid,
+                        result='fail' if info.get('conclusion') in RED else 'pass')
                 return info
             if time.time() - start > 2 * WATCH_S:
                 raise RuntimeError(f"{info.get('url')} not finished after {2 * WATCH_S // 60} minutes")
@@ -690,7 +712,6 @@ def _finished(plat, rid):
 
 def _dev_results(plat, runs, ms):
     """({case: its failing tests}, [cases without a result], [problems]) of a milestone in these runs."""
-    import build_acceptance as ba
     usable, problems = [], []
     for r in runs:
         shutil.rmtree(os.path.join(ROOT, '.sdlc', 'acceptance', str(r['id'])), ignore_errors=True)   # an earlier attempt's
@@ -702,15 +723,78 @@ def _dev_results(plat, runs, ms):
                            'conclusion': r.get('conclusion'), 'dir': d})
     if not usable:
         return {}, [], problems
+    return (*_judged(usable, ms), problems)
+
+
+def _judged(usable, ms):
+    """({case: its failing tests}, [cases without a result]) of a milestone in these downloaded results."""
+    import build_acceptance as ba
     doc = ba.build(PLAN_PATH, ms, merged_tasks(), usable, None, {}, ROOT, {}, digest={})
     cases = {c['id']: c for s in doc['stories'] for ac in s['acceptance_criteria'] for c in ac['cases']}
     return ({i: c.get('failing_tests') or ['failed'] for i, c in cases.items() if c['result'] == 'fail'},
-            sorted(i for i, c in cases.items() if c['result'] == 'not_run' and c.get('level') != 'manual'), problems)
+            sorted(i for i, c in cases.items() if c['result'] == 'not_run' and c.get('level') != 'manual'))
+
+
+def _end(p):
+    """End a process and what it started: its whole group, with a minute to clean up."""
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(p.pid, sig)
+            p.wait(60)
+            return
+        except (ProcessLookupError, subprocess.TimeoutExpired):
+            continue
+
+
+def _local_tests(ms):
+    """Run autonomy.local_tests, the project's own command for the tests that need no dev environment, on the protected branch as it
+    is now. Returns ({case of the milestone: its failing tests}, the end of the output, why it could not run or None)."""
+    conf = AUTO['local_tests']
+    _pull()
+    if sh(['git', 'diff', '--quiet', f'{REMOTE}/{BASE}', '--', '.', ':(exclude)sdlc'], check=False).returncode != 0:
+        return {}, '', f'this checkout is not {REMOTE}/{BASE} as it is now'
+    folder = os.path.join(ROOT, '.sdlc', 'local-tests')
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    minutes, log = float(conf.get('minutes', 60)), os.path.join(ROOT, '.sdlc', 'local-tests.log')
+    progress(f'Local tests before the tests on dev: {conf["cmd"]} (log: .sdlc/local-tests.log)')
+    t0, late = time.time(), False
+    with still_running('the local tests'), open(log, 'w', encoding='utf-8') as f:   # a file: a daemon it leaves can't block the run
+        p = subprocess.Popen(conf['cmd'].replace('{results}', shlex.quote(folder)), shell=True, cwd=ROOT, stdin=subprocess.DEVNULL,
+                             stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            p.wait(minutes * 60)
+        except subprocess.TimeoutExpired:
+            late = True
+        finally:   # also when the run itself is interrupted
+            if p.poll() is None:
+                _end(p)
+    _timing(f'{PLAN_ID}/{ms}', 'local_check', 'local tests', time.time() - t0, result='pass' if p.returncode == 0 and not late else 'fail')
+    out = open(log, encoding='utf-8', errors='replace').read()[-20000:]
+    if p.returncode == 0 and not late:
+        return {}, out, None
+    try:
+        failing = _judged([{'id': 'local', 'url': 'local', 'workflow': 'local', 'commit': '', 'conclusion': 'failure', 'dir': folder}], ms)[0]
+        built, owner = merged_tasks(), case_owners(PLAN)[0]
+        failing = {c: t for c, t in failing.items() if owner.get(c) in built}   # a case without its code yet may fail
+        others = failed_tests(folder)
+    except ET.ParseError as e:   # cut off while it wrote
+        return {}, out, f'its results cannot be read ({e})'
+    if failing:
+        return failing, out, None
+    if late:
+        return {}, out, f'not finished after {minutes:g} minutes'
+    if others:
+        progress(f"Local tests: {len(others)} failed, none of them of a case of {ms}.")
+        return {}, out, None
+    return {}, out, f'exit code {p.returncode} without a failed test: ' + ' '.join(out.split())[-200:]
 
 
 def cmd_devtest(a):
     """Hands-off mode, once a milestone's tasks are merged or set aside: run its tests on dev (autonomy.dev_tests), have failing
-    cases fixed through the fast lane, at most two rounds, and keep the result for the end of the run.
+    cases fixed through the fast lane, at most two rounds, and keep the result for the end of the run. With autonomy.local_tests the
+    project's local tests come first, each time: what fails there is fixed in the same way, at most twice, and the tests on dev
+    start only when no case of the milestone fails there. Local tests that can't run hold nothing up; --skip-local leaves them out.
 
     Changes: the fixes, each a change request of its own; the milestone's result in the run's local state and the digest.
     Stops: always, with exit code 0 also when cases still fail: the human sees them at the end."""
@@ -721,43 +805,67 @@ def cmd_devtest(a):
         report('nothing: autonomy.dev_tests names no workflow (sdlc/run.yaml).', ok=False)
     plat, owner = platform(), case_owners(PLAN)[0]
     log, fixes, notes = _log(a.milestone), [], []
-    runs, failing, missing, problems = [], {}, [], []
-    for rnd in range(3):
-        try:
-            runs = dev_runs(plat, brief)
-            failing, missing, problems = _dev_results(plat, runs, a.milestone)
-        except (RuntimeError, subprocess.SubprocessError, OSError) as e:   # no result is a result: the run goes on without it
-            problems = [f'the tests on dev could not be run: {e}']
-            break
-        merged = merged_tasks()
-        by_task = {}
+    runs, failing, missing, problems, held = [], {}, [], [], None
+
+    def fix(where, logs):
+        """One fast-lane change per task whose cases fail; whether any was merged."""
+        merged, by_task, mended = merged_tasks(), {}, False
         for c in failing:
             if owner.get(c) in merged:
                 by_task.setdefault(owner[c], []).append(c)
-        if rnd == 2 or not by_task:
-            break
-        logs = '\n\n'.join(plat.run_logs(r['id']) for r in runs if r.get('conclusion') in RED)[-20000:]
-        mended = False
         for task, cases in by_task.items():
             comps = sorted(set(TASKS[task].get('components') or []) | {'acceptance_tests'})
-            fid, why = repair(task, f"These cases of {task} fail on dev, on {BASE} at {(runs[0].get('head_sha') or '')[:7]}:\n" +
+            fid, why = repair(task, f'These cases of {task} fail {where}:\n' +
                               '\n'.join(f"- {c}: {'; '.join(failing[c])}" for c in cases) + f'\n\n{logs}',
                               'find out whether the code or the test is wrong against the approved case, and fix that one; a test '
                               'may never check less than its case', comps, log)
-            fixes += [fid] if fid else []
-            notes += why
+            fixes.extend([fid] if fid else [])
+            notes.extend(why)
             mended = mended or bool(fid)
         _pull()
-        if not mended:
-            break
+        return mended
+
+    def settled():
         try:
             _settled(plat, sh(['git', 'rev-parse', f'{REMOTE}/{BASE}']).stdout.strip())   # dev has the fixes before it is tested
         except RuntimeError as e:
             notes.append(str(e))
+
+    local_fixes, fixed = 0, False
+    for rnd in range(3):
+        try:
+            while AUTO.get('local_tests') and not a.skip_local and _kept_runs(brief) is None:
+                failing, out, why = _local_tests(a.milestone)
+                if why:
+                    notes.append(f'the local tests could not run, so the tests on dev went ahead without them: {why}')
+                if not failing:
+                    break
+                sha = sh(['git', 'rev-parse', f'{REMOTE}/{BASE}']).stdout.strip()
+                if local_fixes == 2 or not fix(f'in the local tests, on {BASE} at {sha[:7]}', out):
+                    held = sha
+                    break
+                local_fixes, fixed = local_fixes + 1, True
+            if held:
+                problems = ['the tests on dev were not started: these cases already fail in the local tests']
+                break
+            if fixed:
+                settled()
+            runs = dev_runs(plat, brief, f'{PLAN_ID}/{a.milestone}')
+            failing, missing, problems = _dev_results(plat, runs, a.milestone)
+        except (RuntimeError, subprocess.SubprocessError, OSError) as e:   # no result is a result: the run goes on without it
+            problems = [f'the tests on dev could not be run: {e}']
+            break
+        if rnd == 2 or not any(owner.get(c) in merged_tasks() for c in failing):
+            break
+        logs = '\n\n'.join(plat.run_logs(r['id']) for r in runs if r.get('conclusion') in RED)[-20000:]
+        if not fix(f"on dev, on {BASE} at {(runs[0].get('head_sha') or '')[:7]}", logs):
+            break
+        fixed = True
     urls = [r.get('url') for r in runs]
     st = _auto_state(brief)
     st.setdefault('milestones', {})[a.milestone] = {
         'runs': urls, 'failing': sorted(failing), 'not_run': missing, 'problems': problems, 'fixes': fixes, 'at': _now(),
+        **({'held': held} if held else {}),
         'merged': sorted(t for t in merged_tasks() if TASKS.get(t, {}).get('milestone') == a.milestone)}
     _auto_save(brief, st)
     bad = ([f"{c} fails: {'; '.join(failing[c])}" for c in sorted(failing)] + ([f"no result: {', '.join(missing)}"] if missing else []) +
@@ -1022,12 +1130,19 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
     order = [m['id'] for m in plan.get('milestones') or []]
     open_ = list(unchecked(brief, pid))   # what the last merges left running (autonomy.watch_later): settled before it is built on
     look = ('run', f'{pid}: what the last merges left running on {BASE}', ['watch', open_[-1]], {}, env) if open_ else None
+    untested = []
     if AUTO.get('dev_tests'):   # a milestone whose tasks are all settled is tested before more is built on it
         for m in order:
             mine = sorted(t for t in merged if tasks.get(t, {}).get('milestone') == m)
             built = [t for t in mine if tasks[t].get('executor') != 'human']
-            if built and not any(tasks[t].get('milestone') == m for t in todo) and \
-                    (state.get('milestones') or {}).get(m, {}).get('merged') != mine and not _accepted(plan, m):
+            last = (state.get('milestones') or {}).get(m, {})
+            again = last.get('held') and not ready and _code_since(last['held'])   # failed in the local tests: once more at the end
+            if built and not any(tasks[t].get('milestone') == m for t in todo) and (last.get('merged') != mine or again) \
+                    and not _accepted(plan, m):
+                need = awaited(plan, os.path.join(ROOT, env['SDLC_PLAN']), m, merged)
+                if need:   # set aside, or behind a task that is: its round comes once they are merged or dropped
+                    untested.append(f"{m} is not tested on dev yet: its cases need {', '.join(need)}")
+                    continue
                 return look or ('run', f'{pid}/{m}: tests on dev', ['devtest', m], {}, env)
     if ready:
         m = min((tasks[t].get('milestone') for t in ready), key=lambda x: order.index(x) if x in order else 99)
@@ -1041,11 +1156,11 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
     if waiting:
         return ('stop', f"the agents are done; {len(waiting)} task(s) were set aside for you: {', '.join(waiting)}.",
                 [f"{t} {tasks[t]['title']}: {e['reason']}" + (f" [{e['url']}]" if e.get('url') else '') for t, e in waiting.items()] +
-                [f'waits for them: {t}' for t in sorted(stuck - set(aside) - dropped)],
+                [f'waits for them: {t}' for t in sorted(stuck - set(aside) - dropped)] + untested,
                 f'`{prefix}sdlc/run aside TASK-n` shows the details; then with --answer "Q-…: …", --retry, --mine or --drop; then {go}')
     mine = [t for t in aside if aside[t].get('mine') and t not in dropped]
     if mine:
-        return ('stop', f"you took over {', '.join(mine)}, not merged yet.", [],
+        return ('stop', f"you took over {', '.join(mine)}, not merged yet.", untested,
                 f'merge each with the title "{pid}/TASK-n: <title>"; then {go}')
     if pending_digest(brief):
         return ('run', 'write the digest', ['digest', brief, '--flush'], {})

@@ -4,14 +4,15 @@ neutral usage entry and append it with sdlc/tools/usage_log.py (conventions: Usa
 Usage:
   claude -p "<instructions>" --output-format json > run.json
   python adapters/claude-code/log_usage.py run.json --subject PLAN-001/TASK-7 --phase implementation --role coder@1 \
-      [--round 1] [--packet <hash>] [--runtime "Claude Code 2.x"] [--baseline earlier-run.json]
+      [--round 1] [--packet <hash>] [--runtime "Claude Code 2.x"] [--baseline earlier-run.json] [--duration 340]
 
 Reads `modelUsage` (per-model tokens and cost, subagents included), `total_cost_usd` (the runtime's estimate),
 `duration_ms` and the result's error state. The cost is logged as unit `usd_estimate`, because Claude Code computes it
 client-side; on a subscription it is the API-price equivalent of the run, not a charge.
 
 A resumed session (`claude -p --resume <id>`) reports `modelUsage` and `total_cost_usd` for the WHOLE session, every
-earlier run of it included (L-049); `duration_ms` is this run's only. Pass the last result of the session being
+earlier run of it included (L-049); `duration_ms` is this run's only, and only its last turn when a background task woke the agent again: pass the
+measured seconds as --duration (L-094). Pass the last result of the session being
 resumed as --baseline and the entry holds only what this run added (`run_delta`)."""
 import argparse, json, os, subprocess, sys, tempfile
 
@@ -68,7 +69,7 @@ def entry(r, a):
                              'cache_write': int(u.get('cache_creation_input_tokens', 0))}
     failed = r.get('is_error') or (r.get('subtype') not in (None, 'success'))
     return {'phase': a.phase, 'subject': a.subject, 'round': a.round, 'role': a.role, 'runtime': a.runtime,
-            'packet': a.packet, 'duration_s': int((r.get('duration_ms') or 0) / 1000), 'models': models,
+            'packet': a.packet, 'duration_s': int((r.get('duration_ms') or 0) / 1000) if a.duration is None else a.duration, 'models': models,
             'cost': float(r.get('total_cost_usd') or 0), 'unit': 'usd_estimate',
             'outcome': 'failed' if failed else 'done'}
 
@@ -80,6 +81,7 @@ def main():
         ap.add_argument('--' + k, required=True)
     ap.add_argument('--round', type=int); ap.add_argument('--packet'); ap.add_argument('--runtime', default='Claude Code')
     ap.add_argument('--root', default='.')
+    ap.add_argument('--duration', type=int, help='seconds the run took, measured by the caller (default: duration_ms)')
     ap.add_argument('--baseline', help="the resumed session's previous result: log only what this run added")
     a = ap.parse_args()
 
