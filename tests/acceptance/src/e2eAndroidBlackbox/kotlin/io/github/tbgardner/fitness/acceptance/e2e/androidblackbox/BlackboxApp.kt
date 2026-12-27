@@ -119,9 +119,13 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     fun sendToBackgroundAndEndProcess() {
         device.pressHome()
         device.waitForIdle()
-        shell("am kill $packageName")
+        // `am kill` does nothing while Android still counts the app as in front, which it can for a moment after Home: asked again
+        // until the process is gone.
         val deadline = System.currentTimeMillis() + TIMEOUT
-        while (pid() != null && System.currentTimeMillis() < deadline) Thread.sleep(200)
+        do {
+            shell("am kill $packageName")
+            Thread.sleep(KILL_POLL)
+        } while (pid() != null && System.currentTimeMillis() < deadline)
         assertTrue(pid() == null, "the app's process ended")
     }
 
@@ -399,13 +403,6 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         if (!shown) failWithScreen("not shown: $text")
     }
 
-    /** After a provider sign-in: waits until the notice step ("One more step") or the signed-in screen is shown. */
-    fun assertNoticeOrSignedIn() {
-        val shown = device.waitToSee(By.text("One more step").pkg(packageName), TIMEOUT) ||
-            device.waitToSee(By.text(PROFILE), TIMEOUT)
-        if (!shown) failWithScreen("neither the notice step nor a signed-in screen is shown")
-    }
-
     /** True when the text or label [text] is shown now. */
     fun isShown(text: String): Boolean = device.hasObject(By.text(text)) || device.hasObject(By.desc(text))
 
@@ -480,6 +477,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         private const val STALE_RETRIES = 4
         private const val TYPE_ATTEMPTS = 3
         private const val STALE_WAIT = 300L
+        private const val KILL_POLL = 200L
         private const val SCROLLS = 6
         private const val SCROLL_PERCENT = 0.3f
 

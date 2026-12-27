@@ -60,6 +60,19 @@ fun Locator.clickByMouse() {
     }
 }
 
+/**
+ * Waits until nothing matches this locator; fails after [SETTLE_MS]. For "is not shown" right after a screen change: the accessibility
+ * tree follows the canvas a moment later, so a look at once can still find the screen that was left.
+ */
+fun Locator.waitForNone(what: String) {
+    var waited = 0.0
+    while (count() > 0) {
+        check(waited < SETTLE_MS) { "still shown after ${SETTLE_MS.toInt() / 1000} s: $what" }
+        page().waitForTimeout(POLL_MS)
+        waited += POLL_MS
+    }
+}
+
 /** The element's box once it is non-empty and unchanged between two polls; null after [settleMs]. */
 private fun settledBox(element: Locator, settleMs: Double): BoundingBox? {
     val page = element.page()

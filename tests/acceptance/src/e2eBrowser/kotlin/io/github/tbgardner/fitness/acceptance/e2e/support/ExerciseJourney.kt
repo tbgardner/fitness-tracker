@@ -37,8 +37,12 @@ fun Visitor.openExercisePicker() {
 
 /** Picks [group] (a group's name such as "shoulders") in the form's selector with the label [selector]. */
 fun Visitor.chooseGroup(selector: String, group: String) {
+    val options = page.getByText(ExerciseTexts.group(group), Page.GetByTextOptions().setExact(true))
+    // The group's name can be on the screen already, such as in the other selector: the open list adds one more.
+    val before = options.count()
     field(selector).clickByMouse()
-    page.getByText(ExerciseTexts.group(group), Page.GetByTextOptions().setExact(true)).last().clickByMouse()
+    waitUntil("the list of \"$selector\" shows $group") { options.count() > before }
+    options.last().clickByMouse()
 }
 
 /** The create-exercise form from the picker, filled and saved (SPEC-001/US-7.AC-1). */

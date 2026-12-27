@@ -48,13 +48,6 @@ fun resetReturningAccountData(helper: AcceptanceHelper, account: ProviderAccount
     Unit
 }
 
-/** From the login screen, "Sign up" opens the sign-up screen, where the provider buttons are. */
-fun BlackboxApp.openSignUpScreen() {
-    assertLoginScreenShown()
-    press(ProviderTexts.SIGN_UP)
-    see(ProviderTexts.continueWith(StandInProvider.GOOGLE))
-}
-
 /** Chooses the provider's button on the screen the app is on, finishes the stand-in's page with [account] and waits for the app. */
 fun BlackboxApp.signInWithProvider(account: ProviderAccount, accessCode: String) {
     val sheet = ProviderSheet()

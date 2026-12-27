@@ -8,11 +8,11 @@ import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
+import io.github.tbgardner.fitness.acceptance.e2e.support.waitForNone
 import io.github.tbgardner.fitness.acceptance.e2e.support.launchSelectedBrowser
 import java.io.File
 import java.nio.file.Paths
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.assertTrue
 
 /**
  * The texts of the screens that SPEC-001 gives, and the labels of the form fields and buttons that it does not give
@@ -150,9 +150,7 @@ class WebApp : AutoCloseable {
     }
 
     /** Not logged in: no navigation entry is shown. */
-    fun assertNotLoggedIn() {
-        assertTrue(profile().count() == 0, "no signed-in screen is shown")
-    }
+    fun assertNotLoggedIn() = profile().waitForNone("a signed-in screen")
 
     /** Signs out: "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
     fun signOut() {

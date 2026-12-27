@@ -91,7 +91,7 @@ fun Visitor.seeSignUpScreen() {
 /** The login screen is shown, and not the sign-up form. */
 fun Visitor.seeLoginScreenNotSignUp() {
     seeLoginScreen()
-    assertEquals(0, page.getByText(Texts.PRIVACY_NOTICE, Page.GetByTextOptions().setExact(false)).count(), "the sign-up form is not shown")
+    page.getByText(Texts.PRIVACY_NOTICE, Page.GetByTextOptions().setExact(false)).waitForNone("the sign-up form")
 }
 
 /** Asserts with [identity] (the API address and token of the app's request) that the account has no workouts of [date] and no custom exercise. */
