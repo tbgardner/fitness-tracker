@@ -281,12 +281,14 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     /**
      * Clicks "Save workout" and waits until the save has finished. The calendar home is shown at once, while the workout is still
      * being saved; "Log workout" can be pressed only after the API stored it, and the saving mark is gone then (CP-005/US-3,
-     * ARCH-005 D-6). If the app shows an error instead, or the save has not ended after [SAVE_LIMIT_MS], the case fails with a
-     * screenshot.
+     * ARCH-005 D-6). The page doesn't tell a disabled button from an enabled one, so the mark is what counts; it is on the day's
+     * cell, and the days are drawn only once the month is loaded, so a month without days says nothing yet. If the app shows an
+     * error instead, or the save has not ended after [SAVE_LIMIT_MS], the case fails with a screenshot.
      */
     fun saveWorkout() {
         click(WorkoutTexts.SAVE_WORKOUT)
         val logWorkout = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.LOG_WORKOUT))
+        val days = page.getByLabel(Pattern.compile("^Calendar day "))
         val savingMark = page.getByLabel(Pattern.compile("^Calendar day .*, (Saving|Not saved)"))
         val errors = listOf("workout_error_not_saved", "auth_error_unexpected").map { Messages[it] }
         val deadline = System.currentTimeMillis() + SAVE_LIMIT_MS
@@ -297,7 +299,7 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
                 fail("Saving the workout failed: the app shows \"$shownError\"")
             }
             val saved = logWorkout.count() > 0 &&
-                logWorkout.last().isEnabled &&
+                days.count() > 0 &&
                 savingMark.count() == 0 &&
                 page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.SAVE_WORKOUT)).count() == 0
             if (saved) return
