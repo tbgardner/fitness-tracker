@@ -134,8 +134,9 @@ chmod 755 $from $from/cacerts
 chmod 644 $from/cacerts/*
 chcon -R u:object_r:system_security_cacerts_file:s0 $from/cacerts 2>/dev/null || chcon -R u:object_r:system_file:s0 $from/cacerts
 
+# Not "-t <pid> -m": API 34's nsenter (toybox 0.8.9) reads that as process 0.
 for pid in $spaces; do
-  nsenter -t "$pid" -m -- /system/bin/sh -c "
+  nsenter "--mount=/proc/$pid/ns/mnt" -- /system/bin/sh -c "
     grep -q ' /system/etc/hosts ' /proc/mounts || mount --bind $from/hosts /system/etc/hosts
     grep -q ' $store ' /proc/mounts && [ -f $store/$certificate ] || mount --bind $from/cacerts $store"
 done
