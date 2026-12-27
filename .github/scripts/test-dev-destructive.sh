@@ -58,6 +58,36 @@ mk "$tmp/r3" 6 fail;     check "a failed case fails the job" "$tmp/r3" 1
 mk "$tmp/r4" 1 missing;  check "a case that did not run fails the job" "$tmp/r4" 1
 mkdir "$tmp/r5";         check "no results fail the job" "$tmp/r5" 1
 
+# The deploy job's results with those of the newest dev-destructive run added (add-dev-destructive-results.sh, a faked gh).
+cat > "$tmp/bin/gh" <<'FAKE'
+#!/usr/bin/env bash
+case "$2" in
+  */zip) cat "$FAKE_ZIP" ;;
+  *) jq -r "$4" < "$FAKE_ARTIFACTS" ;;
+esac
+FAKE
+chmod +x "$tmp/bin/gh"
+export GITHUB_REPOSITORY=o/r FAKE_ZIP="$tmp/a.zip" FAKE_ARTIFACTS="$tmp/artifacts.json"
+artifact() { printf '{"id":%s,"expired":%s,"created_at":"%s","workflow_run":{"id":1%s,"head_branch":"%s"}}' "$1" "$2" "$3" "$1" "$4"; }
+printf '{"artifacts":[%s,%s,%s,%s]}' "$(artifact 1 false 2026-12-07T05:00:00Z main)" "$(artifact 2 false 2026-12-14T05:00:00Z main)" \
+  "$(artifact 3 true 2026-12-21T05:00:00Z main)" "$(artifact 4 false 2026-12-22T05:00:00Z other)" > "$FAKE_ARTIFACTS"
+added() { # <label> <folder of the dev-destructive results> <want exit of the check of the joined results>
+  rm -rf "$tmp/deploy" "$FAKE_ZIP"; mk "$tmp/deploy"
+  for f in "$tmp"/deploy/*.xml; do sed -i.bak 's#></testcase>#><skipped/></testcase>#' "$f"; rm "$f.bak"; done
+  printf '<testsuite><testcase name="tc_1_1_1_other"><skipped/></testcase></testsuite>' > "$tmp/deploy/other.xml"
+  (cd "$2" && zip -qr "$FAKE_ZIP" .)
+  ./add-dev-destructive-results.sh "$tmp/deploy" > "$tmp/added" 2>&1 || { echo "FAIL: $1 (adding failed)"; cat "$tmp/added"; fail=1; }
+  check "$1" "$tmp/deploy" "$3"
+  grep -q '<skipped' "$tmp/deploy/other.xml" || { echo "FAIL: $1 (another skipped test was taken out)"; fail=1; }
+}
+added "deploy: all seven passed in the newest run" "$tmp/r1" 0
+grep -q 'run 12, 2026-12-14' "$tmp/added" || { echo "FAIL: not the newest usable results of main"; cat "$tmp/added"; fail=1; }
+added "deploy: a case skipped there fails" "$tmp/r2" 1
+added "deploy: a case failed there fails" "$tmp/r3" 1
+added "deploy: a case without a result there fails" "$tmp/r4" 1
+echo '{"artifacts":[]}' > "$FAKE_ARTIFACTS"
+added "deploy: no dev-destructive run yet fails" "$tmp/r1" 1
+
 # The workflows: only dev-destructive.yml turns the new-user cases on, and it never names prod.
 wf=../workflows
 for f in deploy.yml release-matrix.yml nightly-ios-e2e.yml release.yml pr-pipeline.yml; do
@@ -85,4 +115,5 @@ bad="$(awk '
   END { flush(); print n + 0 }' "$d")"
 if [ "$bad" = 0 ] && grep -q 'id: count' "$d"; then echo "ok: no test step can run after the count step stopped the job"
 else echo "FAIL: $bad test step(s) with !cancelled() do not need the count step's success"; fail=1; fi
+grep -q 'add-dev-destructive-results.sh acceptance-results' "$wf/deploy.yml" || { echo "FAIL: deploy.yml adds no dev-destructive results"; fail=1; }
 exit "$fail"

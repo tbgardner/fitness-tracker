@@ -412,6 +412,12 @@ jobs:
           cp -R tests/acceptance-android/build/outputs/androidTest-results/. acceptance-results/android/ 2>/dev/null || true
           mkdir -p acceptance-results/android/blackbox
           cp -R tests/acceptance-android-blackbox/build/outputs/androidTest-results/. acceptance-results/android/blackbox/ 2>/dev/null || true
+      # The seven new-user cases skip themselves here: their results come from the newest run of dev-destructive.yml (TST-004 exit criteria).
+      - name: Add the results of the dev-destructive job
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/add-dev-destructive-results.sh acceptance-results
       # The store screenshots cases (TC-10.1.1, TC-10.3.1, TC-10.3.2) are e2e-ios cases (TST-002 v4): the iOS run joins this artifact, the
       # newest one, with its own set and runs them. This gate runs the levels integration and e2e only.
       - name: Upload the store screenshots (Android)
