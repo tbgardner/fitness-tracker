@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.util.Base64
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -216,12 +217,21 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         }
     }
 
+    /**
+     * Closes the keyboard without the back key: a keyboard that is still opening does not take the key, which then ends the app
+     * (TC-3.1.1 in deploy run 52071351739). Hiding does nothing when the keyboard is not shown.
+     */
     private fun closeKeyboard() {
-        // The keyboard is only closed when shown: the back key would leave the screen when it is not.
-        if (shell("dumpsys input_method").contains("mInputShown=true")) {
-            shell("input keyevent KEYCODE_BACK")
-            rule.waitForIdle()
+        rule.waitForIdle()
+        scenario?.onActivity { activity ->
+            val keyboard = activity.getSystemService(InputMethodManager::class.java)
+            keyboard.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
         }
+        val deadline = System.currentTimeMillis() + KEYBOARD_TIMEOUT
+        while (shell("dumpsys input_method").contains("mInputShown=true") && System.currentTimeMillis() < deadline) {
+            Thread.sleep(KEYBOARD_POLL)
+        }
+        rule.waitForIdle()
     }
 
     private fun shell(command: String): String {
@@ -377,6 +387,8 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
         /** Where [close] saves the screen each case ended on; run-android-e2e.sh pulls it (FLC-016). */
         const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
+        const val KEYBOARD_TIMEOUT = 5_000L
+        const val KEYBOARD_POLL = 200L
         private val TYPED_VALUE = Regex("(EditableText|InputText) = '(.*)'")
 
         /** Screenshot file names stay short: the test names are long sentences. */

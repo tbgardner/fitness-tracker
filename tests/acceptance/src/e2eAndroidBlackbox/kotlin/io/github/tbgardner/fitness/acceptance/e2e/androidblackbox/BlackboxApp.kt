@@ -1,6 +1,7 @@
 package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
 
 import android.util.Base64
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
@@ -17,6 +18,7 @@ private const val LOG_OUT = "Log out"
 private const val PROFILE = "Profile"
 private const val NAVIGATION_BAR = "Navigation bar"
 private const val KEYBOARD_TIMEOUT = 5_000L
+private const val KEYBOARD_OPENING = 3_000L
 private const val KEYBOARD_POLL = 200L
 
 /** The texts of the screens (DES-001 §3.2; PLAN-001/TASK-14 Q-TASK-14-1). */
@@ -38,6 +40,13 @@ object ScreenText {
 internal fun UiDevice.closeKeyboard() {
     fun shown() = executeShellCommand("dumpsys input_method").contains("mInputShown=true")
     if (!shown()) return
+    // "Shown" is already said while the keyboard opens, and then the back key goes to the app: wait for the keyboard's window.
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    val opened = System.currentTimeMillis() + KEYBOARD_OPENING
+    while (automation.windows.none { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } && System.currentTimeMillis() < opened) {
+        Thread.sleep(KEYBOARD_POLL)
+    }
+    waitForIdle()
     executeShellCommand("input keyevent KEYCODE_BACK")
     val deadline = System.currentTimeMillis() + KEYBOARD_TIMEOUT
     while (shown() && System.currentTimeMillis() < deadline) Thread.sleep(KEYBOARD_POLL)
