@@ -27,8 +27,10 @@ import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.Title
 import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.shared.api.AcceptPrivacyNoticeRequestDto
+import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.validation.DELETION_CONFIRMATION_WORD
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -50,6 +52,11 @@ internal fun SigningInScreen() {
  * sign-in. "Continue" with the box ticked calls acceptPrivacyNotice with [PRIVACY_NOTICE_VERSION] and then [onAccepted]; without
  * the tick it calls nothing and highlights the checkbox. [onLeave] leaves for the login screen without accepting: the link
  * "Already have an account? Log in with your email" and the phone's back action. There is no back button (UXD-004 §3).
+ *
+ * The link first sends requestAccountDeletion with the confirmation word itself, with no dialog (CP-004/US-5.AC-5, ARCH-004 D-5):
+ * the account on this step has no accepted version and holds no data, and leaving would otherwise keep an account the user never
+ * agreed to. It is never sent once this step has recorded an acceptance. If the call fails the step stays, with the network or
+ * unexpected-error message (UXD-004 §5), so that the user can try again.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -58,6 +65,8 @@ internal fun NoticeStep(apiClient: FitnessApiClient, onAccepted: () -> Unit, onL
     var privacyMissing by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // Set once acceptPrivacyNotice has succeeded: from then on the account has accepted and is never removed from here.
+    var acceptanceRecorded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     fun leave() {
@@ -76,7 +85,34 @@ internal fun NoticeStep(apiClient: FitnessApiClient, onAccepted: () -> Unit, onL
         scope.launch {
             try {
                 apiClient.acceptPrivacyNotice(AcceptPrivacyNoticeRequestDto(PRIVACY_NOTICE_VERSION))
+                acceptanceRecorded = true
                 onAccepted()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                failure = Res.string.auth_error_unexpected
+            } catch (e: Throwable) {
+                // Not only exceptions: the web's engine reports a failed request as an Error.
+                failure = Res.string.auth_error_network
+            }
+            busy = false
+        }
+    }
+
+    fun logInWithEmail() {
+        if (busy) return
+        if (acceptanceRecorded) {
+            leave()
+            return
+        }
+        failure = null
+        busy = true
+        scope.launch {
+            try {
+                apiClient.requestAccountDeletion(AccountDeletionRequestDto(DELETION_CONFIRMATION_WORD))
+                // The screen leaves with the session, so nothing is reset (as in leave()).
+                onLeave()
+                return@launch
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
@@ -110,6 +146,6 @@ internal fun NoticeStep(apiClient: FitnessApiClient, onAccepted: () -> Unit, onL
         TextButton(ScreenLabels.READ_THE_NOTICE, enabled = !busy) { uriHandler.openUri(url) }
     }
     PrimaryButton(ScreenLabels.CONTINUE, enabled = !busy, onClick = ::continueStep)
-    TextButton(ScreenLabels.LOG_IN_WITH_YOUR_EMAIL, enabled = !busy, onClick = ::leave)
+    TextButton(ScreenLabels.LOG_IN_WITH_YOUR_EMAIL, enabled = !busy, onClick = ::logInWithEmail)
     failure?.let { Message(it, isError = true) }
 }
