@@ -20,7 +20,7 @@ Definition of done (PLAN-005): the Outputs table is filled in, and logging one e
 |---|---|---|
 | Times in seconds, next to those of TASK-1 | 21.25, 19.56, 20.20 (median 20.20; TASK-1: 23.42, 16.61, 16.70, median 16.70); limit 45 | 2026-12-27, iPhone 17 Pro Max, dev build of 7c78ccd |
 | iPhone, Android and browser demo | iPhone, 2026-12-27: steps 1, 2 and 5 passed (continued after closing the app, "Not saved" and "Try again", Weighted Pull-Up now Pull-Up with its sets); Samsung SM-S928B and browser (dev.fiare.app), 2026-12-27: steps 1 and 5 passed | this table |
-| Real workout, logged set by set | date, length and findings, to fill in | this table |
+| Real workout, logged set by set | 2026-12-27, iPhone, entered after the training instead of during it: 2 sets, a break of 40 minutes, the app closed and opened again, "Continue workout", 1 more set. All sets were there; no findings | this table |
 | Screen-reader pass | 2026-12-27, VoiceOver on the iPhone: works correctly, no findings | this table |
 | Production deployment | run and date, to fill in | this table |
 | New test builds | version numbers, to fill in | Play internal testing, TestFlight |
