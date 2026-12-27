@@ -36,9 +36,9 @@ describe('fitness-dev', () => {
     }
   });
 
-  test('D-2, D-8: attribute mapping of the real providers (Google: email and flag; Apple: email only)', () => {
+  test('D-2, D-8: attribute mapping of the real providers (email and its verified flag)', () => {
     expect(byName('TestGoogle').Properties.AttributeMapping).toEqual({ email: 'email', email_verified: 'email_verified' });
-    expect(byName('TestApple').Properties.AttributeMapping).toEqual({ email: 'email' });
+    expect(byName('TestApple').Properties.AttributeMapping).toEqual({ email: 'email', email_verified: 'email_verified' });
   });
 
   test('the access code never reaches Cognito: the client secret is a placeholder', () => {

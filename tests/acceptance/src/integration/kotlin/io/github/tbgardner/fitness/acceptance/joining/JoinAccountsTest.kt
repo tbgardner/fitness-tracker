@@ -81,6 +81,8 @@ class JoinAccountsTest {
             appleApp.api().use { assertInAccountWithWorkout(appleApp.client, it, password.sub, "TC-3.2.1") }
             val account = assertNotNull(ProviderAccounts.read(apple.email), "the password account")
             assertTrue(account.identities.any { it.providerName == "TestApple" }, "the Apple identity is linked to the password account")
+            // and the email stays verified: without it, no password reset by email and no later join (ARCH-004 D-2, D-3)
+            assertTrue(account.emailVerified, "the email is still verified after the Apple sign-in")
         }
     }
 
@@ -126,6 +128,7 @@ class JoinAccountsTest {
             val account = assertNotNull(ProviderAccounts.read(both.userName), "the Google account")
             assertTrue(account.identities.any { it.providerName == "TestApple" }, "the Apple identity is linked to the Google account")
             assertEquals(sub, account.sub, "the Google account kept its sub")
+            assertTrue(account.emailVerified, "the email is still verified after the Apple sign-in")
         }
     }
 

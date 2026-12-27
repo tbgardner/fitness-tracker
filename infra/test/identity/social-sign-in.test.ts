@@ -25,11 +25,11 @@ describe.each(ENVIRONMENTS)('%s sign-in with Apple and Google', (env) => {
     });
   });
 
-  test('D-2: the Apple provider reads its keys from the secret, asks for email only and maps email only', () => {
+  test('D-2: the Apple provider reads its keys from the secret, asks for email only and maps email and its verified flag', () => {
     template.hasResourceProperties('AWS::Cognito::UserPoolIdentityProvider', {
       ProviderName: 'SignInWithApple',
       ProviderType: 'SignInWithApple',
-      AttributeMapping: { email: 'email' },
+      AttributeMapping: { email: 'email', email_verified: 'email_verified' },
       ProviderDetails: {
         client_id: '{{resolve:secretsmanager:fiare/identity/apple:SecretString:servicesId::}}',
         team_id: '{{resolve:secretsmanager:fiare/identity/apple:SecretString:teamId::}}',
