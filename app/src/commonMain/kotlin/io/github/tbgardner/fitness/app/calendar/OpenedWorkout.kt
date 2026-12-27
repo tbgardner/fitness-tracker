@@ -37,6 +37,7 @@ internal fun OpenedWorkout(
     keeper: WorkoutKeeper? = null,
     onDiscarded: () -> Unit = {},
     onSaving: (LocalDate) -> Unit = { onSaved() },
+    wide: Boolean = false,
 ) {
     var workout by remember(workoutId) { mutableStateOf<WorkoutDto?>(null) }
     var failed by remember(workoutId) { mutableStateOf(false) }
@@ -60,6 +61,7 @@ internal fun OpenedWorkout(
             keeper = keeper,
             onDiscarded = onDiscarded,
             onSaving = onSaving,
+            wide = wide,
         )
     }
     if (failed) {

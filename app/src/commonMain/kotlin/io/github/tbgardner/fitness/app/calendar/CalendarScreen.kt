@@ -245,6 +245,7 @@ private fun ArrowButton(label: String, forward: Boolean, onClick: () -> Unit) {
 }
 
 private val WideMonthMax = 560.dp
+private val WideContentMax = 1200.dp
 
 /**
  * The wide layout (DES-002 D-4, UXD-002 §3): the month (at most 560 dp wide, 60 % of the width at the narrowest) and next to it the
@@ -266,7 +267,11 @@ private fun WideCalendar(
     saves: SaveView?,
 ) {
     val dayWorkouts = summaries.filter { it.localDate == selected }
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // At most 1200 dp wide, at the left of the window (ARCH-005 D-9).
+    Column(
+        Modifier.widthIn(max = WideContentMax).fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val monthWidth = min(WideMonthMax, maxWidth * 0.6f)
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -277,7 +282,7 @@ private fun WideCalendar(
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     DayPanel(apiClient, cache, loaded, dayWorkouts, selected, saves, onOpenWorkout)
                     // The one "Log workout" button, at the bottom right of the panel, outside its scrolling content (CP-005/US-8.AC-5).
-                    Box(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
+                    Box(Modifier.fillMaxSize()) {
                         StartButton(
                             startText,
                             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
@@ -309,7 +314,6 @@ private fun DayPanel(
     val unsavedOfDay = saves?.unsaved?.takeIf { it.date == day }
     Column(
         modifier = Modifier
-            .widthIn(max = 480.dp)
             .fillMaxWidth()
             .fillMaxHeight()
             .background(AppTheme.surface, RoundedCornerShape(AppTheme.cornerLarge))

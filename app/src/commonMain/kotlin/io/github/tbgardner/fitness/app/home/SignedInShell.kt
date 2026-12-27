@@ -160,6 +160,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                         returnedTo = it
                                         loggingWorkout = false
                                     },
+                                    wide = mode == LayoutMode.Wide,
                                 )
                             } else if (openedWorkout != null) {
                                 OpenedWorkout(
@@ -189,6 +190,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                         returnedTo = it
                                         openedWorkout = null
                                     },
+                                    wide = mode == LayoutMode.Wide,
                                 )
                             } else {
                                 CalendarScreen(
@@ -227,7 +229,18 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                 if (wideCalendar) {
                     content()
                 } else {
-                    ScreenFrame(insets = false, maxWidth = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn) { content() }
+                    // The workout screen uses up to 1200 dp of the window, at the left of it (ARCH-005 D-9).
+                    val workoutScreen = shown == HomeScreen.Calendar && (loggingWorkout || openedWorkout != null)
+                    val wideWorkout = mode == LayoutMode.Wide && workoutScreen
+                    ScreenFrame(
+                        insets = false,
+                        maxWidth = when {
+                            wideWorkout -> WideWorkoutColumn
+                            mode == LayoutMode.Wide -> WideColumn
+                            else -> PhoneColumn
+                        },
+                        alignStart = wideWorkout,
+                    ) { content() }
                 }
                 // "Log workout" floats bottom right, outside the scrolling area, above the navigation bar (UXD-002 §3).
                 if (onCalendar && !wideCalendar) {
@@ -264,3 +277,6 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
 
 private val PhoneColumn = 400.dp
 private val WideColumn = 560.dp
+
+/** The content of the wide workout screen is at most this wide (ARCH-005 D-9). */
+private val WideWorkoutColumn = 1200.dp
