@@ -1,11 +1,27 @@
 package io.github.tbgardner.fitness.acceptance.support
 
+import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.backend.api.ApiRequest
+import io.github.tbgardner.fitness.backend.api.Caller
+import io.github.tbgardner.fitness.backend.deletion.AppleAccessEnding
+import io.github.tbgardner.fitness.backend.deletion.CognitoAccountAdmin
+import io.github.tbgardner.fitness.backend.deletion.CognitoAppleIdentities
+import io.github.tbgardner.fitness.backend.deletion.DeleteAccount
+import io.github.tbgardner.fitness.backend.deletion.DynamoDbUserData
+import io.github.tbgardner.fitness.backend.deletion.RequestAccountDeletion
+import io.github.tbgardner.fitness.backend.federation.StoredAppleTokens
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.SignInProvider
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.AssumptionViolatedException
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue
+import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.fail
@@ -90,14 +106,47 @@ data class DeletionAnswer(val status: Int, val appleAccessRemoved: Boolean?)
 
 /**
  * requestAccountDeletion (ARCH-004 D-5, D-6), run as the backend handler in the test JVM against the dev pool and table, with a
- * [FakeAppleAccessRevoker] in the place of the real one (TST-004 strategy: integration). The acceptance classpath has no COMP-6 code
- * and the handler does not take a revoker yet, so this fails with "not implemented" until the task that builds it connects it.
- * [typed] is the confirmation text; [accessToken] is the user's token.
+ * [FakeAppleAccessRevoker] in the place of the real one (TST-004 strategy: integration), so no call reaches Apple. The test role has
+ * the actions of ARCH-004 §9 only: no AdminDisableUser and no GetItem. So the account is not disabled first, the deletion function's
+ * work (`DeleteAccount`) runs in this JVM in place of the asynchronous function, and Apple's token item is read with a Query.
+ * [typed] is the confirmation text; [accessToken] is the user's token, from which the caller is read as the router does.
  */
 object AccountDeletionHandler {
-    @Suppress("UNUSED_PARAMETER")
+    @Suppress("RedundantSuspendModifier")
     suspend fun request(accessToken: String, typed: String, revoker: FakeAppleAccessRevoker): DeletionAnswer {
-        fail("not implemented: the deletion handler with an AppleAccessRevoker (ARCH-004 D-6) is not on the acceptance test classpath")
+        val claims = Json.parseToJsonElement(String(Base64.getUrlDecoder().decode(accessToken.split('.')[1]))).jsonObject
+        val caller = Caller(claims.getValue("sub").jsonPrimitive.content, claims.getValue("username").jsonPrimitive.content)
+        val table = DevStack.DATA_TABLE_NAME
+        val userPoolId = DevStack.USER_POOL_ID
+        val request = RequestAccountDeletion(
+            disabler = {},
+            starter = {
+                DeleteAccount(DynamoDbUserData(DevPool.dynamoDb, table), CognitoAccountAdmin(DevPool.cognito, userPoolId))(it)
+            },
+            apple = AppleAccessEnding(
+                identities = CognitoAppleIdentities(DevPool.cognito, userPoolId),
+                tokens = QueriedAppleTokens(table),
+                revoker = { appleUserId, refreshToken -> revoker.revoke(appleUserId, refreshToken) },
+            ),
+        )
+        val body = buildJsonObject { put("confirmation", typed) }.toString()
+        val response = request.operation().handle(ApiRequest(caller, body))
+        val removed = runCatching { Json.parseToJsonElement(response.body).jsonObject["appleAccessRemoved"]?.jsonPrimitive?.booleanOrNull }
+        return DeletionAnswer(response.status, removed.getOrNull())
+    }
+
+    /** Apple's token items as the test role may reach them: Query to read, DeleteItem to delete (§9 has no GetItem for it). */
+    private class QueriedAppleTokens(private val table: String) : StoredAppleTokens {
+        override fun get(appleUserId: String): String? =
+            ProviderAccounts.appleTokenItems(appleUserId).firstOrNull()?.get("refreshToken")?.s()
+
+        override fun delete(appleUserId: String) {
+            DevPool.dynamoDb.deleteItem {
+                it.tableName(table).key(
+                    mapOf("PK" to AttributeValue.fromS("APPLETOKEN#$appleUserId"), "SK" to AttributeValue.fromS("TOKEN")),
+                )
+            }
+        }
     }
 }
 

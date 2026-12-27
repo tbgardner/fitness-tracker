@@ -3,8 +3,10 @@ package io.github.tbgardner.fitness.backend.api
 import com.fasterxml.jackson.databind.JsonNode
 import io.github.tbgardner.fitness.backend.deletion.AccountDeletion
 import io.github.tbgardner.fitness.backend.deletion.AccountDisabler
+import io.github.tbgardner.fitness.backend.deletion.AppleAccessEnding
 import io.github.tbgardner.fitness.backend.deletion.DeletionStarter
 import io.github.tbgardner.fitness.backend.deletion.RequestAccountDeletion
+import io.github.tbgardner.fitness.backend.federation.StoredAppleTokens
 import io.github.tbgardner.fitness.backend.profile.Account
 import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiJson
@@ -42,11 +44,68 @@ class RequestAccountDeletionContractTest {
 
         assertEquals(202, answer.status)
         document.assertMatchesResponse(operation, "202", answer)
-        // Until the revoker of PLAN-004/TASK-30, no Apple access is ended.
-        assertEquals("""{"appleAccessRemoved":false}""", answer.body)
+        // Not an Apple account (no AppleAccessEnding): there is no access to end, so the answer is true (ARCH-004 openapi).
+        assertEquals("""{"appleAccessRemoved":true}""", answer.body)
         assertEquals(listOf("disable $USER_ID", "start $USER_ID $USER_ID"), calls)
         assertTrue(""""operation":"requestAccountDeletion"""" in answer.log)
         assertTrue(EMAIL !in answer.log)
+    }
+
+    /** An Apple account: Apple's id, the stored token and Apple's answer are faked; [calls] shows the order. */
+    private fun appleEnding(removed: Boolean, token: String? = "r.token", failIdentities: Boolean = false) = AppleAccessEnding(
+        identities = { if (failIdentities) error("unavailable") else "001.apple" },
+        tokens = object : StoredAppleTokens {
+            override fun get(appleUserId: String) = token
+
+            override fun delete(appleUserId: String) {
+                calls += "delete token $appleUserId"
+            }
+        },
+        revoker = { id, t ->
+            calls += "revoke $id ${t != null}"
+            removed
+        },
+        log = {},
+    )
+
+    private fun apple(ending: AppleAccessEnding) = RequestAccountDeletion(disabler, starter, apple = ending).operation().handle(
+        ApiRequest(Caller(USER_ID, USER_ID), body("DELETE"), emptyMap(), emptyMap()),
+    )
+
+    // CP-004/US-6.AC-3, TC-6.3.2: Apple ends Fiare's access and the token item goes, before the account is disabled.
+    @Test
+    fun anAppleAccountWhoseAccessAppleEndedIsAnsweredTrueAndTheTokenIsDeletedBeforeTheAccountIsDisabled() {
+        val answer = apple(appleEnding(removed = true))
+
+        assertEquals(202, answer.status)
+        assertEquals("""{"appleAccessRemoved":true}""", answer.body)
+        assertEquals(listOf("revoke 001.apple true", "delete token 001.apple", "disable $USER_ID", "start $USER_ID $USER_ID"), calls)
+    }
+
+    // CP-004/US-6.AC-5, TC-6.5.1: Apple does not accept; the account is deleted anyway and the app is told.
+    @Test
+    fun anAppleAccountWhoseAccessAppleDidNotEndIsDeletedAnywayAndAnsweredFalse() {
+        val answer = apple(appleEnding(removed = false))
+
+        assertEquals(202, answer.status)
+        assertEquals("""{"appleAccessRemoved":false}""", answer.body)
+        assertEquals(listOf("revoke 001.apple true", "delete token 001.apple", "disable $USER_ID", "start $USER_ID $USER_ID"), calls)
+    }
+
+    @Test
+    fun anAppleAccountWithNoStoredTokenIsDeletedAnywayAndAnsweredFalse() {
+        val answer = apple(appleEnding(removed = true, token = null))
+
+        assertEquals("""{"appleAccessRemoved":false}""", answer.body)
+        assertEquals(listOf("delete token 001.apple", "disable $USER_ID", "start $USER_ID $USER_ID"), calls)
+    }
+
+    @Test
+    fun anAccountWhoseAppleIdentityCouldNotBeReadIsDeletedAnywayAndAnsweredFalse() {
+        val answer = apple(appleEnding(removed = true, failIdentities = true))
+
+        assertEquals("""{"appleAccessRemoved":false}""", answer.body)
+        assertEquals(listOf("disable $USER_ID", "start $USER_ID $USER_ID"), calls)
     }
 
     @Test

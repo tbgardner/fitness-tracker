@@ -27,8 +27,31 @@ interface AppleTokens {
     fun delete(appleUserId: String)
 }
 
+/**
+ * What the deletion path does with the token (ARCH-004 D-6, §9): reads it for the revoker and deletes it with the account. Its roles
+ * have GetItem and DeleteItem on the leading key `APPLETOKEN#*`.
+ */
+interface StoredAppleTokens {
+    /** AP-8: the token of [appleUserId], or null when none is stored. */
+    fun get(appleUserId: String): String?
+
+    /** AP-8: deletes the token of [appleUserId]. One that is gone is not an error. */
+    fun delete(appleUserId: String)
+}
+
 /** The item of [appleUserId] in the environment's table, in the table's default encryption. */
-class DynamoDbAppleTokens(private val client: DynamoDbClient, private val tableName: String) : AppleTokens {
+class DynamoDbAppleTokens(private val client: DynamoDbClient, private val tableName: String) :
+    AppleTokens,
+    StoredAppleTokens {
+    override fun get(appleUserId: String): String? = client.getItem {
+        it.tableName(tableName).consistentRead(true).key(
+            mapOf(
+                "PK" to AttributeValue.fromS(APPLE_TOKEN_PARTITION_PREFIX + appleUserId),
+                "SK" to AttributeValue.fromS(APPLE_TOKEN_SORT_KEY),
+            ),
+        )
+    }.item()[APPLE_TOKEN_ATTRIBUTE]?.s()
+
     override fun put(appleUserId: String, refreshToken: String) {
         client.putItem {
             it.tableName(tableName).item(

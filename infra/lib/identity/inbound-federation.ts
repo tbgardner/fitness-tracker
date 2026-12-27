@@ -14,7 +14,10 @@ export const INBOUND_FEDERATION_MEMORY_MB = 1769;
 /** Cognito waits at most 5 s for a trigger. */
 export const INBOUND_FEDERATION_TIMEOUT = Duration.seconds(5);
 
-/** ARCH-004 AP-8, §9: the only items the two triggers touch in the environment's table, as a DynamoDB leading key pattern. */
+/**
+ * ARCH-004 AP-8, §9: the only items the two triggers and the deletion path touch for Apple's token in the environment's table, as a
+ * DynamoDB leading key pattern.
+ */
 export const APPLE_TOKEN_LEADING_KEY = 'APPLETOKEN#*';
 
 /** The id of the table construct in the environment's stack (`FitnessStack`, COMP-7). */
@@ -29,7 +32,7 @@ export function environmentTable(scope: Construct): ITable | undefined {
 }
 
 /** The statement of a trigger on Apple's token items only: a role gets the one action it needs (ARCH-004 §9). */
-export function appleTokenStatement(table: ITable, action: 'dynamodb:PutItem' | 'dynamodb:DeleteItem'): PolicyStatement {
+export function appleTokenStatement(table: ITable, action: 'dynamodb:PutItem' | 'dynamodb:DeleteItem' | 'dynamodb:GetItem'): PolicyStatement {
   return new PolicyStatement({
     effect: Effect.ALLOW,
     actions: [action],

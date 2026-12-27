@@ -1,9 +1,14 @@
 import { Duration, Stack } from 'aws-cdk-lib';
+import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Alias, Code, Function, Runtime, SnapStartConf } from 'aws-cdk-lib/aws-lambda';
 import { SqsDestination } from 'aws-cdk-lib/aws-lambda-destinations';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
+import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { Construct } from 'constructs';
+import { APPLE_SECRET_NAME } from '../identity/fitness-user-pool';
+import { appleTokenStatement, environmentTable } from '../identity/inbound-federation';
+import { TEST_PROVIDER_LEADING_KEY } from '../identity/test-provider/test-provider';
 import { LOG_RETENTION } from '../observability/log-retention';
 
 /** The deletion function's entry point in the backend module (PLAN-001/TASK-32). */
@@ -11,6 +16,11 @@ export const ACCOUNT_DELETION_HANDLER = 'io.github.tbgardner.fitness.backend.del
 export const ACCOUNT_DELETION_MEMORY_MB = 1024;
 /** Nobody waits for the function, so it gets time for a large partition. */
 export const ACCOUNT_DELETION_TIMEOUT = Duration.minutes(5);
+
+/** The id of the stand-in provider's construct in the dev stack (`FitnessStack`, ARCH-004 D-8); the prod stack has none. */
+const TEST_PROVIDER_CONSTRUCT_ID = 'TestProvider';
+/** Dev only: the deletion function counts the deletion of a stand-in user (ARCH-004 AP-7). Read by the backend's deletion handler. */
+export const COUNT_TEST_PROVIDER_DELETIONS = 'COUNT_TEST_PROVIDER_DELETIONS';
 
 /** SQS's longest retention, within SPEC-001/US-3.AC-3's 30 days (DES-001 §9 "Failed account deletions"). */
 export const FAILED_DELETIONS_RETENTION = Duration.days(14);
@@ -51,12 +61,36 @@ export class AccountDeletionFunction extends Construct {
       snapStart: SnapStartConf.ON_PUBLISHED_VERSIONS,
       logGroup: new LogGroup(this, 'LogGroup', { retention: LOG_RETENTION }),
     });
+    this.grantApple();
     this.alias = new Alias(this, 'LiveAlias', {
       aliasName: 'live',
       version: this.function.currentVersion,
       // On the alias, not the function: the API function invokes the alias, and Lambda applies the settings of the qualifier invoked.
       onFailure: new SqsDestination(this.failedQueue),
     });
+  }
+
+  /**
+   * Ending Apple's access (ARCH-004 D-6, §9; the wiring of COMP-4 and COMP-6, the table found as SA-4 describes): the function reads
+   * the Apple key `fiare/identity/apple` and, on the leading key APPLETOKEN#*, reads Apple's token item (it can delete items already).
+   * Its `cognito-idp:AdminGetUser` on the pool (ARCH-004 §9, to find Apple's id) comes with its AdminDeleteUser grant in the stack (FLC-087).
+   * In dev only it also puts the stand-in's `DELETED#` item, on the leading key TESTPROVIDER#* (AP-7).
+   */
+  private grantApple() {
+    Secret.fromSecretNameV2(this, 'AppleKey', APPLE_SECRET_NAME).grantRead(this.function);
+    const table = environmentTable(this);
+    if (table) this.function.addToRolePolicy(appleTokenStatement(table, 'dynamodb:GetItem'));
+    if (table && Stack.of(this).node.tryFindChild(TEST_PROVIDER_CONSTRUCT_ID)) {
+      this.function.addEnvironment(COUNT_TEST_PROVIDER_DELETIONS, 'true');
+      this.function.addToRolePolicy(
+        new PolicyStatement({
+          effect: Effect.ALLOW,
+          actions: ['dynamodb:PutItem'],
+          resources: [table.tableArn],
+          conditions: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': [TEST_PROVIDER_LEADING_KEY] } },
+        }),
+      );
+    }
   }
 }
 

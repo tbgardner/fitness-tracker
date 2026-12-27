@@ -2,13 +2,18 @@ package io.github.tbgardner.fitness.backend.api
 
 import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler
+import io.github.tbgardner.fitness.backend.deletion.AppleAccessEnding
+import io.github.tbgardner.fitness.backend.deletion.AppleApiRevoker
 import io.github.tbgardner.fitness.backend.deletion.CognitoAccountAdmin
+import io.github.tbgardner.fitness.backend.deletion.CognitoAppleIdentities
 import io.github.tbgardner.fitness.backend.deletion.LambdaDeletionStarter
 import io.github.tbgardner.fitness.backend.deletion.RequestAccountDeletion
+import io.github.tbgardner.fitness.backend.deletion.SecretsManagerAppleKey
 import io.github.tbgardner.fitness.backend.exercise.Catalogue
 import io.github.tbgardner.fitness.backend.exercise.CreateExercise
 import io.github.tbgardner.fitness.backend.exercise.DynamoDbExerciseStore
 import io.github.tbgardner.fitness.backend.exercise.ListExercises
+import io.github.tbgardner.fitness.backend.federation.DynamoDbAppleTokens
 import io.github.tbgardner.fitness.backend.profile.AcceptPrivacyNotice
 import io.github.tbgardner.fitness.backend.profile.CognitoAccountDirectory
 import io.github.tbgardner.fitness.backend.profile.DynamoDbProfileStore
@@ -30,6 +35,7 @@ import kotlinx.serialization.json.putJsonObject
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.lambda.LambdaClient
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -110,6 +116,11 @@ private fun productionRouter(): Router {
         RequestAccountDeletion(
             disabler = CognitoAccountAdmin(cognito, userPoolId),
             starter = LambdaDeletionStarter(LambdaClient.create(), requireEnv(ENV_DELETION_FUNCTION_NAME)),
+            apple = AppleAccessEnding(
+                identities = CognitoAppleIdentities(cognito, userPoolId),
+                tokens = DynamoDbAppleTokens(dynamoDb, tableName),
+                revoker = AppleApiRevoker(SecretsManagerAppleKey(SecretsManagerClient.create())),
+            ),
         )
     val exercises = DynamoDbExerciseStore(dynamoDb, tableName)
     val catalogue = Catalogue.bundled()
