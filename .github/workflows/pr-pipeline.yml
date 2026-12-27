@@ -14,12 +14,12 @@ name: pr-pipeline
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'epic/**']   # epic/BRF-nnn: a Brief built beside others (sdlc/run.yaml -> parallel_briefs)
   # L-047: every merge runs it on main too. Only a run on the default branch writes the Gradle cache (setup-gradle is read-only
   # on pull requests), so without it the Kotlin jobs had no cache of their own and fetched from Maven Central at once (HTTP 429);
   # and `sdlc/run accept` counts only runs on main, so the ui cases had none since the last start by hand.
   push:
-    branches: [main]
+    branches: [main, 'epic/**']   # epic/BRF-nnn: a Brief built beside others (sdlc/run.yaml -> parallel_briefs)
   workflow_dispatch:
 
 permissions:
@@ -105,22 +105,8 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        # The pull request that merges a Brief's epic branch into main brings the epic's own fast-lane changes of the feature folders,
-        # which passed this check there (epic-branch.md, "What went wrong"). So for it, the newest commit of the epic that changed a
-        # feature file must be such a step; any other change of a feature file is refused, as in every pull request.
-        run: |
-          base="$(sdlc/ci/pr-base.sh "$BASE_SHA")"
-          if [[ "$GITHUB_HEAD_REF" == epic/* && "$TITLE" != PLAN-* ]]; then
-            git diff --name-only "$base"...HEAD -- sdlc/features | while read -r file; do
-              step="$(git log -1 --no-merges --format=%s "$base..HEAD" -- "$file")"
-              if [[ ! "$step" =~ ^(FLC-[0-9]{3}/TASK-1:|Consolidate\ CP-[0-9]{3}\ |Retire\ ) ]]; then
-                echo "::error::$file was last changed on the epic by \"$step\", which may not change the feature folders"; exit 1
-              fi
-              echo "$file: $step"
-            done
-            exit 0
-          fi
-          sdlc/ci/sdlc-change-check.sh "$TITLE" "$base"
+        # Also knows the pull requests of a parallel Brief: "Bring main into epic/BRF-nnn" and "Land BRF-nnn: …" (framework L-095)
+        run: sdlc/ci/sdlc-change-check.sh "$TITLE" "$(sdlc/ci/pr-base.sh "$BASE_SHA")"
       - name: Framework change records a lesson
         if: github.event_name == 'pull_request'
         env:
@@ -345,6 +331,16 @@ jobs:
           role-to-assume: ${{ vars.AWS_CHECK_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true
+      # An epic is deployed to dev only once it contains main (epic-contains-main.sh), so the diff is made as if it did. Otherwise
+      # everything main added to dev since would count as removed by the epic. In a conflict the epic's lines are kept.
+      - name: Bring main into the epic for the diff
+        if: needs.changes.outputs.infra == 'true' && startsWith(github.base_ref, 'epic/')
+        working-directory: .
+        run: |
+          git fetch --quiet --unshallow origin
+          git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+          git -c user.name=pipeline -c user.email=pipeline@localhost merge --quiet --no-edit -X ours origin/main
+          (cd infra && npm ci)
       - if: >-
           needs.changes.outputs.infra == 'true' && github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
@@ -356,7 +352,9 @@ jobs:
           needs.changes.outputs.infra == 'true' && github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
         working-directory: .
-        run: .github/scripts/check-cdk-diff.py "$RUNNER_TEMP/cdk-diff.txt" --approved sdlc/approved-infra-changes.txt
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: .github/scripts/check-stored-data.sh "$RUNNER_TEMP/cdk-diff.txt" "$BASE_SHA"
 
   # PLAN-001/TASK-12: gate on the test results per case (Test design rules 8, 9, 13). A case is required when its implementing task
   # is merged (a title in main's history) or is this change request's task (--current, from the title).
@@ -409,7 +407,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh
+        run: shellcheck .github/scripts/dev-turn.sh .github/scripts/test-dev-turn.sh .github/scripts/epic-contains-main.sh .github/scripts/check-stored-data.sh .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       # PLAN-004/TASK-14: the configuration the deploy passes to the app builds, run on sample stack outputs.
@@ -452,6 +450,8 @@ jobs:
         run: .github/scripts/test-dev-destructive.sh
       - name: Typed texts removed from the Android logs (fixtures)
         run: .github/scripts/test-remove-typed-text.sh
+      - name: Turns on dev (faked GitHub API)
+        run: .github/scripts/test-dev-turn.sh
       - name: Stored-data check of the CDK diff (fixtures)
         run: .github/scripts/test-check-cdk-diff.py
       # PLAN-005/TASK-3 (ARCH-005 D-8): the theme generator's block muscle_picture, also a missing value.

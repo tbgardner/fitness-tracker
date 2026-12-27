@@ -15,6 +15,10 @@ runs:
         distribution: temurin
         java-version: ${{ inputs.java-version }}
     - uses: gradle/actions/setup-gradle@v5
+      with:
+        # Gradle's cache is written on the default branch (the action's default) and on pushes to an epic branch: pull
+        # requests into the epic can read what the epic's own runs saved, not only main's older code
+        cache-read-only: ${{ github.ref_name != github.event.repository.default_branch && !(github.event_name == 'push' && startsWith(github.ref_name, 'epic/')) }}
     - uses: actions/setup-python@v6
       with:
         python-version: '3.12'
