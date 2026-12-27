@@ -144,7 +144,7 @@ export class FitnessStack extends Stack {
     this.accountDeletion.alias.grantInvoke(this.apiFunction.function);
     // The deletion function deletes the profile item, then the rest of the user's partition, then the account (AP-8).
     this.table.table.grant(this.accountDeletion.function, 'dynamodb:DeleteItem', 'dynamodb:Query', 'dynamodb:BatchWriteItem');
-    this.identity.userPool.grant(this.accountDeletion.function, 'cognito-idp:AdminDeleteUser');
+    this.identity.userPool.grant(this.accountDeletion.function, 'cognito-idp:AdminDeleteUser', 'cognito-idp:AdminGetUser');
     addApiRoutes(this.httpApi.api, this.apiFunction.alias);
 
     if (this.codeCatcher) {
