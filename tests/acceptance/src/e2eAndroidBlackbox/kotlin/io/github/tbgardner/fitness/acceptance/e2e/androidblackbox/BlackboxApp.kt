@@ -145,8 +145,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      * The edit field whose label is only read, not drawn, such as "Search exercises" and a set's fields (UXD-005 §3): the label is
      * the description of an element inside the EditText.
      */
-    private fun describedFieldSelector(label: String): BySelector =
-        By.clazz("android.widget.EditText").hasDescendant(By.desc(label))
+    private fun describedFieldSelector(label: String): BySelector = By.clazz("android.widget.EditText").hasDescendant(By.desc(label))
 
     private fun fieldSelectors(label: String) = listOf(fieldSelector(label), describedFieldSelector(label))
 

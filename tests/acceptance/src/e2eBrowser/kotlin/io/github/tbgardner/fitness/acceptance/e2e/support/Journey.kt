@@ -293,7 +293,9 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
                 screenshot("save-failed")
                 fail("Saving the workout failed: the app shows \"$shownError\"")
             }
-            val saved = logWorkout.count() > 0 && logWorkout.last().isEnabled && savingMark.count() == 0 &&
+            val saved = logWorkout.count() > 0 &&
+                logWorkout.last().isEnabled &&
+                savingMark.count() == 0 &&
                 page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.SAVE_WORKOUT)).count() == 0
             if (saved) return
             if (System.currentTimeMillis() > deadline) {
