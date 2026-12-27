@@ -18,7 +18,8 @@
 #    recorded to event-log.txt in that module's build/e2e-screens/, which the workflows upload, so that an activity restart can be
 #    explained. The file holds events only (no app output, no test data).
 # Usage: run-android-e2e.sh <Gradle properties...>
-# Environment: GRADLE (default: the repository's gradlew), ADB (default: adb), EMULATOR_WAIT_LIMIT (seconds, default 120);
+# Environment: MODULES (default: both; one of the names above runs only that module: deploy.yml runs them in two jobs),
+#   GRADLE (default: the repository's gradlew), ADB (default: adb), EMULATOR_WAIT_LIMIT (seconds, default 120);
 #   set them only to test this script.
 set -uo pipefail
 
@@ -30,6 +31,13 @@ modules=(
   "acceptance-android e2eAndroid"
   "acceptance-android-blackbox e2eAndroidBlackbox"
 )
+
+if [ -n "${MODULES:-}" ]; then
+  chosen=()
+  for entry in "${modules[@]}"; do if [ "${entry%% *}" = "$MODULES" ]; then chosen+=("$entry"); fi; done
+  if [ "${#chosen[@]}" = 0 ]; then echo "run-android-e2e.sh: no module $MODULES" >&2; exit 2; fi
+  modules=("${chosen[@]}")
+fi
 
 screens_on_device="/data/local/tmp/fitness-e2e-screens"
 adb="${ADB:-adb}"

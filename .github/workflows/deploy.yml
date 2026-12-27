@@ -5,9 +5,9 @@
 # TASK-11 adds the web app upload (COMP-8): each deploy job deploys its stack, builds the wasmJs app with that stack's outputs
 # (DES-001 §3.1 "Construction") and deploys the stack again with the build, which uploads it to the bucket. The upload exists
 # only in that second deployment.
-# PLAN-001/TASK-12: after the dev deployment, the post-deployment test job (acceptance-dev) runs the integration level and the e2e
-# level in a browser (Playwright, the web app in dev) and on the Android emulator against dev with the test role and the
-# acceptance helper, and gates them with check_cases.py (DES-001 §10, Q-10, Q-TASK-12-1 to Q-TASK-12-3).
+# PLAN-001/TASK-12: after the dev deployment, the post-deployment tests (acceptance-dev-tests, three parts at once) run the integration
+# level and the e2e level in a browser (Playwright, the web app in dev) and on the Android emulator against dev with the test role and the
+# acceptance helper, and the job acceptance-dev gates them with check_cases.py (DES-001 §10, Q-10, Q-TASK-12-1 to Q-TASK-12-3).
 # FLC-032 (D-12, D-10): job `changes` classifies the push. A push that changes only records (sdlc/, adapters/, Markdown, .gitignore)
 # runs no other job. A push that changes only records and acceptance tests skips the build and both deployments, and runs the
 # post-deployment tests against the dev deployment already there. Anything else, and every manual run, is code and runs in full.
@@ -249,12 +249,18 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  # The post-deployment test job (DES-001 §10, Q-10; PLAN-001/TASK-12). Runs in the GitHub environment dev, the only one whose jobs
-  # may assume the test role (D-12, §9); the prod deployment waits for it (FLC-020). Only in a run started by hand (FLC-054). A failure of a required case here is a bug for the fast
-  # lane (DES-001 §13). CI logs are public: no step prints codes, tokens or email addresses (the test tasks print only failed test
+  # The post-deployment tests (DES-001 §10, Q-10; PLAN-001/TASK-12), in three parts at the same time. They run in the GitHub environment
+  # dev, the only one whose jobs may assume the test role (D-12, §9). Only in a run started by hand (FLC-054). The job acceptance-dev
+  # below judges the results of all parts together. The parts:
+  #   provider   every test that signs in with the stand-in's fixed Apple and Google accounts, one level after another: those accounts are
+  #              one set for all levels (TST-004 test_data). tests/acceptance/provider-tests.txt and the module acceptance-android-blackbox;
+  #              check-provider-tests.py keeps such a test out of the other parts
+  #   web        the other tests of the integration level and of the e2e level in a browser
+  #   android    the module acceptance-android
+  # The other tests may overlap: a password account is of one level, or of one test and run (TST-001 test_data, FLC-046). CI logs are public: no step prints codes, tokens or email addresses (the test tasks print only failed test
   # names, check_cases.py only case ids and test names); the full results are uploaded as an artifact.
-  acceptance-dev:
-    name: Acceptance tests against dev (integration, e2e)
+  acceptance-dev-tests:
+    name: Tests on dev (${{ matrix.part }})
     needs: [changes, deploy-dev]
     # FLC-054: only in a manual run, which is always `code`: after the dev deployment of this run. A failed or cancelled dev
     # deployment stops the tests, as before. (The `tests` steps below, FLC-032, serve no push any more; kept for a later return.)
@@ -265,10 +271,14 @@ jobs:
       || needs.changes.outputs.class == 'tests')
     runs-on: ubuntu-latest
     timeout-minutes: 210   # 90 for the tests and 120 for the wait for the shared dev accounts (FLC-078)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [provider, web, android]
     environment: dev
-    # One post-deployment test run at a time; a run still waiting is replaced by a newer one, which tests the newer deployment.
+    # Each part runs once at a time; a run still waiting is replaced by a newer one, which tests the newer deployment.
     concurrency:
-      group: acceptance-dev
+      group: acceptance-dev-${{ matrix.part }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -280,6 +290,7 @@ jobs:
           fetch-depth: 0   # check_cases.py reads the merged titles from main's history
       # FLC-078: the fixed provider accounts are shared: wait for an earlier release-matrix run that still uses them (120 minutes at most).
       - name: Wait for the shared dev accounts
+        if: matrix.part == 'provider'
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/wait-for-dev-accounts.sh
@@ -312,11 +323,18 @@ jobs:
       - name: Dev stack properties
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
       # Build everything before the test role's session starts, so the session covers only the test runs.
-      - name: Build the tests and the Android app under test
+      - name: Build the tests and the app under test
+        env:
+          PART: ${{ matrix.part }}
         run: |
+          jvm=(:acceptance:compileTestKotlinJvm :acceptance:compileE2eBrowserKotlinJvm :acceptance:installPlaywrightBrowsers)
+          case "$PART" in
+            provider) tasks=("${jvm[@]}" :acceptance-android-blackbox:assembleDebug :app:assembleDebug) ;;
+            web) tasks=("${jvm[@]}") ;;
+            android) tasks=(:acceptance-android:assembleDebug :app:assembleDebug) ;;
+          esac
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
-          ./gradlew :acceptance-helper-server:installDist :acceptance:compileAcceptanceTests \
-            :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
+          ./gradlew :acceptance-helper-server:installDist "${tasks[@]}" $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -332,22 +350,26 @@ jobs:
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
       # FLC-047: the month's test sign-ups against the cap, before and after the tests (numbers only).
       - name: Test sign-ups this month (before)
-        run: .github/scripts/test-sign-ups.sh before
+        run: .github/scripts/test-sign-ups.sh "before, ${{ matrix.part }}"
       - name: Integration level
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != 'android' }}
+        env:
+          TESTS: ${{ matrix.part == 'provider' && 'provider' || 'others' }}
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
-          ./gradlew :acceptance:integrationTest $DEV_STACK_PROPERTIES
+          ./gradlew :acceptance:integrationTest -Pacceptance.tests="$TESTS" $DEV_STACK_PROPERTIES
       # e2e in a browser: Playwright drives the web app deployed to dev at its CloudFront address (Q-TASK-12-2).
       - name: e2e level in a browser
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != 'android' }}
+        env:
+          TESTS: ${{ matrix.part == 'provider' && 'provider' || 'others' }}
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
-          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eBrowserTest $DEV_STACK_PROPERTIES
+          ./gradlew :acceptance:e2eBrowserTest -Pacceptance.tests="$TESTS" $DEV_STACK_PROPERTIES
       # e2e on the Android emulator: tests/acceptance-android targets :app (Q-TASK-12-1); the helper is 10.0.2.2 from there.
       # tests/acceptance-android-blackbox drives the app from its own process, so it can end the app's process (FLC-002).
       - name: Allow the emulator to use KVM
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != 'web' }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
           sudo udevadm control --reload-rules
@@ -356,7 +378,7 @@ jobs:
       # of creating one. The first run, or one after the cache expired, creates the snapshot and saves it before the tests start.
       - name: AVD cache
         id: avd-cache
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != 'web' }}
         uses: actions/cache/restore@v5
         with:
           path: |
@@ -364,7 +386,7 @@ jobs:
             ~/.android/adb*
           key: avd-api34-google_apis-pixel_2-x86_64
       - name: Create the AVD and its snapshot for the cache
-        if: ${{ !cancelled() && steps.avd-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && matrix.part != 'web' && steps.avd-cache.outputs.cache-hit != 'true' }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 34
@@ -376,7 +398,7 @@ jobs:
           disable-animations: false
           script: echo "Generated the AVD snapshot for the cache."
       - name: Save the AVD cache
-        if: ${{ !cancelled() && steps.avd-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && matrix.part != 'web' && steps.avd-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v5
         with:
           path: |
@@ -384,9 +406,11 @@ jobs:
             ~/.android/adb*
           key: avd-api34-google_apis-pixel_2-x86_64
       - name: e2e level on the Android emulator
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != 'web' }}
         # Pinned to a commit (v2.38.0): this job holds the test role's credentials (REV-TASK-12-r1 F-4).
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          MODULES: ${{ matrix.part == 'provider' && 'acceptance-android-blackbox' || 'acceptance-android' }}
         with:
           api-level: 34
           arch: x86_64
@@ -399,11 +423,11 @@ jobs:
       # PLAN-002/TASK-29 (DES-002 D-11): the Android store screenshots, 1080x1920 from the pixel_2 profile (Google Play phone: a side
       # between 320 and 3840 px, long side at most twice the short side). The check fails the step; the web run adds none.
       - name: Store screenshots (Android)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'android' }}
         run: .github/scripts/collect-store-screenshots.sh android tests/acceptance-android/build/e2e-screens/evidence store-screenshots
       - name: Test sign-ups this month (after)
         if: ${{ !cancelled() }}
-        run: .github/scripts/test-sign-ups.sh after
+        run: .github/scripts/test-sign-ups.sh "after, ${{ matrix.part }}"
       - name: Collect the results
         if: ${{ !cancelled() }}
         run: |
@@ -412,16 +436,10 @@ jobs:
           cp -R tests/acceptance-android/build/outputs/androidTest-results/. acceptance-results/android/ 2>/dev/null || true
           mkdir -p acceptance-results/android/blackbox
           cp -R tests/acceptance-android-blackbox/build/outputs/androidTest-results/. acceptance-results/android/blackbox/ 2>/dev/null || true
-      # The seven new-user cases skip themselves here: their results come from the newest run of dev-destructive.yml (TST-004 exit criteria).
-      - name: Add the results of the dev-destructive job
-        if: ${{ !cancelled() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/add-dev-destructive-results.sh acceptance-results
       # The store screenshots cases (TC-10.1.1, TC-10.3.1, TC-10.3.2) are e2e-ios cases (TST-002 v4): the iOS run joins this artifact, the
       # newest one, with its own set and runs them. This gate runs the levels integration and e2e only.
       - name: Upload the store screenshots (Android)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'android' }}
         uses: actions/upload-artifact@v6
         with:
           name: store-screenshots-android
@@ -431,7 +449,7 @@ jobs:
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
-          name: acceptance-dev-results
+          name: dev-tests-${{ matrix.part }}   # not "results": sdlc/run reads every artifact with that word, and would count tests twice
           path: |
             acceptance-results/
             tests/acceptance/build/e2e-artifacts/
@@ -439,6 +457,50 @@ jobs:
             tests/acceptance-android-blackbox/build/e2e-android-gradle.log
             tests/acceptance-android/build/e2e-screens/
             tests/acceptance-android-blackbox/build/e2e-screens/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12'
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
+      # A failed required case fails its part, so that "re-run failed jobs" repeats that part and the job acceptance-dev only.
+      - name: Required cases that failed in this part
+        if: ${{ !cancelled() }}
+        run: .github/scripts/dev-tests-part.sh acceptance-results integration e2e
+
+  # The gate on the dev tests: the results of all parts, judged together by check_cases.py. The prod deployment waits for it (FLC-020), and
+  # release-gate.sh and wait-for-dev-accounts.sh know it by its name. It fails when a part failed or was cancelled, whatever its results.
+  acceptance-dev:
+    name: Acceptance tests against dev (integration, e2e)
+    needs: [changes, deploy-dev, acceptance-dev-tests]
+    if: ${{ !cancelled() && needs.acceptance-dev-tests.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read     # the results of the newest dev-destructive run, from another workflow run
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      # One folder per part: acceptance-results/dev-tests-<part>/
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: dev-tests-*
+          path: acceptance-results
+      # The seven new-user cases skip themselves here: their results come from the newest run of dev-destructive.yml (TST-004 exit criteria).
+      - name: Add the results of the dev-destructive job
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/add-dev-destructive-results.sh acceptance-results
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: acceptance-dev-results
+          path: acceptance-results/
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/setup-python@v6
@@ -450,6 +512,11 @@ jobs:
       - name: check_cases.py (integration, e2e)
         if: ${{ !cancelled() }}
         run: .github/scripts/acceptance-gate.sh acceptance-results integration e2e
+      - name: Every part finished
+        if: ${{ !cancelled() && needs.acceptance-dev-tests.result != 'success' }}
+        run: |
+          echo "::error::A part of the dev tests failed or was cancelled: see the jobs \"Tests on dev\"."
+          exit 1
 
   deploy-prod:
     name: Deploy to prod
