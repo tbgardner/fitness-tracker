@@ -29,10 +29,10 @@ object ExerciseTexts {
     fun group(name: String) = name.replaceFirstChar { it.uppercase() }
 }
 
-/** From the signed-in screen to the exercise picker: "Log workout", then "Add exercise" (DES-001 §3.2). */
+/** From the signed-in screen to the exercise picker: "Log workout", then the exercise search (see [Visitor.openExerciseSearch]). */
 fun Visitor.openExercisePicker() {
     startNewWorkout()
-    click(WorkoutTexts.ADD_EXERCISE)
+    openExerciseSearch()
 }
 
 /** Picks [group] (a group's name such as "shoulders") in the form's selector with the label [selector]. */

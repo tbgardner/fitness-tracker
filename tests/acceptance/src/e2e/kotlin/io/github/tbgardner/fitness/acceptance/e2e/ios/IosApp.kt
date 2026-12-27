@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -102,7 +103,7 @@ class IosApp(private val test: ComposeUiTest) {
      */
     fun startNewWorkout() {
         test.onNode(
-            hasText(LOG_WORKOUT) and hasClickAction() and
+            hasText(LOG_WORKOUT) and hasClickAction() and isEnabled() and
                 !hasAnyAncestor(hasContentDescription(EMPTY_MONTH)) and
                 !hasAnyAncestor(hasContentDescription(DAY_PANEL)),
         ).performClick()
@@ -110,15 +111,26 @@ class IosApp(private val test: ComposeUiTest) {
     }
 
     /**
-     * Presses "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
-     * workout (FLC-019), so "Log workout" is shown and "Save workout" is gone.
+     * Presses "Save workout" and waits until the save has finished. The calendar home is shown at once, while the workout is still
+     * being saved; "Log workout" can be pressed only after the API stored it (CP-005/US-3, ARCH-005 D-6). The limit is above the
+     * 15 s after which the app itself gives a save up (ARCH-005 Q-2).
      */
     fun saveWorkout() {
         press(SAVE_WORKOUT)
-        test.waitUntil("the calendar home is shown after Save workout", 10_000) {
-            test.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() &&
+        test.waitUntil("\"Log workout\" can be pressed after Save workout", 20_000) {
+            test.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() &&
                 test.onAllNodes(hasText(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    /** Opens the selected day's workout: the group "Workout <HH:mm>" is what can be pressed, not the texts inside it. */
+    fun openWorkoutOfSelectedDay() {
+        val group = SemanticsMatcher("is the group \"Workout <HH:mm>\"") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.matches(Regex("Workout \\d{2}:\\d{2}")) }
+        }
+        waitFor(group)
+        test.onNode(group).performClick()
+        test.waitForIdle()
     }
 
     fun signUp(email: String, password: String) {

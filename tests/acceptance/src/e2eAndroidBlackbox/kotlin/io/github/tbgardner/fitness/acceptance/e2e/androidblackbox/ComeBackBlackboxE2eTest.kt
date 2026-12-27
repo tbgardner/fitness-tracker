@@ -39,7 +39,7 @@ class ComeBackBlackboxE2eTest {
             app.chooseResult(exercise)
             sets.forEachIndexed { index, (reps, weight) ->
                 val n = index + 1
-                app.press("Add set to $exercise")
+                app.pressInForm("Add set to $exercise")
                 app.type(repsLabel(n), reps)
                 app.type(weightLabel(n), weight)
             }

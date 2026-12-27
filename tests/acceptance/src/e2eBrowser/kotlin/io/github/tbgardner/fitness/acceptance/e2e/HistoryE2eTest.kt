@@ -4,6 +4,7 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.addSet
+import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
 import io.github.tbgardner.fitness.acceptance.e2e.support.deviceTimeZone
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.logOutAndIn
@@ -14,6 +15,7 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.seeNoDotInside
 import io.github.tbgardner.fitness.acceptance.e2e.support.showMonthOf
 import io.github.tbgardner.fitness.acceptance.e2e.support.today
 import io.github.tbgardner.fitness.acceptance.e2e.support.useTimeZone
+import io.github.tbgardner.fitness.acceptance.e2e.support.workoutOfSelectedDay
 import org.junit.Test
 import kotlin.test.assertTrue
 
@@ -56,7 +58,8 @@ class HistoryE2eTest {
 
             // When it is edited (8 reps, moved to 5 March 2026) and saved
             visitor.click(WorkoutTexts.dayCell(today))
-            visitor.click(squat)
+            // The workout's group is what can be pressed, not the texts inside it
+            visitor.workoutOfSelectedDay().clickByMouse()
             visitor.fill(WorkoutTexts.reps(squat, 1), "8")
             visitor.fill(ExerciseTexts.DATE_TIME, HistoryTexts.dateTime("2026-03-05", "10:00"))
             visitor.screenshot("workout-edited")
@@ -76,7 +79,7 @@ class HistoryE2eTest {
             // and previous performance shows the edited set
             visitor.click(Texts.CALENDAR)
             visitor.startNewWorkout()
-            visitor.click(WorkoutTexts.ADD_EXERCISE)
+            visitor.openExerciseSearch()
             visitor.fill(WorkoutTexts.SEARCH_EXERCISES, squat)
             visitor.choose(squat)
             visitor.addSet(squat)

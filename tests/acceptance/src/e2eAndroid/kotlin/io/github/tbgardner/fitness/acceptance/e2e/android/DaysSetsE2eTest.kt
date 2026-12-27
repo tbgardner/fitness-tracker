@@ -134,8 +134,9 @@ class DaysSetsE2eTest {
                 // Then the three sets are shown together as a drop set, in the order 8 × 60, 6 × 40, 5 × 30
                 app.seeDropOn(exercise, 2)
                 app.seeDropOn(exercise, 3)
+                // In the merged tree, as AndroidApp.typeInto: the label is a node inside the field, so only there the field has it.
                 val fieldTexts = { label: String ->
-                    rule.onAllNodes(hasSetTextAction() and (hasText(label) or hasContentDescription(label)), useUnmergedTree = true)
+                    rule.onAllNodes(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
                         .fetchSemanticsNodes().first().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
                 }
                 listOf(8 to "60", 6 to "40", 5 to "30").forEachIndexed { index, (reps, weight) ->

@@ -18,6 +18,7 @@ private const val LOG_OUT = "Log out"
 private const val PROFILE = "Profile"
 private const val NAVIGATION_BAR = "Navigation bar"
 private const val LOG_WORKOUT = "Log workout"
+private const val SAVE_WORKOUT = "Save workout"
 private const val KEYBOARD_TIMEOUT = 5_000L
 private const val KEYBOARD_OPENING = 3_000L
 private const val KEYBOARD_POLL = 200L
@@ -140,12 +141,30 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      */
     private fun fieldSelector(label: String): BySelector = By.clazz("android.widget.EditText").hasDescendant(By.text(label))
 
+    /**
+     * The edit field whose label is only read, not drawn, such as "Search exercises" and a set's fields (UXD-005 §3): the label is
+     * the description of an element inside the EditText.
+     */
+    private fun describedFieldSelector(label: String): BySelector =
+        By.clazz("android.widget.EditText").hasDescendant(By.desc(label))
+
+    private fun fieldSelectors(label: String) = listOf(fieldSelector(label), describedFieldSelector(label))
+
     private fun field(label: String): UiObject2 {
         val editText = By.clazz("android.widget.EditText")
-        return device.waitToFind(fieldSelector(label), TIMEOUT)
-            ?: device.waitToFind(editText.text(label), SHORT_TIMEOUT)
-            ?: device.waitToFind(editText.desc(label), SHORT_TIMEOUT)
+        return waitToFindAny(fieldSelectors(label) + listOf(editText.text(label), editText.desc(label)), TIMEOUT)
             ?: failWithScreen("no field $label")
+    }
+
+    /** The element of the first of [selectors] that is shown within [timeout], or null. */
+    private fun waitToFindAny(selectors: List<BySelector>, timeout: Long): UiObject2? {
+        val deadline = System.currentTimeMillis() + timeout
+        while (true) {
+            selectors.firstNotNullOfOrNull { device.findObject(it) }?.let { return it }
+            if (System.currentTimeMillis() >= deadline) return null
+            Thread.sleep(STALE_WAIT)
+            dropKeptScreen()
+        }
     }
 
     /**
@@ -163,7 +182,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
                 device.waitForIdle()
                 // Only a focused field takes the keys: a field that is leaving the screen takes the click and focuses nothing.
                 // A fresh lookup, not the clicked object, which may be stale by now.
-                val focused = device.waitToFind(fieldSelector(label).focused(true), FOCUS_TIMEOUT)
+                val focused = waitToFindAny(fieldSelectors(label).map { it.focused(true) }, FOCUS_TIMEOUT)
                 if (focused != null) {
                     focused.text = ""
                     runShellQuietly("input text ${inputTextArgument(value)}")
@@ -234,12 +253,12 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     fun closeKeyboard() = device.closeKeyboard()
 
     /**
-     * Scrolls the screen down, as a user does, until [selector] is shown: UiAutomator does not see what is below the visible part
+     * Scrolls the screen down, as a user does, until one of [selectors] is shown: UiAutomator does not see what is below the visible part
      * (FLC-086). It checks nothing itself: the step that follows looks the element up and fails when it is not there.
      */
-    private fun scrollDownTo(selector: BySelector) {
+    private fun scrollDownTo(vararg selectors: BySelector) {
         repeat(SCROLLS) {
-            if (device.waitToSee(selector, SHORT_TIMEOUT)) return
+            if (waitToFindAny(selectors.toList(), SHORT_TIMEOUT) != null) return
             retryWhenStale { device.findObject(By.pkg(packageName).scrollable(true))?.scroll(Direction.DOWN, SCROLL_PERCENT) }
             device.waitForIdle()
         }
@@ -253,7 +272,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     }
 
     /** Scrolls down to the field [label] when it is below the visible part of the screen. */
-    fun scrollToField(label: String) = scrollDownTo(fieldSelector(label))
+    fun scrollToField(label: String) = scrollDownTo(*fieldSelectors(label).toTypedArray())
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON)
@@ -315,7 +334,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     }
 
     /** Whether a field with this label is shown now (no wait). */
-    fun hasField(label: String): Boolean = device.hasObject(fieldSelector(label))
+    fun hasField(label: String): Boolean = fieldSelectors(label).any { device.hasObject(it) }
 
     /** Waits until the notice step ("One more step") or a signed-in screen is shown and tells which; fails with the screen otherwise. */
     fun noticeStepOrSignedIn(noticeHeading: String): Boolean {
@@ -389,13 +408,28 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      */
     fun startNewWorkout() = pressLast(LOG_WORKOUT)
 
-    /** Waits for the search result row [name] of the exercise picker and chooses it (the search field holds the same text). */
+    /**
+     * Waits for the search result row [name] of the exercise picker and chooses it. The search field holds the same text, so the
+     * row is waited for by its details button, which no other element has, with the keyboard closed (FLC-086).
+     */
     fun chooseResult(name: String) {
-        retryWhenStale {
-            device.waitToSee(By.text(name).clickable(true), TIMEOUT)
-            (device.findObjects(By.text(name).clickable(true)).firstOrNull() ?: failWithScreen("no result $name")).click()
-        }
-        device.waitForIdle()
+        closeKeyboard()
+        seeLabelContaining("Details of $name")
+        chooseRow(name)
+    }
+
+    /**
+     * Closes the keyboard, presses "Save workout" and waits until the save has finished. The calendar is shown at once, while the
+     * workout is still being saved; "Log workout" can be pressed only after the API stored it (CP-005/US-3, ARCH-005 D-6).
+     */
+    fun saveWorkout() {
+        closeKeyboard()
+        press(SAVE_WORKOUT)
+        val button = By.clickable(true).enabled(true)
+        // Compose can give the text to the button itself or to a node inside it (FLC-016).
+        val logWorkout = listOf(By.copy(button).text(LOG_WORKOUT), By.copy(button).hasDescendant(By.text(LOG_WORKOUT)))
+        val saved = waitToFindAny(logWorkout, SAVE_TIMEOUT)
+        if (saved == null) failWithScreen("\"$LOG_WORKOUT\" can't be pressed after \"$SAVE_WORKOUT\": the save has not finished")
     }
 
     /** Closes the keyboard when it is shown, so that the buttons below the fields can be reached. */
@@ -507,6 +541,9 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         private const val DEFAULT_BROWSER = "com.android.chrome"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
+
+        /** Above the 15 s after which the app itself gives a save up (ARCH-005 Q-2). */
+        private const val SAVE_TIMEOUT = 20_000L
         private const val NEXT_SCREEN_TIMEOUT = 15_000L
         private const val FOCUS_TIMEOUT = 3_000L
         private const val LAUNCH_ATTEMPTS = 3

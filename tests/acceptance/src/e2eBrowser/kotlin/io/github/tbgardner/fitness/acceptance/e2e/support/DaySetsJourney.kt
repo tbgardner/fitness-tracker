@@ -30,7 +30,7 @@ private fun weightLabel(exercise: String, n: Int, bodyweight: Boolean) =
 fun Visitor.logSets(exercise: String, sets: List<SetToLog>, dateTime: String? = null, bodyweight: Boolean = false) {
     startNewWorkout()
     if (dateTime != null) fill(ExerciseTexts.DATE_TIME, dateTime)
-    click(WorkoutTexts.ADD_EXERCISE)
+    openExerciseSearch()
     fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
     choose(exercise)
     page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.addSet(exercise))).first()

@@ -118,7 +118,7 @@ fun Visitor.profileField(identity: Pair<String, String>, field: String): String 
 /** Logs one workout dated now with one exercise and [sets] sets of [reps] at [weightKg], and saves it. */
 fun Visitor.logWorkoutSets(exercise: String, sets: Int, reps: Int, weightKg: String) {
     startNewWorkout()
-    click(WorkoutTexts.ADD_EXERCISE)
+    openExerciseSearch()
     fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
     choose(exercise)
     for (n in 1..sets) {
