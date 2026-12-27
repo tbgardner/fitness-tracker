@@ -76,4 +76,13 @@ helper_line="$(grep -n 'start-acceptance-helper.sh' "$d" | head -1 | cut -d: -f1
 tests_line="$(grep -n ':acceptance:jvmTest' "$d" | head -1 | cut -d: -f1)"
 if [ -n "$count_line" ] && [ "$count_line" -lt "$helper_line" ] && [ "$count_line" -lt "$tests_line" ]; then echo "ok: the count is read before the tests"
 else echo "FAIL: the count is not read before the helper and the tests"; fail=1; fi
+# Every step that runs the tests and has `!cancelled()` (which replaces the default success()) must also need the count step's success.
+bad="$(awk '
+  function flush() { if (blk ~ /gradlew/ && blk ~ /Test/ && blk ~ /!cancelled\(\)/ && blk !~ /steps\.count\.outcome == .success./) n++; blk = "" }
+  /^      - / { flush() }
+  /^ *#/ { next }
+  { blk = blk "\n" $0 }
+  END { flush(); print n + 0 }' "$d")"
+if [ "$bad" = 0 ] && grep -q 'id: count' "$d"; then echo "ok: no test step can run after the count step stopped the job"
+else echo "FAIL: $bad test step(s) with !cancelled() do not need the count step's success"; fail=1; fi
 exit "$fail"

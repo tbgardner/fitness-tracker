@@ -104,6 +104,7 @@ jobs:
           role-duration-seconds: 7200
       # The count first: fewer than 6 units left of the cap of 45 stops the job with an error, before any user is made.
       - name: Stand-in count of billed users (before)
+        id: count
         run: .github/scripts/dev-destructive-count.sh check
       - name: Start the acceptance helper
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
@@ -114,8 +115,10 @@ jobs:
           ./gradlew :acceptance:jvmTest \
             --tests '*tst_004_tc_3_4_1_*' --tests '*tst_004_tc_3_4_2_*' --tests '*tst_004_tc_6_3_2_*' \
             --tests '*tst_004_tc_6_5_1_*' --tests '*tst_004_tc_7_2_1_*' $DEV_STACK_PROPERTIES
+      # `!cancelled()` replaces the default success(): the step runs after failed integration cases, but only when the count step
+      # succeeded, never after it stopped the job (fewer than 6 units left) or was skipped by an earlier failure (REV-TASK-38-r1 F-1).
       - name: e2e level in a browser (TC-5.5.1, TC-6.4.1)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.count.outcome == 'success' }}
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
           ./gradlew :acceptance:e2eBrowserTest --tests '*tst_004_tc_5_5_1*' --tests '*tst_004_tc_6_4_1*' $DEV_STACK_PROPERTIES
