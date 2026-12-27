@@ -41,6 +41,7 @@ internal fun AuthFlow(
     failedStart: ProviderStart? = null,
     failedError: AuthError = AuthError.ProviderFailed,
     onProviderStart: (ProviderStart) -> Unit = {},
+    appleNote: Boolean = false,
 ) {
     // A provider sign-in that could not be completed after the provider page (ARCH-004 §3.1: getProfile) comes back to the
     // screen it started from, with the failed message.
@@ -69,6 +70,7 @@ internal fun AuthFlow(
             onVerifyYourEmail = { screen = AuthScreen.VerifyYourEmail },
             providerSignIn = fromLogin,
             providerOutcome = failure.takeIf { failedStart == ProviderStart.Login },
+            appleNote = appleNote,
         )
         AuthScreen.SignUp -> SignUpScreen(
             cognitoClient = cognitoClient,

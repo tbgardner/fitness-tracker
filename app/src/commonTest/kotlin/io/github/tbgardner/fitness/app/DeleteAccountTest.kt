@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.account_info_remove_apple_access
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.delete_account_warning
@@ -59,6 +60,32 @@ class DeleteAccountTest {
         assertEquals(1, client.signOuts)
         onNode(hasText("Confirm deletion")).assertDoesNotExist()
         onNode(hasText("Log out")).assertDoesNotExist()
+    }
+
+    @Test
+    fun anAcceptedDeletionWithoutAppleAccessRemovedShowsTheAppleNoteOnLogIn() = runComposeUiTest {
+        val api = DeletionApi(appleAccessRemoved = false)
+        openConfirmation(DeletionClient(), api)
+
+        typeConfirmation("DELETE")
+        press("Confirm deletion")
+
+        waitForNode(hasText("Log in") and hasClickAction())
+        onNode(hasText(getString(Res.string.account_info_remove_apple_access))).assertExists()
+        // Pressing the form's button clears it, as it clears the cancelled message (UXD-004 §5).
+        press("Log in")
+        onNode(hasText(getString(Res.string.account_info_remove_apple_access))).assertDoesNotExist()
+    }
+
+    @Test
+    fun anAcceptedDeletionWithAppleAccessRemovedShowsNoAppleNote() = runComposeUiTest {
+        openConfirmation(DeletionClient(), DeletionApi(appleAccessRemoved = true))
+
+        typeConfirmation("DELETE")
+        press("Confirm deletion")
+
+        waitForNode(hasText("Log in") and hasClickAction())
+        onNode(hasText(getString(Res.string.account_info_remove_apple_access))).assertDoesNotExist()
     }
 
     @Test
@@ -146,7 +173,7 @@ class DeleteAccountTest {
 
     private fun failedDeletion(message: StringResource, answer: suspend () -> HttpStatusCode) = runComposeUiTest {
         val client = DeletionClient()
-        val api = DeletionApi(answer)
+        val api = DeletionApi(answer = answer)
         openConfirmation(client, api)
         typeConfirmation("DELETE")
 
@@ -195,7 +222,10 @@ class DeleteAccountTest {
 }
 
 /** getProfile of user@example.com, and a requestAccountDeletion that records the bodies it gets. */
-private class DeletionApi(private val answer: suspend () -> HttpStatusCode = { HttpStatusCode.Accepted }) {
+private class DeletionApi(
+    private val appleAccessRemoved: Boolean = true,
+    private val answer: suspend () -> HttpStatusCode = { HttpStatusCode.Accepted },
+) {
     val requests = mutableListOf<String>()
 
     val client = FitnessApiClient(
@@ -206,7 +236,7 @@ private class DeletionApi(private val answer: suspend () -> HttpStatusCode = { H
                 requests += request.body.toByteArray().decodeToString()
                 val status = answer()
                 respond(
-                    if (status.isSuccess()) """{"appleAccessRemoved":true}""" else "",
+                    if (status.isSuccess()) """{"appleAccessRemoved":$appleAccessRemoved}""" else "",
                     status,
                     headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )

@@ -119,6 +119,7 @@ fun App(
                             providerSignIn = gatedSignIn,
                             failedStart = remember { sessionEnd.takeFailedStart() },
                             failedError = remember { sessionEnd.failedError },
+                            appleNote = remember { sessionEnd.takeAppleNote() },
                             onProviderStart = {
                                 sessionEnd.providerStarted(it)
                                 onProviderStart(it == ProviderStart.SignUp)
@@ -175,6 +176,12 @@ fun App(
                             sessionEnd.askedByApp()
                             scope.launch { cognitoClient.signOut() }
                         },
+                        // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
+                        onAccountDeleted = { appleAccessRemoved ->
+                            sessionEnd.askedByApp()
+                            if (!appleAccessRemoved) sessionEnd.appleNoteDue()
+                            scope.launch { cognitoClient.signOut() }
+                        },
                     )
                 }
             }
@@ -229,6 +236,15 @@ private class SessionEnd {
 
     /** The screen to return to with the failed message, once. */
     fun takeFailedStart(): ProviderStart? = failedFrom.also { failedFrom = null }
+
+    private var appleNote = false
+
+    /** A deletion that Apple did not accept: the next Log in says how to remove Fiare from the Apple account. */
+    fun appleNoteDue() {
+        appleNote = true
+    }
+
+    fun takeAppleNote(): Boolean = appleNote.also { appleNote = false }
 
     fun started() {
         expired = true

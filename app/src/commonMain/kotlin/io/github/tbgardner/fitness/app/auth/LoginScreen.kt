@@ -36,6 +36,7 @@ internal fun LoginScreen(
     onVerifyYourEmail: () -> Unit,
     providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
     providerOutcome: AuthError? = null,
+    appleNote: Boolean = false,
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -43,7 +44,7 @@ internal fun LoginScreen(
     var messageIsError by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val provider = rememberProviderSignInState(providerSignIn, providerOutcome)
+    val provider = rememberProviderSignInState(providerSignIn, providerOutcome, appleNote)
     val locked = busy || provider.busy
 
     fun logIn() {

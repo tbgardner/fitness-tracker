@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.account_info_remove_apple_access
 import io.github.tbgardner.fitness.app.resources.logo_apple
 import io.github.tbgardner.fitness.app.resources.logo_google
 import io.github.tbgardner.fitness.app.ui.ErrorCard
@@ -48,20 +49,27 @@ internal class ProviderSignInState(
     private val launcher: ProviderSignInLauncher,
     private val scope: CoroutineScope,
     initialOutcome: AuthError? = null,
+    initialAppleNote: Boolean = false,
 ) {
     var busy by mutableStateOf(false)
         private set
     var outcome by mutableStateOf(initialOutcome)
         private set
 
+    /** The note after a deletion that Apple didn't accept (UXD-004 §3): where the cancelled message stands, until the next press. */
+    var appleNote by mutableStateOf(initialAppleNote)
+        private set
+
     fun clear() {
         outcome = null
+        appleNote = false
     }
 
     fun start(provider: SignInProvider, beforeStart: () -> Unit) {
         if (busy) return
         beforeStart()
         outcome = null
+        appleNote = false
         busy = true
         scope.launch {
             val result = try {
@@ -79,9 +87,13 @@ internal class ProviderSignInState(
 }
 
 @Composable
-internal fun rememberProviderSignInState(launcher: ProviderSignInLauncher, initialOutcome: AuthError? = null): ProviderSignInState {
+internal fun rememberProviderSignInState(
+    launcher: ProviderSignInLauncher,
+    initialOutcome: AuthError? = null,
+    initialAppleNote: Boolean = false,
+): ProviderSignInState {
     val scope = rememberCoroutineScope()
-    return remember(launcher) { ProviderSignInState(launcher, scope, initialOutcome) }
+    return remember(launcher) { ProviderSignInState(launcher, scope, initialOutcome, initialAppleNote) }
 }
 
 /**
@@ -107,7 +119,7 @@ internal fun ProviderSignInSection(state: ProviderSignInState, locked: Boolean, 
     when (state.outcome) {
         // Cancelling is no error: plain text. A failure is on the error card (UXD-004 §3).
         AuthError.ProviderCancelled -> Message(AuthError.ProviderCancelled.message, isError = false, centered = true)
-        null -> {}
+        null -> if (state.appleNote) Message(Res.string.account_info_remove_apple_access, isError = false, centered = true)
         else -> ErrorCard(AuthError.ProviderFailed.message)
     }
     OrDivider(ScreenLabels.OR)
