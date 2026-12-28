@@ -1,0 +1,77 @@
+id: REV-TASK-14-r2
+type: review
+task: PLAN-007/TASK-14
+change_request: "pull request #1056"
+commit: "d5167fc39e3ef7337460ac4c87194e221d923e7c"
+round: 2
+date: 2026-12-28
+packet: "49e6068e969471f23c92e7ac41c8ea081250c472d70f3f7997459bf6d27cf8c1"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:18 'TST-007 TC-1.2.1 the home page names Fiare, ...': unchanged since round 1. It asserts Fiare, the workout-log sentence, the four actions, the link to https://fiare.app/privacy and mailto:contact@fiare.app (:22-32). It passes in a local jest run (infra/jest.acceptance.config.js -t TST-007)."
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:35 'TST-007 TC-1.5.1 nothing on the home page mentions or links the App Store, Google Play or an app to install'. The App Store pattern is now /\\bapp\\s+store\\b(?!s)/i (:39), so it matches the name and not 'app stores'. It checks the whole file without comments: text, alt and aria-label, and link targets. Passes locally."
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:45 'TST-007 TC-2.3.1 \"Get started\" is there once and is the only button, no other control leads to the app, and there is no \"Sign up\" or \"Log in\"'"
+        - "The assertion that the page has no script is gone (:58-60), so the inline head script that ARCH-007 D-2 requires is allowed (resolves F-1)."
+        - "'Sign up' and 'Log in' are now checked only in control labels: link text, <button> text, and the aria-label, alt or title inside each <a> (:70-78). The UXD-007 §5 prose 'You can sign up with an email address' no longer fails the test (resolves F-2)."
+        - "Locally it fails only at :55, because the button still reads 'Open Fiare' and not 'Get started'. That is the missing feature, so it meets the definition of done."
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:80 'TST-007 TC-4.7.1 ...': unchanged since round 1. It fails locally only at :85 (the version is not later than 2026-12-26), which is the missing feature."
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:96 'TST-007 TC-6.2.1 ...': unchanged since round 1. The link must resolve to the constant https://fiare.app/privacy, as the TST-007 infra strategy says. Passes locally."
+  architecture_conformance:
+    - id: ARCH-007 D-2
+      verdict: met
+      evidence:
+        - "The test no longer asserts anything about scripts (home-page.test.ts:58-60), so the page can carry D-2's inline head script."
+    - id: ARCH-007 §3.2
+      verdict: met
+      evidence:
+        - "'Get started' is the only button (:51-56), the links go to /privacy and contact@fiare.app (:62-68), and the notice texts are checked (:88, :92)."
+    - id: "TST-007 strategy (infra, NFR-2 colour check)"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:113 'TST-007 every colour of web/about/about.html is a colour of contracts/theme.yaml': unchanged; passes locally."
+  findings:
+    - id: F-7
+      severity: note
+      about: "TC-2.3.1, tests/acceptance/src/infra/home-page.test.ts:71"
+      text: "linkedLabels scans the whole comment-stripped file, head included, while page.links covers only the body. Today this makes no difference, because the head has no <a>. A script string containing '<a ...>' could add a label, but that would only make the test stricter."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
