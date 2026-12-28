@@ -24,6 +24,13 @@ origin: >
   STANDIN_WWW_PORT to change it, in the style of STANDIN_WEB_PORT and STANDIN_COGNITO_PORT.
 
   This change merges before TASK-9. No test on the protected branch reads ACCEPTANCE_WWW_ADDRESSES yet, so setting it does nothing there.
+
+  Measured on a copy with TASK-9's tests (06867a95): TC-4.1.2 still fails, on its `http://` row, before it reaches the `www` rows. The web
+  app shows the login screen in a new tab, because it keeps no login across tabs until PLAN-007/TASK-11. So the `www` rows can pass only
+  once TASK-11's change is there too. A temporary browser test on that copy opened https://www.fiare.app and http://www.fiare.app: both
+  ended on the stand-in's login screen, `/privacy?a=1&b=2` kept its path and query, and fiare.app and dev.fiare.app were not found.
+  The first answer to the http:// address was a 307, which the stand-in never sends: the browser moved it to https:// by itself. So plain
+  HTTP on the port is proven by the unit test.
 created: 2026-12-28
 drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
 
@@ -89,8 +96,9 @@ task:
     - "With the setting on, http:// and https:// requests for www.fiare.app on the www port both answer 301 to http://127.0.0.1:<web_port> with the same path and query"
     - "ktlintCheck, the sdlc validators and the pull-request pipeline pass"
     - "run-browser-e2e-local.sh still starts and runs the browser level on this branch, without TASK-9's tests"
-    - "On a copy with TASK-9's tests, a local run passes TC-4.1.2 with its www rows, or fails for another reason than the www address"
-    - "After the merge: TASK-9 merges the protected branch into its branch, and a local run there passes the www rows of TC-4.1.2"
+    - "On a copy with TASK-9's tests, the local run's browser reaches the stand-in's web address from https://www.fiare.app and http://www.fiare.app, and finds no address for fiare.app and dev.fiare.app"
+    - "After the merge: TASK-9 merges the protected branch into its branch, and a local run there no longer fails TC-4.1.2 because of the www address"
+    - "After PLAN-007/TASK-11: a local run passes TC-4.1.2 with its www rows; until then the case stays not proven"
     - "Q-TASK-9-1 is closed on PLAN-007/TASK-9's change request as resolved by FLC-151"
 
 approvals:
