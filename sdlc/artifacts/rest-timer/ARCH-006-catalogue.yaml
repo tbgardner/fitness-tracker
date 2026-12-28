@@ -1,0 +1,83 @@
+# Predefined exercise catalogue for ARCH-006: ARCH-005's catalogue with one more value per exercise, `rest`. Nothing else differs.
+# `rest` is the predefined rest time in seconds (CP-006/BR-4): 180, 120 or 60. A custom exercise has 60; the server's code holds
+# that one value. Changing a `rest` here needs a deployment of the API, never a new app version, and never changes a rest time
+# that a user chose (CP-006/US-6.AC-7).
+# Ids are permanent slugs: never rename or reuse an id.
+artifact: ARCH-006
+version: 1
+status: approved
+approved_by: "Tiberiu Gradinariu (PM)"
+approved_at: 2026-12-28
+
+exercises:
+  # chest (11)
+  - { id: barbell-bench-press,        name: Barbell Bench Press,        main: chest,     secondary: arms, rest: 180 }
+  - { id: incline-barbell-bench-press, name: Incline Barbell Bench Press, main: chest,    secondary: shoulders, rest: 180 }
+  - { id: decline-barbell-bench-press, name: Decline Barbell Bench Press, main: chest,    secondary: arms, rest: 180 }
+  - { id: dumbbell-bench-press,       name: Dumbbell Bench Press,       main: chest,     secondary: arms, rest: 120 }
+  - { id: incline-dumbbell-press,     name: Incline Dumbbell Press,     main: chest,     secondary: shoulders, rest: 120 }
+  - { id: dumbbell-fly,               name: Dumbbell Fly,               main: chest,     secondary: null, rest: 60 }
+  - { id: cable-crossover,            name: Cable Crossover,            main: chest,     secondary: null, rest: 60 }
+  - { id: machine-chest-press,        name: Machine Chest Press,        main: chest,     secondary: arms, rest: 120 }
+  - { id: pec-deck,                   name: Pec Deck,                   main: chest,     secondary: null, rest: 60 }
+  - { id: weighted-dip,               name: Dip,                        main: chest,     secondary: arms, bodyweight: true, rest: 120 }
+  - { id: push-up,                    name: Push-Up,                    main: chest,     secondary: arms, bodyweight: true, rest: 120 }
+
+  # back (11)
+  - { id: deadlift,                   name: Deadlift,                   main: back,      secondary: legs, rest: 180 }
+  - { id: rack-pull,                  name: Rack Pull,                  main: back,      secondary: legs, rest: 180 }
+  - { id: barbell-row,                name: Barbell Row,                main: back,      secondary: arms, rest: 120 }
+  - { id: pendlay-row,                name: Pendlay Row,                main: back,      secondary: arms, rest: 120 }
+  - { id: dumbbell-row,               name: Dumbbell Row,               main: back,      secondary: arms, rest: 120 }
+  - { id: t-bar-row,                  name: T-Bar Row,                  main: back,      secondary: arms, rest: 120 }
+  - { id: seated-cable-row,           name: Seated Cable Row,           main: back,      secondary: arms, rest: 120 }
+  - { id: lat-pulldown,               name: Lat Pulldown,               main: back,      secondary: arms, rest: 120 }
+  - { id: weighted-pull-up,           name: Pull-Up,                    main: back,      secondary: arms, bodyweight: true, rest: 120 }
+  - { id: weighted-chin-up,           name: Chin-Up,                    main: back,      secondary: arms, bodyweight: true, rest: 120 }
+  - { id: barbell-shrug,              name: Barbell Shrug,              main: back,      secondary: null, rest: 60 }
+
+  # legs (12)
+  - { id: back-squat,                 name: Back Squat,                 main: legs,      secondary: core, rest: 180 }
+  - { id: front-squat,                name: Front Squat,                main: legs,      secondary: core, rest: 180 }
+  - { id: hack-squat,                 name: Hack Squat,                 main: legs,      secondary: null, rest: 120 }
+  - { id: goblet-squat,               name: Goblet Squat,               main: legs,      secondary: core, rest: 120 }
+  - { id: leg-press,                  name: Leg Press,                  main: legs,      secondary: null, rest: 120 }
+  - { id: romanian-deadlift,          name: Romanian Deadlift,          main: legs,      secondary: back, rest: 120 }
+  - { id: bulgarian-split-squat,      name: Bulgarian Split Squat,      main: legs,      secondary: null, rest: 120 }
+  - { id: walking-lunge,              name: Walking Lunge,              main: legs,      secondary: null, rest: 120 }
+  - { id: hip-thrust,                 name: Hip Thrust,                 main: legs,      secondary: null, rest: 120 }
+  - { id: leg-extension,              name: Leg Extension,              main: legs,      secondary: null, rest: 60 }
+  - { id: lying-leg-curl,             name: Lying Leg Curl,             main: legs,      secondary: null, rest: 60 }
+  - { id: standing-calf-raise,        name: Standing Calf Raise,        main: legs,      secondary: null, rest: 60 }
+
+  # shoulders (9)
+  - { id: overhead-press,             name: Overhead Press,             main: shoulders, secondary: arms, rest: 180 }
+  - { id: seated-dumbbell-press,      name: Seated Dumbbell Shoulder Press, main: shoulders, secondary: arms, rest: 120 }
+  - { id: arnold-press,               name: Arnold Press,               main: shoulders, secondary: arms, rest: 120 }
+  - { id: machine-shoulder-press,     name: Machine Shoulder Press,     main: shoulders, secondary: arms, rest: 120 }
+  - { id: lateral-raise,              name: Dumbbell Lateral Raise,     main: shoulders, secondary: null, rest: 60 }
+  - { id: cable-lateral-raise,        name: Cable Lateral Raise,        main: shoulders, secondary: null, rest: 60 }
+  - { id: front-raise,                name: Dumbbell Front Raise,       main: shoulders, secondary: null, rest: 60 }
+  - { id: rear-delt-fly,              name: Rear Delt Fly,              main: shoulders, secondary: back, rest: 60 }
+  - { id: face-pull,                  name: Face Pull,                  main: shoulders, secondary: back, rest: 60 }
+
+  # arms (10)
+  - { id: barbell-curl,               name: Barbell Curl,               main: arms,      secondary: null, rest: 60 }
+  - { id: dumbbell-curl,              name: Dumbbell Curl,              main: arms,      secondary: null, rest: 60 }
+  - { id: hammer-curl,                name: Hammer Curl,                main: arms,      secondary: null, rest: 60 }
+  - { id: preacher-curl,              name: Preacher Curl,              main: arms,      secondary: null, rest: 60 }
+  - { id: cable-curl,                 name: Cable Curl,                 main: arms,      secondary: null, rest: 60 }
+  - { id: close-grip-bench-press,     name: Close-Grip Bench Press,     main: arms,      secondary: chest, rest: 120 }
+  - { id: skull-crusher,              name: Skull Crusher,              main: arms,      secondary: null, rest: 60 }
+  - { id: triceps-pushdown,           name: Triceps Pushdown,           main: arms,      secondary: null, rest: 60 }
+  - { id: overhead-triceps-extension, name: Overhead Triceps Extension, main: arms,      secondary: null, rest: 60 }
+  - { id: wrist-curl,                 name: Wrist Curl,                 main: arms,      secondary: null, rest: 60 }
+
+  # core (7)
+  - { id: cable-crunch,               name: Cable Crunch,               main: core,      secondary: null, rest: 60 }
+  - { id: machine-crunch,             name: Machine Crunch,             main: core,      secondary: null, rest: 60 }
+  - { id: weighted-decline-sit-up,    name: Weighted Decline Sit-Up,    main: core,      secondary: null, rest: 60 }
+  - { id: weighted-russian-twist,     name: Weighted Russian Twist,     main: core,      secondary: null, rest: 60 }
+  - { id: pallof-press,               name: Pallof Press,               main: core,      secondary: shoulders, rest: 60 }
+  - { id: cable-woodchopper,          name: Cable Woodchopper,          main: core,      secondary: shoulders, rest: 60 }
+  - { id: landmine-rotation,          name: Landmine Rotation,          main: core,      secondary: shoulders, rest: 60 }
