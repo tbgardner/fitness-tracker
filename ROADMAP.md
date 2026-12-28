@@ -6,7 +6,7 @@ to change the priorities; remove an item once its Brief is approved.
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | [Timed workouts with a rest timer](#1-timed-workouts-with-a-rest-timer) | Brief [BRF-006](sdlc/artifacts/rest-timer/BRF-006.md) in draft |
+| 1 | [Timed workouts with a rest timer](#1-timed-workouts-with-a-rest-timer) | Brief [BRF-006](sdlc/artifacts/rest-timer/BRF-006.md) in review |
 | 2 | [Show the workout on the lock screen](#2-show-the-workout-on-the-lock-screen) | Idea, after item 1 |
 | 3 | [Import workouts from a handwritten notebook with the camera](#3-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
 | 4 | [Link to the apps in the stores from the home page](#4-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
