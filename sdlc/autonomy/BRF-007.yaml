@@ -53,3 +53,25 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/998
   status: to_confirm
   risk: changed tests
+- id: D-6
+  at: '2026-12-28T07:34:03Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-10
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1009
+  status: to_confirm
+  risk: sensitive code
+- id: D-7
+  at: '2026-12-28T07:34:03Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52242522864
+  status: to_confirm
+- id: D-8
+  at: '2026-12-28T07:34:03Z'
+  kind: clash
+  subject: BRF-007
+  text: BRF-007 and BRF-006 now change the same lines in tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt
+  link: null
+  status: noted
