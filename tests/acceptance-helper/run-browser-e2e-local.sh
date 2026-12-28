@@ -14,6 +14,7 @@ cd "$root"
 
 web_port="${STANDIN_WEB_PORT:-47620}"
 cognito_port="${STANDIN_COGNITO_PORT:-47621}"
+www_port="${STANDIN_WWW_PORT:-47622}"
 region="eu-central-1"
 work="$(mktemp -d)"
 standin_pid=""
@@ -32,8 +33,10 @@ trap cleanup EXIT
   "-Pfitness.authDomain=127.0.0.1:$cognito_port" -Pfitness.testProviders=true
 
 # 2. The stand-in: web app + pages of web/ + API + Cognito + acceptance helper, on 127.0.0.1 only. STANDIN_LAYOUT (root-app, the
-#    default, or home-page) sets where the web app is served (PLAN-007/TASK-2).
-STANDIN_PAGES_DIR="$root/web" STANDIN_WEB_DIR="$root/app/build/dist/wasmJs/productionExecutable" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" \
+#    default, or home-page) sets where the web app is served (PLAN-007/TASK-2). www.fiare.app, http and https, answers on its own port
+#    with a redirect to the stand-in's web address (FLC-151).
+STANDIN_WWW_REDIRECTS=own-origin STANDIN_WWW_PORT="$www_port" \
+  STANDIN_PAGES_DIR="$root/web" STANDIN_WEB_DIR="$root/app/build/dist/wasmJs/productionExecutable" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" \
   tests/acceptance-helper/server/build/install/acceptance-helper-server/bin/acceptance-standin >"$work/standin.log" 2>&1 &
 standin_pid=$!
 for _ in $(seq 1 60); do
@@ -44,7 +47,8 @@ done
 grep -q "standin ready" "$work/standin.log" || { cat "$work/standin.log"; echo "the stand-in did not start in 60 s" >&2; exit 1; }
 
 # 3. Playwright's headless Chromium, started through a wrapper that adds two flags: map the app's Cognito host to the stand-in and
-#    accept its throwaway certificate. The deployed app's addresses lead nowhere, so no test of a local run can reach dev or prod. The tests and the app stay as they are. The real browser folder is mirrored with links.
+#    accept its throwaway certificate. www.fiare.app leads to the stand-in's www port: the first rule that matches wins, so it comes
+#    before the wildcard. The deployed app's other addresses lead nowhere, so no test of a local run can reach dev or prod. The tests and the app stay as they are. The real browser folder is mirrored with links.
 real="${PLAYWRIGHT_BROWSERS_PATH:-}"
 if [[ -z "$real" ]]; then
   case "$(uname -s)" in Darwin) real="$HOME/Library/Caches/ms-playwright" ;; *) real="$HOME/.cache/ms-playwright" ;; esac
@@ -58,8 +62,8 @@ for entry in "$real"/*; do
       rel="${file#"$entry"/}"
       mkdir -p "$shim/$name/$(dirname "$rel")"
       if [[ "$(basename "$rel")" == chrome-headless-shell ]]; then
-        printf '#!/bin/sh\nexec "%s" "$@" --ignore-certificate-errors "--host-resolver-rules=MAP cognito-idp.*.amazonaws.com 127.0.0.1:%s, MAP *.fiare.app ~NOTFOUND, MAP fiare.app ~NOTFOUND"\n' \
-          "$file" "$cognito_port" >"$shim/$name/$rel"
+        printf '#!/bin/sh\nexec "%s" "$@" --ignore-certificate-errors "--host-resolver-rules=MAP cognito-idp.*.amazonaws.com 127.0.0.1:%s, MAP www.fiare.app 127.0.0.1:%s, MAP *.fiare.app ~NOTFOUND, MAP fiare.app ~NOTFOUND"\n' \
+          "$file" "$cognito_port" "$www_port" >"$shim/$name/$rel"
         chmod +x "$shim/$name/$rel"
       else
         ln -s "$file" "$shim/$name/$rel"
@@ -73,9 +77,9 @@ done
 # 4. The browser e2e level against the stand-in. Test failures don't fail the build (check_cases.py gates the JUnit results), so the
 #    results are in tests/acceptance/build/test-results/e2eBrowserTest/.
 #    ACCEPTANCE_DEV_DESTRUCTIVE: the new-user cases, which on dev run only in their own job because each new user costs money, cost
-#    nothing here.
+#    nothing here. ACCEPTANCE_WWW_ADDRESSES: the rows of a case that open www.fiare.app, an address dev doesn't have (FLC-151).
 status=0
-ACCEPTANCE_DEV_DESTRUCTIVE=true PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest -Pacceptance.standIn=true "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" "-Pacceptance.appUrl=http://127.0.0.1:$web_port/" \
+ACCEPTANCE_DEV_DESTRUCTIVE=true ACCEPTANCE_WWW_ADDRESSES=true PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest -Pacceptance.standIn=true "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" "-Pacceptance.appUrl=http://127.0.0.1:$web_port/" \
   "-Pacceptance.apiUrl=http://127.0.0.1:$web_port" \
   "-Pacceptance.authDomain=127.0.0.1:$cognito_port" -Pacceptance.webAppClientId=standin-web-client "$@" || status=$?
 # What the stand-in printed (its own errors only: an error's class, never an email, a code or a token).

@@ -50,8 +50,17 @@ The script builds the web app from the current checkout (`:app:wasmJsBrowserDist
 fail the build (see `tests/acceptance/build.gradle.kts`): read the JUnit results.
 
 Needs JDK 21 and Playwright's Chromium (the script installs it with `:acceptance:installPlaywrightBrowsers`). Ports 47620 (web
-app and API), 47621 (Cognito) and 47613 (helper) must be free; `STANDIN_WEB_PORT` and `STANDIN_COGNITO_PORT` change the first two.
+app and API), 47621 (Cognito), 47622 (`www.fiare.app`) and 47613 (helper) must be free; `STANDIN_WEB_PORT`, `STANDIN_COGNITO_PORT` and
+`STANDIN_WWW_PORT` change the first three.
 Headless Chromium only: the release matrix's other browsers are not supported.
+
+### The `www` address: `STANDIN_WWW_REDIRECTS` (FLC-151)
+
+The script starts the stand-in with `STANDIN_WWW_REDIRECTS=own-origin`: a `www.` host then answers 301 to the stand-in's own web address
+(`http://127.0.0.1:47620`) with the same path and query, instead of to `https://fiare.app`. The stand-in opens one more port for it, which
+takes http and https (`standin/WwwPort.kt`), and the script leads the browser's `www.fiare.app` there. It also sets
+`ACCEPTANCE_WWW_ADDRESSES=true`, which turns on the rows of a case that open `www.fiare.app` (TST-007 TC-4.1.2); dev has no such address, so
+no pipeline sets it. `fiare.app` and every other `*.fiare.app` host still lead nowhere. Not set: no port, and the redirect as deployed.
 
 ### Holding answers back: `STANDIN_DELAY_MS`
 
@@ -117,7 +126,8 @@ One JVM process, bound to `127.0.0.1` only, holding everything in memory, with n
 | Helper | the helper's protocol on port 47613, backed by the same state: `newestCode`, `accountStatus`, `deleteUser`, `logWorkout`, `resetProviderNotice`, `providerUserExists` and the others of `HelperProtocol` |
 
 The app calls `https://cognito-idp.<region>.amazonaws.com/` and has no setting for another address. The script therefore starts
-Playwright's headless Chromium through a wrapper that adds two flags, `--host-resolver-rules` (that host goes to the stand-in) and
+Playwright's headless Chromium through a wrapper that adds two flags, `--host-resolver-rules` (that host and `www.fiare.app` go to the
+stand-in) and
 `--ignore-certificate-errors` (the stand-in's certificate is self-signed, made at start-up). Neither the tests nor the app change.
 
 ## What it does not cover
