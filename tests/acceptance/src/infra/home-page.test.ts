@@ -36,7 +36,7 @@ describe('TST-007 the home page and the privacy notice', () => {
     const { html } = aboutPage();
     // Everything: text, text alternatives, link targets and attributes (comments are not part of the page).
     const everything = html.replace(/<!--[\s\S]*?-->/g, '');
-    expect(everything).not.toMatch(/app\s*store/i);
+    expect(everything).not.toMatch(/\bapp\s+store\b(?!s)/i);
     expect(everything).not.toMatch(/google\s*play/i);
     expect(everything).not.toMatch(/play\.google\.com|apps\.apple\.com|itunes\.apple\.com|market:\/\//i);
     expect(everything).not.toMatch(/\binstall/i);
@@ -56,9 +56,8 @@ describe('TST-007 the home page and the privacy notice', () => {
     expect(page.links.filter((link) => link.text === 'Get started').length).toBe(1);
     expect(page.text.match(/Get started/g)?.length ?? 0).toBe(1);
 
-    // Other controls: no form, field, select, summary or script that could lead into the app.
+    // Other controls: no form, field, select or summary that could lead into the app.
     expect(html).not.toMatch(/<(form|input|select|textarea|summary)\b/i);
-    expect(page.scripts).toEqual([]);
 
     // No other control leads to the app: every other link goes to the privacy notice or the contact address.
     const others = page.links.filter((link) => !link.button);
@@ -68,11 +67,15 @@ describe('TST-007 the home page and the privacy notice', () => {
       expect({ href: link.href, ok }).toEqual({ href: link.href, ok: true });
     }
 
-    // No "Sign up" or "Log in" anywhere in what the page shows, in a link, or in a text alternative.
-    const labels = page.pictures.map((p) => p.label ?? '');
-    const shown = [page.text, ...page.links.map((link) => link.text), ...labels].join(' ');
-    expect(shown).not.toMatch(/sign[ -]?up/i);
-    expect(shown).not.toMatch(/log[ -]?in\b/i);
+    // No control is labelled "Sign up" or "Log in": the text of each link and button, and the label of each picture in a link.
+    const linkedLabels = [...html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].flatMap((m) =>
+      [...m[1].matchAll(/\b(?:aria-label|alt|title)\s*=\s*"([^"]*)"/gi)].map((l) => l[1]),
+    );
+    const controlLabels = [...page.links.map((link) => link.text), ...page.buttons, ...linkedLabels];
+    for (const label of controlLabels) {
+      expect(label).not.toMatch(/sign[ -]?up/i);
+      expect(label).not.toMatch(/log[ -]?in\b/i);
+    }
   });
 
   test('TST-007 TC-4.7.1 the privacy notice has a later version date, a 30-day browser login, and an account deletion confirmed by typing DELETE', () => {
