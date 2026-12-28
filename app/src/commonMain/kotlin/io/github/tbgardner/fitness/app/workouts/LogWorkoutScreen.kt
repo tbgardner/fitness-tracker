@@ -464,6 +464,8 @@ internal fun LogWorkoutScreen(
             },
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
             onLeaveSet = { set ->
+                // A set of a new workout is finished once, here (ARCH-006 D-2); a saved workout has no rest timer (CP-006/BR-1).
+                if (existing == null) draft.finishSet(set, clock.now(), restKeeper?.timerOn == true)
                 if (draft.addNextSet(entry, set)) changed()
                 // A field was left: what was entered is written at once (ARCH-005 D-5).
                 kept?.let {
