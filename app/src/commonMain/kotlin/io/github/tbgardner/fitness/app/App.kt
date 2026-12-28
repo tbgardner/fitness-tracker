@@ -87,6 +87,8 @@ fun App(
                 val scope = rememberCoroutineScope()
                 val firstGate = if (providerCallback != null) ProviderGate.Completing else ProviderGate.None
                 var gate by remember(cognitoClient) { mutableStateOf(firstGate) }
+                // True when the app starts with a login already stored: that login is checked before the signed-in screens.
+                var restoring by remember(cognitoClient) { mutableStateOf(cognitoClient.session.value is SessionState.SignedIn) }
                 // Set before the sign-in starts, so that the session turning signed in never shows the shell first.
                 val gatedSignIn =
                     remember(providerSignIn) {
@@ -134,6 +136,24 @@ fun App(
                                     onProviderStart(it == ProviderStart.SignUp)
                                 },
                             )
+                        }
+                    }
+                    restoring -> {
+                        // A login remembered by the browser is checked before any screen of the account is drawn or any data is
+                        // asked for: a refused refresh ends the session first (CP-007/US-4.AC-5).
+                        ScreenFrame { SigningInScreen() }
+                        LaunchedEffect(cognitoClient) {
+                            // The session that ends from here on, without the app asking for it, has expired.
+                            sessionEnd.started()
+                            try {
+                                cognitoClient.accessToken()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                                // A client that can't answer: the screens ask again, as they always have.
+                            } finally {
+                                restoring = false
+                            }
                         }
                     }
                     gate == ProviderGate.Checking || gate == ProviderGate.Completing -> {
