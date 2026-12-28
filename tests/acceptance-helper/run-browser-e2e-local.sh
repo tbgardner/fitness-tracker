@@ -31,8 +31,9 @@ trap cleanup EXIT
   "-Pfitness.apiUrl=http://127.0.0.1:$web_port" "-Pfitness.webUrl=http://127.0.0.1:$web_port" \
   "-Pfitness.authDomain=127.0.0.1:$cognito_port" -Pfitness.testProviders=true
 
-# 2. The stand-in: web app + API + Cognito + acceptance helper, on 127.0.0.1 only.
-STANDIN_WEB_DIR="$root/app/build/dist/wasmJs/productionExecutable" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" \
+# 2. The stand-in: web app + pages of web/ + API + Cognito + acceptance helper, on 127.0.0.1 only. STANDIN_LAYOUT (root-app, the
+#    default, or home-page) sets where the web app is served (PLAN-007/TASK-2).
+STANDIN_PAGES_DIR="$root/web" STANDIN_WEB_DIR="$root/app/build/dist/wasmJs/productionExecutable" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" \
   tests/acceptance-helper/server/build/install/acceptance-helper-server/bin/acceptance-standin >"$work/standin.log" 2>&1 &
 standin_pid=$!
 for _ in $(seq 1 60); do

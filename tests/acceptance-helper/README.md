@@ -111,7 +111,7 @@ One JVM process, bound to `127.0.0.1` only, holding everything in memory, with n
 
 | Part | What it does |
 |---|---|
-| Web app | serves the web app's local build (`app/build/dist/wasmJs/productionExecutable`) |
+| Web app and pages | serves the web app's local build (`app/build/dist/wasmJs/productionExecutable`) and the pages of `web/` (`STANDIN_PAGES_DIR`) the way CloudFront does (`standin/Site.kt`, ARCH-007 §3.1). `STANDIN_LAYOUT` chooses the layout: `root-app` (default, today's: the app at `/`) or `home-page` (the home page at `/` and `/about`, the app in `/app/`, `/app` answering 301 to `/app/` with its query, `www.fiare.app` as the `Host` answering 301 to `https://fiare.app/<path>`, anything else 404) |
 | API | runs COMP-6's own router (`apiRouter`, DES-001.openapi.yaml) in-process, against in-memory stores in place of the table and the user pool. An API-Gateway-like layer answers 401/403 for a missing or invalid token or a token without the scope (DES-001 §6) |
 | Cognito | the JSON API actions the COMP-1 client makes: SignUp, ConfirmSignUp, ResendConfirmationCode, InitiateAuth (SRP and refresh), RespondToAuthChallenge, RevokeToken, ForgotPassword, ConfirmForgotPassword. SRP is checked on the server, so a wrong password fails. Codes are stored instead of emailed |
 | Helper | the helper's protocol on port 47613, backed by the same state: `newestCode`, `accountStatus`, `deleteUser`, `logWorkout`, `resetProviderNotice`, `providerUserExists` and the others of `HelperProtocol` |
