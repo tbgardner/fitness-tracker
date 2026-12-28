@@ -1735,7 +1735,7 @@ tasks:
   when: final
   size: M
   description: 'Human task, after the last agent task: the demo on dev, ten filmed rests on the Samsung and on the iPhone (TC-5.1.1), the timing
-    of NFR-2, a screen-reader pass, the production deployment, new test builds, and the bill a month later.'
+    of NFR-2, a screen-reader pass, a look at the AWS costs so far, the production deployment and new test builds.'
   covers:
   - CP-006/US-5.AC-1
   - CP-006/US-8.AC-1
@@ -1775,6 +1775,7 @@ tasks:
   - 'TC-5.1.1: 10 of 10 rests on each phone alert at most 2 seconds after the end'
   - Logging one exercise with 3 sets takes at most 45 s, the rests left out
   - TC-8.1.2 is green in the e2e-prod part of the production run
+  - The daily AWS costs since the first deployment to dev show no new service and no rise that would take the product over $10 a month
 renumbered: []
 open_questions:
 - id: Q-1
