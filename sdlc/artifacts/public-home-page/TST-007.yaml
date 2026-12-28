@@ -1,0 +1,515 @@
+# TST-007 — acceptance test design for CP-007
+# Part 1 (test_cases) was written from CP-007 v2 only (black-box). Part 2 (strategy and levels) comes from ARCH-007 v1.
+# `verifies` holds acceptance criteria and NFRs only (Test design rule 2). A business rule that a case proves is named
+# in a comment on that line.
+
+id: TST-007
+type: test
+title: "Fiare — public home page at fiare.app"
+version: 1
+status: in_review        # draft | in_review | approved | superseded
+parents:
+  - id: CP-007
+    version: 2           # cases are written from this
+  - id: ARCH-007
+    version: 1           # strategy and levels are based on this
+owner: "Tiberiu (PM for cases, tech lead for strategy)"
+drafted_by: "AI (Claude, project thread)"
+created: 2026-12-28
+updated: 2026-12-28
+approvals:
+  cases: { by: null, at: null }       # PM
+  strategy: { by: null, at: null }    # tech lead
+
+strategy:
+  levels:
+    unit: >
+      Shared module and hosting code on every pull request, as in TST-001: the web's token storage with a set clock (the end is
+      written at a login, never moved by a refresh, and a login past its end or without one is cleared), a refresh that
+      answers after a log-out in another tab (ARCH-007 D-3, D-4), and the CloudFront function's address rules (D-1). The shared
+      module keeps its coverage rule. No case has this level.
+    contract: >
+      None: no API operation is added or changed (ARCH-007 §6). TST-001's contract tests keep running.
+    integration: >
+      Against the dev stack with the test role, as in TST-001, with the COMP-1 clients in the test JVM. TC-4.3.3 copies what
+      the web's storage keeps (refresh token, user id, email), logs out, and then asks the API with the copy and Cognito for
+      new tokens. The access token lives only in memory, so it is not part of the copy (ARCH-007 §9). TC-4.6.2 uses the
+      tokens of the stand-in's Google account whose notice acceptance was reset.
+    ui: >
+      Compose UI tests on the shared screens in a browser, on every pull request, with the API and Cognito's answers faked and
+      the real web token storage. TC-4.3.2 and TC-4.5.1 read the storage afterwards: with nothing left in it, the root shows the
+      home page, which TC-4.3.1 proves in the full site. So no test signs up or deletes an account. TC-4.7.2 asserts the
+      calendar and no request to accept. One more test, not a case, opens the notice step when any request is answered with
+      PRIVACY_NOTICE_REQUIRED (D-5).
+    e2e: >
+      The full site (home page, `/about`, web app) in Playwright against dev, in the post-deployment run started by hand from
+      main, as in TST-001. The same tests run on a developer's machine against the local stand-in, which serves the same
+      addresses (ARCH-007 D-7). The cases' prod addresses are read as the dev ones. Days pass by setting the page's clock, so
+      TC-4.1.3, TC-4.1.4 and TC-4.2.1 take seconds; that Cognito itself refuses after 30 days is held by an infra
+      assertion. "Closes the whole browser" is a new browser process on the same profile folder. Apple and Google are the
+      stand-in's pages. "Not shown on the way" and "at any moment" are checked in the list of pages the tab went through and
+      in what each one drew. TC-1.1.3 counts 1 MB as 1,000,000 bytes received. TC-4.1.2: dev has no `www` address, so
+      dev runs the `http://` row, and the `www` rows run on the local stand-in with the real address rules; TC-1.1.2 proves the
+      same redirects on prod. TC-5.3.1 and TC-5.3.2 use, on the Android emulator, an app built from the last commit before
+      the move; the iOS rows are confirmed by the PM's demo (FLC-034).
+    e2e-prod: >
+      Read-only checks of the prod addresses after the prod deployment, as in TST-003: requests and a headless browser, no
+      account and no login. Chromium after each deployment, all four browsers in the release matrix. TC-1.1.1, TC-3.1.1 and
+      TC-3.4.1 take the place of TST-003's checks of the login screen at the root.
+    infra: >
+      On every pull request, without a running app: the text, links and buttons of `web/about/about.html` and the text of
+      `web/privacy/privacy.html` are read from the files; the notice's version equals `PRIVACY_NOTICE_VERSION`. The address in
+      Google's settings (TC-6.2.1) is the constant `https://fiare.app/privacy`. CDK assertions that are not cases: refresh tokens
+      of 30 days, one return address of the web client, the security headers with the hashes of both inline scripts, one
+      upload with the app in `app/`.
+    manual: >
+      TC-6.3.1: only the PM can open Google's console. Confirmed with a screenshot after the prod deployment.
+  environments:
+    - "pull request: unit, ui and infra, without AWS"
+    - "dev (`dev.fiare.app`): integration and e2e, in a deploy run started by hand from main; BRF-006 uses the same dev, so the runs take turns"
+    - "prod (`fiare.app`): e2e-prod after the deployment, and the PM's manual case"
+    - "release matrix, by hand before a release: ui, e2e and e2e-prod in Chromium, Firefox, WebKit and Edge"
+  paid_services:
+    - { service: "Cognito (dev)", levels: [integration, e2e], per_run: "the fixed password accounts and the stand-in's fixed Apple and Google accounts, no new sign-up, $0 (ARCH-007 §11.2)" }
+    - { service: "CloudFront (dev)", levels: [e2e], per_run: "a few hundred requests inside the free allowance, $0 (ARCH-007 §11.2)" }
+  test_data: >
+    Ana and Ben are two fixed dev accounts (TST-001 test_data); a fixture removes their workouts and logs the cases' ones.
+    Dates of the cases are moved to the same distance from the day of the run, so that no workout is in the future. Bench press,
+    Deadlift, Overhead press and Squat are the catalogue's Barbell Bench Press, Deadlift, Overhead Press and Back Squat.
+    delete.me@example.com exists only in the faked answers. TC-3.7.1 uses an address that has no account in dev; no prod account
+    is needed or used. Provider accounts are the stand-in's fixed ones, and their tests run one after another (TST-004). The app
+    pictures come from a ui test with made-up workouts, which also asserts that no text on the pictured screens holds an "@".
+  ownership: >
+    Cases at integration, ui, e2e, e2e-prod and infra level are turned into tests by a test agent in `tests/acceptance/` and
+    `infra/test/`; implementing agents may not change them: a needed change becomes an open question. Every test is named after
+    its Test design and case, for example `TST-007 TC-4.4.1 a log-out reaches the other tab` (L-041).
+  nfr_approach:
+    CP-007/NFR-1: "TC-1.1.3 adds up the received bytes, at most 1,000,000, and finds no request under /app/."
+    CP-007/NFR-2: "TC-1.6.2 scans the page at both widths; an infra check compares the page's colours with the theme file; a screen-reader pass by the PM before release."
+    CP-007/NFR-3: "TC-1.1.4 on dev, for both addresses; the policy header is a CDK assertion."
+    CP-007/NFR-4: "TC-3.2.2 (page addresses, requests, browser console) and TC-4.3.3; two review agents look at the token storage, the tabs and the application logs."
+    CP-007/NFR-5: "The release matrix runs the e2e and e2e-prod cases of US-1 to US-4 in four browsers; Safari and the previous version of each browser by hand at release, as in TST-001."
+    CP-007/NFR-6: "The estimate of ARCH-007 §11 and the monthly cost review; no test signs up or deletes a user. No case."
+  automation_target: 95
+  automation_exception: null
+  exit_criteria:
+    - "A story is accepted when all its cases pass: ui and infra cases on the pull-request pipeline, integration and e2e cases on dev, e2e-prod cases after the prod deployment."
+    - "A milestone is accepted when its stories are accepted, its NFR checks pass and the PM signs off, with the iOS rows confirmed in the demo and TC-6.3.1 with its screenshot."
+    - "No case is quarantined."
+    - "45 of 46 cases are automated (97%)."
+
+# Made-up data that the cases share:
+#   Ana: ana.lifter@example.com, a verified user. Workouts: 2027-01-04 (Bench press 3 x 8 x 60 kg) and
+#        2027-01-06 (Deadlift 3 x 5 x 100 kg).
+#   Ben: ben.lifter@example.com, a verified user. One workout: 2027-01-05 (Overhead press 3 x 10 x 30 kg).
+#   All times are in one time zone, Europe/Bucharest.
+test_cases:
+
+  # US-1: See what Fiare does at fiare.app
+  - id: TC-1.1.1
+    verifies: [CP-007/US-1.AC-1, CP-007/NFR-5]   # BR-1
+    kind: positive
+    level: e2e-prod
+    given: "The prod deployment, and a browser that has never logged in to Fiare"
+    when: "A visitor opens https://fiare.app"
+    then: "The home page is shown, not the login screen. The browser reports a valid certificate for fiare.app"
+  - id: TC-1.1.2
+    verifies: [CP-007/US-1.AC-1]   # BR-1
+    kind: positive
+    level: e2e-prod
+    given: "The prod deployment, and a browser that remembers no login"
+    when: "A visitor opens <address>"
+    then: "The browser ends at https://fiare.app with no certificate error, and the home page is shown"
+    examples:
+      - { address: "http://fiare.app" }
+      - { address: "https://www.fiare.app" }
+      - { address: "http://www.fiare.app" }
+  - id: TC-1.1.3
+    verifies: [CP-007/US-1.AC-1, CP-007/NFR-1]
+    kind: boundary
+    level: e2e
+    given: "A browser with an empty cache that remembers no login"
+    when: "A visitor opens https://fiare.app and scrolls to the end, until all three app pictures are shown"
+    then: "All downloads together are at most 1 MB, and none of them is a file of the web app"
+  - id: TC-1.1.4
+    verifies: [CP-007/US-1.AC-1, CP-007/US-6.AC-1, CP-007/NFR-3]
+    kind: negative
+    level: e2e
+    given: "A browser with no cookies that remembers no login"
+    when: "A visitor opens <address> and scrolls to the end"
+    then: "The page sets 0 cookies, and the browser sends 0 requests to any host other than fiare.app"
+    examples:
+      - { address: "https://fiare.app" }
+      - { address: "https://fiare.app/about" }
+  - id: TC-1.1.5
+    verifies: [CP-007/US-1.AC-1]   # BR-1, BR-2
+    kind: negative
+    level: e2e
+    given: "Ana logged in on 2027-01-04. On 2027-01-12 the browser deleted everything that fiare.app kept in it, as Safari does after 7 days without a tap or typing on the site"
+    when: "She opens https://fiare.app on 2027-01-12"
+    then: "The home page is shown"
+  - id: TC-1.2.1
+    verifies: [CP-007/US-1.AC-2]
+    kind: positive
+    level: infra
+    given: "The home page"
+    when: "A visitor reads it"
+    then: "It names Fiare and says that it is a workout log for people who lift weights. It says that a user can log workouts, compare with the last time, see their training days and follow their records. It has a link to https://fiare.app/privacy, and a link to the contact address contact@fiare.app"
+  - id: TC-1.3.1
+    verifies: [CP-007/US-1.AC-3]
+    kind: positive
+    level: e2e
+    given: "The home page"
+    when: "A visitor looks at its app pictures"
+    then: "There are three: logging a workout, the calendar and the records. Each has a text alternative that says what it shows. Each shows only made-up workouts, and none shows an email address"
+  - id: TC-1.4.1
+    verifies: [CP-007/US-1.AC-4]
+    kind: negative
+    level: e2e
+    given: "A browser that <login>, and in which JavaScript is then turned off"
+    when: "The visitor opens https://fiare.app"
+    then: "The home page is shown with all its text, its three app pictures and its links"
+    examples:
+      - { login: "remembers no login" }
+      - { login: "remembers Ana's login of the day before" }
+  - id: TC-1.5.1
+    verifies: [CP-007/US-1.AC-5]
+    kind: negative
+    level: infra
+    given: "The home page"
+    when: "A visitor reads all of it, with the text alternatives of the pictures and the targets of the links"
+    then: "Nothing mentions or links the App Store, Google Play or an app to install"
+  - id: TC-1.6.1
+    verifies: [CP-007/US-1.AC-6]
+    kind: boundary
+    level: e2e
+    given: "A browser window <width> wide"
+    when: "A visitor opens https://fiare.app and reads the page to the end"
+    then: "All of it can be read without scrolling sideways, and no text or picture is cut off at the side"
+    examples:
+      - { width: "360 px" }
+      - { width: "1280 px" }
+  - id: TC-1.6.2
+    verifies: [CP-007/US-1.AC-6, CP-007/NFR-2]
+    kind: positive
+    level: e2e
+    given: "The home page in a browser window <width> wide"
+    when: "The automated accessibility scan for WCAG 2.1 AA runs on the whole page"
+    then: "It reports 0 violations"
+    examples:
+      - { width: "360 px" }
+      - { width: "1280 px" }
+
+  # US-2: Get from the home page to the login
+  - id: TC-2.1.1
+    verifies: [CP-007/US-2.AC-1, CP-007/NFR-5]
+    kind: positive
+    level: e2e
+    given: "The home page at https://fiare.app, in a browser that remembers no login"
+    when: "The visitor chooses \"Get started\", and then \"Sign up\" on the screen that opens"
+    then: "\"Get started\" shows the login screen of the web app in the same tab, and no new tab opens. \"Sign up\" then opens the sign-up screen"
+  - id: TC-2.1.2
+    verifies: [CP-007/US-2.AC-1, CP-007/US-3.AC-3]
+    kind: positive
+    level: e2e
+    given: "A browser that remembers Ana's login of the day before, with https://fiare.app/about open"
+    when: "She chooses \"Get started\""
+    then: "The app opens and shows the calendar with her workouts. She is not asked to log in"
+  - id: TC-2.3.1
+    verifies: [CP-007/US-2.AC-3]
+    kind: negative
+    level: infra
+    given: "The home page at https://fiare.app, in a browser that remembers no login"
+    when: "A visitor goes through every button, link and other control of the page"
+    then: "\"Get started\" is there once and is the only button. No other control leads to the app, and there is no \"Sign up\" or \"Log in\" on the page"
+
+  # US-3: Open the web app at its own address
+  - id: TC-3.1.1
+    verifies: [CP-007/US-3.AC-1, CP-007/NFR-5]
+    kind: positive
+    level: e2e-prod
+    given: "The prod deployment, and a browser that remembers no login"
+    when: "Someone opens https://fiare.app/app"
+    then: "The login screen is shown, not the home page"
+  - id: TC-3.2.1
+    verifies: [CP-007/US-3.AC-2, CP-007/NFR-5]
+    kind: positive
+    level: e2e
+    given: "Ana, a verified user, on the login screen at https://fiare.app/app"
+    when: "She logs in with ana.lifter@example.com and her correct password"
+    then: "The Calendar shows her workouts of 2027-01-04 and 2027-01-06, and nobody else's. The address still begins with https://fiare.app/app"
+  - id: TC-3.2.2
+    verifies: [CP-007/US-3.AC-2, CP-007/US-5.AC-1, CP-007/NFR-4]
+    kind: negative
+    level: e2e
+    given: "A user on the login screen at https://fiare.app/app, while every page address of the browser and every request is recorded"
+    when: "They log in with <method>, reload the page, open a workout and log out"
+    then: "No page address and no line of the application logs holds a token of the login. The login is sent only to the sign-in service and the API, and only over HTTPS"
+    examples:
+      - { method: "an email and a password" }
+      - { method: "Apple" }
+      - { method: "Google" }
+  - id: TC-3.3.1
+    verifies: [CP-007/US-3.AC-3, CP-007/NFR-5]
+    kind: positive
+    level: e2e
+    given: "Ana logged in on this browser one hour ago and is at https://fiare.app/app"
+    when: "She <action>"
+    then: "The calendar with her workouts is shown, and she is not asked to log in"
+    examples:
+      - { action: "reloads the page" }
+      - { action: "closes the tab and opens a bookmark of https://fiare.app/app" }
+  - id: TC-3.4.1
+    verifies: [CP-007/US-3.AC-4]
+    kind: positive
+    level: e2e-prod
+    given: "The prod deployment, and a browser that remembers no login"
+    when: "Someone opens <address>"
+    then: "The web app's login screen is shown at https://fiare.app/app, with or without a slash at the end, and with no certificate error"
+    examples:
+      - { address: "https://fiare.app/app/" }
+      - { address: "http://fiare.app/app" }
+      - { address: "https://www.fiare.app/app" }
+  - id: TC-3.5.1
+    verifies: [CP-007/US-3.AC-5]
+    kind: positive
+    level: e2e
+    given: "Ana is logged in to the web app at https://fiare.app/app"
+    when: "She logs out"
+    then: "The same tab shows the login screen at the app address, not the home page"
+  - id: TC-3.6.1
+    verifies: [CP-007/US-3.AC-6]
+    kind: positive
+    level: e2e
+    given: "The dev deployment, a browser that remembers no login, and an account dev.lifter@example.com that exists only in dev, with one workout on 2027-01-05"
+    when: "Someone opens https://dev.fiare.app, then https://dev.fiare.app/app, and logs in there with the dev account"
+    then: "The first address shows the home page and the second the login screen of the dev web app, both with a valid certificate. After the login the calendar shows the dev workout of 2027-01-05, and every request for data goes to dev, none to prod"
+  - id: TC-3.7.1
+    verifies: [CP-007/US-3.AC-7]
+    kind: negative
+    level: e2e
+    given: "Ana's account exists in prod and not in dev"
+    when: "Someone logs in at https://dev.fiare.app/app with ana.lifter@example.com and her correct prod password"
+    then: "The login fails with the single generic error that is also shown for a wrong password. It does not say which field was wrong or that the account doesn't exist"
+
+  # US-4: Stay logged in on the web
+  - id: TC-4.1.1
+    verifies: [CP-007/US-4.AC-1, CP-007/NFR-5]   # BR-1
+    kind: positive
+    level: e2e
+    given: "A user with a workout on 2027-01-04 logged in with <method> on 2027-01-06 and did not log out"
+    when: "They close <closed> and open https://fiare.app in a new tab on 2027-01-07"
+    then: "The calendar with their workout of 2027-01-04 is shown at the app address, without a tap or a typed field"
+    examples:
+      - { method: "an email and a password", closed: "the tab" }
+      - { method: "an email and a password", closed: "the whole browser" }
+      - { method: "Apple", closed: "the tab" }
+      - { method: "Apple", closed: "the whole browser" }
+      - { method: "Google", closed: "the tab" }
+      - { method: "Google", closed: "the whole browser" }
+  - id: TC-4.1.2
+    verifies: [CP-007/US-4.AC-1]   # BR-1
+    kind: positive
+    level: e2e
+    given: "A browser that remembers Ana's login of the day before"
+    when: "She opens <address> in a new tab"
+    then: "The calendar with her workouts is shown at the app address, without a tap or a typed field, and with no certificate error"
+    examples:
+      - { address: "http://fiare.app" }
+      - { address: "https://www.fiare.app" }
+      - { address: "http://www.fiare.app" }
+  - id: TC-4.1.3
+    verifies: [CP-007/US-4.AC-1, CP-007/US-4.AC-2]   # BR-2
+    kind: boundary
+    level: e2e
+    given: "Ana logged in on 2027-01-04 at 08:00, has used the app every day since and did not log out"
+    when: "She opens https://fiare.app in a new tab on 2027-02-03 at 07:55, 5 minutes before the 30 days are over"
+    then: "The calendar with her workouts is shown at the app address, and she is not asked to log in"
+  - id: TC-4.1.4
+    verifies: [CP-007/US-4.AC-1]   # BR-2
+    kind: boundary
+    level: e2e
+    given: "Ana logged in on 2027-01-04 at 08:00, logged out on 2027-01-10, and logged in again on the same browser on 2027-01-10 at 09:00"
+    when: "She opens https://fiare.app on 2027-02-03 at 08:05, more than 30 days after the first login and less than 30 days after the second"
+    then: "The calendar with her workouts is shown at the app address, and she is not asked to log in"
+  - id: TC-4.2.1
+    verifies: [CP-007/US-4.AC-2, CP-007/NFR-5]   # BR-1, BR-2
+    kind: boundary
+    level: e2e
+    given: "Ana logged in on 2027-01-04 at 08:00, has used the app every day since, the last time on 2027-02-03 at 07:55, and did not log out"
+    when: "She opens https://fiare.app on 2027-02-03 at 08:00, exactly 30 days after she logged in, and then https://fiare.app/app"
+    then: "The first shows the home page and the second the login screen. Using the app has not extended the login"
+  - id: TC-4.3.1
+    verifies: [CP-007/US-4.AC-3, CP-007/NFR-5]   # BR-1, BR-2
+    kind: positive
+    level: e2e
+    given: "Ana is logged in on a browser"
+    when: "She logs out, opens https://fiare.app in a new tab, and then https://fiare.app/app"
+    then: "The first shows the home page and the second the login screen"
+  - id: TC-4.3.2
+    verifies: [CP-007/US-4.AC-3]   # BR-1, BR-2
+    kind: positive
+    level: ui
+    given: "A user with the throwaway account delete.me@example.com is logged in on a browser"
+    when: "They delete their account, confirm it by typing DELETE, open https://fiare.app in a new tab, and then https://fiare.app/app"
+    then: "The first shows the home page and the second the login screen"
+  - id: TC-4.3.3
+    verifies: [CP-007/US-4.AC-3, CP-007/NFR-4]   # BR-2
+    kind: negative
+    level: integration
+    given: "Ana is logged in, and a copy was made of everything the browser keeps of her login. She then logs out"
+    when: "The copy is used after the log-out to ask for her workouts and to get a new login"
+    then: "Both are refused, and no data of hers is returned"
+  - id: TC-4.4.1
+    verifies: [CP-007/US-4.AC-4, CP-007/NFR-5]   # BR-3
+    kind: positive
+    level: e2e
+    given: "Ana has the web app open in two tabs of one browser. Tab 2 shows her workout of 2027-01-04"
+    when: "She logs out in tab 1, and nobody touches tab 2"
+    then: "Within 5 seconds tab 2 shows the login screen and no workout data"
+  - id: TC-4.4.2
+    verifies: [CP-007/US-4.AC-4, CP-007/US-3.AC-3]   # BR-3
+    kind: negative
+    level: e2e
+    given: "Ana had the web app open in two tabs of one browser and logged out in tab 1. Ben then logged in in tab 1"
+    when: "Tab 2 is reloaded at the app address"
+    then: "Tab 2 shows Ben's calendar with his workout of 2027-01-05, and no data of Ana. Nobody is asked to log in"
+  - id: TC-4.5.1
+    verifies: [CP-007/US-4.AC-5]   # BR-1, BR-2
+    kind: negative
+    level: ui
+    given: "A browser remembers the login of delete.me@example.com, which has a workout on 2027-01-04. The account was then deleted on another device"
+    when: "Someone opens https://fiare.app on this browser, and afterwards opens https://fiare.app again in a new tab"
+    then: "The first time, the login screen says that the session has ended, and no data of the account is shown at any moment. The second time, the home page is shown"
+  - id: TC-4.6.1
+    verifies: [CP-007/US-4.AC-6]
+    kind: positive
+    level: e2e
+    given: "A new user signed in with <provider> for the first time and closed the tab on the notice step without accepting"
+    when: "They open https://fiare.app in a new tab"
+    then: "The notice step is shown, not the calendar and not the home page"
+    examples:
+      - { provider: "Apple" }
+      - { provider: "Google" }
+  - id: TC-4.6.2
+    verifies: [CP-007/US-4.AC-6]
+    kind: negative
+    level: integration
+    given: "A new user signed in with Google, closed the tab on the notice step without accepting, and came back to the notice step through https://fiare.app"
+    when: "Without accepting, their login is used to <action>"
+    then: "It is refused, and nothing is returned or saved"
+    examples:
+      - { action: "read the list of workouts" }
+      - { action: "save a workout on 2027-01-08 with Squat 3 x 5 x 80 kg" }
+  - id: TC-4.7.1
+    verifies: [CP-007/US-4.AC-7]
+    kind: positive
+    level: infra
+    given: "The privacy notice at https://fiare.app/privacy, and the version date it had before this change"
+    when: "A visitor reads it"
+    then: "Its version date is later than the one before. It says that the web app keeps the login in the browser until the user logs out, for at most 30 days, and no longer says that the login is kept only for the tab session. It says that an account deletion is confirmed by typing DELETE"
+  - id: TC-4.7.2
+    verifies: [CP-007/US-4.AC-7]
+    kind: negative
+    level: ui
+    given: "Ana accepted the privacy notice in the version before this change"
+    when: "She logs in at https://fiare.app/app after the change"
+    then: "The calendar is shown. She is not asked to accept the notice again, and her account keeps the version date she accepted"
+
+  # US-5: Sign in with Apple or Google at the new address
+  - id: TC-5.1.1
+    verifies: [CP-007/US-5.AC-1]
+    kind: positive
+    level: e2e
+    given: "A <provider> account that has accepted the privacy notice, on the login screen at https://fiare.app/app"
+    when: "The user chooses <provider> and finishes the provider's page"
+    then: "The calendar is shown at the app address, and the home page is not shown at any moment on the way"
+    examples:
+      - { provider: "Google" }
+      - { provider: "Apple" }
+  - id: TC-5.2.1
+    verifies: [CP-007/US-5.AC-2]
+    kind: negative
+    level: e2e
+    given: "A visitor without an account started a sign-in with <provider> on the <screen> screen of the web app"
+    when: "They cancel it in the provider's page"
+    then: "They are back on the <screen> screen at the app address, not on the home page. A message says that the sign-in was cancelled. No account is created and nobody is logged in"
+    examples:
+      - { provider: "Google", screen: "login" }
+      - { provider: "Google", screen: "sign-up" }
+      - { provider: "Apple", screen: "login" }
+      - { provider: "Apple", screen: "sign-up" }
+  - id: TC-5.2.2
+    verifies: [CP-007/US-5.AC-2]
+    kind: negative
+    level: e2e
+    given: "A visitor without an account started a sign-in with Google on the <screen> screen of the web app"
+    when: "The provider's page finishes with an error"
+    then: "They are back on the <screen> screen at the app address, not on the home page. A message says that the sign-in failed and to try again or to use email and password. No account is created and nobody is logged in"
+    examples:
+      - { screen: "login" }
+      - { screen: "sign-up" }
+  - id: TC-5.3.1
+    verifies: [CP-007/US-5.AC-3]
+    kind: positive
+    level: e2e
+    given: "The <platform> app, installed before this change and not updated, and a <provider> account that has accepted the privacy notice"
+    when: "The user signs in with <provider> after the change is deployed"
+    then: "The calendar is shown in the app"
+    examples:
+      - { platform: "Android", provider: "Apple" }
+      - { platform: "Android", provider: "Google" }
+      - { platform: "iOS", provider: "Apple" }
+      - { platform: "iOS", provider: "Google" }
+  - id: TC-5.3.2
+    verifies: [CP-007/US-5.AC-3]
+    kind: positive
+    level: e2e
+    given: "The <platform> app, installed before this change and not updated, on its sign-up screen"
+    when: "The user opens the privacy-notice link after the change is deployed"
+    then: "The privacy notice is shown, not the home page and not the login screen"
+    examples:
+      - { platform: "Android" }
+      - { platform: "iOS" }
+
+  # US-6: Keep the page Google checked
+  - id: TC-6.1.1
+    verifies: [CP-007/US-6.AC-1]   # BR-4
+    kind: positive
+    level: e2e
+    given: "The prod deployment, and a browser that <login>"
+    when: "Someone opens https://fiare.app/about"
+    then: "The page is shown without a login, and the address stays https://fiare.app/about"
+    examples:
+      - { login: "remembers no login" }
+      - { login: "remembers Ana's login of the day before" }
+  - id: TC-6.1.2
+    verifies: [CP-007/US-6.AC-1]   # BR-4
+    kind: positive
+    level: e2e-prod
+    given: "The prod deployment, and a browser that remembers no login"
+    when: "A visitor opens https://fiare.app and https://fiare.app/about and compares them"
+    then: "Both have the same text, the same three app pictures, the same links and the same \"Get started\" button"
+  - id: TC-6.2.1
+    verifies: [CP-007/US-6.AC-2]
+    kind: positive
+    level: infra
+    given: "The page at https://fiare.app/about, and the privacy-notice address in Google's branding settings"
+    when: "A visitor reads the page"
+    then: "It says why Fiare asks for a Google account. It says that Fiare takes only the email address and the Google user id, and uses them only to sign the user in. Its privacy-notice link has the same address as the one in Google's branding settings"
+  - id: TC-6.3.1
+    verifies: [CP-007/US-6.AC-3]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "This change is deployed to prod"
+    when: "The PM opens the branding settings in Google's console"
+    then: "The branding is shown as published, with https://fiare.app/about as the home page"
+
+open_questions: []
+
+changelog:
+  - version: 1
+    date: 2026-12-28
+    author: "AI (Claude, project thread)"
+    change: Initial test cases from CP-007 v2, by an agent that saw no other document; strategy and levels from ARCH-007 v1
