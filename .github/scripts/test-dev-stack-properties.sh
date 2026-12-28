@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")" || exit 1
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 fail=0
-base='"userPoolId":"eu-central-1_Abc123","mobileAppClientId":"m1","webAppClientId":"w1","apiUrl":"https://api.example.com","webAppUrl":"https://dev.example.com","appUrl":"https://dev.example.com/"'
+base='"userPoolId":"eu-central-1_Abc123","mobileAppClientId":"m1","webAppClientId":"w1","apiUrl":"https://api.example.com","webAppUrl":"https://dev.example.com","appUrl":"https://dev.example.com/app/"'
 echo "{$base,\"authDomain\":\"auth.dev.example.com\"}" > "$tmp/with.json"
 echo "{$base}" > "$tmp/without.json"
 echo "{$base}" | jq 'del(.appUrl)' > "$tmp/noapp.json"
@@ -22,8 +22,8 @@ check "authDomain gives acceptance.authDomain" "$with" "-Pacceptance.authDomain=
 check "no authDomain, no fitness.authDomain" "$without" "-Pfitness.authDomain=auth.dev.example.com" no
 check "no authDomain, no testProviders" "$without" "-Pfitness.testProviders=true" no
 check "the other settings stay" "$without" "-Pfitness.apiUrl=https://api.example.com" yes
-check "appUrl gives acceptance.appUrl" "$with" "-Pacceptance.appUrl=https://dev.example.com/" yes
+check "appUrl gives acceptance.appUrl" "$with" "-Pacceptance.appUrl=https://dev.example.com/app/" yes
 check "webAppUrl still gives fitness.webUrl, without a path" "$with" "-Pfitness.webUrl=https://dev.example.com" yes
-check "no appUrl, no acceptance.appUrl" "$noapp" "-Pacceptance.appUrl=https://dev.example.com/" no
+check "no appUrl, no acceptance.appUrl" "$noapp" "-Pacceptance.appUrl=https://dev.example.com/app/" no
 check "no appUrl, the other settings stay" "$noapp" "-Pfitness.apiUrl=https://api.example.com" yes
 exit "$fail"

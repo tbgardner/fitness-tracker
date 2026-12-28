@@ -116,7 +116,9 @@ export class FitnessStack extends Stack {
         zone: domainHostedZone(this, 'AuthZone'),
         // The web address's A record (COMP-8 names it `AliasA`); there is none without a web certificate.
         after: this.webHosting.node.tryFindChild('AliasA'),
-        webCallbackUrl: `${this.webHosting.origin}/`,
+        // ARCH-007 D-6: the web client returns to the app's address; only this one is registered.
+        webCallbackUrl: webAppAddress(props.environmentName),
+        webRootUrl: `${this.webHosting.origin}/`,
       },
     });
     this.httpApi = new FitnessHttpApi(this, 'Api', {

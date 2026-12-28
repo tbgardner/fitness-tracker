@@ -81,8 +81,10 @@ export interface SignInAddress {
   readonly zone: IHostedZone;
   /** The web address's A record: Cognito creates the domain only when the parent name resolves (D-2). */
   readonly after?: IDependable;
-  /** The web app's callback address (D-7): the web host's root. */
+  /** The web app's callback address (ARCH-007 D-6): the app's address, `https://<web host>/app/`. */
   readonly webCallbackUrl: string;
+  /** The web host's root address, with a slash: the sign-in start page, the sign-out address, is at its top (ARCH-007 D-6). */
+  readonly webRootUrl: string;
 }
 
 export interface CustomEmailSender {
@@ -194,8 +196,8 @@ export class FitnessUserPool extends Construct {
       if (testProvider) providers.push(...this.addTestProviders(testProvider.functionUrl.url));
       this.domain = this.addSignInAddress(signIn);
     }
-    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers, testNames, signIn && [`${signIn.webCallbackUrl}${SIGN_IN_START_PATH}`]);
-    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl], providers, testNames, signIn && [`${signIn.webCallbackUrl}${SIGN_IN_START_PATH}`]);
+    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers, testNames, signIn && [`${signIn.webRootUrl}${SIGN_IN_START_PATH}`]);
+    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl], providers, testNames, signIn && [`${signIn.webRootUrl}${SIGN_IN_START_PATH}`]);
   }
 
   /**
