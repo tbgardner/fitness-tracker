@@ -50,6 +50,25 @@ interface CognitoClient {
      * rejected, the stored tokens are deleted, the session becomes signed out and the result is [AuthError.SessionExpired].
      */
     suspend fun accessToken(): AuthResult<AccessToken>
+
+    /**
+     * Reads the token storage again after another tab changed it (ARCH-007 D-4). A login that is gone signs this client out at
+     * once, without a request; another user's login is reported and left to the caller; anything else changes nothing. A client
+     * whose storage nobody else writes has nothing to read: it answers [StorageChange.Unchanged].
+     */
+    suspend fun storageChanged(): StorageChange = StorageChange.Unchanged
+}
+
+/** What [CognitoClient.storageChanged] found (ARCH-007 D-4). */
+enum class StorageChange {
+    /** Nothing that this client must act on: the same user's login (perhaps a newer one), or a client that is signed out. */
+    Unchanged,
+
+    /** The login is gone: the session is signed out now. */
+    SignedOut,
+
+    /** Another user's login is stored while this client is signed in: the page must load itself again (CP-007/BR-3). */
+    OtherUser,
 }
 
 /** Creates the Cognito client with its [config] and [tokenStorage]; nothing is built into it (DES-001 §3.1 "Construction"). */
