@@ -29,6 +29,9 @@ const val STANDIN_POOL_NAME = "StandIn"
 const val DEFAULT_WEB_PORT = 47620
 const val DEFAULT_COGNITO_PORT = 47621
 
+/** The port `www.fiare.app` leads to in a browser run (http and https), open only with STANDIN_WWW_REDIRECTS=own-origin. */
+const val DEFAULT_WWW_PORT = 47622
+
 /** The address the app calls Cognito at (shared/.../auth/CognitoApi.kt), for the region the run scripts build it with. */
 private const val COGNITO_HOST = "cognito-idp.eu-central-1.amazonaws.com"
 private const val PEM_LINE = 64
@@ -44,6 +47,8 @@ private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0,
  *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate), and the API again:
  *   the Android app talks https only. STANDIN_CERTIFICATE_FILE names a file that gets the certificate (PEM, never its key), for
  *   the emulator to trust;
+ * - with STANDIN_WWW_REDIRECTS=own-origin (FLC-151), `www.fiare.app` over http and https on STANDIN_WWW_PORT, answering 301 to the web
+ *   app's address above (WwwPort.kt);
  * - the acceptance helper's protocol on HELPER_PORT, backed by the same in-memory state, so codes and account status are the ones
  *   the stand-in made.
  * It holds no real credentials and calls no AWS service. Prints `standin ready` when every listener is up, and never an email,
@@ -60,9 +65,14 @@ fun main() {
         System.err.println("STANDIN_LAYOUT must be root-app (default) or home-page, or unset")
         exitProcess(2)
     }
-    val site = Site(layout, webDir, pagesDir)
+    val wwwRedirects = parseWwwRedirects(System.getenv("STANDIN_WWW_REDIRECTS")) ?: run {
+        System.err.println("STANDIN_WWW_REDIRECTS must be own-origin, or unset")
+        exitProcess(2)
+    }
     val webPort = System.getenv("STANDIN_WEB_PORT")?.toIntOrNull() ?: DEFAULT_WEB_PORT
+    val site = Site(layout, webDir, pagesDir, wwwOrigin = if (wwwRedirects) "http://127.0.0.1:$webPort" else null)
     val cognitoPort = System.getenv("STANDIN_COGNITO_PORT")?.toIntOrNull() ?: DEFAULT_COGNITO_PORT
+    val wwwPort = System.getenv("STANDIN_WWW_PORT")?.toIntOrNull() ?: DEFAULT_WWW_PORT
     val helperPort = System.getenv("HELPER_PORT")?.toIntOrNull() ?: HelperProtocol.DEFAULT_PORT
 
     val delay = parseDelay(System.getenv("STANDIN_DELAY_MS")) ?: run {
@@ -95,21 +105,25 @@ fun main() {
         setExecutor(executor)
         start()
     }
+    val tls = selfSignedContext()
     val cognitoServer = HttpsServer.create(InetSocketAddress(LOOPBACK, cognitoPort), 0).apply {
-        httpsConfigurator = HttpsConfigurator(selfSignedContext())
+        httpsConfigurator = HttpsConfigurator(tls)
         createContext("/") { exchange -> exchange.guarded { serveHttps(it, cognito, providers, gateway) } }
         setExecutor(executor)
         start()
     }
+    val www = if (wwwRedirects) WwwPort(site, tls, InetSocketAddress(LOOPBACK, wwwPort)).apply { start() } else null
     thread(isDaemon = true, name = "helper") { serve(helper, loopbackServerSocket(helperPort)) }
     Runtime.getRuntime().addShutdownHook(
         Thread {
             web.stop(0)
             cognitoServer.stop(0)
+            www?.close()
         },
     )
     println(if (delay.last > 0) "standin delay: ${delay.first}-${delay.last} ms per Cognito and API answer" else "standin delay: none")
-    println("standin ready: web http://127.0.0.1:$webPort cognito https://127.0.0.1:$cognitoPort helper 127.0.0.1:$helperPort")
+    val wwwPart = www?.let { " www 127.0.0.1:${it.port}" }.orEmpty()
+    println("standin ready: web http://127.0.0.1:$webPort cognito https://127.0.0.1:$cognitoPort helper 127.0.0.1:$helperPort$wwwPart")
     System.out.flush()
     Thread.currentThread().join()
 }
@@ -249,7 +263,7 @@ private fun contentType(name: String): String = when (name.substringAfterLast('.
  * Cognito host and 127.0.0.1, so a client that trusts it (the Android emulator) can check the host name. Valid from yesterday, for an
  * emulator whose clock is behind.
  */
-private fun selfSignedContext(): SSLContext {
+internal fun selfSignedContext(): SSLContext {
     val dir = Files.createTempDirectory("standin-tls")
     val store = dir.resolve("standin.p12").toFile()
     val password = "standin".toCharArray()
