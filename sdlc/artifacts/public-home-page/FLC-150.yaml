@@ -4,7 +4,7 @@ id: FLC-150
 version: 1
 type: maintenance          # the split of the dev tests only: no behaviour, no artifact and no case changes
 title: "List NoticeStepRefusedTest among the tests that share the provider accounts"
-status: approved                     # draft | in_review | approved | done | rejected
+status: done                         # draft | in_review | approved | done | rejected — done 2026-12-28: #1027 merged (3b4f0db)
 resolves_questions: [PLAN-007/Q-TASK-8-1]
 origin: >
   PLAN-007/TASK-8's Q-TASK-8-1. TASK-8's new integration test class NoticeStepRefusedTest (commit 868d868c) uses the stand-in's fixed

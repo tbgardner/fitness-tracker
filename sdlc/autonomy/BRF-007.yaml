@@ -96,3 +96,15 @@ entries:
   link: sdlc/reviews/gates/FLC-150-v1-r1.yaml
   status: to_confirm
   task: TASK-8
+- id: D-11
+  at: '2026-12-28T09:37:54Z'
+  kind: flc_done
+  subject: FLC-150
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: check-provider-tests.py passes on this
+    branch, without TASK-8''s class, and on a copy with the class of 868d868c; On a copy with that class but without the new
+    line, check-provider-tests.py still fails; test-dev-tests-part.sh passes with its fixtures unchanged, the one for a listed
+    class that doesn''t exist included; The sdlc validators and the pull-request pipeline pass; After the merge: TASK-8 merges
+    the protected branch into its branch and check-provider-tests.py passes there; Q-TASK-8-1 is closed on PLAN-007/TASK-8''s
+    change request as resolved by FLC-150'
+  link: '#1027 merged (3b4f0db)'
+  status: to_confirm
