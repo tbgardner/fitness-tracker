@@ -154,3 +154,38 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1021
   status: to_confirm
   risk: sensitive code
+- id: D-14
+  at: '2026-12-28T09:14:27Z'
+  kind: decision
+  subject: PLAN-006/TASK-13
+  text: '(standing answer) Q-TASK-13-1 (status: answered, blocking: no, answer: "SA-4: the set time is kept in backend code
+    next to the workout (`SetTimes`, `TimedWorkout`), because `WorkoutSet` is in the shared module (COMP-1). A fast-lane change
+    could move `finishedAt` into `WorkoutSet`.")'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1023
+  status: to_confirm
+- id: D-15
+  at: '2026-12-28T09:14:27Z'
+  kind: decision
+  subject: PLAN-006/TASK-13
+  text: '(standing answer) Q-TASK-13-2 (status: answered, blocking: no, needs_change_in: [COMP-11], answer: "SA-4: the stand-in
+    in `tests/acceptance-helper/**` is outside the task''s paths, so it was not changed. Fast-lane change proposed: keep a
+    `setTimes` map beside `workouts` in `InMemoryApi.kt`, and override `createTimed`, `updateTimed` and `findTimed`. Until
+    then the stand-in returns no set times, and the real store is unaffected.")'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1023
+  status: to_confirm
+- id: D-16
+  at: '2026-12-28T09:14:27Z'
+  kind: decision
+  subject: PLAN-006/TASK-13
+  text: (agent) A sent `finishedAt` is not truncated to whole seconds on the server. The app truncates it, and truncating
+    again could make a repeated save differ from the stored one.
+  link: https://github.com/tbgardner/fitness-tracker/pull/1023
+  status: to_confirm
+- id: D-17
+  at: '2026-12-28T09:14:27Z'
+  kind: decision
+  subject: PLAN-006/TASK-13
+  text: (agent) `WorkoutStore` gets `…Timed` methods with defaults, instead of new parameters on the existing methods. Existing
+    implementers, including the stand-in, then keep compiling.
+  link: https://github.com/tbgardner/fitness-tracker/pull/1023
+  status: to_confirm
