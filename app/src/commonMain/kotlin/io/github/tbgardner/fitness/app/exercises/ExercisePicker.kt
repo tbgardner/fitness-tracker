@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
@@ -59,6 +60,7 @@ internal fun ExercisePicker(
     // Raised to read the list again.
     var reads by remember { mutableStateOf(0) }
 
+    val noticeRequired = rememberNoticeReport()
     LaunchedEffect(apiClient, reads) {
         failure = null
         try {
@@ -66,6 +68,7 @@ internal fun ExercisePicker(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiException) {
+            noticeRequired(e)
             failure = Res.string.auth_error_unexpected
         } catch (e: Throwable) {
             // Not only exceptions: the web's engine reports a failed request as an Error.

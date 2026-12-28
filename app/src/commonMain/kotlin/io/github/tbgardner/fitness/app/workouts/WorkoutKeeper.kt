@@ -65,6 +65,24 @@ internal fun FitnessApiClient.asWorkoutServer(): WorkoutServer = object : Workou
     override suspend fun get(id: String) = getWorkout(id)
 }
 
+/** The server of the keeper that tells [onFailure] of every request that failed (ARCH-007 D-5: the notice step may be due). */
+internal fun WorkoutServer.reporting(onFailure: (Throwable) -> Unit): WorkoutServer = object : WorkoutServer {
+    private suspend fun <T> reported(call: suspend () -> T): T = try {
+        call()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        onFailure(e)
+        throw e
+    }
+
+    override suspend fun create(input: CreateWorkoutInputDto) = reported { this@reporting.create(input) }
+
+    override suspend fun update(id: String, input: WorkoutInputDto) = reported { this@reporting.update(id, input) }
+
+    override suspend fun get(id: String) = reported { this@reporting.get(id) }
+}
+
 /** Where a workout of the keeper stands: its changes only wait ([Changes], a saved workout), or its save runs or has failed. */
 internal enum class UnsavedState { Saving, NotSaved, Changes }
 

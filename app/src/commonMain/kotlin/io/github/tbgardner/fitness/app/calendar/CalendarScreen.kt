@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.ErrorCard
@@ -134,6 +135,7 @@ internal fun CalendarScreen(
     val visibleDay = selected?.takeIf { it.year == month.year && it.month == month.month }
     SideEffect { onDay(visibleDay) }
 
+    val noticeRequired = rememberNoticeReport()
     LaunchedEffect(month, saves?.saved) {
         val again = loadedMonth == month && loaded is Loaded.Workouts
         if (!again) loaded = Loaded.Loading
@@ -144,6 +146,7 @@ internal fun CalendarScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
+            noticeRequired(e)
             // Any failure, ApiException or not (the web's engine reports a failed request as an Error): the catch-all message.
             if (!again) loaded = Loaded.Failed
         }
