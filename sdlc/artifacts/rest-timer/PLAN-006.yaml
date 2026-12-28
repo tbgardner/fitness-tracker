@@ -1,0 +1,1811 @@
+id: PLAN-006
+type: plan
+title: Fiare — timed workouts with a rest timer
+version: 1
+status: draft
+parents:
+- id: ARCH-006
+  version: 1
+- id: TST-006
+  version: 1
+- id: UXD-006
+  version: 1
+owner: Tiberiu (tech lead)
+drafted_by: AI (Claude, project thread)
+created: '2026-12-28'
+updated: '2026-12-28'
+approved_by: null
+approved_at: null
+milestones:
+- id: MS-1
+  name: 'Walking skeleton: rules, stores and API'
+  goal: The harnesses are proven, and on dev the API keeps rest settings and set times per account, with every earlier workout unchanged.
+- id: MS-2
+  name: The rest runs in the workout
+  goal: With the timer on, finishing a set starts the exercise's own rest time, which can be seen, changed, skipped and found again after closing
+    the app.
+- id: MS-3
+  name: Nobody misses the end of a rest
+  goal: The row flashes and the phone vibrates with the app open; a locked Android phone or iPhone shows an alert.
+- id: MS-4
+  name: Times between sets and the PM's checks
+  goal: A saved workout shows the time between sets, the privacy notice names the new data, and the PM has tried and timed the result.
+tasks:
+- id: TASK-1
+  title: Bring the ARCH-006 contract into contracts/ and register the rest package
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: S
+  review: ai
+  description: Copy ARCH-006.openapi.yaml to contracts/, name it in contracts/sources.yaml and let both loaders of the merged contract (shared
+    and backend tests) merge it last, after ARCH-005. Add the backend package `rest` to sdlc/scope.yaml under COMP-6. No code reads the new properties
+    yet.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-6
+    - D-7
+  verifies_nfr: []
+  components:
+  - COMP-1
+  - COMP-6
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-006 §3
+  - ARCH-006 §6
+  - ARCH-006.openapi.yaml
+  definition_of_done:
+  - check-contracts.py passes with the new copy
+  - 'A unit test loads the merged document: getRestSettings is there, Set has finishedAt, and requestAccountDeletion is still that of ARCH-004'
+  - sdlc/scope.yaml lists backend/src/*/kotlin/io/github/tbgardner/fitness/backend/rest/** under COMP-6
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-2
+  title: Copy the UXD-006 theme and generate the rest timer values
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: 'Copy UXD-006-theme.yaml to contracts/theme.yaml, name it in contracts/sources.yaml and extend .github/scripts/generate-theme.py
+    with the block rest_timer. The block home_page belongs to the plain HTML page of BRF-007: the generator skips it. Every other generated value
+    stays as it is.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-006/NFR-3
+  components:
+  - COMP-2
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - UXD-006 §6
+  - UXD-006-theme.yaml
+  definition_of_done:
+  - The generated theme has every value of rest_timer, and no other generated value changed
+  - The generator's own tests cover the new block, also a missing value, and that home_page is skipped
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-3
+  title: Add the rest settings and set times to the shared API client
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: M
+  review: ai
+  description: Add the models of the rest settings and the operations getRestSettings, setRestTimer and setRestTime to the shared API client,
+    and the optional finishedAt to a set (not to the performance items). From here on the client skips properties it does not know; the backend
+    and the contract tests stay strict.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-7
+    - D-8
+  verifies_nfr: []
+  components:
+  - COMP-1
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-1
+  context:
+  - ARCH-006 §6
+  - ARCH-006.openapi.yaml
+  - ARCH-006 §4 D-7
+  - ARCH-006 §4 D-8
+  definition_of_done:
+  - The contract tests of the three new operations and of createWorkout, getWorkout and updateWorkout pass on the client side against the merged
+    contract
+  - A unit test shows that the client reads an answer with an unknown property, and that the backend still refuses a request with one
+  - A set without a set time is sent without finishedAt, not with null
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-4
+  title: Add the rules of the rest timer to the shared module
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: M
+  review: ai
+  description: 'Add the pure functions of ARCH-006 §3.1 in shared/rest: is current, rest time of an exercise, step, the states of a rest (start,
+    add, take off, restart, skip), set times to keep, and times between sets. Each gets the current time as an argument.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-006/BR-1
+    - CP-006/BR-2
+    - CP-006/BR-3
+    - CP-006/BR-4
+    - CP-006/BR-5
+    decisions:
+    - D-1
+    - D-6
+    - D-7
+  verifies_nfr: []
+  components:
+  - COMP-1
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-3
+  context:
+  - ARCH-006 §3.1
+  - ARCH-006 §7
+  - ARCH-006 §4 D-1
+  - ARCH-006 §4 D-6
+  - ARCH-006 §4 D-7
+  - CP-006/BR-1
+  - CP-006/BR-2
+  - CP-006/BR-3
+  - CP-006/BR-4
+  - CP-006/BR-5
+  definition_of_done:
+  - 'Unit tests cover each function at its limits: 12 hours, 0:15 and 10:00, 9:45 and 9:46 left, a gap of 60:00 and 60:01, drops, and sets of
+    alternating exercises'
+  - No function reads the clock or the device itself
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-5
+  title: Add the timer store and the rest alert interface and hand them to the app
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: M
+  review: ai
+  description: 'Add the timer store of ARCH-006 §3.1 in shared/rest: one JSON document per user id beside the drafts, on Android, iOS and the
+    web, with an in-memory one for tests, and the device flag that Fiare has asked for notifications. Add the rest alert interface in app/rest
+    with one version that does nothing and says "not available". App.kt takes both as arguments with defaults, next to draftStore; no screen uses
+    them yet.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-1
+    - D-5
+  verifies_nfr: []
+  components:
+  - COMP-1
+  - COMP-2
+  - COMP-3
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-4
+  context:
+  - ARCH-006 §3.1
+  - ARCH-006 §9
+  - ARCH-006 §4 D-1
+  - ARCH-006 §4 D-5
+  - UXD-006 §5
+  definition_of_done:
+  - 'Unit tests: write, read and clear per user id; a document that can''t be read is ignored and removed; clearing keeps the device flag'
+  - The new arguments of App have defaults, so existing tests compile unchanged
+  - On Android the document is in the no-backup folder, on iOS it is excluded from backups, as for the drafts
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-6
+  title: 'Extend the ui harness: rest settings, a clock that moves and a faked rest alert'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Extend the ui harness: the faked API keeps rest settings per account, by changedAt, and can change a predefined rest time; a clock
+    that the test sets and moves; a faked rest alert that records what is asked, scheduled, shown, cancelled and vibrated, with each notification
+    state; a second device with stores of its own; the app closed and opened on the same stores; drawing the rest row at steps of the clock to
+    count the flash; reading live regions.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - ui
+  depends_on:
+  - TASK-3
+  - TASK-5
+  context:
+  - TST-006 strategy
+  - ARCH-006 §3.1
+  - ARCH-006 §8
+  definition_of_done:
+  - A smoke test proves each new part without any rest timer feature
+  - A scenario without rest settings of its own gets the predefined answer, so existing tests pass unchanged
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-7
+  title: Extend the integration, infra and e2e-prod harnesses
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Integration: two sessions and two users with rest settings, their removal in the fixture of the fixed accounts, the catalogue
+    reader of the tests with `rest`, items of the form of before this change, and the deletion of DynamoDbUserData run from the test JVM on items
+    of a made-up user id. Infra and e2e-prod: read the text and the version of the privacy notice from the file and from the prod address.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - integration
+  - infra
+  - e2e-prod
+  depends_on:
+  - TASK-3
+  context:
+  - TST-006 strategy
+  - ARCH-006 §5.2
+  - ARCH-006 §9
+  - ARCH-006 §11.2
+  definition_of_done:
+  - A smoke test proves each new part on dev or on the file
+  - The made-up user id carries a fixed test prefix, and the helper refuses to delete any id without it
+  - No sign-up and no deletion of a real account
+  - The fixture works before the new operations are deployed
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-8
+  title: 'Extend the e2e harness: notifications, the lock screen and rests of 15 seconds'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Blackbox suite on Android: give both permissions through adb before the app starts, lock and unlock the phone, open another app,
+    close Fiare, airplane mode on and off, find and tap a notification and count them. Browser: another tab for a while, and a record of any request
+    for notifications. Both: set a rest time of 0:15 through the API, and the rest settings in the local stand-in.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - e2e
+  depends_on:
+  - TASK-3
+  context:
+  - TST-006 strategy
+  - ARCH-006 §4 D-3
+  - ARCH-006 §8
+  definition_of_done:
+  - A smoke test proves each new part, with a notification of the test's own, on the emulator and in the browser
+  - Airplane mode and the lock are undone after each test, also after a failure
+  - Giving a permission that the app does not declare yet is no error
+  - New browser tests take the app's address from DevStack only
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-9
+  title: Write the integration cases of the rest settings
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the integration cases of US-1 and US-6 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.2.4
+  - TC-6.1.2
+  - TC-6.4.2
+  - TC-6.4.3
+  - TC-6.4.4
+  - TC-6.5.2
+  depends_on:
+  - TASK-7
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-6
+  - ARCH-006.openapi.yaml
+  - ARCH-006 §5.4
+  - ARCH-006 §4 D-5
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - TC-6.1.2 compares all 60 exercises with ARCH-006-catalogue.yaml
+  - TC-6.4.4 asserts that A's settings are unchanged after B's attempt
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-10
+  title: Write the integration cases of set times, old workouts and deletion
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  review: two_ai
+  description: Turn the integration cases of US-7 and US-8 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-7.1.2
+  - TC-7.2.2
+  - TC-8.3.1
+  depends_on:
+  - TASK-7
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-7
+  - CP-006/US-8
+  - ARCH-006 §5.2
+  - ARCH-006 §4 D-7
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - TC-8.3.1 asserts that the items were there before the deletion and that 0 are left after it
+  - No test signs up a user or deletes a real account
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-11
+  title: 'Backend: predefined rest times in the catalogue'
+  milestone: MS-1
+  type: backend
+  executor: agent
+  size: S
+  review: ai
+  description: Replace contracts/catalogue.yaml by ARCH-006-catalogue.yaml, name it in contracts/sources.yaml and read `rest` in the catalogue;
+    an entry without one, or outside BR-3, fails the build. listExercises answers as before.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-006/BR-4
+    decisions:
+    - D-6
+  verifies_nfr: []
+  components:
+  - COMP-6
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-4
+  context:
+  - ARCH-006-catalogue.yaml
+  - ARCH-006 §5.4
+  - ARCH-006 §4 D-6
+  definition_of_done:
+  - 'Unit tests: all 60 entries have 180, 120 or 60 seconds; an entry without `rest` is refused'
+  - A test shows that id, name, muscle groups and bodyweight mark of every exercise are unchanged
+  - listExercises gives no `rest`
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-12
+  title: 'Backend: read and change the rest settings'
+  milestone: MS-1
+  type: backend
+  executor: agent
+  size: M
+  review: two_ai
+  description: Add the package rest with getRestSettings, setRestTimer and setRestTime, their routes in infra/lib/service/api-routes.ts behind
+    the existing authorizer, and the same operations in the local stand-in. The last change by changedAt wins; a moment in the future counts as
+    now.
+  covers:
+  - CP-006/US-1.AC-2
+  - CP-006/US-6.AC-1
+  - CP-006/US-6.AC-4
+  - CP-006/US-6.AC-5
+  implements:
+    operations:
+    - getRestSettings
+    - setRestTimer
+    - setRestTime
+    access_patterns:
+    - AP-1
+    - AP-2
+    - AP-3
+    rules:
+    - CP-006/BR-3
+    - CP-006/BR-4
+    decisions:
+    - D-5
+    - D-6
+  verifies_nfr:
+  - CP-006/NFR-4
+  components:
+  - COMP-6
+  - COMP-7
+  - COMP-11
+  tests:
+  - TC-1.2.4
+  - TC-6.1.2
+  - TC-6.4.2
+  - TC-6.4.3
+  - TC-6.4.4
+  - TC-6.5.2
+  writes_tests: []
+  depends_on:
+  - TASK-8
+  - TASK-9
+  - TASK-11
+  context:
+  - ARCH-006.openapi.yaml
+  - ARCH-006 §5.2
+  - ARCH-006 §5.3
+  - ARCH-006 §7
+  - ARCH-006 §9
+  - ARCH-006 §4 D-5
+  - ARCH-006 §4 D-6
+  - CP-006/US-6
+  definition_of_done:
+  - 'Test cases pass: TC-1.2.4, TC-6.1.2, TC-6.4.2, TC-6.4.3, TC-6.4.4, TC-6.5.2'
+  - Contract tests of getRestSettings, setRestTimer and setRestTime pass against the merged contract
+  - 'Unit tests: a newer kept change wins and the answer is the settings as kept; a deleted account answers 404; 0, 100 and 615 seconds answer
+    422 on `seconds`'
+  - The user id comes from the token only, and nothing logs a rest time
+  - The CDK diff adds three routes and no other resource
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-13
+  title: 'Backend: keep the time each set was finished'
+  milestone: MS-1
+  type: backend
+  executor: agent
+  size: M
+  review: ai
+  description: Store and return finishedAt inside the sets of a workout for createWorkout, updateWorkout and getWorkout, after the shared rule
+    "set times to keep". The performance items stay without it.
+  covers:
+  - CP-006/US-7.AC-1
+  - CP-006/US-7.AC-2
+  - CP-006/US-8.AC-3
+  implements:
+    operations:
+    - createWorkout
+    - getWorkout
+    - updateWorkout
+    access_patterns:
+    - AP-4
+    rules:
+    - CP-006/BR-1
+    decisions:
+    - D-7
+  verifies_nfr:
+  - CP-006/NFR-4
+  - CP-006/NFR-5
+  components:
+  - COMP-6
+  - COMP-7
+  tests:
+  - TC-7.1.2
+  - TC-7.2.2
+  - TC-8.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-4
+  - TASK-10
+  - TASK-12
+  context:
+  - ARCH-006.openapi.yaml
+  - ARCH-006 §5.2
+  - ARCH-006 §5.3
+  - ARCH-006 §4 D-7
+  - CP-006/US-7
+  - CP-006/BR-1
+  definition_of_done:
+  - 'Test cases pass: TC-7.1.2, TC-7.2.2, TC-8.3.1'
+  - Contract tests of createWorkout, updateWorkout and getWorkout pass against the merged contract
+  - A unit test shows that one set time more than 12 hours from the workout's date and time removes all of them, and that saving still succeeds
+  - Previous performance and PRs carry no set time
+  - A repeated save with the same id and set times is recognised as the same workout
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-14
+  title: Write the ui cases of turning the timer on and off
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-1 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.1.1
+  - TC-1.2.1
+  - TC-1.2.2
+  - TC-1.2.3
+  - TC-1.3.1
+  - TC-1.3.2
+  - TC-1.4.1
+  - TC-1.5.1
+  - TC-1.5.2
+  - TC-1.6.1
+  depends_on:
+  - TASK-6
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-1
+  - CP-006/BR-1
+  - ARCH-006 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - '"No rest alert" is asserted as nothing scheduled'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-15
+  title: Write the ui cases of the rest time of each exercise
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-6 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-6.1.1
+  - TC-6.2.1
+  - TC-6.3.1
+  - TC-6.3.2
+  - TC-6.4.1
+  - TC-6.5.1
+  - TC-6.6.1
+  - TC-6.6.2
+  - TC-6.7.1
+  - TC-6.8.1
+  - TC-6.9.1
+  depends_on:
+  - TASK-6
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-6
+  - CP-006/BR-3
+  - CP-006/BR-4
+  - ARCH-006 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The cases without a connection assert that no error is shown at any time
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-16
+  title: Write the ui cases of a rest that starts by itself
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-2 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-2.1.1
+  - TC-2.2.1
+  - TC-2.3.1
+  - TC-2.4.1
+  - TC-2.5.1
+  - TC-2.6.1
+  - TC-2.7.1
+  - TC-2.7.2
+  - TC-2.8.1
+  - TC-2.8.2
+  - TC-2.8.3
+  depends_on:
+  - TASK-6
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-2
+  - CP-006/BR-2
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-2
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - '"No rest alert" is asserted as nothing scheduled'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-17
+  title: Write the ui cases of the running rest
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-3 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-3.1.1
+  - TC-3.1.2
+  - TC-3.2.1
+  - TC-3.3.1
+  - TC-3.4.1
+  - TC-3.4.2
+  - TC-3.4.3
+  - TC-3.5.1
+  - TC-3.6.1
+  depends_on:
+  - TASK-6
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-3
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-1
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - One more test checks the 48 dp targets of the rest row's buttons, and one taps the next field while the rest starts (ARCH-006 §13)
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-18
+  title: Write the e2e cases of coming back during a rest
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn TC-2.2.2 (Android), TC-3.6.2 (Android and web) and TC-5.5.1 (web) into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-2.2.2
+  - TC-3.6.2
+  - TC-5.5.1
+  depends_on:
+  - TASK-8
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-2
+  - CP-006/US-3
+  - CP-006/US-5
+  - ARCH-006 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - On Android both permissions are given before the app starts, so that the explanation added in TASK-28 never stands in the way
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-19
+  title: Turn the rest timer on and off in a new workout
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: 'Add the rest keeper of ARCH-006 §3.1 in app/rest, next to the workout keeper and per signed-in session, with the settings half:
+    the device''s copy, pending changes with changedAt and their repeats, and when the settings are read. Draw the "Rest timer" card with its
+    switch in a current workout, on phones and in the wide layout.'
+  covers:
+  - CP-006/US-1.AC-1
+  - CP-006/US-1.AC-2
+  - CP-006/US-1.AC-3
+  - CP-006/US-6.AC-6
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-006/BR-1
+    decisions:
+    - D-5
+  verifies_nfr: []
+  components:
+  - COMP-1
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-1.1.1
+  - TC-1.2.1
+  - TC-1.2.2
+  - TC-1.2.3
+  - TC-1.3.2
+  - TC-6.6.2
+  writes_tests: []
+  depends_on:
+  - TASK-2
+  - TASK-12
+  - TASK-14
+  - TASK-15
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - ARCH-006 §3.1
+  - ARCH-006 §4 D-5
+  - CP-006/US-1
+  definition_of_done:
+  - 'Test cases pass: TC-1.1.1, TC-1.2.1, TC-1.2.2, TC-1.2.3, TC-1.3.2, TC-6.6.2'
+  - 'Unit tests of the keeper on a set clock: repeats after 5 seconds doubling to 5 minutes; 404 and 422 drop a pending change, no connection,
+    429 and 5xx keep it; an answer never overwrites a pending change'
+  - The switch alone does not make an unfinished workout
+  - Existing ui tests, all without the rest timer, still pass unchanged
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-20
+  title: Show and change the rest time next to each exercise
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: Draw the rest time at the right of each exercise's name in a current workout with the timer on, and the row that changes it in
+    steps of 0:15, kept through the rest keeper.
+  covers:
+  - CP-006/US-6.AC-1
+  - CP-006/US-6.AC-2
+  - CP-006/US-6.AC-3
+  - CP-006/US-6.AC-4
+  - CP-006/US-6.AC-5
+  - CP-006/US-6.AC-7
+  - CP-006/US-6.AC-9
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-006/BR-3
+    - CP-006/BR-4
+    decisions:
+    - D-6
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-6.1.1
+  - TC-6.2.1
+  - TC-6.3.2
+  - TC-6.4.1
+  - TC-6.5.1
+  - TC-6.7.1
+  - TC-6.9.1
+  writes_tests: []
+  depends_on:
+  - TASK-15
+  - TASK-19
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-5
+  - ARCH-006 §4 D-6
+  - CP-006/US-6
+  definition_of_done:
+  - 'Test cases pass: TC-6.1.1, TC-6.2.1, TC-6.3.2, TC-6.4.1, TC-6.5.1, TC-6.7.1, TC-6.9.1'
+  - The row's buttons and words are those of ARCH-006 §3.2, disabled at 0:15 and 10:00
+  - Existing ui tests, all without the rest timer, still pass unchanged
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-21
+  title: Remember when each set was finished
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: Mark a set of a current workout as finished when its field is left, through the one function that exists for it, and with the timer
+    on give it its set time; keep both in the stored draft, and send the set times with the workout after the shared rule. An edited saved workout
+    sends the times it was opened with.
+  covers:
+  - CP-006/US-1.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-006/BR-1
+    decisions:
+    - D-2
+    - D-7
+  verifies_nfr: []
+  components:
+  - COMP-1
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-1.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-13
+  - TASK-14
+  - TASK-19
+  context:
+  - ARCH-006 §4 D-2
+  - ARCH-006 §4 D-7
+  - UXD-006 §5
+  - CP-006/US-1
+  - CP-006/US-7
+  - CP-006/BR-1
+  definition_of_done:
+  - 'Test cases pass: TC-1.3.1'
+  - 'Unit tests: a draft written by an earlier build opens, and its complete sets count as finished; a corrected set keeps its set time; a set
+    finished with the timer off gets none, also when it is corrected later'
+  - The workout keeper's check after an interrupted save compares the set times too
+  - Existing ui tests, all without the rest timer, still pass unchanged
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-22
+  title: Start a rest when a set is finished and show the time left
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: 'Add the rest half of the keeper: a finished set starts or replaces the rest, the rest is written to the timer store at every change,
+    and the rest alert is scheduled, replaced and cancelled through the interface. Draw the rest row under the set with the time left and the
+    line that shrinks.'
+  covers:
+  - CP-006/US-1.AC-5
+  - CP-006/US-2.AC-1
+  - CP-006/US-2.AC-2
+  - CP-006/US-2.AC-3
+  - CP-006/US-2.AC-4
+  - CP-006/US-2.AC-5
+  - CP-006/US-2.AC-6
+  - CP-006/US-2.AC-8
+  - CP-006/US-6.AC-3
+  - CP-006/US-6.AC-6
+  - CP-006/US-6.AC-8
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-006/BR-2
+    decisions:
+    - D-1
+    - D-2
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-1.5.1
+  - TC-1.5.2
+  - TC-2.1.1
+  - TC-2.2.1
+  - TC-2.2.2
+  - TC-2.3.1
+  - TC-2.4.1
+  - TC-2.5.1
+  - TC-2.6.1
+  - TC-2.8.3
+  - TC-6.3.1
+  - TC-6.6.1
+  - TC-6.8.1
+  writes_tests: []
+  depends_on:
+  - TASK-16
+  - TASK-18
+  - TASK-20
+  - TASK-21
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-1
+  - ARCH-006 §4 D-2
+  - CP-006/US-2
+  definition_of_done:
+  - 'Test cases pass: TC-1.5.1, TC-1.5.2, TC-2.1.1, TC-2.2.1, TC-2.2.2, TC-2.3.1, TC-2.4.1, TC-2.5.1, TC-2.6.1, TC-2.8.3, TC-6.3.1, TC-6.6.1,
+    TC-6.8.1'
+  - The time left is worked out from the end moment, never counted down
+  - The row opens after the tap that left the field has done its work; the cursor stays and the screen does not scroll by itself
+  - Existing ui tests, all without the rest timer, still pass unchanged
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-23
+  title: Add the buttons of the rest row and "Rest over"
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: 'Add "15 seconds less", "15 seconds more", "Restart" and "Skip" to the rest row, and its state after the end: "Rest over" on lime
+    with the restart button, still without the flash. A rest that is over when the app opens is shown as over.'
+  covers:
+  - CP-006/US-2.AC-8
+  - CP-006/US-3.AC-2
+  - CP-006/US-3.AC-3
+  - CP-006/US-3.AC-4
+  - CP-006/US-3.AC-5
+  - CP-006/US-3.AC-6
+  - CP-006/US-5.AC-5
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-1
+  verifies_nfr:
+  - CP-006/NFR-3
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-2.8.2
+  - TC-3.2.1
+  - TC-3.3.1
+  - TC-3.4.1
+  - TC-3.4.2
+  - TC-3.4.3
+  - TC-3.5.1
+  - TC-3.6.1
+  - TC-3.6.2
+  - TC-5.5.1
+  writes_tests: []
+  depends_on:
+  - TASK-17
+  - TASK-18
+  - TASK-22
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-1
+  - CP-006/US-3
+  definition_of_done:
+  - 'Test cases pass: TC-2.8.2, TC-3.2.1, TC-3.3.1, TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.5.1, TC-3.6.1, TC-3.6.2, TC-5.5.1'
+  - The four buttons are drawn as in UXD-006, without words, and have the names of ARCH-006 §3.2; on the web "Restart" and "Skip" show as tooltips
+  - No text of the row is cut at 360 dp with "10:00"
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-24
+  title: End the rest quietly
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: S
+  review: ai
+  description: End the rest without a flash and cancel its alert when the timer is turned off, the date is moved out of the 12 hours, the next
+    set is marked as a drop while it is empty, the workout is saved or discarded, the user logs out, or the session ends by itself.
+  covers:
+  - CP-006/US-1.AC-4
+  - CP-006/US-1.AC-6
+  - CP-006/US-2.AC-7
+  - CP-006/US-2.AC-8
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-006/BR-1
+    - CP-006/BR-2
+    decisions:
+    - D-1
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-1.4.1
+  - TC-1.6.1
+  - TC-2.7.1
+  - TC-2.7.2
+  - TC-2.8.1
+  writes_tests: []
+  depends_on:
+  - TASK-14
+  - TASK-16
+  - TASK-23
+  context:
+  - ARCH-006 §4 D-1
+  - UXD-006 §5
+  - CP-006/US-1
+  - CP-006/US-2
+  - CP-006/BR-1
+  definition_of_done:
+  - 'Test cases pass: TC-1.4.1, TC-1.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1'
+  - A unit test per way of ending shows that the rest is gone from the timer store and the alert is cancelled
+  - A rest of a workout that the device no longer keeps is dropped
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-25
+  title: Keep the rest in view while the user scrolls or types
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: Show the same row as a bar above "Save workout", or directly above the keyboard, while less than half of the row is visible or
+    its exercise was removed; in the wide layout 440 px wide at the bottom right.
+  covers:
+  - CP-006/US-3.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-006/NFR-3
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-3.1.1
+  - TC-3.1.2
+  writes_tests: []
+  depends_on:
+  - TASK-17
+  - TASK-24
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - CP-006/US-3
+  definition_of_done:
+  - 'Test cases pass: TC-3.1.1, TC-3.1.2'
+  - Only one of row and bar is shown and in the accessibility tree at any time
+  - The bar covers neither the field with the cursor nor "Save workout"
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-26
+  title: Write the ui cases of the end of a rest and of the notifications
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-4 and US-5 into tests, and add the test of the line for alerts that may be late (not a case).
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-4.1.1
+  - TC-4.1.2
+  - TC-4.2.1
+  - TC-4.3.1
+  - TC-4.4.1
+  - TC-4.5.1
+  - TC-5.1.3
+  - TC-5.2.2
+  - TC-5.3.1
+  - TC-5.3.2
+  - TC-5.3.3
+  - TC-5.4.1
+  - TC-5.4.2
+  depends_on:
+  - TASK-6
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-4
+  - CP-006/US-5
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-3
+  - ARCH-006 §4 D-4
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - TC-4.1.1 counts the changes of the row on the set clock and asserts that the rest of the screen stays as it is
+  - The tests of the rest alert assert that the faked API got no request because of an alert
+  - The extra test shows the line when alerts may be late, and that it goes with the permission
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-27
+  title: Write the e2e cases of the rest alert and the checklist for real phones
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn TC-5.1.2 and TC-5.2.1 into tests on Android, and write TC-5.1.1 as a checklist in tests/acceptance/src/manual with a table
+    for ten rests per phone.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-5.1.1
+  - TC-5.1.2
+  - TC-5.2.1
+  depends_on:
+  - TASK-8
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-5
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-3
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - TC-5.1.2 asserts exactly one notification in each of the four states
+  - The checklist says how to film the rests, and which settings are on
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-28
+  title: Explain and ask for notifications at the right moment
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: Show the explanation and then the phone's question when the timer is turned on, or a current workout is opened with it on, and
+    nobody was asked yet. Show the line for refused notifications and the one for late alerts on the "Rest timer" card, with their links. Read
+    the state again at every return to the app, and remove a shown alert when the app opens or the next rest starts. All through the rest alert
+    interface, tested with the faked one.
+  covers:
+  - CP-006/US-5.AC-2
+  - CP-006/US-5.AC-3
+  - CP-006/US-5.AC-4
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-3
+    - D-4
+  verifies_nfr:
+  - CP-006/NFR-6
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-5.2.2
+  - TC-5.3.1
+  - TC-5.3.2
+  - TC-5.3.3
+  - TC-5.4.1
+  - TC-5.4.2
+  writes_tests: []
+  depends_on:
+  - TASK-24
+  - TASK-26
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-3
+  - ARCH-006 §4 D-4
+  - CP-006/US-5
+  definition_of_done:
+  - 'Test cases pass: TC-5.2.2, TC-5.3.1, TC-5.3.2, TC-5.3.3, TC-5.4.1, TC-5.4.2'
+  - 'One line at a time: the late one only when notifications are allowed'
+  - Nothing asks on the web or at another moment
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-29
+  title: Flash, say and vibrate when the rest is over
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: When the zero is reached with the app on screen, the row or the bar flashes 4 times in 2 seconds, a phone vibrates once, and "Rest
+    over" is announced once. With reduced motion nothing flashes. The next finished set replaces it.
+  covers:
+  - CP-006/US-4.AC-1
+  - CP-006/US-4.AC-3
+  - CP-006/US-4.AC-4
+  - CP-006/US-4.AC-5
+  - CP-006/US-5.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-1
+  verifies_nfr:
+  - CP-006/NFR-3
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-4.1.1
+  - TC-4.1.2
+  - TC-4.3.1
+  - TC-4.4.1
+  - TC-4.5.1
+  - TC-5.1.3
+  writes_tests: []
+  depends_on:
+  - TASK-25
+  - TASK-26
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - UXD-006 §7
+  - ARCH-006 §4 D-1
+  - CP-006/US-4
+  definition_of_done:
+  - 'Test cases pass: TC-4.1.1, TC-4.1.2, TC-4.3.1, TC-4.4.1, TC-4.5.1, TC-5.1.3'
+  - Only the row or bar redraws during the flash
+  - A rest that was over when the app opened neither flashes nor vibrates
+  - The time left is no live region while it counts down
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-30
+  title: Show "Rest over" on the other screens
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: S
+  review: ai
+  description: Show the lime bar "Rest over" above the navigation on Calendar, PRs and Profile and at the bottom of the exercise picker, as one
+    button that opens the workout; in a wide window at the bottom right.
+  covers:
+  - CP-006/US-4.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-4.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-26
+  - TASK-29
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - UXD-006 §4
+  - CP-006/US-4
+  definition_of_done:
+  - 'Test cases pass: TC-4.2.1'
+  - While the rest runs, these screens show nothing of it
+  - A test shows the bar in the exercise picker too, and next to "Continue workout" on the calendar
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-31
+  title: 'Android: the rest alert'
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Fill the rest alert interface on Android: setExactAndAllowWhileIdle with SCHEDULE_EXACT_ALARM, setWindow without it, a receiver
+    closed to other apps, the category "Rest timer", POST_NOTIFICATIONS from Android 13 on, the two settings pages, the vibration, and a tap that
+    opens the workout.'
+  covers:
+  - CP-006/US-5.AC-1
+  - CP-006/US-5.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-3
+  verifies_nfr:
+  - CP-006/NFR-1
+  - CP-006/NFR-6
+  components:
+  - COMP-2
+  tests:
+  - TC-5.1.2
+  - TC-5.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-27
+  - TASK-28
+  - TASK-29
+  context:
+  - ARCH-006 §4 D-3
+  - ARCH-006 §3.1
+  - ARCH-006 §9
+  - UXD-006 §3
+  - CP-006/US-5
+  definition_of_done:
+  - 'Test cases pass: TC-5.1.2, TC-5.2.1'
+  - The manifest adds only POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, VIBRATE and the receiver, which is not exported; not USE_EXACT_ALARM
+  - The receiver reads neither the store nor the network, and shows nothing while the app is on screen
+  - The tap's intent carries no data, and the provider sign-in's callback check never sees it
+  - A running rest is set again, exact, when the user returns with the permission
+  - Tests cover Android 8, 12, 13 and 14 where their rules differ
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-32
+  title: 'iOS: the rest alert'
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Fill the rest alert interface on iOS: a local notification with one fixed identifier, the question for sound and alert, the state,
+    the settings page, the vibration, and the delegate that is set when the app starts, shows nothing while the app is on screen and opens the
+    workout on a tap, also when the tap starts the app.'
+  covers:
+  - CP-006/US-5.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-4
+  verifies_nfr:
+  - CP-006/NFR-1
+  - CP-006/NFR-6
+  components:
+  - COMP-2
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-28
+  - TASK-29
+  context:
+  - ARCH-006 §4 D-4
+  - ARCH-006 §3.1
+  - ARCH-006 §9
+  - UXD-006 §3
+  - CP-006/US-5
+  definition_of_done:
+  - 'Tests with a faked notification centre: schedule replaces, cancel removes a pending and a shown alert, a tap reaches the workout after a
+    cold start too'
+  - No entitlement and no new entry for push messages; the interruption level is the normal one
+  - The iOS jobs of the pull-request pipeline are green in a run started by hand on the task's branch
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-33
+  title: Write the ui cases of the time between sets
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-7 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-7.1.1
+  - TC-7.1.3
+  - TC-7.2.1
+  - TC-7.3.1
+  - TC-7.3.2
+  - TC-7.4.1
+  - TC-7.5.1
+  - TC-7.6.1
+  depends_on:
+  - TASK-6
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-7
+  - CP-006/BR-5
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-7
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The workout "saved before this change" is an answer without any new property
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-34
+  title: Write the cases of the privacy notice, log-out and deletion
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the infra, e2e-prod and ui cases of US-8 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-8.1.1
+  - TC-8.1.2
+  - TC-8.2.1
+  - TC-8.3.2
+  - TC-8.3.3
+  depends_on:
+  - TASK-6
+  - TASK-7
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-8
+  - ARCH-006 §3.2
+  - ARCH-006 §9
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - TC-8.1.1 compares the version in the file with PRIVACY_NOTICE_VERSION and does not fix the date itself, so that BRF-007 can bring a later
+    one
+  - TC-8.1.2 is read-only and uses no account
+  - TC-8.3.2 looks into the stores themselves, not only at the screens
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-35
+  title: Show the time between sets in a saved workout
+  milestone: MS-4
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: Show the time since the set before between the two sets of a saved workout, and for the first set of a later exercise under the
+    headings, with the words of ARCH-006 §3.2. Worked out when shown, never stored.
+  covers:
+  - CP-006/US-7.AC-1
+  - CP-006/US-7.AC-2
+  - CP-006/US-7.AC-3
+  - CP-006/US-7.AC-4
+  - CP-006/US-7.AC-5
+  - CP-006/US-7.AC-6
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-006/BR-5
+    decisions:
+    - D-7
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-7.1.1
+  - TC-7.1.3
+  - TC-7.2.1
+  - TC-7.3.1
+  - TC-7.3.2
+  - TC-7.4.1
+  - TC-7.5.1
+  - TC-7.6.1
+  writes_tests: []
+  depends_on:
+  - TASK-25
+  - TASK-33
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-7
+  - CP-006/US-7
+  - CP-006/BR-5
+  definition_of_done:
+  - 'Test cases pass: TC-7.1.1, TC-7.1.3, TC-7.2.1, TC-7.3.1, TC-7.3.2, TC-7.4.1, TC-7.5.1, TC-7.6.1'
+  - A workout without set times looks exactly as before
+  - Calendar and previous performance show no times
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-36
+  title: Clear the rest from the device at log-out and account deletion
+  milestone: MS-4
+  type: mobile
+  executor: agent
+  size: S
+  review: two_ai
+  description: Log-out and account deletion clear the timer store with its pending changes, cancel the alert and remove a shown one; the flag
+    that the device was asked for notifications stays.
+  covers:
+  - CP-006/US-8.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-5
+  verifies_nfr:
+  - CP-006/NFR-4
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-8.3.2
+  - TC-8.3.3
+  writes_tests: []
+  depends_on:
+  - TASK-31
+  - TASK-32
+  - TASK-34
+  context:
+  - ARCH-006 §9
+  - ARCH-006 §4 D-5
+  - UXD-006 §5
+  - CP-006/US-8
+  definition_of_done:
+  - 'Test cases pass: TC-8.3.2, TC-8.3.3'
+  - A change that is being sent while the user logs out writes nothing back to the device
+  - The next user of the same device sees nothing of the user before
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-37
+  title: Name the set times and rest settings in the privacy notice
+  milestone: MS-4
+  type: web
+  executor: agent
+  size: S
+  review: two_ai
+  description: Change the entry "Training data" of web/privacy/privacy.html to the text of ARCH-006 §3.2, with a new version date, and set PRIVACY_NOTICE_VERSION
+    to the same date. If BRF-007's text is there already, keep it and take a later date than its own.
+  covers:
+  - CP-006/US-8.AC-1
+  - CP-006/US-8.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-8
+  tests:
+  - TC-8.1.1
+  - TC-8.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-34
+  context:
+  - ARCH-006 §3.2
+  - ARCH-006 §10
+  - UXD-006 §3
+  - CP-006/US-8
+  definition_of_done:
+  - 'Test cases pass: TC-8.1.1, TC-8.2.1'
+  - The text is word for word that of ARCH-006 §3.2, and no other entry changed
+  - Accounts that accepted an earlier version are not asked again
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-38
+  title: Try the result on phones, time the alert and deploy to production
+  milestone: MS-4
+  type: setup
+  executor: human
+  when: final
+  size: M
+  description: 'Human task, after the last agent task: the demo on dev, ten filmed rests on the Samsung and on the iPhone (TC-5.1.1), the timing
+    of NFR-2, a screen-reader pass, the production deployment, new test builds, and the bill a month later.'
+  covers:
+  - CP-006/US-5.AC-1
+  - CP-006/US-8.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-006/NFR-1
+  - CP-006/NFR-2
+  - CP-006/NFR-3
+  - CP-006/NFR-6
+  components:
+  - COMP-2
+  - COMP-3
+  - COMP-8
+  tests:
+  - TC-5.1.1
+  - TC-8.1.2
+  writes_tests: []
+  depends_on:
+  - TASK-30
+  - TASK-31
+  - TASK-32
+  - TASK-35
+  - TASK-36
+  - TASK-37
+  context:
+  - runbooks/TASK-38.md
+  - CP-006/NFR-1
+  - CP-006/NFR-2
+  - ARCH-006 §10
+  - ARCH-006 §11
+  definition_of_done:
+  - The Outputs table of runbooks/TASK-38.md is filled in
+  - 'TC-5.1.1: 10 of 10 rests on each phone alert at most 2 seconds after the end'
+  - Logging one exercise with 3 sets takes at most 45 s, the rests left out
+  - TC-8.1.2 is green in the e2e-prod part of the production run
+renumbered: []
+open_questions:
+- id: Q-1
+  question: When can the first agent task start, with the public home page (BRF-007) built at the same time?
+  raised_by: planning
+  affects:
+  - TASK-1
+  status: answered
+  answer: 'At once after the approval: the framework release for parallel Briefs is installed, and this Brief has its own branch (Tiberiu Gradinariu,
+    2026-12-27: the two Briefs are its test).'
+- id: Q-2
+  question: Which Brief changes its tests and the privacy notice when the other one is already on main?
+  raised_by: planning
+  affects:
+  - TASK-8
+  - TASK-37
+  status: answered
+  answer: 'The one that lands second: it moves its new browser tests to DevStack.APP_URL, keeps the other''s notice text and takes a later date
+    (PLAN-007/Q-1 and ARCH-006 §10, both approved).'
+- id: Q-3
+  question: 'The iPhone''s alert has no automated case. How is TASK-32 checked before you try it? Options: (a) tests with a faked notification
+    centre and the iOS jobs of the pipeline, then your ten filmed rests in TASK-38; (b) a human task in the middle of the run.'
+  raised_by: planning
+  affects:
+  - TASK-32
+  - TASK-38
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a). Why: (b) would stop the agents in a hands-off run. A fault that only a real iPhone shows is
+    found at the end and fixed then.'
+changelog:
+- version: 1
+  date: '2026-12-28'
+  author: AI (Claude, project thread)
+  change: Initial plan from ARCH-006 v1, TST-006 v1 and UXD-006 v1
