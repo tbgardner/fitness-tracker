@@ -2,11 +2,11 @@
 id: ARCH-008
 type: architecture
 title: "Fiare — animations while the app is working"
-version: 1
+version: 2
 status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-008
-    version: 1           # must be an approved version
+    version: 2           # must be an approved version
 contracts:
   - ARCH-008.openapi.yaml
 data_files: []
@@ -25,7 +25,7 @@ approved_at: 2026-12-28
 Everything happens in the app's screens and in two web pages; the API, the database and the login service don't change. One small piece of common code decides when a sign is visible, one draws the barbell and one draws the moving shapes, and all 23 waits use them. The web app's start page and the page on the way to Apple or Google draw the same barbell with plain HTML and CSS, before the app itself runs. No new library, no new AWS resource, $0 of added cost.
 
 ## 2. Inputs and constraints
-- Change proposal: CP-008 v1 (parent Brief BRF-008 v1); screens: UXD-008 v1. Constraints carried forward: tests add no cost, reduced motion is respected, the web app's download grows by at most 1%.
+- Change proposal: CP-008 v2 (parent Brief BRF-008 v1); screens: UXD-008 v1. Constraints carried forward: tests add no cost, reduced motion is respected, the web app's download grows by at most 1%.
 - **A delta on ARCH-001 to ARCH-007.** Components keep their IDs; there is no new one.
 - **Built on top of BRF-006 and BRF-007**, once both have landed. This Architecture is written against their code on 2026-12-28: BRF-007 moves the web app to `/app/`, adds the security headers and shows "Signing you in" while a remembered login is checked; BRF-006 changes the workout screen. The Plan checks the list of waits again on `main` before the first task.
 - Constitution CON v3 applies without an exception. P-3: no new dependency; the animation classes are in the Compose version the app has. P-4: no business rule moves into a screen; BR-1 to BR-3 of CP-008 are rules of display and stand once, in [D-1](#d-1).
@@ -84,7 +84,7 @@ Only the rows this change adds; every other word stays. "Working" means that the
 ### <a id="d-1"></a>D-1: One wait clock decides when a sign is visible
 - **Decision:** A single function in the common code turns "is waiting" into "show the sign". It starts a delay of 300 ms when the wait starts; if the wait ends before, nothing was shown. When the wait ends the sign goes in the same frame, and nothing waits for the animation ([CP-008/BR-1](CP-008.md#br-1), [CP-008/BR-3](CP-008.md#br-3)). The states that screens have today ("busy", "saving", "deleting", "loading") stay what they are: they dim the button and block a second press at once, and are handed to the clock.
   - **Two waits in a row are one:** the return from Apple or Google, the check of the notice and the check of a remembered login each show "Signing you in" from a branch of their own today. They become one branch, so the sign doesn't start again between them.
-  - **Shapes** use the same clock per screen, not per shape, so all of them appear together. A month, a day or a workout that the app has already isn't a wait.
+  - **Shapes** use the same clock per screen, not per shape, so all of them appear together. A day's sets that the app has already aren't a wait; a month is loaded again each time, as today.
 - **Alternatives:** A delay inside every screen (23 places to get right and to test); no delay but a minimum time of display (holds results back, which [CP-008/US-5.AC-3](CP-008.md#us-5-ac-3) rules out).
 - **Consequences:** An answer after 310 ms shows a sign for 10 ms. CP-008 accepts that.
 
@@ -130,7 +130,7 @@ Only the rows this change adds; every other word stays. "Working" means that the
 - **Decision:** Compose's test framework stops infinite animations while its clock runs by itself, so a test that waits until the screen is idle isn't held up; the ring in the day's cell already relies on that. The 300 ms run on the same test clock, so a test moves the clock and says exactly when a sign appears.
   - **Presence:** a fake login client or API that answers when the test says so; the clock is moved by 200, 300 and 500 ms.
   - **Movement:** one test for the sign and one for the shapes stop the clock from running by itself, take two pictures some hundred milliseconds apart and compare them; with reduced motion the two are equal. For this, reduced motion can be set from outside in tests.
-  - **The two web pages:** a browser test on the local stand-in delays the app's files, and the answer of the sign-in address.
+  - **The two web pages:** a browser test on the local stand-in delays the app's files, and the answer of the sign-in address. The same tests run in the usual deploy run, where the browser holds these answers back.
 - **Alternatives:** Real waits in end-to-end tests against dev (slow, unsteady, and they need the shared environment).
 - **Consequences:** The tests of this change need no round on dev beyond the usual ones.
 
@@ -199,7 +199,7 @@ Order of the work: (1) the theme blocks and the generator; (2) the clock, the si
 ### 11.2 Paid services in development and tests
 | Service | Used by | Billed unit, free allowance | Estimate per run / month | Guard |
 |---|---|---|---|---|
-| Cognito (dev), password users | Only the end-to-end run that every merge has already | Monthly active user, 10,000 free on Lite | $0 | No new case signs anyone up or runs against dev; the new cases use fakes and the local stand-in ([D-8](#d-8)) |
+| Cognito (dev), password users | Only the end-to-end run that every merge has already | Monthly active user, 10,000 free on Lite | $0 | No new case signs anyone up or logs in. The three e2e cases of TST-008 also run in the deploy run that the merge has anyway, without an account |
 
 ## 12. Acceptance criteria covered outside the API
 | Acceptance criteria | Covered by |
@@ -242,3 +242,4 @@ None.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-28 | AI (Claude, project thread) | Initial draft from CP-008 v1 and UXD-008 v1. Approved on a decision card in the project thread on 2026-12-28 |
+| 2 | 2026-12-28 | AI (Claude, project thread) | Parent CP-008 v1 → v2: a month is loaded again (D-1). D-8 and §11.2: the three e2e cases also run in the usual deploy run, as the strategy of TST-008 says. No other decision, component or text changed. Both follow from the approval of TST-008 on a decision card in the project thread on 2026-12-28; v1 was approved the same day |
