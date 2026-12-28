@@ -284,3 +284,15 @@
 {"at": "2026-12-28T14:25:05Z", "subject": "TASK-19", "phase": "agent", "name": "reviewer", "seconds": 51.8, "brief": "BRF-007", "task": "PLAN-007/TASK-19", "work": "review", "round": 2, "result": "pass"}
 {"at": "2026-12-28T14:27:32Z", "subject": "TASK-19", "phase": "pipeline_wait", "name": "#1071", "seconds": 147.5, "brief": "BRF-007", "task": "PLAN-007/TASK-19", "result": "pass"}
 {"at": "2026-12-28T14:31:57Z", "subject": "PLAN-007", "phase": "branch_wait", "name": "epic/BRF-007 after f9d4127", "seconds": 256.1, "brief": "BRF-007", "task": "PLAN-007/TASK-19"}
+{"at": "2026-12-28T14:33:10Z", "subject": "Records: PLAN-007/TASK-19 (#1073)", "phase": "pipeline_wait", "name": "#1073", "seconds": 64.9, "brief": "BRF-007", "task": "PLAN-007/TASK-19", "result": "pass"}
+{"at": "2026-12-28T14:36:51Z", "subject": "TASK-20", "phase": "agent", "name": "implementation-test", "seconds": 206.7, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "work": "implementation", "result": "pass"}
+{"at": "2026-12-28T14:47:22Z", "subject": "TASK-18", "phase": "agent", "name": "implementation-test", "seconds": 837.9, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "work": "implementation", "result": "pass"}
+{"at": "2026-12-28T14:47:36Z", "subject": "TASK-18", "phase": "agent", "name": "implementation-test", "seconds": 13.1, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "work": "answers", "result": "pass"}
+{"at": "2026-12-28T14:47:39Z", "subject": "TASK-18", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 1.5, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "result": "pass"}
+{"at": "2026-12-28T14:47:44Z", "subject": "TASK-18", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.3, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "result": "pass"}
+{"at": "2026-12-28T14:47:46Z", "subject": "TASK-18", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 1.4, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "result": "pass"}
+{"at": "2026-12-28T14:47:48Z", "subject": "TASK-18", "phase": "push", "name": "git push", "seconds": 2.4, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "result": "pass"}
+{"at": "2026-12-28T14:49:20Z", "subject": "TASK-18", "phase": "agent", "name": "reviewer", "seconds": 87.6, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-28T14:50:38Z", "subject": "TASK-18", "phase": "agent", "name": "reviewer", "seconds": 77.9, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-28T14:51:15Z", "subject": "TASK-18", "phase": "pipeline_wait", "name": "#1075", "seconds": 36.4, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "result": "pass"}
+{"at": "2026-12-28T14:56:23Z", "subject": "PLAN-007", "phase": "branch_wait", "name": "epic/BRF-007 after f5e164d", "seconds": 299.4, "brief": "BRF-007", "task": "PLAN-007/TASK-18"}
