@@ -1,0 +1,789 @@
+# TST-006 — acceptance test design for CP-006
+# Part 1 (test_cases) is written from CP-006 v2 only: no case names a screen part, an operation or a decision of the Architecture.
+# Part 2 (strategy and levels) comes from ARCH-006 v1. A business rule that a case proves is named in a comment on `verifies`.
+# "5 × 100" means 5 reps with 100 kg. Times of day are local times of 2026-12-28 unless a case says otherwise.
+
+id: TST-006
+type: test
+title: "Fiare — timed workouts with a rest timer"
+version: 1
+status: in_review        # draft | in_review | approved | superseded
+parents:
+  - id: CP-006
+    version: 2           # cases are written from this
+  - id: ARCH-006
+    version: 1           # strategy and levels are based on this
+owner: "Tiberiu (PM for cases, tech lead for strategy)"
+drafted_by: "AI (Claude, project thread)"
+created: 2026-12-28
+updated: 2026-12-28
+approvals:
+  cases: { by: null, at: null }       # PM
+  strategy: { by: null, at: null }    # tech lead
+
+strategy:
+  levels:
+    unit: >
+      Shared module tests (COMP-1, commonTest) on every pull request, as in TST-001: is a workout current, which rest time
+      counts, the steps, the rest's states, the set times to keep, the times between sets, and the timer store's model
+      (ARCH-006 §3.1). In the backend: every catalogue entry has a rest time, and a newer kept change wins (AP-2). The
+      module keeps its coverage rule. No case has this level.
+    contract: >
+      Every request and response of the operations in ARCH-006.openapi.yaml, merged over the product's contract with
+      ARCH-004's and ARCH-005's, on every pull request, as in TST-001. No case has this level: it proves shapes, such as
+      `finishedAt` left out when there is none.
+    integration: >
+      Against the deployed dev stack with the test role, as in TST-001: the API over HTTP with real tokens of fixed
+      accounts. TC-6.4.3 sends both changes with their own `changedAt`. TC-7.2.2 first puts items in the form of before this
+      change into the table, copied from the store's code of today. TC-8.3.1 puts the items of a made-up user id into the
+      dev table and runs the backend's deletion of a user's data on it from the test JVM, so it needs no account and no
+      sign-up. This takes the place of the local database that ARCH-006 §11.2 names: the repository has none.
+    ui: >
+      Compose UI tests on the shared screens with a faked API that keeps rest settings per account, a set clock, a faked
+      rest alert that records what is scheduled, shown and cancelled, and in-memory stores that outlive the app's
+      composition, on every pull request. A second device is a second set of stores with the same faked API; "closes and
+      opens the app" is a new composition on the same stores; a phone, as opposed to the web, is a rest alert that is
+      available. "No rest alert" is asserted as nothing scheduled. The flash is counted by drawing the row at steps of the
+      set clock. They find elements by the words of ARCH-006 §3.2: "Skip", "Restart", "−15 s" and "+15 s" are the buttons
+      with these labels there. What the screen reader is given is read from the accessibility tree (live regions). The
+      accessibility scan runs in every ui run. One more test, not a case, shows the line of ARCH-006 D-3 when alerts may be
+      late, and that it goes with the permission.
+    e2e: >
+      The full app against dev, in a browser and on the Android emulator, in the post-deployment run started by hand from
+      main, as in TST-001. The Android cases run in the blackbox suite, which can lock the phone, leave and close the app
+      and read the notifications; it gives both permissions through `adb`. "Without a connection" is the emulator's airplane
+      mode, set after the rest started. Shorter rests are own rest times of 0:15 set through the API. On the web the test
+      logs in again where the session ended with the tab. The iOS side is proven by TC-5.1.1 and the PM's demo (FLC-034).
+    e2e-prod: >
+      One read-only check of the prod address after the prod deployment, without an account, as in TST-003.
+    infra: >
+      On every pull request, without a running app: the text of `web/privacy/privacy.html` is read from the file, and its
+      version equals `PRIVACY_NOTICE_VERSION`.
+    manual: >
+      TC-5.1.1: the delay on two real, locked phones can't be measured on an emulator. The PM films ten rests on each phone,
+      next to a clock with seconds. Same session: tapping the alert on the iPhone, the vibration in the app, and the timed
+      logging of NFR-2.
+  environments:
+    - "pull request: unit, contract, ui and infra, without AWS"
+    - "dev (`fitness-dev`): integration and e2e, in a deploy run started by hand; BRF-007 uses the same dev, so the runs take turns"
+    - "prod: TC-8.1.2 after the deployment"
+    - "the PM's Samsung and iPhone: TC-5.1.1, with builds that talk to dev or prod"
+  paid_services:
+    - { service: "Cognito (dev), password users", levels: [integration, e2e], per_run: "the fixed accounts that exist, no new sign-up, $0 (ARCH-006 §11.2)" }
+    - { service: "Lambda, API Gateway, DynamoDB (dev)", levels: [integration, e2e], per_run: "a few hundred requests, < $0.01 (ARCH-006 §11.2)" }
+  test_data: >
+    Accounts follow TST-001's strategy: a fixed account per group of tests; its fixture removes the account's workouts, custom
+    exercises and rest settings before each test. No case signs up or deletes a real account. At integration and e2e level a
+    date of the cases is moved to the same distance from the day of the run, so that none is in the future. Exercises and
+    their rest times come from ARCH-006-catalogue.yaml; TC-6.1.2 compares the API's answer with that file. The changed
+    predefined time of TC-6.3.2 and TC-6.7.1 is a change in the faked API's answer.
+  ownership: >
+    Cases at integration, ui, e2e, e2e-prod and infra level are turned into tests by a test agent in `tests/acceptance/`;
+    implementing agents may not change them: a needed change becomes an open question. Every test is named after its Test
+    design and case, for example `TST-006 TC-2.6.1 a new set replaces the running rest` (L-041).
+  nfr_approach:
+    CP-006/NFR-1: "TC-5.1.1, by hand on both phones. On the emulator, TC-5.1.2 proves that the alert comes, not how fast."
+    CP-006/NFR-2: "Timed by the PM on a phone at acceptance, 3 sets with the rests left out, as for CP-005/NFR-1. No case."
+    CP-006/NFR-3: "The accessibility scan in every ui run; TC-3.1.1, TC-4.1.1, TC-4.3.1 and TC-4.4.1; a check of the 48 dp targets in the ui tests of the rest row; a screen-reader pass by the PM before release."
+    CP-006/NFR-4: "TC-6.4.4 for reads and writes across users, TC-8.3.1 for 0 items left, TC-8.3.2 for the device."
+    CP-006/NFR-5: "TC-7.2.2: a stored workout of the old form is read back without a difference."
+    CP-006/NFR-6: "The estimate of ARCH-006 §11 and the monthly cost review. The ui tests of the rest alert assert that the faked API got no request because of an alert. No case."
+  automation_target: 95
+  automation_exception: null
+  exit_criteria:
+    - "A story is accepted when all its cases pass: ui and infra cases on the pull-request pipeline, integration and e2e cases on dev, TC-8.1.2 after the prod deployment."
+    - "A milestone is accepted when its stories are accepted, its NFR checks pass and the PM signs off."
+    - "No case is quarantined."
+    - "81 of 82 cases are automated (98%)."
+
+test_cases:
+
+  # US-1: Turn the rest timer on or off
+  - id: TC-1.1.1
+    verifies: [CP-006/US-1.AC-1]
+    kind: positive
+    level: ui
+    given: "A user who has never turned the rest timer on, with an empty new workout open."
+    when: "They add Back Squat, enter 5 × 100 and leave the weight field."
+    then: "The rest timer was shown as off and could be turned on; no rest starts."
+  - id: TC-1.2.1
+    verifies: [CP-006/US-1.AC-2]
+    kind: positive
+    level: ui
+    given: "A user who turned the rest timer on in a workout on their phone and saved it."
+    when: "They open their next new workout on the device shown."
+    then: "The rest timer is on."
+    examples:
+      - { device: "the same phone" }
+      - { device: "the web app, same account" }
+  - id: TC-1.2.2
+    verifies: [CP-006/US-1.AC-2]
+    kind: positive
+    level: ui
+    given: "A user whose rest timer is on, with a new workout open in the web app."
+    when: "They turn it off there, save the workout and open the next new workout on their phone."
+    then: "The rest timer is off."
+  - id: TC-1.2.3
+    verifies: [CP-006/US-1.AC-2]
+    kind: boundary
+    level: ui
+    given: "A user whose rest timer is off, with a new workout open in which nothing is entered."
+    when: "They turn the rest timer on, leave the workout for the calendar and open a new workout."
+    then: "The calendar said \"Log workout\", not \"Continue workout\"; in the new workout the rest timer is on."
+  - id: TC-1.2.4
+    verifies: [CP-006/US-1.AC-2]
+    kind: positive
+    level: integration
+    given: "An account whose rest timer is off."
+    when: "One session turns it on, and a second session of the same account then asks for the rest settings."
+    then: "The second session gets the rest timer as on."
+  - id: TC-1.3.1
+    verifies: [CP-006/US-1.AC-3]   # BR-1
+    kind: negative
+    level: ui
+    given: "A user whose rest timer was on in their last workout. Now is 2026-12-28 18:00."
+    when: "They open the workout shown, enter 5 × 100 for a set of Back Squat, leave the field and save."
+    then: "The rest timer is not offered, no rest starts, and the saved set has no set time."
+    examples:
+      - { workout: "the saved workout of 2026-12-26" }
+      - { workout: "a new workout from 2026-12-22 on the calendar" }
+  - id: TC-1.3.2
+    verifies: [CP-006/US-1.AC-3]   # BR-1
+    kind: boundary
+    level: ui
+    given: "A user whose rest timer is on. Now is 2026-12-28 18:00, and a new workout is open."
+    when: "They set its date and time as shown."
+    then: "The rest timer is offered or not, as shown."
+    examples:
+      - { date_time: "2026-12-28 06:00", expected: "offered: 12 hours are allowed" }
+      - { date_time: "2026-12-28 05:59", expected: "not offered" }
+  - id: TC-1.4.1
+    verifies: [CP-006/US-1.AC-4]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, in which set 1 of Back Squat was finished at 18:00:00. Its rest of 3:00 has 1:20 left."
+    when: "The user turns the rest timer off, waits 2 minutes and saves the workout."
+    then: "The rest ended when it was turned off, without a flash and without a rest alert; the saved set 1 has the set time 18:00:00."
+  - id: TC-1.5.1
+    verifies: [CP-006/US-1.AC-5]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer off and two finished sets of Back Squat, 5 × 100 and 5 × 105."
+    when: "The user turns the rest timer on, and 1 minute later finishes set 3 with 5 × 110."
+    then: "No rest starts when the timer is turned on; one of 3:00 starts at set 3. When the workout is saved, only set 3 has a set time."
+  - id: TC-1.5.2
+    verifies: [CP-006/US-1.AC-5]
+    kind: negative
+    level: ui
+    given: "The workout of TC-1.5.1 with the rest timer just turned on and set 3 still empty."
+    when: "The user corrects set 1 to 5 × 102.5 and leaves the field."
+    then: "No rest starts and set 1 gets no set time."
+  - id: TC-1.6.1
+    verifies: [CP-006/US-1.AC-6]   # BR-1
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on of 2026-12-28 18:00, with two finished sets that have set times and a rest running."
+    when: "The user changes the date to 2026-12-26 18:00 and saves the workout."
+    then: "The rest ends when the date is changed, without a flash or a rest alert; the workout is saved with both sets and without set times."
+
+  # US-2: The rest starts by itself
+  - id: TC-2.1.1
+    verifies: [CP-006/US-2.AC-1]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and Back Squat, whose rest time is 3:00. Set 1 has 5 reps, and the cursor is in its weight field."
+    when: "The user types 1, 0 and 0 with one second between them, and then leaves the field in the way shown."
+    then: "No rest starts while they type; when they leave the field, a rest of 3:00 starts and counts down."
+    examples:
+      - { way: "moves to the reps field of set 2" }
+      - { way: "closes the keyboard" }
+      - { way: "opens PRs in the navigation" }
+  - id: TC-2.2.1
+    verifies: [CP-006/US-2.AC-2]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, Back Squat set 1 with 5 × 100 and the cursor still in the weight field."
+    when: "The app goes to the background at 18:00:00 and returns at 18:01:00."
+    then: "The rest is running with 2:00 left."
+  - id: TC-2.2.2
+    verifies: [CP-006/US-2.AC-2]
+    kind: positive
+    level: e2e
+    given: "A current workout with the rest timer on in the Android app, Back Squat set 1 with 5 × 100 and the cursor still in the weight field."
+    when: "The user does what is shown and opens the app again 20 seconds later."
+    then: "The rest is running, with 2:40 left (± 5 seconds for the run)."
+    examples:
+      - { action: "locks the phone" }
+      - { action: "opens another app" }
+  - id: TC-2.3.1
+    verifies: [CP-006/US-2.AC-3]
+    kind: positive
+    level: ui
+    given: "A rest of 3:00 that started when set 2 of Back Squat was finished, with 2:00 left."
+    when: "The user corrects the weight of the set shown to 102.5 and leaves the field."
+    then: "The rest goes on with 2:00 left, and no other rest starts."
+    examples:
+      - { set: "set 1" }
+      - { set: "set 2" }
+  - id: TC-2.4.1
+    verifies: [CP-006/US-2.AC-4]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and Pull-Up, whose rest time is 2:00, with an empty set 1."
+    when: "The user enters 8 reps, moves to the added weight, and 20 seconds later enters 10 and leaves the field."
+    then: "A rest of 2:00 starts when they leave the reps field; after the added weight it goes on with 1:40 left."
+  - id: TC-2.5.1
+    verifies: [CP-006/US-2.AC-5]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and Back Squat with an empty set 1."
+    when: "The user enters what is shown and leaves the field."
+    then: "No rest starts."
+    examples:
+      - { reps: "5", weight: "empty" }
+      - { reps: "0", weight: "100" }
+  - id: TC-2.6.1
+    verifies: [CP-006/US-2.AC-6]   # BR-2
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on. A rest of Back Squat has 1:10 left; Dumbbell Fly has a rest time of 1:00."
+    when: "The user finishes a set of Dumbbell Fly, 12 × 14, with the app then in the background for 2 minutes."
+    then: "A rest of 1:00 of Dumbbell Fly replaces the other one. One rest alert comes, after 1:00, and says \"Dumbbell Fly\"; none comes after 1:10."
+  - id: TC-2.7.1
+    verifies: [CP-006/US-2.AC-7]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on. A rest runs after set 1 of Lat Pulldown, and set 2 is empty."
+    when: "The user marks set 2 as a drop, and 10 seconds later finishes it with 10 × 45."
+    then: "The rest ends when set 2 is marked, without a flash or a rest alert; a new rest of 2:00 starts when set 2 is finished."
+  - id: TC-2.7.2
+    verifies: [CP-006/US-2.AC-7]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on. Sets 1 and 2 of Lat Pulldown are finished, and the rest after set 2 has 1:30 left."
+    when: "The user marks set 2 as a drop, and then takes the mark off."
+    then: "The rest goes on with 1:30 left in both cases."
+  - id: TC-2.8.1
+    verifies: [CP-006/US-2.AC-8]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and a rest with 0:30 left."
+    when: "The user does what is shown and waits 1 minute."
+    then: "The rest has ended: no flash, no \"Rest over\" and no rest alert."
+    examples:
+      - { action: "saves the workout" }
+      - { action: "discards the workout" }
+      - { action: "logs out" }
+  - id: TC-2.8.2
+    verifies: [CP-006/US-2.AC-8]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and a rest after set 2 of Back Squat with 1:20 left."
+    when: "The user removes set 2."
+    then: "The rest goes on with 1:20 left, and \"Skip\" ends it."
+  - id: TC-2.8.3
+    verifies: [CP-006/US-2.AC-8]
+    kind: boundary
+    level: ui
+    given: "A current workout with the rest timer on and Back Squat with 49 finished sets and set 50 empty."
+    when: "The user finishes set 50 with 5 × 60."
+    then: "A rest of 3:00 starts, though no further set appears."
+
+  # US-3: See and change the running rest
+  - id: TC-3.1.1
+    verifies: [CP-006/US-3.AC-1, CP-006/NFR-3]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, five finished sets of Back Squat and a rest that starts at 2:00, in the window shown."
+    when: "The user scrolls to the top, to the middle and to the end of the workout, one second apart."
+    then: "At each position the time left is visible in minutes and seconds and is one second lower than before, with \"Skip\", \"Restart\", \"−15 s\" and \"+15 s\". Every set row keeps its reps and weight columns visible."
+    examples:
+      - { window: "360 × 640 dp" }
+      - { window: "1280 × 800 dp" }
+  - id: TC-3.1.2
+    verifies: [CP-006/US-3.AC-1]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and a rest with 2:00 left."
+    when: "The user enters 5 × 105 in set 2 while the rest runs."
+    then: "Set 2 holds 5 × 105 as typed, and the time left stayed visible while they typed."
+  - id: TC-3.2.1
+    verifies: [CP-006/US-3.AC-2]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and a rest with 1:20 left."
+    when: "The user chooses \"Skip\" and waits 2 minutes."
+    then: "The countdown goes at once; there is no flash, no \"Rest over\" and no rest alert."
+  - id: TC-3.3.1
+    verifies: [CP-006/US-3.AC-3]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and Back Squat with a rest time of 3:00. Its rest is as shown."
+    when: "The user chooses \"Restart\"."
+    then: "A rest of 3:00 starts."
+    examples:
+      - { rest: "running with 1:20 left" }
+      - { rest: "over" }
+  - id: TC-3.4.1
+    verifies: [CP-006/US-3.AC-4]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and Back Squat with a rest time of 3:00. Its rest has 1:20 left."
+    when: "The user chooses \"+15 s\", and after that finishes the next set of Back Squat."
+    then: "The first rest has 1:35 left; the next rest is 3:00, and the rest time next to Back Squat still says 3:00."
+  - id: TC-3.4.2
+    verifies: [CP-006/US-3.AC-4]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and a rest with 1:20 left."
+    when: "The user chooses \"−15 s\"."
+    then: "The rest has 1:05 left."
+  - id: TC-3.4.3
+    verifies: [CP-006/US-3.AC-4]
+    kind: boundary
+    level: ui
+    given: "A current workout with the rest timer on and Back Squat with an own rest time of 10:00. Its rest has the time left that is shown."
+    when: "The user looks at \"+15 s\"."
+    then: "It is enabled or disabled, as shown."
+    examples:
+      - { left: "9:45", expected: "enabled; choosing it gives 10:00" }
+      - { left: "9:46", expected: "disabled" }
+  - id: TC-3.5.1
+    verifies: [CP-006/US-3.AC-5]
+    kind: boundary
+    level: ui
+    given: "A current workout with the rest timer on and a rest with 0:10 left."
+    when: "The user chooses \"−15 s\" and waits 1 minute."
+    then: "The rest ends as with \"Skip\": the countdown goes, without a flash, \"Rest over\" or a rest alert."
+  - id: TC-3.6.1
+    verifies: [CP-006/US-3.AC-6]
+    kind: positive
+    level: ui
+    given: "A rest of 3:00 in a current workout. The user closes the app 30 seconds after it started."
+    when: "They open the app and the workout again after the time shown."
+    then: "The rest is shown as in the table."
+    examples:
+      - { after: "1 minute", expected: "running with 1:30 left" }
+      - { after: "3 minutes", expected: "\"Rest over\"" }
+  - id: TC-3.6.2
+    verifies: [CP-006/US-3.AC-6]
+    kind: positive
+    level: e2e
+    given: "A current workout with a rest of 3:00 on the platform shown."
+    when: "The user closes it 10 seconds after the rest started and opens the workout again 20 seconds later."
+    then: "The rest is running with 2:30 left (± 5 seconds for the run)."
+    examples:
+      - { platform: "the Android app" }
+      - { platform: "the web app, browser tab" }
+
+  # US-4: Notice the end of the rest in the app
+  - id: TC-4.1.1
+    verifies: [CP-006/US-4.AC-1, CP-006/NFR-3]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on on screen, and a rest with 0:01 left."
+    when: "The rest reaches 0:00."
+    then: "\"Rest over\" takes the place of the countdown. Only that part of the screen flashes, for at most 3 seconds and at most 3 times in any second. A phone vibrates once, no sound is played and no rest alert is shown."
+  - id: TC-4.1.2
+    verifies: [CP-006/US-4.AC-1]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and a rest with 0:02 left. The user is typing in the reps field of set 2 and has typed 1."
+    when: "The rest ends, and the user then types 2."
+    then: "The cursor stayed in the field, and set 2 has 12 reps."
+  - id: TC-4.2.1
+    verifies: [CP-006/US-4.AC-2]
+    kind: positive
+    level: ui
+    given: "A current workout with a rest with 0:05 left, and the user on the screen shown."
+    when: "The rest ends, and the user then chooses \"Rest over\"."
+    then: "\"Rest over\" is shown there and flashes; choosing it opens the workout."
+    examples:
+      - { screen: "Calendar" }
+      - { screen: "PRs" }
+      - { screen: "Profile" }
+  - id: TC-4.3.1
+    verifies: [CP-006/US-4.AC-3, CP-006/NFR-3]
+    kind: positive
+    level: ui
+    given: "A device set to reduce motion, and a rest with 0:01 left on screen."
+    when: "The rest ends."
+    then: "Nothing flashes; \"Rest over\" is shown, and a phone vibrates once."
+  - id: TC-4.4.1
+    verifies: [CP-006/US-4.AC-4, CP-006/NFR-3]
+    kind: positive
+    level: ui
+    given: "A user with a screen reader, and a rest with 0:03 left on screen."
+    when: "The rest counts down and ends, without the user moving to it."
+    then: "The screen reader is given nothing to read while it counts down, and \"Rest over\" once at the end. The time left can be reached and read by moving to it."
+  - id: TC-4.5.1
+    verifies: [CP-006/US-4.AC-5]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, Back Squat with a rest time of 3:00 and \"Rest over\" shown after set 1."
+    when: "The user finishes set 2 with 5 × 105."
+    then: "\"Rest over\" goes, and a rest of 3:00 is shown."
+
+  # US-5: Notice the end of the rest with the phone locked
+  - id: TC-5.1.1
+    verifies: [CP-006/US-5.AC-1, CP-006/NFR-1]
+    kind: boundary
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The phone shown, with the permissions given and a rest of 1:00 running after a set of Back Squat. The screen is locked. A clock with seconds is filmed next to it."
+    when: "The rest ends. This is repeated 10 times."
+    then: "In 10 of 10 rests, the rest alert \"Rest over\", \"Back Squat\" comes at most 2 seconds after the end, with the sound and vibration that the phone's settings give it."
+    examples:
+      - { phone: "the PM's Samsung" }
+      - { phone: "the PM's iPhone" }
+  - id: TC-5.1.2
+    verifies: [CP-006/US-5.AC-1]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, and a rest of 0:15 running after set 2 of Back Squat, in the state shown."
+    when: "The rest ends."
+    then: "The phone shows one rest alert that says \"Rest over\" and \"Back Squat\"."
+    examples:
+      - { state: "the phone is locked" }
+      - { state: "another app is in use" }
+      - { state: "Fiare was closed" }
+      - { state: "locked, without a connection" }
+  - id: TC-5.1.3
+    verifies: [CP-006/US-5.AC-1]
+    kind: negative
+    level: ui
+    given: "A phone with notifications allowed, and a rest of 1:00 in a workout that is on screen the whole time."
+    when: "The rest ends."
+    then: "The app shows \"Rest over\"; the phone shows no rest alert."
+  - id: TC-5.2.1
+    verifies: [CP-006/US-5.AC-2]
+    kind: positive
+    level: e2e
+    given: "The Android app in the background, a current workout with Back Squat, and its rest alert shown."
+    when: "The user taps the rest alert."
+    then: "The app opens the workout with Back Squat, and the rest alert is gone."
+  - id: TC-5.2.2
+    verifies: [CP-006/US-5.AC-2]
+    kind: positive
+    level: ui
+    given: "A rest alert that wasn't tapped."
+    when: "The user does what is shown."
+    then: "The rest alert is gone."
+    examples:
+      - { action: "opens the app from its icon" }
+      - { action: "starts the next rest by finishing a set" }
+  - id: TC-5.3.1
+    verifies: [CP-006/US-5.AC-3]
+    kind: positive
+    level: ui
+    given: "A phone on which Fiare has not asked for notifications yet."
+    when: "The user does what is shown."
+    then: "The app says what the notifications are for, and then the phone asks for permission."
+    examples:
+      - { action: "turns the rest timer on in a new workout" }
+      - { action: "opens a new workout in which the rest timer is already on" }
+  - id: TC-5.3.2
+    verifies: [CP-006/US-5.AC-3]
+    kind: negative
+    level: ui
+    given: "A phone on which Fiare has not asked for notifications yet, and a user whose rest timer is off."
+    when: "The user logs in, opens Calendar, PRs and Profile, opens a new workout, finishes a set and saves the workout."
+    then: "The app and the phone ask nothing about notifications."
+  - id: TC-5.3.3
+    verifies: [CP-006/US-5.AC-3]
+    kind: negative
+    level: ui
+    given: "A phone on which Fiare has already asked for notifications, with the answer shown."
+    when: "The user turns the rest timer off and on again and opens another new workout."
+    then: "The app and the phone don't ask again."
+    examples:
+      - { answer: "allowed" }
+      - { answer: "refused" }
+  - id: TC-5.4.1
+    verifies: [CP-006/US-5.AC-4]
+    kind: positive
+    level: ui
+    given: "A phone on which the user refused notifications."
+    when: "They open a current workout with the rest timer on, finish a set of Dumbbell Fly and wait 1:00 with the app on screen."
+    then: "A line says that there is no alert while the app is closed, with a link that opens the phone's settings. The countdown runs, and \"Rest over\" is shown and flashes."
+  - id: TC-5.4.2
+    verifies: [CP-006/US-5.AC-4]
+    kind: positive
+    level: ui
+    given: "The line of TC-5.4.1 is shown."
+    when: "The user allows notifications in the phone's settings and returns to the app."
+    then: "The line is gone."
+  - id: TC-5.5.1
+    verifies: [CP-006/US-5.AC-5]
+    kind: positive
+    level: e2e
+    given: "The web app in a browser with a rest of the time shown running."
+    when: "The user turns to another tab for 20 seconds and returns."
+    then: "No notification was asked for or shown, and the countdown is as shown (± 3 seconds for the run)."
+    examples:
+      - { rest: "1:00", expected: "0:40 left" }
+      - { rest: "0:15", expected: "\"Rest over\"" }
+
+  # US-6: A rest time for each exercise
+  - id: TC-6.1.1
+    verifies: [CP-006/US-6.AC-1]   # BR-4
+    kind: positive
+    level: ui
+    given: "A user without own rest times, in a current workout with the rest timer on."
+    when: "They add Back Squat, Lat Pulldown and Dumbbell Fly."
+    then: "The rest times next to them are 3:00, 2:00 and 1:00."
+  - id: TC-6.1.2
+    verifies: [CP-006/US-6.AC-1]   # BR-4
+    kind: positive
+    level: integration
+    given: "An account without own rest times."
+    when: "It asks for the rest settings."
+    then: "All 60 exercises of the catalogue have a rest time, each exactly the 3:00, 2:00 or 1:00 of the list that the PM approved."
+  - id: TC-6.2.1
+    verifies: [CP-006/US-6.AC-2]   # BR-4
+    kind: positive
+    level: ui
+    given: "The custom exercise shown, and a current workout with the rest timer on."
+    when: "The user adds it to the workout."
+    then: "Its rest time is 1:00."
+    examples:
+      - { exercise: "\"Sled Push\", made before this change" }
+      - { exercise: "\"Sled Pull\", just made from this workout" }
+  - id: TC-6.3.1
+    verifies: [CP-006/US-6.AC-3]
+    kind: positive
+    level: ui
+    given: "A user with the predefined rest times and Back Squat and Lat Pulldown in a current workout with the rest timer on."
+    when: "They change the rest time next to Back Squat from 3:00 to 2:00, save the workout and add both exercises to a new workout."
+    then: "Back Squat has 2:00 and Lat Pulldown has 2:00 as before; a finished set of Back Squat starts a rest of 2:00."
+  - id: TC-6.3.2
+    verifies: [CP-006/US-6.AC-3]   # BR-4
+    kind: boundary
+    level: ui
+    given: "A user who changed Back Squat from 3:00 to 2:45 and then back to 3:00."
+    when: "The predefined rest time of Back Squat becomes 2:30 on the server, and they open the app again."
+    then: "Back Squat has 3:00: a time set by hand is their own, also when it equals the predefined one."
+  - id: TC-6.4.1
+    verifies: [CP-006/US-6.AC-4]
+    kind: positive
+    level: ui
+    given: "A user who changed Back Squat to 2:00 on their phone."
+    when: "They add Back Squat to a new workout on the device shown, with the same account."
+    then: "Its rest time is 2:00."
+    examples:
+      - { device: "the web app" }
+      - { device: "a second phone" }
+  - id: TC-6.4.2
+    verifies: [CP-006/US-6.AC-4]
+    kind: positive
+    level: integration
+    given: "One account with two sessions."
+    when: "The first session sets Back Squat to 2:00, and the second asks for the rest settings."
+    then: "The second session gets 2:00 for Back Squat."
+  - id: TC-6.4.3
+    verifies: [CP-006/US-6.AC-4]
+    kind: boundary
+    level: integration
+    given: "One account with two devices. Device A changed Back Squat to 2:00 at 10:00 without a connection; device B changed it to 4:00 at 11:00 and sent it."
+    when: "Device A sends its change at 12:00."
+    then: "Back Squat has 4:00: the last change is the one kept."
+  - id: TC-6.4.4
+    verifies: [CP-006/US-6.AC-4, CP-006/NFR-4]
+    kind: negative
+    level: integration
+    given: "User A with an own rest time of 2:00 for Back Squat, the rest timer on and a custom exercise \"Sled Push\"; user B with none of these."
+    when: "User B asks for the rest settings, and then tries to set a rest time of 1:30 for A's \"Sled Push\"."
+    then: "B gets the predefined 3:00 for Back Squat and the rest timer off; the attempt is refused as not found, and A's settings are unchanged."
+  - id: TC-6.5.1
+    verifies: [CP-006/US-6.AC-5]   # BR-3
+    kind: boundary
+    level: ui
+    given: "A current workout with the rest timer on and an exercise with the rest time shown."
+    when: "The user changes it in the direction shown."
+    then: "The rest time is as shown."
+    examples:
+      - { rest_time: "0:15", change: "more", expected: "0:30" }
+      - { rest_time: "0:15", change: "less", expected: "0:15, it can't go lower" }
+      - { rest_time: "10:00", change: "less", expected: "9:45" }
+      - { rest_time: "10:00", change: "more", expected: "10:00, it can't go higher" }
+  - id: TC-6.5.2
+    verifies: [CP-006/US-6.AC-5]   # BR-3
+    kind: negative
+    level: integration
+    given: "An account without own rest times."
+    when: "The rest time shown is sent for Back Squat."
+    then: "It is refused as not valid, and Back Squat keeps 3:00."
+    examples:
+      - { seconds: "0" }
+      - { seconds: "100 (1:40)" }
+      - { seconds: "615 (10:15)" }
+  - id: TC-6.6.1
+    verifies: [CP-006/US-6.AC-6]
+    kind: positive
+    level: ui
+    given: "A phone without a connection, and a current workout with Back Squat and the rest timer on."
+    when: "The user changes Back Squat to 2:00 and finishes a set. Later the phone has a connection again, with the app open."
+    then: "The rest is 2:00 and no error is shown at any time; after the connection is back, the account has 2:00 for Back Squat."
+  - id: TC-6.6.2
+    verifies: [CP-006/US-6.AC-6]
+    kind: positive
+    level: ui
+    given: "A phone without a connection, and a new workout with the rest timer off."
+    when: "The user turns the rest timer on. Later the phone has a connection again, with the app open."
+    then: "The rest timer is on at once and no error is shown; after the connection is back, the account has it as on."
+  - id: TC-6.7.1
+    verifies: [CP-006/US-6.AC-7]   # BR-4
+    kind: positive
+    level: ui
+    given: "User A with an own rest time of 2:00 for Back Squat, and user B without one. The predefined one is 3:00."
+    when: "The predefined rest time of Back Squat becomes 2:30 on the server, and both open the app again without updating it."
+    then: "User A has 2:00 and user B has 2:30."
+  - id: TC-6.8.1
+    verifies: [CP-006/US-6.AC-8]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on. A rest of Back Squat, rest time 3:00, has 1:20 left."
+    when: "The user changes the rest time next to Back Squat to 2:00, and later finishes the next set."
+    then: "The running rest goes on from 1:20; the next rest is 2:00."
+  - id: TC-6.9.1
+    verifies: [CP-006/US-6.AC-9]
+    kind: negative
+    level: ui
+    given: "A user with own rest times, and the workout shown with Back Squat."
+    when: "It is shown."
+    then: "No rest time is shown next to Back Squat."
+    examples:
+      - { workout: "a current workout with the rest timer off" }
+      - { workout: "a saved workout of 2026-12-26" }
+      - { workout: "a new workout dated 2026-12-22" }
+
+  # US-7: See the time between sets afterwards
+  - id: TC-7.1.1
+    verifies: [CP-006/US-7.AC-1]   # BR-5
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, in which the user finished set 1 of Back Squat at 18:00:00, set 2 at 18:03:20 and set 3 at 18:06:50."
+    when: "They save the workout and open it again."
+    then: "Set 2 says \"3:20 since set 1\", set 3 says \"3:30 since set 2\", and set 1 says nothing."
+  - id: TC-7.1.2
+    verifies: [CP-006/US-7.AC-1]
+    kind: positive
+    level: integration
+    given: "An account without workouts."
+    when: "A workout with Back Squat 5 × 100, 5 × 105 and 5 × 110 and the set times 18:00:00, 18:03:20 and 18:06:50 is saved, and another session of the account reads it."
+    then: "The three sets have these set times, reps and weights."
+  - id: TC-7.1.3
+    verifies: [CP-006/US-7.AC-1]
+    kind: negative
+    level: ui
+    given: "A saved workout of 2026-12-28 with set times, as in TC-7.1.1."
+    when: "The user looks at the calendar's day view and at the previous performance of Back Squat in the next workout."
+    then: "Neither shows a time between sets."
+  - id: TC-7.2.1
+    verifies: [CP-006/US-7.AC-2]
+    kind: negative
+    level: ui
+    given: "The workout shown."
+    when: "The user opens it."
+    then: "It shows its date, exercises, sets, reps, weights and drops, and no times between sets."
+    examples:
+      - { workout: "logged with the rest timer off" }
+      - { workout: "saved before this change" }
+  - id: TC-7.2.2
+    verifies: [CP-006/US-7.AC-2, CP-006/NFR-5]
+    kind: positive
+    level: integration
+    given: "A workout of 2026-12-20 18:00 stored in the form of before this change: Lat Pulldown 10 × 60 and a drop 10 × 45, Pull-Up 8 reps with no added weight."
+    when: "It is read."
+    then: "Date and time, exercises, sets, reps, weights and the drop are as stored, and no set has a set time."
+  - id: TC-7.3.1
+    verifies: [CP-006/US-7.AC-3]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, in which set 1 of Back Squat was finished at 18:00:00 and set 2 at 18:03:20."
+    when: "At 18:05:00 the user corrects the weight of set 2, saves the workout and opens it again."
+    then: "Set 2 has the new weight and says \"3:20 since set 1\"."
+  - id: TC-7.3.2
+    verifies: [CP-006/US-7.AC-3]
+    kind: positive
+    level: ui
+    given: "An unfinished current workout whose set 1 was finished at 18:00:00 and set 2 at 18:03:20."
+    when: "The user closes the app, opens it again, saves the workout and opens it."
+    then: "Set 2 says \"3:20 since set 1\": the set times were kept with the unfinished workout."
+  - id: TC-7.4.1
+    verifies: [CP-006/US-7.AC-4]   # BR-5
+    kind: positive
+    level: ui
+    given: "A saved workout whose last set of Back Squat was finished at 18:06:50 and whose first set of Dumbbell Fly was finished at 18:10:00."
+    when: "The user opens it."
+    then: "The first set of Dumbbell Fly shows 3:10 and says that it is since the last set of Back Squat."
+  - id: TC-7.5.1
+    verifies: [CP-006/US-7.AC-5]   # BR-5
+    kind: negative
+    level: ui
+    given: "A saved workout with Lat Pulldown: set 1 finished at 18:00:00, a drop at 18:00:40, and set 3 at the time shown."
+    when: "The user opens it."
+    then: "The drop shows no time. Set 3 is as shown."
+    examples:
+      - { set_3: "19:15:40, 75 minutes later", expected: "no time" }
+      - { set_3: "19:00:41, 60:01 later", expected: "no time" }
+      - { set_3: "19:00:40, 60:00 later", expected: "60:00 since set 2" }
+  - id: TC-7.6.1
+    verifies: [CP-006/US-7.AC-6]
+    kind: positive
+    level: ui
+    given: "The saved workout of TC-7.1.1, opened."
+    when: "The user changes the weight of set 2, adds set 4 with 5 × 100, saves and opens it again."
+    then: "Sets 2 and 3 say \"3:20 since set 1\" and \"3:30 since set 2\" as before, and set 4 shows no time."
+
+  # US-8: Know and remove what is kept
+  - id: TC-8.1.1
+    verifies: [CP-006/US-8.AC-1]
+    kind: positive
+    level: infra
+    given: "The privacy notice of this change."
+    when: "Anyone reads it."
+    then: "It names the time at which each set was finished and the rest settings among the training data. Its version date is later than 2026-12-26, and new accounts accept that version."
+  - id: TC-8.1.2
+    verifies: [CP-006/US-8.AC-1]
+    kind: positive
+    level: e2e-prod
+    given: "This change is in production."
+    when: "Anyone opens https://fiare.app/privacy."
+    then: "The notice names the time at which each set was finished and the rest settings, with the new version date."
+  - id: TC-8.2.1
+    verifies: [CP-006/US-8.AC-2]
+    kind: negative
+    level: ui
+    given: "An account that accepted the notice of 2026-12-26."
+    when: "Its user opens the app after this change."
+    then: "The calendar is shown; they are not asked to accept again."
+  - id: TC-8.3.1
+    verifies: [CP-006/US-8.AC-3, CP-006/NFR-4]
+    kind: positive
+    level: integration
+    given: "The data of a user with own rest times for Back Squat and Lat Pulldown, the rest timer turned on and a workout with set times."
+    when: "The account's data is deleted."
+    then: "0 items of that user are left."
+  - id: TC-8.3.2
+    verifies: [CP-006/US-8.AC-3, CP-006/NFR-4]
+    kind: positive
+    level: ui
+    given: "A phone with an own rest time of 2:00 for Back Squat, the rest timer on, an unfinished workout with set times and a rest running."
+    when: "The user deletes their account."
+    then: "Nothing of the rest settings, the set times or the rest is left on the device, and no rest alert comes."
+  - id: TC-8.3.3
+    verifies: [CP-006/US-8.AC-3]
+    kind: negative
+    level: ui
+    given: "A phone with an own rest time of 2:00 for Back Squat that the account has too."
+    when: "The user logs out, and logs in again."
+    then: "After logging out the device has no copy of the rest settings; after logging in, Back Squat has 2:00."
+
+open_questions: []
+
+changelog:
+  - version: 1
+    date: 2026-12-28
+    author: "AI (Claude, project thread)"
+    change: Initial test design from CP-006 v2 (cases) and ARCH-006 v1 (strategy and levels)
