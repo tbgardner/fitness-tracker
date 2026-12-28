@@ -58,6 +58,17 @@ class ProdPage(private val caseId: String, private val page: Page) {
         return true
     }
 
+    /** True when a "Log in" button is on the page now (the web app's login screen; the home page has none). Waits for nothing. */
+    fun hasLoginButton(): Boolean = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName("Log in")).count() > 0
+
+    /** What the page shows now: its text, pictures (address and text alternative), links (text and address) and "Get started" elements. */
+    fun snapshot(): PageSnapshot {
+        val images = page.locator("img").all().map { (it.getAttribute("src") ?: "") to (it.getAttribute("alt") ?: "") }
+        val links = page.locator("a").all().map { it.innerText().trim() to (it.getAttribute("href") ?: "") }
+        val getStarted = page.getByText("Get started").all().map { it.innerText().trim() to (it.getAttribute("href") ?: "") }
+        return PageSnapshot(page.locator("body").innerText(), images, links, getStarted)
+    }
+
     /** The screenshot of the page, saved as build/evidence/<case-id>/<name>.png. */
     fun screenshot(name: String) {
         val dir = File(System.getProperty("acceptance.evidenceDir") ?: "build/evidence", caseId).apply { mkdirs() }
@@ -89,3 +100,11 @@ fun showsLoginScreen(body: String): Boolean =
  */
 fun servesWebApp(body: String): Boolean =
     showsLoginScreen(body) || Regex("<script\\b[^>]*\\bsrc\\s*=\\s*\"[^\"]*\\bapp\\.js\"", RegexOption.IGNORE_CASE).containsMatchIn(body)
+
+/** What a page shows (PLAN-007/TASK-21): its visible text, its pictures as (src, alt), its links as (text, href) and its "Get started" elements. */
+data class PageSnapshot(
+    val text: String,
+    val images: List<Pair<String, String>>,
+    val links: List<Pair<String, String>>,
+    val getStarted: List<Pair<String, String>>,
+)
