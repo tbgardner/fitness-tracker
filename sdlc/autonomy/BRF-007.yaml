@@ -108,3 +108,26 @@ entries:
     change request as resolved by FLC-150'
   link: '#1027 merged (3b4f0db)'
   status: to_confirm
+- id: D-12
+  at: '2026-12-28T09:52:37Z'
+  kind: decision
+  subject: PLAN-007/TASK-8
+  text: 'Q-TASK-8-1: - **Q-TASK-8-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): `NoticeStepRefusedTest` uses
+    the fixed Google account, so it must be listed in `tests/acceptance/provider-tests.txt`. That file is outside the task''s
+    paths. - Option A (recommended): a fast-lane change adds the line `NoticeStepRefusedTest`. - Option B: move the case into
+    a class that is already listed, which means editing another task''s test file. - Check output: `NoticeStepRefusedTest.kt:
+    NoticeStepRefusedTest uses the provider accounts but is not in provider-tests.txt`. — decided: Option A. A fast-lane change
+    (COMP-11) adds the line `NoticeStepRefusedTest` to `tests/acceptance/provider-tests.txt`, under the `# integration` heading,
+    in alphabetical order: after `JoinAccountsTest` and before `PrivacyNoticeAcceptTest`. Nothing else changes in that file,
+    and `sdlc/scope.yaml` stays as it is. TASK-8 keeps its test class and commit 868d868c unchanged. Once the fast-lane change
+    is merged, TASK-8 merges `origin/<protected branch>` into its branch, re-runs `.github/scripts/check-provider-tests.py`
+    (it must pass) and closes the question as ''resolved by FLC-NNN''.. Why: The file is unowned and outside every test task''s
+    allowed paths, and COMP-11''s pipeline reads it and COMP-11''s script checks it. Adding one line is the smallest change
+    and is easy to undo. It keeps the fixed provider accounts in the one-after-another job, as the file''s header requires.
+    Rejected: Option B (move the case into PrivacyNoticeGateTest.kt or another listed class) edits another task''s test file
+    and blurs which task wrote which case; that is a bigger change, not a smaller one. Hiding the provider names from the
+    checker behind helpers would get past the check rather than meet it, so it is not allowed. Making the file an acceptance
+    path is forbidden by check_change.py rule 5.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1029
+  status: to_confirm
+  risk: unsettled question
