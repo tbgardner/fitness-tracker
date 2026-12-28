@@ -3,7 +3,7 @@ id: ARCH-006
 type: architecture
 title: "Fiare — timed workouts with a rest timer"
 version: 1
-status: in_review        # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-006
     version: 2           # must be an approved version
@@ -16,8 +16,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
 updated: 2026-12-28
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu (tech lead, PM)"
+approved_at: 2026-12-28
 ---
 
 # Fiare — timed workouts with a rest timer — Architecture
@@ -309,13 +309,13 @@ Order of the work: (1) the contract copies, the catalogue, the backend's operati
 | <a id="q-1"></a>Q-1 | How does the alert come on time on Android 14 and later? (1) The user allows "Alarms & reminders" for Fiare once, in the phone's settings. Until then the "Rest timer" card says "Your phone may show the alert some minutes late." with the link "Allow alerts on time". (2) Nothing to allow, but every rest shows a second, permanent notification while it runs, and Google reviews this use before the app can be published. iPhones and Android 13 or earlier need neither. Recommendation: (1): one visit to the settings, once, and no risk at the store. | Architecture agent | [D-3](#d-3), [CP-006/US-5](CP-006.md#us-5) | answered | (1): allowed once in the phone's settings, with the line and link as written (Tiberiu Gradinariu, 2026-12-28) |
 
 ## 15. Approval checklist
-- [ ] Decisions accepted (tech lead)
-- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Change proposal's cost NFR
-- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [ ] Data files approved by their owner: the 60 predefined rest times of §5.4 (PM)
+- [x] Decisions accepted (tech lead)
+- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [x] Every business rule and NFR has an implementation and verification (§7, §8)
+- [x] Cost estimate within the Change proposal's cost NFR
+- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [x] Data files approved by their owner: the 60 predefined rest times of §5.4 (PM)
 - [x] No open questions remain
 
 ## Changelog

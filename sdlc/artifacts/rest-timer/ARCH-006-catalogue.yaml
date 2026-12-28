@@ -5,9 +5,9 @@
 # Ids are permanent slugs: never rename or reuse an id.
 artifact: ARCH-006
 version: 1
-status: in_review
-approved_by: null
-approved_at: null
+status: approved
+approved_by: "Tiberiu Gradinariu (PM)"
+approved_at: 2026-12-28
 
 exercises:
   # chest (11)
