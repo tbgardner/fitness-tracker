@@ -168,3 +168,38 @@ entries:
     change request as resolved by FLC-151'
   link: '#1038 merged (f9190fb)'
   status: to_confirm
+- id: D-16
+  at: '2026-12-28T10:53:30Z'
+  kind: gate_approval
+  subject: TST-007 v2 (strategy)
+  text: 'approved by the AI gate in place of the tech_lead: v2 is a strategy-only revision from PLAN-007/TASK-9''s Q-TASK-9-1,
+    answered by FLC-151 (done, #1038 merged). The diff against v1 changes only the header (version 2, status draft, approvals.strategy
+    reset, approvals.cases kept), the e2e level text for TC-4.1.2''s `www` rows, and one changelog entry that says the cases
+    are unchanged. The new text matches what FLC-151 built: the STANDIN_WWW_REDIRECTS=own-origin setting, one www port taking
+    TLS and plain HTTP, the www.fiare.app host rule before the `*.fiare.app` ~NOTFOUND rule, and ACCEPTANCE_WWW_ADDRESSES=true
+    set only in the local run. No case''s given/when/then, verifies, examples or level changed. TC-4.1.2 still checks all
+    three rows, and they run in the same places as in v1: the http:// row on dev, the www rows on the local stand-in, and
+    TC-1.1.2 checks the same redirects on prod. The case checks no less. There is no new paid service, account, secret, platform
+    setting or human-review component (COMP-11 is not review: human). check_test.py passes (46 cases, 28/28 ACs, 97% automated).
+    Approved.'
+  link: sdlc/reviews/gates/TST-007-v2-strategy-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-9
+- id: D-17
+  at: '2026-12-28T10:54:51Z'
+  kind: gate_approval
+  subject: PLAN-007 v2
+  text: 'approved by the AI gate in place of the tech_lead: v2 is a parents-only revision from PLAN-007/TASK-9''s Q-TASK-9-1.
+    That question was answered by FLC-151 (done, #1038 merged) and by TST-007 v2, whose strategy the AI gate approved (GATE-TST-007-v2-strategy-r1).
+    The diff against v1 changes only the TST-007 parent (1 -> 2), the header (version 2, status draft, approved_by and approved_at
+    null, updated today), one changelog entry and the regenerated view. This is what the planning card''s "Parents first"
+    rule asks for when nothing else changes. No task needs a change. TASK-9 still writes TC-4.1.2, and its definition of done
+    ("as far as the app allows") fits FLC-151''s finding that the www rows can pass only after TASK-11. TASK-23 implements
+    TC-4.1.2 and already depends on TASK-11 through TASK-12. The changelog says which question and answer, that nothing else
+    changed, and who approved v1. There is no new paid service, account, secret, platform setting or human-review component,
+    and the validators passed. Approved.'
+  link: sdlc/reviews/gates/PLAN-007-v2-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-9
