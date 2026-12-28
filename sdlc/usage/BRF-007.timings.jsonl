@@ -296,3 +296,18 @@
 {"at": "2026-12-28T14:50:38Z", "subject": "TASK-18", "phase": "agent", "name": "reviewer", "seconds": 77.9, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-28T14:51:15Z", "subject": "TASK-18", "phase": "pipeline_wait", "name": "#1075", "seconds": 36.4, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "result": "pass"}
 {"at": "2026-12-28T14:56:23Z", "subject": "PLAN-007", "phase": "branch_wait", "name": "epic/BRF-007 after f5e164d", "seconds": 299.4, "brief": "BRF-007", "task": "PLAN-007/TASK-18"}
+{"at": "2026-12-28T14:57:35Z", "subject": "Records: PLAN-007/TASK-18 (#1077)", "phase": "pipeline_wait", "name": "#1077", "seconds": 64.7, "brief": "BRF-007", "task": "PLAN-007/TASK-18", "result": "pass"}
+{"at": "2026-12-28T14:58:02Z", "subject": "TASK-20", "phase": "agent", "name": "implementation-test", "seconds": 19.8, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "work": "answers", "result": "pass"}
+{"at": "2026-12-28T14:58:04Z", "subject": "TASK-20", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 1.0, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "result": "pass"}
+{"at": "2026-12-28T14:58:10Z", "subject": "TASK-20", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.2, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "result": "pass"}
+{"at": "2026-12-28T14:58:11Z", "subject": "TASK-20", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 1.7, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "result": "pass"}
+{"at": "2026-12-28T14:58:14Z", "subject": "TASK-20", "phase": "push", "name": "git push", "seconds": 2.3, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "result": "pass"}
+{"at": "2026-12-28T15:00:58Z", "subject": "TASK-20", "phase": "agent", "name": "reviewer", "seconds": 160.5, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-28T15:02:37Z", "subject": "TASK-20", "phase": "pipeline_wait", "name": "#1078", "seconds": 99.3, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "result": "pass"}
+{"at": "2026-12-28T15:02:57Z", "subject": "TASK-20", "phase": "agent", "name": "implementation-test", "seconds": 15.3, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "work": "fix", "round": 2, "result": "pass"}
+{"at": "2026-12-28T15:03:34Z", "subject": "TASK-20", "phase": "agent", "name": "decider", "seconds": 36.8, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "work": "implementation", "result": "pass"}
+{"at": "2026-12-28T15:03:48Z", "subject": "TASK-20", "phase": "agent", "name": "implementation-test", "seconds": 12.6, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "work": "answers", "result": "pass"}
+{"at": "2026-12-28T15:05:21Z", "subject": "TASK-20", "phase": "agent", "name": "fastlane", "seconds": 91.5, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-28T15:05:33Z", "subject": "FLC-152", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.3, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "result": "pass"}
+{"at": "2026-12-28T15:07:00Z", "subject": "FLC-152", "phase": "agent", "name": "gate-reviewer", "seconds": 81.2, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-28T15:11:31Z", "subject": "FLC-152/TASK-1: Put the earlier Android app on the emulator before the blackbox tests (#1080)", "phase": "pipeline_wait", "name": "#1080", "seconds": 262.2, "brief": "BRF-007", "task": "PLAN-007/TASK-20", "result": "pass"}
