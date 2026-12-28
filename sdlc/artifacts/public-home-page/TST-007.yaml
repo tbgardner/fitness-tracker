@@ -7,7 +7,7 @@ id: TST-007
 type: test
 title: "Fiare — public home page at fiare.app"
 version: 1
-status: in_review        # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-007
     version: 2           # cases are written from this
@@ -18,8 +18,8 @@ drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
 updated: 2026-12-28
 approvals:
-  cases: { by: null, at: null }       # PM
-  strategy: { by: null, at: null }    # tech lead
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-28 }       # PM
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-28 }    # tech lead
 
 strategy:
   levels:
@@ -512,4 +512,4 @@ changelog:
   - version: 1
     date: 2026-12-28
     author: "AI (Claude, project thread)"
-    change: Initial test cases from CP-007 v2, by an agent that saw no other document; strategy and levels from ARCH-007 v1
+    change: Initial test cases from CP-007 v2, by an agent that saw no other document; strategy and levels from ARCH-007 v1. Both parts approved on a decision card in the project thread, 2026-12-28
