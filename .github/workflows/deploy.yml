@@ -364,6 +364,32 @@ jobs:
       # The dev stack's values for the tests and the apps under test (built with the mobile app client id, Q-TASK-6-1).
       - name: Dev stack properties
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
+      # PLAN-007/TASK-19 (ARCH-007 D-6): the earlier Android app (the commit in .github/earlier-app-commit.txt) with the dev settings, for
+      # TC-5.3.1 and TC-5.3.2 in the blackbox module. It is built once; the cache key holds the commit and the dev settings, so a second
+      # run takes the app from the cache and builds nothing. Only in the provider part, which runs the blackbox module.
+      - name: Earlier Android app cache key
+        id: earlier-app-key
+        if: matrix.part == 'provider'
+        run: echo "key=earlier-app-$(.github/scripts/earlier-app.sh commit)-$(printf '%s' "$DEV_STACK_PROPERTIES" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      # As the AVD cache below (FLC-032): restore, then save right after the build, so a run whose tests fail still keeps the app.
+      - name: Earlier Android app cache
+        id: earlier-app-cache
+        if: matrix.part == 'provider'
+        uses: actions/cache/restore@v5
+        with:
+          path: tests/acceptance-android-blackbox/build/earlier-app
+          key: ${{ steps.earlier-app-key.outputs.key }}
+      - name: Build the earlier Android app (when not cached)
+        if: matrix.part == 'provider' && steps.earlier-app-cache.outputs.cache-hit != 'true'
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          .github/scripts/earlier-app.sh build tests/acceptance-android-blackbox/build/earlier-app $DEV_STACK_PROPERTIES
+      - name: Save the earlier Android app cache
+        if: matrix.part == 'provider' && steps.earlier-app-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: tests/acceptance-android-blackbox/build/earlier-app
+          key: ${{ steps.earlier-app-key.outputs.key }}
       # Build everything before the test role's session starts, so the session covers only the test runs.
       - name: Build the tests and the app under test
         env:
