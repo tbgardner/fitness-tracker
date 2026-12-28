@@ -225,3 +225,57 @@ entries:
     they pass; Q-TASK-19-3 is closed on PLAN-006/TASK-19''s change request (#1052) as resolved by FLC-100'
   link: '#1054 merged (73c6173)'
   status: to_confirm
+- id: D-21
+  at: '2026-12-28T13:09:33Z'
+  kind: decision
+  subject: PLAN-006/TASK-19
+  text: (standing answer) SA-1 — the switch label "Rest timer" is the word of ARCH-006 §3.2
+  link: https://github.com/tbgardner/fitness-tracker/pull/1052
+  status: to_confirm
+- id: D-22
+  at: '2026-12-28T13:09:33Z'
+  kind: decision
+  subject: PLAN-006/TASK-19
+  text: '(agent) **Q-TASK-19-1** — smoke test vs settings copy: a copy that only mirrors an answer is written when the app
+    pauses or the session ends; changes are written at once. Alternative: amend the smoke test. Kept, because it follows D-5
+    and leaves the acceptance test unchanged.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1052
+  status: to_confirm
+- id: D-23
+  at: '2026-12-28T13:09:33Z'
+  kind: decision
+  subject: PLAN-006/TASK-19
+  text: '(agent) **Q-TASK-19-2** — `ExercisePickerFlowTest`''s fake answers `/rest-settings` apart from the exercise list.
+    Alternative: drop the keeper''s read. Kept, because the read is required by D-5.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1052
+  status: to_confirm
+- id: D-24
+  at: '2026-12-28T13:09:33Z'
+  kind: decision
+  subject: PLAN-006/TASK-19
+  text: 'Q-TASK-19-3: - **Q-TASK-19-3** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): the two TC-1.3.2
+    tests cannot be matched to their case because their names hold a dot. - **Option A (recommended):** a test task renames
+    them without dots, for example `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28 at 06-00, 12
+    hours are allowed` and `… at 05-59`, as the case-ID dash convention already does in other names (TASK-15 names such as
+    "3-00"). Edit `tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestTimerSwitchUiTest.kt`,
+    the two `@Test` nam — decided: A test task (an FLC on acceptance_tests) renames the two TC-1.3.2 tests in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestTimerSwitchUiTest.kt,
+    so that the times have no dot. Line 254 becomes `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28
+    at 06-00, 12 hours are allowed`. Line 258 becomes `tst_006_tc_1_3_2 the rest timer is not offered for a workout dated
+    2026-12-28 at 05-59`. The bodies stay exactly as they are: `offeredFor("2026-12-28 06:00", offered = true)` and `offeredFor("2026-12-28
+    05:59", offered = false)`. No assertion, data or other test changes. sdlc/tools/check_cases.py is not changed. After the
+    rename, TASK-19''s agent re-runs check_cases.py with --current TASK-19 to confirm that TC-1.3.2 matches.. Why: Only the
+    test names are wrong; the case and its assertions are already right. Renaming fixes it with the smallest change that can
+    be undone, and the tests check exactly as much as before. It also matches how other names already write times, for example
+    ''3-00'' in the TASK-15 tests. Rejected: Option B (have junit_results in check_cases.py read classname plus name): that
+    changes framework tooling (sdlc/tools/) to work around one product''s test names. It is outside every product component,
+    and it is a bigger, cross-product change than needed.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1052
+  status: to_confirm
+  risk: unsettled question
+- id: D-25
+  at: '2026-12-28T13:09:33Z'
+  kind: clash
+  subject: BRF-006
+  text: BRF-006 and BRF-007 now change the same lines in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt
+  link: null
+  status: noted
