@@ -38,7 +38,8 @@ class Catalogue(val exercises: List<Exercise>, val restSeconds: Map<String, Int>
             val document = Load(LoadSettings.builder().build()).loadFromString(yaml) as Map<*, *>
             val entries = (document["exercises"] as List<*>).map { it as Map<*, *> }
             // `rest` is read here and kept apart: listExercises does not give it (ARCH-006 D-6).
-            return Catalogue(entries.map(::exerciseOf), entries.mapNotNull { e -> (e["rest"] as Int?)?.let { (e["id"] as String) to it } }.toMap())
+            val rest = entries.filter { it["rest"] != null }.associate { it["id"] as String to it["rest"] as Int }
+            return Catalogue(entries.map(::exerciseOf), rest)
         }
 
         private fun exerciseOf(entry: Map<*, *>): Exercise {
