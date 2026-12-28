@@ -57,8 +57,9 @@ internal fun UiDevice.closeKeyboard() {
 
 /**
  * The app under test runs as its own app, so this module sees it only through the shell, UiAutomator and the accessibility tree.
+ * [permissions] are given to the app through the shell right after its data is cleared, before it starts (PLAN-006/TASK-8).
  */
-class BlackboxApp(private val packageName: String = APP_PACKAGE) {
+class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Set<PhonePermission> = emptySet()) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
 
@@ -74,6 +75,9 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         val browser = sheetBrowserPackage()
         assertTrue(shell("pm clear $browser") == "Success", "the data of the browser $browser was cleared")
         waitUntilGone()
+        // PLAN-006/TASK-8: `pm clear` took the permissions away, so they are given now, through the shell, before the app starts.
+        // A permission that the app does not declare (yet) is not given and is no error.
+        if (permissions.isNotEmpty()) PhoneControl().givePermissions(packageName, permissions)
     }
 
     /**
