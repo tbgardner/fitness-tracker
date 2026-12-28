@@ -22,6 +22,6 @@ Definition of done (PLAN-005): the Outputs table is filled in, and logging one e
 | iPhone, Android and browser demo | iPhone, 2026-12-27: steps 1, 2 and 5 passed (continued after closing the app, "Not saved" and "Try again", Weighted Pull-Up now Pull-Up with its sets); Samsung SM-S928B and browser (dev.fiare.app), 2026-12-27: steps 1 and 5 passed | this table |
 | Real workout, logged set by set | 2026-12-27, iPhone, entered after the training instead of during it: 2 sets, a break of 40 minutes, the app closed and opened again, "Continue workout", 1 more set. All sets were there; no findings. The PM accepted this as the real workout on 2026-12-27 | this table |
 | Screen-reader pass | 2026-12-27, VoiceOver on the iPhone: works correctly, no findings | this table |
-| Production deployment | run and date, to fill in | this table |
-| New test builds | version numbers, to fill in | Play internal testing, TestFlight |
+| Production deployment | 2026-12-27, 23:27 UTC, commit 95d69fe, approved by the PM: https://github.com/tbgardner/fitness-tracker/actions/runs/52155082980; the e2e-prod checks passed | this table |
+| New test builds | 2026-12-28, version 1.2.0, build 8 for Android and iPhone, from the same commit: https://github.com/tbgardner/fitness-tracker/actions/runs/52247172300 | Play internal testing, TestFlight |
 | Daily AWS costs after the deployment | daily amount, new services, date read, to fill in | this table |
