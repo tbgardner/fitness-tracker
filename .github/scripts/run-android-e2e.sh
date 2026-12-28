@@ -19,8 +19,10 @@
 #    explained. The file holds events only (no app output, no test data).
 # Usage: run-android-e2e.sh <Gradle properties...>
 # Environment: MODULES (default: both; one of the names above runs only that module: deploy.yml runs them in two jobs),
+#   EARLIER_APP_APK (default: empty, nothing happens; the earlier app's APK, which is put on the device at
+#   /data/local/tmp/earlier-app-debug.apk before the blackbox module's tests: PLAN-007/TASK-20, FLC-152),
 #   GRADLE (default: the repository's gradlew), ADB (default: adb), EMULATOR_WAIT_LIMIT (seconds, default 120);
-#   set them only to test this script.
+#   set these last three only to test this script.
 set -uo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -128,6 +130,14 @@ for entry in "${modules[@]}"; do
   if [ "$waited" = 0 ]; then
     waited=1
     wait_for_emulator
+  fi
+
+  # The earlier app for the cases of an app that was not updated. If it is missing, the tests still run: the results show which fail.
+  if [ "$project" = "acceptance-android-blackbox" ] && [ -n "${EARLIER_APP_APK:-}" ]; then
+    if [ ! -f "$EARLIER_APP_APK" ] || ! "$adb" push "$EARLIER_APP_APK" /data/local/tmp/earlier-app-debug.apk > /dev/null 2>&1; then
+      echo ":$project: the earlier app could not be put on the device"
+      status=1
+    fi
   fi
 
   echo "Running :$project on the emulator; Gradle's output goes to ${log#"$root"/}."

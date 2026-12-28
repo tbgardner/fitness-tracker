@@ -342,3 +342,50 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52306561320
   status: to_confirm
   risk: failing tests
+- id: D-32
+  at: '2026-12-28T14:56:27Z'
+  kind: decision
+  subject: PLAN-007/TASK-18
+  text: '(agent) **Q-TASK-18-1** (status: answered, blocking: no): TC-1.6.2 needs an accessibility engine and the build has
+    none. Option A: vendor axe-core 4.10.3 as a test resource inside the task''s paths. This is the pick. Option B: a fast-lane
+    change adds `com.deque.html.axe-core:playwright` to `tests/acceptance/build.gradle.kts` and `gradle/libs.versions.toml`
+    (COMP-11, outside this task''s paths), and the vendored file is then deleted. Why A: it works now and needs no change
+    outside the task. The human may prefer B in review.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1075
+  status: to_confirm
+- id: D-33
+  at: '2026-12-28T14:56:27Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-18
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignUpLoginE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1075
+  status: to_confirm
+  risk: changed tests
+- id: D-34
+  at: '2026-12-28T15:07:00Z'
+  kind: gate_approval
+  subject: FLC-152 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1-7 and the template.
+    It is type maintenance, every eligibility check holds, it has no artifact_changes and no feature_changes, and it resolves
+    PLAN-007/Q-TASK-20-1 with the answer given (option A). The diff (origin/epic/BRF-007...HEAD) changes only .github/scripts/run-android-e2e.sh
+    and .github/workflows/deploy.yml, both COMP-11, plus the record itself. It does exactly what task.change says. The APK
+    path matches what earlier-app.sh build and the provider-part cache write (deploy.yml lines 375-392). I ran the script
+    with a fake adb and a fake Gradle. All four local definition-of-done items held. It adds no cost, account, secret, platform
+    setting or data change, and no review: human component is touched. Approved.'
+  link: sdlc/reviews/gates/FLC-152-v1-r1.yaml
+  status: to_confirm
+  task: TASK-20
+- id: D-35
+  at: '2026-12-28T15:11:39Z'
+  kind: flc_done
+  subject: FLC-152
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: With a fake adb and a fake Gradle, the
+    blackbox module and an existing file: one push to /data/local/tmp/earlier-app-debug.apk, after the wait and before Gradle;
+    no push output on the console; exit 0; The same with EARLIER_APP_APK empty or not set: no push, exit 0; The same with
+    a missing file, or a push that fails: the message is printed, Gradle still runs, exit 1; MODULES=acceptance-android with
+    the variable set: no push; deploy.yml passes check-deploy-gate.py structure, and actionlint in the pull-request pipeline;
+    The sdlc validators and the pull-request pipeline pass; After the merge: TASK-20 merges the protected branch into its
+    branch, and in a deploy run with its tests TC-5.3.1 and TC-5.3.2 pass on Android, or fail for another reason than the
+    missing earlier app; Q-TASK-20-1 is closed on PLAN-007/TASK-20''s change request as resolved by FLC-152'
+  link: '#1080 merged (cacb772)'
+  status: to_confirm
