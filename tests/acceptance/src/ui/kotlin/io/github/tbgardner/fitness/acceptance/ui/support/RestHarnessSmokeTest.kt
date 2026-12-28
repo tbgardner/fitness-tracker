@@ -33,6 +33,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -80,6 +81,13 @@ class RestHarnessSmokeTest {
         assertEquals(150, changed.predefined["barbell-row"])
         assertEquals(30, changed.own["barbell-bench-press"])
         assertTrue(api.requests.all { it.path.startsWith("/rest-settings") }, "every request was a rest-settings one, and was counted")
+
+        // A moment in the future counts as the server's now: a later change, dated after that now, still wins
+        val server = SetClock(at + 1.minutes)
+        api.serverClock = server
+        assertEquals(45, mine.setRestTime("barbell-row", RestTimeInputDto(45, at + 1.hours)).own["barbell-row"])
+        server.set(at + 3.minutes)
+        assertEquals(60, mine.setRestTime("barbell-row", RestTimeInputDto(60, at + 2.minutes)).own["barbell-row"])
 
         // An unknown exercise is 404, a time that is not a step is 422
         assertEquals(404, assertFailsWith<ApiException> { mine.setRestTime("no-such-exercise", RestTimeInputDto(60, at)) }.status)
@@ -189,5 +197,15 @@ class RestHarnessSmokeTest {
         assertEquals(listOf(LiveRegionText(LiveRegionMode.Assertive, "Rest over")), liveRegions())
         clock.advance(1.minutes)
         assertEquals(at + 4.seconds + 1.minutes, clock.now())
+    }
+
+    @Test
+    fun `harness smoke test a faked API that sets up no rest settings still answers them as predefined`() = runComposeUiTest {
+        // The workout fake and the plain one (AppScreens, AuthScreens) answered an empty list to GET /rest-settings
+        val answer = FakeWorkoutApi().client().getRestSettings()
+        assertEquals(false, answer.timerOn)
+        assertEquals(emptyMap(), answer.own)
+        assertEquals(180, answer.predefined["barbell-bench-press"])
+        assertEquals(60, answer.predefinedCustom)
     }
 }

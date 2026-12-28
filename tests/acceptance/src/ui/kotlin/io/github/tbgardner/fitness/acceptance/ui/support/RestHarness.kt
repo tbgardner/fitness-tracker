@@ -14,11 +14,14 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import io.github.tbgardner.fitness.app.rest.RestAlert
 import io.github.tbgardner.fitness.app.rest.RestAlertState
+import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.RestSettingsDto
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.rest.InMemoryTimerStore
 import io.github.tbgardner.fitness.shared.rest.TimerStore
+import io.ktor.http.HttpMethod
+import kotlinx.serialization.encodeToString
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
@@ -104,9 +107,10 @@ const val PREDEFINED_REST_CUSTOM = 60
 /**
  * The rest settings the faked API keeps per account (ARCH-006 §6, D-5): whether the timer is on, the user's own rest times, and
  * the predefined times. Each change is kept only when its `changedAt` is not older than the change kept for it. A case that
- * sets nothing gets the predefined answer: timer off, no own times.
+ * sets nothing gets the predefined answer: timer off, no own times. A moment in the future counts as the server's now ([serverNow],
+ * D-5); a case that moves the set clock gives the book that clock.
  */
-class RestSettingsBook {
+class RestSettingsBook(private val serverNow: () -> Instant = { Clock.System.now() }) {
     private class Account {
         var timerOn = false
         var timerChangedAt: Instant? = null
@@ -138,7 +142,8 @@ class RestSettingsBook {
     }
 
     /** setRestTimer: kept when [changedAt] is not older than the change kept; answers the kept settings either way. */
-    fun setTimer(account: String, on: Boolean, changedAt: Instant): RestSettingsDto {
+    fun setTimer(account: String, on: Boolean, changedAtSent: Instant): RestSettingsDto {
+        val changedAt = minOf(changedAtSent, serverNow())
         val kept = accounts.getOrPut(account) { Account() }
         if (kept.timerChangedAt?.let { changedAt >= it } != false) {
             kept.timerOn = on
@@ -148,7 +153,8 @@ class RestSettingsBook {
     }
 
     /** setRestTime: the same rule, for one exercise; no other exercise changes. */
-    fun setTime(account: String, exerciseId: String, seconds: Int, changedAt: Instant): RestSettingsDto {
+    fun setTime(account: String, exerciseId: String, seconds: Int, changedAtSent: Instant): RestSettingsDto {
+        val changedAt = minOf(changedAtSent, serverNow())
         val kept = accounts.getOrPut(account) { Account() }
         if (kept.ownChangedAt[exerciseId]?.let { changedAt >= it } != false) {
             kept.own[exerciseId] = seconds
@@ -159,6 +165,16 @@ class RestSettingsBook {
 
     /** Whether [exerciseId] is one the API knows: a catalogue exercise or one of the fake's exercises. */
     fun knows(exerciseId: String): Boolean = exerciseId in predefined || FakeExercises.all.any { it.id == exerciseId }
+}
+
+/**
+ * What a faked API answers a call that no case sets up: the predefined rest settings for `GET /rest-settings` (a scenario without
+ * rest settings of its own gets the predefined answer, so the app's read at its start can be decoded), else an empty list.
+ */
+fun otherAnswer(method: HttpMethod, path: String): String = if (method == HttpMethod.Get && path.trimEnd('/') == "/rest-settings") {
+    ApiJson.encodeToString(RestSettingsBook().settings("account"))
+} else {
+    "[]"
 }
 
 /** The clock of a rest case: the test sets it ([set]) and moves it ([advance]). It only moves when the test says so. */

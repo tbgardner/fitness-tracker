@@ -220,7 +220,10 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     var derivePrevious = false
 
     /** The rest settings per account (PLAN-006/TASK-6): a case that sets none gets the predefined answer. */
-    val rest = RestSettingsBook()
+    val rest = RestSettingsBook { serverClock.now() }
+
+    /** The server's now for the rest settings' rule that a moment in the future counts as now (ARCH-006 D-5); a case may set its own. */
+    var serverClock: Clock = Clock.System
 
     /** Every request, in the order it arrived. */
     val requests = mutableListOf<ApiRequest>()
