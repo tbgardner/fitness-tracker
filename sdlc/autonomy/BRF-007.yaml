@@ -389,3 +389,51 @@ entries:
     missing earlier app; Q-TASK-20-1 is closed on PLAN-007/TASK-20''s change request as resolved by FLC-152'
   link: '#1080 merged (cacb772)'
   status: to_confirm
+- id: D-36
+  at: '2026-12-28T15:22:42Z'
+  kind: decision
+  subject: PLAN-007/TASK-20
+  text: '(standing answer) **Q-TASK-20-2** (status: answered, blocking: no): the web cases go into `ProviderSignInE2eTest`.
+    SA-7: `provider-tests.txt` is outside this task''s paths. The review agrees.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1078
+  status: to_confirm
+- id: D-37
+  at: '2026-12-28T15:22:42Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-20
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1078
+  status: to_confirm
+  risk: changed tests
+- id: D-38
+  at: '2026-12-28T15:22:42Z'
+  kind: decision
+  subject: PLAN-007/TASK-20
+  text: 'Q-TASK-20-1: - "**Q-TASK-20-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): No step puts the earlier
+    Android app on the emulator for TC-5.3.1 and TC-5.3.2. deploy.yml:367-392 only builds and caches it on the runner. Option
+    A (proposed): add `adb push tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk /data/local/tmp/earlier-app-debug.apk`
+    in deploy.yml''s provider part, inside the android-emulator-runner script before run-android-e2e.sh, or at the top of
+    run-android-e2e.sh when MODULES is acceptance-android-blackbox. The tests then need no change. Option B: another mech
+    — decided: Option A, as a fast-lane change in COMP-11 (.github/**). The acceptance tests and EarlierAppRule stay unchanged.
+    (1) In .github/scripts/run-android-e2e.sh, read a new optional environment variable EARLIER_APP_APK. Document it in the
+    header''s "Environment:" line. Inside the module loop, only when project is acceptance-android-blackbox, EARLIER_APP_APK
+    is not empty and the module has test sources, run `"$adb" push "$EARLIER_APP_APK" /data/local/tmp/earlier-app-debug.apk`
+    before the Gradle run (after wait_for_emulator). Send its output to /dev/null. If EARLIER_APP_APK is set but the file
+    is missing, or the push fails, print ":acceptance-android-blackbox: the earlier app could not be put on the device" and
+    set status=1. Then go on with the tests, so the results still show the failing cases. When EARLIER_APP_APK is empty, nothing
+    changes, so release-matrix.yml behaves as it does today. (2) In .github/workflows/deploy.yml, in the env of the android-emulator-runner
+    step that sets MODULES (around line 481), add `EARLIER_APP_APK: ${{ matrix.part == ''provider'' && ''tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk''
+    || '''' }}`. Add a comment there citing PLAN-007/TASK-20 and ARCH-007 D-6. (3) If the script has a test suite under .github/scripts,
+    add a case where the fake adb records the push when EARLIER_APP_APK is set, and records no push when it is empty. TASK-20
+    keeps its tests as committed and waits for this fast-lane change. The question stays blocking: yes until the fast-lane
+    change is merged, then closes as "resolved by FLC-NNN".. Why: Only COMP-11''s workflow or scripts can put the file on
+    the emulator. Option A leaves the approved test code as it is and is the smallest change that can be undone. The guard
+    on the variable keeps the release matrix''s blackbox run from failing, because the release matrix never builds the earlier
+    app. Rejected: An unconditional push in run-android-e2e.sh would make the release matrix fail. It runs the same script
+    for the blackbox module without the APK (release-matrix.yml:300). A push placed only in the inline emulator-runner script
+    of deploy.yml would also work. It is harder to test, and it splits the step across two places. Option B (a Gradle task
+    the tests depend on, with EarlierAppRule changed to match) is a bigger change in two places with the same effect. It also
+    changes the acceptance-test support code with no gain.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1078
+  status: to_confirm
+  risk: unsettled question
