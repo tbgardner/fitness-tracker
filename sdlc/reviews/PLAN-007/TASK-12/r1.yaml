@@ -1,0 +1,137 @@
+id: REV-TASK-12-r1
+type: review
+task: PLAN-007/TASK-12
+change_request: "pull request #1048"
+commit: "f1fb4f02dbcbb05a8d0624054b70cb04b1ecf5b2"
+round: 1
+date: 2026-12-28
+packet: "37377a5c1a36224c7cc93115fc87b4d83f834e1df83e9c9452a5a1d0656674c0"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-007/US-4.AC-4
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/DefaultCognitoClient.kt:232-252 (a login that is gone turns the session SignedOut without a request)"
+        - "app/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/app/auth/StorageChanges.wasmJs.kt:9-25 (storage and visibilitychange listeners)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:93-102 (collects the changes)"
+        - "StorageChangedTest.aLoginThatIsGoneSignsTheClientOutWithoutARequest"
+        - "StorageChangesTest.aLogOutInAnotherTabShowsTheLoginScreenWithTheExistingMessage"
+        - "RememberedLoginE2eTest.tst_007_tc_4_4_1 (e2eBrowser job)"
+  test_cases:
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/RememberedLoginE2eTest.kt:211 `tst_007_tc_4_4_1 a log-out in one tab reaches the other tab within 5 seconds`, owned by the test agent, e2e level. It checks the login screen within 5 seconds of the tap and 0 workout days. Result comes from the e2eBrowser job (pending). The code path it needs is in App.kt:93-102 and DefaultCognitoClient.kt:232-252."
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.kt:237 `tst_007_tc_4_4_2 after another user logged in in tab 1 tab 2 shows his calendar and nothing of the first user`, e2e level. It reloads tab 2 and checks Ben's workout, no dot of Ana and no email of Ana. Result comes from the e2eBrowser job (pending)."
+  architecture_conformance:
+    - id: ARCH-007/D-4
+      verdict: not_met
+      evidence:
+        - "F-1: the closed workout keeper still writes the draft back"
+        - "F-2: the tokens in memory are not dropped when the login is gone"
+        - "Met parts: storage event plus visibility check (StorageChanges.wasmJs.kt:9-25); other user reloads the page (App.kt:98, Main.kt:20); same user's newer login is Unchanged (DefaultCognitoClient.kt:250); a signed-out tab is untouched (DefaultCognitoClient.kt:233); the existing message is shown because SessionEnd.expired stays true (App.kt:322-328)"
+    - id: CP-007/BR-3
+      verdict: met
+      evidence:
+        - "DefaultCognitoClient.kt:249 (another user's login gives OtherUser)"
+        - "App.kt:98 and Main.kt:20 (onOtherUserLogin calls reloadPage)"
+        - "StorageChangedTest.anotherUsersLoginIsReportedAndTheSessionStays"
+        - "StorageChangesTest.anotherUsersLoginLoadsThePageAgain"
+    - id: CP-007/NFR-4
+      verdict: met
+      evidence:
+        - "The log-out is followed with no request and no timer (DefaultCognitoClient.kt:243-247; StorageChangedTest asserts 0 Cognito requests)"
+  findings:
+    - id: F-1
+      severity: blocking
+      about: "ARCH-007/D-4 (the keeper must not write the draft back); app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:222-224, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:158-164"
+      text: >-
+        The draft that the other tab's log-out cleared is written back when this tab is on the log-workout screen.
+        When the session turns SignedOut, the signed-in branch leaves the composition. Compose disposes effects in
+        the reverse order they were remembered (RememberObserver.onForgotten), so the inner effect goes first:
+        LogWorkoutScreen's DisposableEffect runs kept.track(draft) and kept.flush() before the keeper's own effect at
+        App.kt:222 calls closeWithoutWriting(). flush() calls writeNow(), which launches persist on the keeper's
+        Dispatchers.Unconfined scope (WorkoutKeeper.kt:133, 465-468). The mutex is free, so the write runs at once,
+        while writesStopped is still false. Ana's unfinished workout then stays in the shared browser storage after
+        her log-out. The new unit test (WorkoutKeeperClosedByAnotherTabTest, `a draft that was cleared at the log-out
+        is not written again`) calls closeWithoutWriting() before the screen's track and flush, the opposite of the
+        real order, so it passes without proving the DoD item. TC-4.4.1 shows the calendar, not the log screen, so it
+        does not catch this either.
+      suggestion: >-
+        Stop the keeper's writes in the same step that ends the session, before any screen is disposed. For example,
+        call keeper.closeWithoutWriting() (or set its stop flag) from the storageChanges collector when storageChanged()
+        returns SignedOut, through a keeper reference the collector can reach, or check sessionEnd's flag inside
+        persist. Add an App-level test: a log-workout screen with a draft, the other tab's log-out (store cleared, then
+        storageChanged gives SignedOut), and the store still empty afterwards.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "ARCH-007/D-4 ('the tokens in memory are dropped'); shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/DefaultCognitoClient.kt:243-247"
+      text: >-
+        When the login is gone, storageChanged only sets the state to SignedOut. The web SecureTokenStorage keeps the
+        access token and ID token in memory (SecureTokenStorage.wasmJs.kt:20-21). Its read() returns null without
+        clearing them when all keys are already gone (line 27: it calls clear() only if some key is still there). This
+        happens for a tab that was asleep during the log-out and checks again when it becomes visible: Ana's tokens
+        stay in that tab's memory. D-4 says they are dropped.
+      suggestion: >-
+        Drop the in-memory tokens without touching localStorage, which another tab may be writing a new login to. For
+        example, reset accessToken and idToken in the web read() whenever it returns null. Add a unit test that the
+        tokens in memory are gone after storageChanged returns SignedOut.
+      waits_on: null
+    - id: F-3
+      severity: major
+      about: "Definition of done: 'a tab on the sign-up screen keeps what was typed'; app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/StorageChangesTest.kt:83-101"
+      text: >-
+        The DoD asks for a test that a tab on the sign-up screen keeps what was typed. aTabOnTheLoginScreenStaysAsItIs
+        uses the login screen, types nothing, and only checks that "Log in" is shown. Its fake client answers
+        Unchanged by construction, so the test can't fail for the case it names.
+      suggestion: >-
+        Open the sign-up screen, type an email (example.com) and a password, emit a storage change while another login
+        is stored (use a client whose storageChanged runs the real signed-out rule, or DefaultCognitoClient with
+        InMemoryTokenStorage), then assert the typed values are still in the fields and onOtherUserLogin was not called.
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "app/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/app/auth/StorageChanges.wasmJs.kt:9"
+      text: >-
+        The storage event fires for every localStorage key, including the draft store's writes in other tabs, so
+        storageChanged runs often. It is cheap (a local read, no request), so this is fine. A related edge: while
+        another tab's write() runs (end removed first, then the keys), a signed-in tab that reads in between sees a
+        refresh token without an end, and read() clears the storage. This needs a signed-in tab to miss the log-out
+        first, so it is very narrow.
+      suggestion: "None needed now. A key filter on the event would cut the work if it ever matters."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "StorageChangesTest.anotherUsersLoginLoadsThePageAgain"
+      text: >-
+        It proves that onOtherUserLogin is called, not that the page reloads. Main.kt:20 wiring reloadPage is
+        straightforward. TC-4.4.2 reloads by hand, so the automatic reload has no e2e check.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
