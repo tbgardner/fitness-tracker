@@ -7,7 +7,7 @@ id: TST-006
 type: test
 title: "Fiare — timed workouts with a rest timer"
 version: 1
-status: in_review        # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-006
     version: 2           # cases are written from this
@@ -18,8 +18,8 @@ drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
 updated: 2026-12-28
 approvals:
-  cases: { by: null, at: null }       # PM
-  strategy: { by: null, at: null }    # tech lead
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-28 }       # PM
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-28 }    # tech lead
 
 strategy:
   levels:
