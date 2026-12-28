@@ -1,6 +1,6 @@
-# PLAN-006 v1 — Fiare — timed workouts with a rest timer
+# PLAN-006 v2 — Fiare — timed workouts with a rest timer
 
-> Generated from `PLAN-006.yaml` — do not edit. Status: **approved**. Parent: ARCH-006 v1, TST-006 v1, UXD-006 v1.
+> Generated from `PLAN-006.yaml` — do not edit. Status: **draft**. Parent: ARCH-006 v2, TST-006 v1, UXD-006 v1.
 
 **38 tasks** — 37 agent, 1 human — in 16 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 

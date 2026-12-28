@@ -1,11 +1,11 @@
 id: PLAN-006
 type: plan
 title: Fiare — timed workouts with a rest timer
-version: 1
-status: approved
+version: 2
+status: draft
 parents:
 - id: ARCH-006
-  version: 1
+  version: 2
 - id: TST-006
   version: 1
 - id: UXD-006
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-28'
-approved_by: Tiberiu Gradinariu (tech lead)
-approved_at: '2026-12-28'
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: 'Walking skeleton: rules, stores and API'
@@ -109,8 +109,8 @@ tasks:
   size: M
   review: ai
   description: Add the models of the rest settings and the operations getRestSettings, setRestTimer and setRestTime to the shared API client,
-    and the optional finishedAt to a set (not to the performance items). From here on the client skips properties it does not know; the backend
-    and the contract tests stay strict.
+    and the optional finishedAt to a set (not to the performance items). From here on the client skips properties it does not know; the shared ApiJson
+    and the contract tests stay strict, and the backend's request readers keep their current tolerance (ARCH-006 D-8).
   covers: []
   implements:
     operations: []
@@ -134,7 +134,7 @@ tasks:
   definition_of_done:
   - The contract tests of the three new operations and of createWorkout, getWorkout and updateWorkout pass on the client side against the merged
     contract
-  - A unit test shows that the client reads an answer with an unknown property, and that the backend still refuses a request with one
+  - A unit test shows that the client reads an answer with an unknown property, and that the shared strict ApiJson still refuses one
   - A set without a set time is sent without finishedAt, not with null
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
@@ -1810,3 +1810,10 @@ changelog:
   date: '2026-12-28'
   author: AI (Claude, project thread)
   change: Initial plan from ARCH-006 v1, TST-006 v1 and UXD-006 v1
+- version: 2
+  date: '2026-12-28'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'Parent ARCH-006 1 -> 2. TASK-3''s Q-TASK-3-1 was answered with option A: "the backend still refuses" means the shared strict ApiJson
+    and the strict contract tests; the backend''s request readers keep their tolerance (DES-001). TASK-3 definition_of_done item 2 now reads "A
+    unit test shows that the client reads an answer with an unknown property, and that the shared strict ApiJson still refuses one", and its description
+    says the same. No change to scope, coverage, dependencies or numbering. v1 was approved on 2026-12-28 by Tiberiu Gradinariu (tech lead).'
