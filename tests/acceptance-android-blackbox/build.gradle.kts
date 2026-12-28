@@ -66,7 +66,7 @@ dependencies {
 }
 
 // PLAN-007/TASK-19 (ARCH-007 D-6): installs the earlier app (built from the commit in .github/earlier-app-commit.txt with the dev
-// settings by .github/scripts/earlier-app.sh, cached by the workflow) on the running emulator, replacing the current app. The tests
+// settings by .github/scripts/earlier-app.sh, cached by the workflow) on the running emulator, after uninstalling the current app. The tests
 // of TC-5.3.1 and TC-5.3.2 run it first. Run: ./gradlew :acceptance-android-blackbox:installEarlierApp
 // -PearlierApp=<path> overrides the default build/earlier-app/earlier-app-debug.apk.
 val earlierApp = providers.gradleProperty("earlierApp")
@@ -79,7 +79,9 @@ tasks.register<Exec>("installEarlierApp") {
     doFirst {
         val apk = file(earlierApp.get())
         check(apk.isFile) { "No earlier app at $apk: run .github/scripts/earlier-app.sh build first." }
-        // -r replaces the app of the same id, -t allows a debug build, -d allows the older version number of an earlier build.
-        commandLine(adbExecutable.get().asFile.absolutePath, "install", "-r", "-t", "-d", apk.absolutePath)
+        // A cached app may be signed with another runner's debug key, so the app is uninstalled first (the first call may fail: no
+        // app yet); -t allows a debug build, -d the older version number of an earlier build (REV-TASK-19-r1 F-3).
+        val adb = adbExecutable.get().asFile.absolutePath
+        commandLine("sh", "-c", "\"\$0\" uninstall io.github.tbgardner.fitness > /dev/null 2>&1; exec \"\$0\" install -t -d \"\$1\"", adb, apk.absolutePath)
     }
 }

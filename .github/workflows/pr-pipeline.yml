@@ -174,9 +174,25 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # the earlier Android app is built from an older commit (PLAN-007/TASK-19)
       - uses: ./.github/actions/kotlin-setup
         with:
           java-version: ${{ env.JAVA_VERSION }}
+      # PLAN-007/TASK-19: when the earlier app's commit or its build script changes, build it here once (sample dev settings), so a
+      # commit that no longer builds is found in the pull request and not in the first dev run (REV-TASK-19-r1 F-1).
+      - name: Earlier Android app builds from its commit
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --name-only "$BASE_SHA"...HEAD | grep -qxE '.github/earlier-app-commit.txt|.github/scripts/earlier-app.sh'; then
+            echo "The earlier app's commit and script are unchanged; not built here."; exit 0
+          fi
+          out="$RUNNER_TEMP/earlier-app"
+          .github/scripts/earlier-app.sh build "$out" -Pfitness.region=eu-central-1 -Pfitness.userPoolId=eu-central-1_Sample \
+            -Pfitness.appClientId=sample -Pfitness.apiUrl=https://api.example.com -Pfitness.webUrl=https://dev.example.com
+          test -s "$out/earlier-app-debug.apk"
       - name: Build the Android and web apps
         run: ./gradlew :app:assembleDebug :app:wasmJsBrowserDistribution
       # PLAN-002/TASK-1 (DES-002 D-10): the web distribution is at most 110% of .github/web-size-baseline.txt. No secret, no AWS role.
