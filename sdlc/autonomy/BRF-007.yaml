@@ -34,3 +34,13 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/984
   status: to_confirm
   risk: sensitive code
+- id: D-4
+  at: '2026-12-28T06:22:58Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-3
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/AddressesSmokeE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/CustomDomainE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LoginE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderPageSmokeE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignUpLoginE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/995
+  status: to_confirm
+  risk: changed tests
