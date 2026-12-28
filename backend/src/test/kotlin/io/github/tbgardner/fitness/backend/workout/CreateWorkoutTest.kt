@@ -327,12 +327,12 @@ class CreateWorkoutTest {
         api().createRaw(bodyOf(id))
         var interfered = false
         val racing = object : WorkoutStore by workouts {
-            override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult {
+            override fun updateTimed(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
                 if (!interfered) {
                     interfered = true
                     workouts.items[userId to id] = previous.copy(updatedAt = previous.updatedAt.plus(kotlin.time.Duration.parse("1s")))
                 }
-                return workouts.update(userId, previous, updated)
+                return workouts.updateTimed(userId, previous, updated, setTimes)
             }
         }
 
