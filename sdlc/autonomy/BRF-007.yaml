@@ -568,3 +568,15 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-23
+- id: D-47
+  at: '2026-12-28T20:02:01Z'
+  kind: flc_done
+  subject: FLC-154
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: tst_007_tc_3_2_2, tst_007_tc_4_6_1, the
+    tab row of tst_005_tc_1_1_1 and the harness smoke test failed on epic/BRF-007 before the change and pass after it, without
+    TASK-23''s work; The same tests pass with TASK-23''s work and this change; No given, when or then of a case changes, and
+    every "then" assertion of tst_005_tc_1_1_1 and the smoke test is as before; Lint and the sdlc validators pass; After the
+    merge: TASK-23 merges the protected branch into its branch, and its rerun of these tests passes, or fails for another
+    reason; Q-TASK-23-1, Q-TASK-23-2 and Q-TASK-23-3 are closed on PLAN-007/TASK-23''s change request as resolved by FLC-154'
+  link: '#1102 merged (affc2c1)'
+  status: to_confirm

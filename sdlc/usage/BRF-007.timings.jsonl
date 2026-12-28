@@ -389,3 +389,13 @@
 {"at": "2026-12-28T18:48:31Z", "subject": "TASK-22", "phase": "agent", "name": "reviewer", "seconds": 94.2, "brief": "BRF-007", "task": "PLAN-007/TASK-22", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-28T18:48:45Z", "subject": "TASK-22", "phase": "pipeline_wait", "name": "#1100", "seconds": 13.7, "brief": "BRF-007", "task": "PLAN-007/TASK-22", "result": "pass"}
 {"at": "2026-12-28T18:56:24Z", "subject": "PLAN-007", "phase": "branch_wait", "name": "epic/BRF-007 after 5d956aa", "seconds": 449.3, "brief": "BRF-007", "task": "PLAN-007/TASK-22"}
+{"at": "2026-12-28T18:57:32Z", "subject": "Records: PLAN-007/TASK-22 (#1101)", "phase": "pipeline_wait", "name": "#1101", "seconds": 59.5, "brief": "BRF-007", "task": "PLAN-007/TASK-22", "result": "pass"}
+{"at": "2026-12-28T19:43:56Z", "subject": "TASK-23", "phase": "agent", "name": "coder", "seconds": 2771.7, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "work": "implementation", "result": "pass"}
+{"at": "2026-12-28T19:45:57Z", "subject": "TASK-23", "phase": "agent", "name": "decider", "seconds": 120.4, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "work": "implementation", "result": "pass"}
+{"at": "2026-12-28T19:46:16Z", "subject": "TASK-23", "phase": "agent", "name": "coder", "seconds": 18.3, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "work": "answers", "result": "pass"}
+{"at": "2026-12-28T19:53:49Z", "subject": "TASK-23", "phase": "agent", "name": "fastlane", "seconds": 450.9, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-28T19:53:59Z", "subject": "FLC-154", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.4, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "result": "pass"}
+{"at": "2026-12-28T19:54:00Z", "subject": "FLC-154", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.9, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "result": "pass"}
+{"at": "2026-12-28T19:56:10Z", "subject": "FLC-154", "phase": "agent", "name": "gate-reviewer", "seconds": 124.6, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-28T19:57:54Z", "subject": "FLC-154", "phase": "agent", "name": "gate-reviewer", "seconds": 103.5, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-28T20:01:53Z", "subject": "FLC-154/TASK-1: Adapt four browser e2e tests to the remembered login, the notice step and the provider's code (#1102)", "phase": "pipeline_wait", "name": "#1102", "seconds": 230.5, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "result": "pass"}
