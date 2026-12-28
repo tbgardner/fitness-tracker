@@ -1,25 +1,39 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
+import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.acceptance.e2e.support.DotWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
+import io.github.tbgardner.fitness.acceptance.e2e.support.HomeTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.ProviderTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.UserIdentity
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStep
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStepIfShownAndSeeSignedIn
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertNeverDrew
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNotLoggedIn
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNothingRetrievable
 import io.github.tbgardner.fitness.acceptance.e2e.support.chooseLogInWithYourEmail
 import io.github.tbgardner.fitness.acceptance.e2e.support.chooseProvider
+import io.github.tbgardner.fitness.acceptance.e2e.support.closeBrowserAndOpen
+import io.github.tbgardner.fitness.acceptance.e2e.support.closeTabAndOpen
+import io.github.tbgardner.fitness.acceptance.e2e.support.daysAgo
 import io.github.tbgardner.fitness.acceptance.e2e.support.deleteAccount
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
+import io.github.tbgardner.fitness.acceptance.e2e.support.logInAna
+import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutSets
 import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutWithNewCustomExercise
 import io.github.tbgardner.fitness.acceptance.e2e.support.noticeStepIsShown
+import io.github.tbgardner.fitness.acceptance.e2e.support.passTime
 import io.github.tbgardner.fitness.acceptance.e2e.support.profileField
 import io.github.tbgardner.fitness.acceptance.e2e.support.requireDevDestructive
+import io.github.tbgardner.fitness.acceptance.e2e.support.resetNoticeStepAccount
+import io.github.tbgardner.fitness.acceptance.e2e.support.resetReturningAccountData
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeCalendarWithWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeLoginScreenNotSignUp
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeNoticeStep
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeNoticeStepControls
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeSignUpScreen
 import io.github.tbgardner.fitness.acceptance.e2e.support.signInWithProvider
 import io.github.tbgardner.fitness.acceptance.e2e.support.strictlyNoWorkoutsOrCustomExercises
@@ -29,6 +43,7 @@ import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -216,6 +231,68 @@ class ProviderSignInE2eTest {
             assertEquals(userId, visitor.profileField(second, "userId"), "the second login is to the same account")
             assertEquals(account.shownEmail(), visitor.profileField(second, "email"), "the same hidden email")
             visitor.screenshot("second-login")
+        }
+
+    @Test
+    fun `tst_007_tc_4_1_1 a remembered login opens the calendar with the workout after the tab or the whole browser was closed`() =
+        e2eTest("TC-4.1.1") { accounts, newVisitor ->
+            // examples: (method, what is closed)
+            val rows = listOf(
+                Triple("email", false, "tab"),
+                Triple("email", true, "browser"),
+                Triple("apple", false, "tab"),
+                Triple("apple", true, "browser"),
+                Triple("google", false, "tab"),
+                Triple("google", true, "browser"),
+            )
+            for ((method, wholeBrowser, closed) in rows) {
+                // Given a user with a workout two days before the login logged in with <method> and did not log out
+                val visitor = newVisitor("TC-4.1.1-$method-$closed")
+                val workoutDate = visitor.daysAgo(2)
+                when (method) {
+                    "email" -> visitor.logInAna(accounts, accounts.fixedEmail("ana@example.com"), workoutDate, DotWorkout.SQUAT)
+                    else -> {
+                        val account = if (method == "apple") ProviderAccounts.returningApple else ProviderAccounts.returningGoogle
+                        resetReturningAccountData(accounts.helper, account)
+                        visitor.seeLoginScreen()
+                        visitor.signInWithProvider(account)
+                        visitor.acceptNoticeStepIfShownAndSeeSignedIn()
+                        visitor.logWorkout("Back Squat", 5, "100", HistoryTexts.dateTime(workoutDate, "10:00"))
+                    }
+                }
+
+                // When they close the tab, or the whole browser, and open https://fiare.app in a new tab the day after the login
+                visitor.passTime(Duration.ofDays(1))
+                if (wholeBrowser) visitor.closeBrowserAndOpen(DevStack.WEB_APP_URL) else visitor.closeTabAndOpen(DevStack.WEB_APP_URL)
+
+                // Then the calendar with their workout is shown at the app address, without a tap or a typed field
+                visitor.seeCalendarWithWorkout(workoutDate, DotWorkout.SQUAT)
+                visitor.screenshot("calendar")
+            }
+        }
+
+    @Test
+    fun `tst_007_tc_4_6_1 a new user who left the notice step without accepting comes back to the notice step`() =
+        e2eTest("TC-4.6.1") { accounts, newVisitor ->
+            // examples: provider. The notice-step accounts are the stand-in's new Apple and Google users (TST-004 test_data)
+            for ((row, account) in listOf("apple" to ProviderAccounts.newApple, "google" to ProviderAccounts.newProvider1)) {
+                // Given a new user signed in with <provider> for the first time and closed the tab on the notice step without accepting
+                resetNoticeStepAccount(accounts.helper, account)
+                val visitor = newVisitor("TC-4.6.1-$row")
+                visitor.seeLoginScreen()
+                visitor.signInWithProvider(account)
+                visitor.seeNoticeStepControls()
+
+                // When they open https://fiare.app in a new tab
+                visitor.closeTabAndOpen(DevStack.WEB_APP_URL)
+
+                // Then the notice step is shown, not the calendar and not the home page
+                visitor.seeNoticeStepControls()
+                visitor.assertNoNavigation()
+                visitor.assertNeverDrew(HomeTexts.GET_STARTED, "the home page")
+                visitor.assertNeverDrew(Texts.PROFILE, "the calendar")
+                visitor.screenshot("notice-step")
+            }
         }
 
     private companion object {
