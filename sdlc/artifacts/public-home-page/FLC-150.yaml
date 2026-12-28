@@ -1,0 +1,81 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-007/TASK-8's Q-TASK-8-1.
+
+id: FLC-150
+version: 1
+type: maintenance          # the split of the dev tests only: no behaviour, no artifact and no case changes
+title: "List NoticeStepRefusedTest among the tests that share the provider accounts"
+status: approved                     # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-007/Q-TASK-8-1]
+origin: >
+  PLAN-007/TASK-8's Q-TASK-8-1. TASK-8's new integration test class NoticeStepRefusedTest (commit 868d868c) uses the stand-in's fixed
+  provider accounts, so .github/scripts/check-provider-tests.py wants it in tests/acceptance/provider-tests.txt, a file outside TASK-8's
+  paths. The answer, option A: a fast-lane change (COMP-11) adds the line NoticeStepRefusedTest under "# integration", after
+  JoinAccountsTest and before PrivacyNoticeAcceptTest; nothing else changes in that file, and sdlc/scope.yaml stays as it is.
+
+  Measured with the unchanged check-provider-tests.py on copies of the tree: the class without the line fails ("NoticeStepRefusedTest uses
+  the provider accounts but is not in provider-tests.txt"), the class with the line passes (12 classes), and the line without the class
+  fails ("provider-tests.txt: there is no test class NoticeStepRefusedTest").
+
+  The answer's list therefore describes only the state after TASK-8, but this change merges before it, and the pull-request pipeline runs
+  the check (test-dev-tests-part.sh). So the check accepts both states for this one name. The answer doesn't mention this second edit:
+  it follows from the fast-lane card's rule for a list with items the waiting task adds, and the reviewer should confirm it. Any other
+  listed class that doesn't exist still fails, and once TASK-8's class is there, the check still requires its line.
+created: 2026-12-28
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-4.6.2]   # of TST-007: the case NoticeStepRefusedTest is written for; the case itself doesn't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one line in a list, one name in its check
+
+artifact_changes: []
+
+task:
+  id: FLC-150/TASK-1
+  title: "List NoticeStepRefusedTest among the tests that share the provider accounts"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "TST-004 test_data: the provider accounts are one set for every level"
+    - ".github/scripts/test-dev-tests-part.sh: the check's fixtures"
+  change: >
+    1. tests/acceptance/provider-tests.txt (no component owns it): the line NoticeStepRefusedTest is added under "# integration", between
+    JoinAccountsTest and PrivacyNoticeAcceptTest. Nothing else in the file changes.
+
+    2. .github/scripts/check-provider-tests.py: a constant EXPECTED holds the one name NoticeStepRefusedTest, with a comment that names
+    PLAN-007/TASK-8 and FLC-150. The error "there is no test class" leaves out the names in EXPECTED. While such a listed class doesn't
+    exist, the success message names it instead of saying that all were found; otherwise the message is as before.
+
+    Unchanged: the rule that a test class that uses the provider accounts must be listed, the rule for src/e2eAndroid, every fixture of
+    test-dev-tests-part.sh (a listed class that doesn't exist still fails), deploy.yml, the Gradle build files and sdlc/scope.yaml.
+  definition_of_done:
+    - "check-provider-tests.py passes on this branch, without TASK-8's class, and on a copy with the class of 868d868c"
+    - "On a copy with that class but without the new line, check-provider-tests.py still fails"
+    - "test-dev-tests-part.sh passes with its fixtures unchanged, the one for a listed class that doesn't exist included"
+    - "The sdlc validators and the pull-request pipeline pass"
+    - "After the merge: TASK-8 merges the protected branch into its branch and check-provider-tests.py passes there"
+    - "Q-TASK-8-1 is closed on PLAN-007/TASK-8's change request as resolved by FLC-150"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
