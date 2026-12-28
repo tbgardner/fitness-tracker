@@ -7,7 +7,7 @@ id: TST-007
 type: test
 title: "Fiare — public home page at fiare.app"
 version: 2
-status: draft         # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-007
     version: 2           # cases are written from this
@@ -19,7 +19,7 @@ created: 2026-12-28
 updated: '2026-12-28'
 approvals:
   cases: { by: "Tiberiu Gradinariu", at: 2026-12-28 }       # PM
-  strategy: { by: null, at: null }
+  strategy: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }
 
 strategy:
   levels:
