@@ -1,0 +1,71 @@
+id: REV-TASK-4-r1
+type: review
+task: PLAN-007/TASK-4
+change_request: "pull request #973"
+commit: "627796a573aa98af420fcf271c189dd95e4ddb15"
+round: 1
+date: 2026-12-28
+packet: "1b17572b2f7b2f30ec264100454108e7149210f6c2aeeccd3db7e19da0383d75"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-007 §3.1 (remembered login keys)"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WebTokenHarness.kt:31-37 (TokenKeys: refreshToken, userId, email, endsAt, as in §3.1)"
+        - "WebTokenHarness.kt:40-54 (BrowserTokens reads localStorage, the §3.1 place, then sessionStorage, where shared/src/wasmJsMain/.../SecureTokenStorage.wasmJs.kt:10 writes today; clear() empties both)"
+    - id: "TST-007 strategy ui (real web token storage, faked Cognito answers)"
+      verdict: met
+      evidence:
+        - "WebTokenHarness.kt:94-97 (a new real CognitoClient on a new real SecureTokenStorage at each open, so in-memory tokens die with each start)"
+        - "WebTokenHarness.kt:136-171 (fetch faked only for https://cognito-idp.*: SRP sign-in, refresh that works, refresh refused with NotAuthorizedException, which DefaultCognitoClient.kt:248 treats as an ended login)"
+        - "WebTokenHarness.kt:117-121 (close drops the composition and the client; the browser storage stays)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "WebTokenHarness.kt:85-100 (task description: each test starts with an empty storage)"
+      text: "The harness doesn't make sure the storage starts empty. Each test has to call BrowserTokens.clear() itself, as the smoke test does (WebTokenHarnessSmokeTest.kt:19). A later case test that forgets the call would inherit a login another test left behind."
+      suggestion: "Clear the storage in WebApp's constructor, or at the first open(), and keep the clear in the finally block."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "WebTokenHarnessSmokeTest.kt:19-20"
+      text: "CognitoAnswers.install() runs before the try block. If the install throws after fetch has been replaced, restore() doesn't run, and the faked fetch leaks into the next test in the same browser."
+      suggestion: "Call install() inside the try block (restore() already copes with a missing fake)."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "WebTokenHarness.kt:45"
+      text: "BrowserTokens.set writes only to localStorage. Today's app reads sessionStorage, so seeding a login with set() takes effect only once ARCH-007's storage is built. This fits the later tasks, but the KDoc doesn't say so."
+      suggestion: "Say in the KDoc that set() writes the ARCH-007 §3.1 place."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "WebTokenHarnessSmokeTest.kt:38"
+      text: "After a restart the app is already shown as signed in from the stored refresh token (DefaultCognitoClient.kt:51-56), before any refresh happens. The wait labelled 'the calendar after a refresh' therefore passes before the refresh. The next wait (refreshes() == 1) and the 'Calendar' check that follows still prove the refresh worked, so nothing is lost."
+      suggestion: "None needed. Optionally swap the order of the two waits so the labels match what happens."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

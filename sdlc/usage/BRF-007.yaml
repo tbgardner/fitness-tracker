@@ -1,0 +1,60 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py BRF-007
+brief: BRF-007
+title: Fiare — public home page at fiare.app
+not_measured: []
+entries:
+- kind: agent
+  at: '2026-12-28T01:04:09Z'
+  phase: implementation
+  subject: PLAN-007/TASK-5
+  round: null
+  role: implementation-test@7
+  runtime: Claude Code 2.1.358
+  packet: 0f531c251a8c5c5cbbc34782116b69ed2f8d1ac3feb9d7ba45f3d7638d283377
+  duration_s: 162
+  models:
+    claude-sonnet-5-5:
+      input: 48
+      output: 19237
+      cache_read: 1795641
+      cache_write: 87252
+  cost: 0.7210380999999998
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-28T01:05:42Z'
+  phase: implementation
+  subject: PLAN-007/TASK-4
+  round: null
+  role: implementation-test@7
+  runtime: Claude Code 2.1.358
+  packet: 92f3bc43ca93dccfa9c561bbf65af9cc7cf65e2481f477827c3503aa74a61346
+  duration_s: 255
+  models:
+    claude-sonnet-5-5:
+      input: 49
+      output: 13617
+      cache_read: 2057886
+      cache_write: 89015
+  cost: 0.6981166000000002
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-28T01:07:06Z'
+  phase: review
+  subject: PLAN-007/TASK-4
+  round: 1
+  role: reviewer@9
+  runtime: Claude Code 2.1.358
+  packet: 1b17572b2f7b2f30ec264100454108e7149210f6c2aeeccd3db7e19da0383d75
+  duration_s: 63
+  models:
+    claude-opus-5-5:
+      input: 12
+      output: 5471
+      cache_read: 249537
+      cache_write: 45756
+  cost: 0.5254234
+  unit: usd_estimate
+  outcome: done
