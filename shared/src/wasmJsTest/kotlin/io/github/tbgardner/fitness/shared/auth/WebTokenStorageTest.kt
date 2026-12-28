@@ -60,6 +60,22 @@ class WebTokenStorageTest {
     }
 
     @Test
+    fun theTokensInMemoryAreDroppedWhenAnotherTabRemovedTheLogin() = runTest {
+        val storage = storage()
+        storage.write(tokens)
+
+        entries.clear() // the other tab logged out: every key is gone, none is left for read() to clear
+        assertNull(storage.read())
+
+        // A login that appears later (another tab) comes without the tokens of this tab's earlier one.
+        entries["fitness.auth.refreshToken"] = "refresh-2"
+        entries["fitness.auth.userId"] = "user-2"
+        entries["fitness.auth.email"] = "ben@example.com"
+        entries["fitness.auth.endsAt"] = (now + LOGIN_LIFETIME).toEpochMilliseconds().toString()
+        assertEquals(StoredTokens("", "", "refresh-2", "user-2", "ben@example.com"), storage.read())
+    }
+
+    @Test
     fun theLoginLastsThirtyDaysMinusOneSecond() = runTest {
         storage().write(tokens)
         now += LOGIN_LIFETIME - 1.seconds

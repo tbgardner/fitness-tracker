@@ -229,6 +229,28 @@ internal class DefaultCognitoClient(
         }
     }
 
+    override suspend fun storageChanged(): StorageChange = tokens.withLock {
+        val current = state.value as? SessionState.SignedIn ?: return@withLock StorageChange.Unchanged
+        val stored =
+            try {
+                tokenStorage.read()?.takeIf { it.refreshToken.isNotEmpty() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logUnexpected("TokenStorage")
+                return@withLock StorageChange.Unchanged
+            }
+        when {
+            // Another tab logged out: nothing is asked of Cognito, and the other tab already revoked the token.
+            stored == null -> {
+                state.value = SessionState.SignedOut
+                StorageChange.SignedOut
+            }
+            signedIn(stored).userId != current.userId -> StorageChange.OtherUser
+            else -> StorageChange.Unchanged
+        }
+    }
+
     private suspend fun refresh(stored: StoredTokens): AuthResult<AccessToken> {
         val result =
             try {

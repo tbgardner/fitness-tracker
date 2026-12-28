@@ -369,6 +369,20 @@ internal class WorkoutKeeper(
         flush()
     }
 
+    /**
+     * The session ended in another tab (ARCH-007 D-4): that tab's log-out has removed the drafts of the user, so nothing is written
+     * here, and a save that runs or a check is let go.
+     */
+    fun closeWithoutWriting() {
+        writesStopped = true
+        sending?.cancel()
+        checking.forEach { it.cancel() }
+        listOf(newSlot, editSlot).forEach { slot ->
+            slot.trailing?.cancel()
+            slot.trailing = null
+        }
+    }
+
     private fun start(slot: Slot, stored: StoredDraft, request: suspend () -> Outcome): Boolean {
         slot.trailing?.cancel()
         slot.trailing = null
@@ -431,7 +445,10 @@ internal class WorkoutKeeper(
         }
     }
 
-    private suspend fun persist(action: suspend () -> Unit) = order.withLock { action() }
+    /** Set by [closeWithoutWriting]: the store is not touched again, also not by a screen that is left afterwards. */
+    private var writesStopped = false
+
+    private suspend fun persist(action: suspend () -> Unit) = order.withLock { if (!writesStopped) action() }
 
     private fun schedule(slot: Slot) {
         val since = slot.lastWrite?.elapsedNow()

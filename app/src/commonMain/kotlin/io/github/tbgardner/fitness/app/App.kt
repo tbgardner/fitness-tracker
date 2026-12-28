@@ -36,7 +36,10 @@ import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.auth.StorageChange
 import io.github.tbgardner.fitness.shared.draft.DraftStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
@@ -59,7 +62,9 @@ import kotlin.time.ExperimentalTime
  * opened by the return of the provider sheet (ARCH-004 D-7): the app shows "Signing you in" while it completes the sign-in, then
  * goes on as after any provider sign-in. [onProviderStart] tells the platform which screen a provider sign-in starts from, so
  * that a page that leaves can be brought back to it. [draftStore] keeps the drafts of workouts (ARCH-005 D-5), the platform's by
- * default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29).
+ * default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29). The web entry
+ * point emits on [storageChanges] when another tab may have changed the remembered login (ARCH-007 D-4): the client reads it
+ * again; a login that is gone ends the session as it is, and another user's login calls [onOtherUserLogin] (the page loads again).
  */
 @Composable
 fun App(
@@ -72,6 +77,8 @@ fun App(
     providerCallback: ProviderCallback? = null,
     onProviderStart: (fromSignUp: Boolean) -> Unit = {},
     draftStore: DraftStore = rememberDeviceDraftStore(),
+    storageChanges: Flow<Unit> = emptyFlow(),
+    onOtherUserLogin: () -> Unit = {},
 ) {
     CompositionLocalProvider(LocalDraftStore provides draftStore) {
         ProvideAppTheme {
@@ -83,6 +90,19 @@ fun App(
                             if (providerCallback?.startedFromSignUp == true) it.providerStarted(ProviderStart.SignUp)
                         }
                     }
+                val keeperOfSession = remember(cognitoClient) { KeeperOfSession() }
+                LaunchedEffect(cognitoClient, storageChanges) {
+                    storageChanges.collect {
+                        // Set in the same step that ends the session, so that it is known when the signed-in screens are left.
+                        when (cognitoClient.storageChanged()) {
+                            // Before any screen is left: a screen that is disposed writes its draft at once, and that other
+                            // tab's log-out has removed the drafts of the user.
+                            StorageChange.SignedOut -> keeperOfSession.keeper?.closeWithoutWriting()
+                            StorageChange.OtherUser -> onOtherUserLogin()
+                            StorageChange.Unchanged -> Unit
+                        }
+                    }
+                }
                 // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
                 val scope = rememberCoroutineScope()
                 val firstGate = if (providerCallback != null) ProviderGate.Completing else ProviderGate.None
@@ -202,7 +222,13 @@ fun App(
                             remember(userId, draftStore) {
                                 WorkoutKeeper(userId, draftStore, apiClient.asWorkoutServer().reporting { noticeRequired(it) })
                             }
-                        DisposableEffect(keeper) { onDispose { keeper.close() } }
+                        DisposableEffect(keeper) {
+                            keeperOfSession.keeper = keeper
+                            onDispose {
+                                keeperOfSession.keeper = null
+                                keeper.close()
+                            }
+                        }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()
                             onDispose {}
@@ -230,6 +256,11 @@ fun App(
             }
         }
     }
+}
+
+/** The workout keeper of the signed-in screens that are shown now, for the step that ends the session (ARCH-007 D-4). */
+private class KeeperOfSession {
+    var keeper: WorkoutKeeper? = null
 }
 
 /** Where a provider sign-in stands once the session is signed in (ARCH-004 D-4). */
