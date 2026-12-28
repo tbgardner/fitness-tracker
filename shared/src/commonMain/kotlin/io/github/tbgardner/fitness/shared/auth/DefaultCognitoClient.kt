@@ -239,9 +239,21 @@ internal class DefaultCognitoClient(
                 logUnexpected(e.code)
                 return AuthResult.Failure(AuthError.Unexpected)
             }
-        tokenStorage.write(received)
+        // A refresh never moves the end of the login, and keeps nothing for a login that ended while it was answering.
+        if (!tokenStorage.update(received, usedRefreshToken = stored.refreshToken)) return loginChangedDuringRefresh()
         state.value = signedIn(received)
         return AuthResult.Success(AccessToken(received.accessToken))
+    }
+
+    /** The stored refresh token is not the one that was used: the user logged out, or another login replaced it. */
+    private suspend fun loginChangedDuringRefresh(): AuthResult.Failure {
+        val current = tokenStorage.read()
+        if (current == null || current.refreshToken.isEmpty()) {
+            state.value = SessionState.SignedOut
+            return AuthResult.Failure(AuthError.SessionExpired)
+        }
+        state.value = signedIn(current)
+        return AuthResult.Failure(AuthError.Unexpected)
     }
 
     private suspend fun refreshFailure(e: CognitoException): AuthResult.Failure {

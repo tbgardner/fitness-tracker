@@ -45,5 +45,11 @@ internal class EncryptedTokenStorage(private val value: SecureValue) : TokenStor
         value.write(json.toString().encodeToByteArray())
     }
 
+    override suspend fun update(tokens: StoredTokens, usedRefreshToken: String): Boolean {
+        if (read()?.refreshToken != usedRefreshToken) return false
+        write(tokens)
+        return true
+    }
+
     override suspend fun clear() = value.delete()
 }

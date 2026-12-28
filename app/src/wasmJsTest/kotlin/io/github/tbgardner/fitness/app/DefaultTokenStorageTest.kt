@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 
 /**
  * PLAN-001/TASK-29 DoD: App()'s default Cognito client keeps the tokens in SecureTokenStorage, not InMemoryTokenStorage.
- * On the web SecureTokenStorage keeps the refresh token in the tab's session storage (D-11), which no in-memory storage
+ * On the web SecureTokenStorage keeps the refresh token in the browser's local storage (D-3), which no in-memory storage
  * touches: a sign-in through App() leaves it there, and a session left there is signed in when App() starts. The values are
  * made up, and `fetch` answers for Cognito, so nothing is sent anywhere.
  */
@@ -26,7 +26,7 @@ import kotlin.test.assertEquals
 class DefaultTokenStorageTest {
     @AfterTest
     fun removeTheSessionAndTheFakedCognito() {
-        keys.forEach(::sessionRemove)
+        keys.forEach(::localRemove)
         restoreFetch()
     }
 
@@ -43,14 +43,15 @@ class DefaultTokenStorageTest {
         awaitThat { onAllNodes(hasSetTextAction() and hasText("Code")).fetchSemanticsNodes().isNotEmpty() }
         enter("Code", "123456")
         press("Verify")
-        awaitThat { sessionGet(keys.first()) != null }
+        awaitThat { localGet(keys.first()) != null }
 
-        assertEquals("made-up-refresh-token", sessionGet(keys.first()))
+        assertEquals("made-up-refresh-token", localGet(keys.first()))
     }
 
     @Test
     fun aSessionInSecureTokenStorageIsSignedInWhenAppStarts() = runComposeUiTest {
-        keys.forEach { sessionSet(it, "made-up") }
+        keys.forEach { localSet(it, "made-up") }
+        localSet("fitness.auth.endsAt", "4000000000000")
 
         setContent { App() }
 
@@ -113,11 +114,11 @@ private fun fakeCognito(): Unit = js(
 
 private fun restoreFetch(): Unit = js("{ if (globalThis.realFetch) globalThis.fetch = globalThis.realFetch; }")
 
-private fun sessionGet(key: String): String? = js("globalThis.sessionStorage.getItem(key)")
+private fun localGet(key: String): String? = js("globalThis.localStorage.getItem(key)")
 
-/** The session storage keys of the web's SecureTokenStorage (shared module). */
-private val keys = listOf("fitness.auth.refreshToken", "fitness.auth.userId", "fitness.auth.email")
+/** The local storage keys of the web's SecureTokenStorage (shared module). */
+private val keys = listOf("fitness.auth.refreshToken", "fitness.auth.userId", "fitness.auth.email", "fitness.auth.endsAt")
 
-private fun sessionSet(key: String, value: String): Unit = js("globalThis.sessionStorage.setItem(key, value)")
+private fun localSet(key: String, value: String): Unit = js("globalThis.localStorage.setItem(key, value)")
 
-private fun sessionRemove(key: String): Unit = js("globalThis.sessionStorage.removeItem(key)")
+private fun localRemove(key: String): Unit = js("globalThis.localStorage.removeItem(key)")
