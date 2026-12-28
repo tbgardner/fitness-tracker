@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -52,9 +53,12 @@ class DefaultTokenStorageTest {
     fun aSessionInSecureTokenStorageIsSignedInWhenAppStarts() = runComposeUiTest {
         keys.forEach { localSet(it, "made-up") }
         localSet("fitness.auth.endsAt", "4000000000000")
+        fakeCognito()
 
         setContent { App() }
 
+        // The stored login is checked with a refresh before the signed-in screens are drawn.
+        awaitThat { onAllNodesWithText("Profile").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Profile").assertExists()
         onNodeWithText("Sign up").assertDoesNotExist()
     }
@@ -94,6 +98,7 @@ private suspend fun ComposeUiTest.awaitThat(condition: () -> Boolean) {
 private fun fakeCognito(): Unit = js(
     """{
     const token = (claims) => 'x.' + btoa(JSON.stringify(claims)).replace(/=+$/, '') + '.x';
+    const refreshed = { AuthenticationResult: { AccessToken: token({ exp: 4000000000 }), IdToken: token({ sub: 'user-1', email: 'new.user@example.com' }) } };
     const answers = {
         InitiateAuth: { ChallengeName: 'PASSWORD_VERIFIER', ChallengeParameters: {
             SRP_B: 'ab'.repeat(384), SALT: 'cd'.repeat(16), SECRET_BLOCK: btoa('block'), USER_ID_FOR_SRP: 'user-1' } },
@@ -102,11 +107,15 @@ private fun fakeCognito(): Unit = js(
             RefreshToken: 'made-up-refresh-token' } }
     };
     globalThis.realFetch = globalThis.fetch;
-    globalThis.fetch = (url, init) => {
+    globalThis.fetch = async (url, init) => {
         const request = new Request(url, init);
         // The app's own files, such as its string resources, are fetched as ever.
         if (!request.url.startsWith('https://cognito-idp.')) return globalThis.realFetch(url, init);
         const operation = request.headers.get('X-Amz-Target').split('.')[1];
+        const body = JSON.parse(await request.text());
+        if (operation === 'InitiateAuth' && body.AuthFlow === 'REFRESH_TOKEN_AUTH') {
+            return new Response(JSON.stringify(refreshed), { status: 200 });
+        }
         return Promise.resolve(new Response(JSON.stringify(answers[operation] || {}), { status: 200 }));
     };
     }""",

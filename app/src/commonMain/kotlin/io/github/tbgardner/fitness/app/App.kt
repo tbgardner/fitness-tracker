@@ -147,6 +147,10 @@ fun App(
                             sessionEnd.started()
                             try {
                                 cognitoClient.accessToken()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                                // A client that can't answer: the screens ask again, as they always have.
                             } finally {
                                 restoring = false
                             }
