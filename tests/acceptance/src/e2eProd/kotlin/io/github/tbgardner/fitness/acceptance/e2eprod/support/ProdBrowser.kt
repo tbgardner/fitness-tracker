@@ -67,3 +67,10 @@ fun <T> prodBrowser(caseId: String, target: ProdTarget = ProdTarget.current, blo
             context.use { block(ProdPage(caseId, it.newPage())) }
         }
     }
+
+/**
+ * True when [body] holds the web app's login screen: a "Log in" button. The web app is recognised by its login screen, never by a
+ * script in the page, because the home page has a script and a "Log in" link too (PLAN-007/TASK-5, ARCH-007 §13). CloudFront's own
+ * redirect page and the home page have no such button.
+ */
+fun showsLoginScreen(body: String): Boolean = Regex("<button\\b[^>]*>\\s*Log in\\s*</button>", RegexOption.IGNORE_CASE).containsMatchIn(body)
