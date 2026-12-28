@@ -203,3 +203,65 @@ entries:
   status: to_confirm
   risk: changed planning documents
   task: TASK-9
+- id: D-18
+  at: '2026-12-28T11:06:21Z'
+  kind: decision
+  subject: PLAN-007/TASK-9
+  text: '(agent) **Q-TASK-9-2** (status: answered, blocking: no): TC-4.2.1 reads `fitness.auth.endsAt` (ARCH-007 §3.1) for
+    the exact moment, and asserts it lies between the login time + 30 days and the time after the login + 30 days (review
+    F-1). Options: read the key, or freeze the page clock. Pick: read the key, since it is a public interface and a frozen
+    clock needs new harness code.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1035
+  status: to_confirm
+- id: D-19
+  at: '2026-12-28T11:06:21Z'
+  kind: decision
+  subject: PLAN-007/TASK-9
+  text: '(standing answer) SA-7: fixed accounts Ana and Ben with the password `Lift2026`; workout dates 1 or 2 days before
+    the run; "home page shown" means a "Get started" link or button at the web address with no signed-in screen; TC-1.1.5
+    deletes the site''s data on the privacy page of the same site.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1035
+  status: to_confirm
+- id: D-20
+  at: '2026-12-28T11:06:21Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-9
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1035
+  status: to_confirm
+  risk: changed tests
+- id: D-21
+  at: '2026-12-28T11:06:21Z'
+  kind: decision
+  subject: PLAN-007/TASK-9
+  text: 'Q-TASK-9-1: - **Q-TASK-9-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): the `www` rows of TC-4.1.2
+    can''t pass on the local stand-in. The wrapper maps `www.fiare.app` to nothing. The real address rules also redirect to
+    `https://fiare.app`, which is a different site from the stand-in''s `127.0.0.1` and holds none of its stored login. Mapping
+    the host alone is not enough. I withdraw my earlier self-answer. The fix is in `tests/acceptance-helper/**`, outside this
+    task''s paths. - **Option A (recommended):** a fast-lane change for the stand-in and the wrapper. - `Site.kt` gets a setting,
+    for exam — decided: Make a fast-lane change in COMP-11 (tests/acceptance-helper/**) so the www rows of TC-4.1.2 run on
+    the local stand-in. Change no acceptance test. (1) Site.kt: add the setting STANDIN_WWW_REDIRECTS=own-origin. When it
+    is set, a request whose host starts with "www." gets a 301 to the stand-in''s own web address (http://127.0.0.1:<web_port>)
+    with the same path and query. That replaces https://<host without www>. When the setting is not set, the redirect stays
+    as it is today. After the redirect the ARCH-007 §3.1 rules apply as usual (the root opens the app when a login is remembered).
+    (2) The stand-in''s start code (StandInMain.kt): when the setting is on, open one more port, the www port. It takes both
+    TLS and plain HTTP on that one port: read the first byte, and 0x16 means a TLS handshake. For TLS, use the throwaway certificate
+    the Cognito stand-in already uses. Both kinds of request get the answer from (1). One port is needed because Chromium''s
+    --host-resolver-rules sends a host to one port whatever the scheme. (3) run-browser-e2e-local.sh (line 61): before the
+    "MAP *.fiare.app ~NOTFOUND" rule, add "MAP www.fiare.app 127.0.0.1:<www_port>". Chromium uses the first rule that matches,
+    so this one must come before the wildcard. Keep fiare.app and every other *.fiare.app host mapped to ~NOTFOUND, so a local
+    run still can''t reach dev or prod. Start the stand-in with STANDIN_WWW_REDIRECTS=own-origin, and add ACCEPTANCE_WWW_ADDRESSES=true
+    to the e2eBrowserTest command in step 4. The pipeline and the dev post-deployment job don''t set ACCEPTANCE_WWW_ADDRESSES,
+    so dev still runs only the http:// row. TASK-9 needs no change of its own for this question. It keeps the ACCEPTANCE_WWW_ADDRESSES
+    gate it already has. TC-4.1.2 stays not proven until this fast-lane change is merged and a local run passes the www rows..
+    Why: TST-007''s e2e strategy says the www rows run on the local stand-in with the real address rules. This follows it
+    without a new artifact version: the same www → web-address redirect, aimed at the stand-in''s own address, just as the
+    strategy already reads the cases'' prod addresses as those of the stack under test. It touches only test support code,
+    costs nothing, and is easy to undo. Rejected: Option B (run the www rows only on prod or in e2e-prod) needs a new TST-007,
+    and it doesn''t work anyway: e2e-prod is read-only, with no account and no login, so it can''t hold a remembered login.
+    Option A as written, mapping www.fiare.app and fiare.app to the stand-in''s web port, fails the https:// row, because
+    that port has no TLS. Mapping fiare.app is also not needed once the redirect goes to the stand-in''s own address, and
+    keeping it on ~NOTFOUND keeps local runs away from prod.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1035
+  status: to_confirm
+  risk: unsettled question
