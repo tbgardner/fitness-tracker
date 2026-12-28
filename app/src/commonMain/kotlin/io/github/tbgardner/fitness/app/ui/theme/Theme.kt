@@ -161,6 +161,34 @@ object AppTheme {
     val googleStroke = Color(0xFF747775)
     val providerLogoBox: Dp = 24.dp
     val providerLogoGap: Dp = 10.dp
+
+    /** The rest row, its buttons, the flash and the rest time chip (UXD-006 6). Colours are roles of this theme. */
+    val restTimerRowHeight: Dp = 68.dp
+    val restTimerRowFill = surfaceRaised
+    val restTimerRowWideBarWidth: Dp = 440.dp
+    val restTimerTimeFamily = FontRole.Display
+    val restTimerTimeSize: TextUnit = 40.sp
+    val restTimerTimeWeight = FontWeight(700)
+    const val restTimerTimeLineHeight = 1f
+    val restTimerProgressHeight: Dp = 4.dp
+    val restTimerProgressFill = accent
+    val restTimerProgressTrack = border
+    val restTimerButtonSize: Dp = 48.dp
+    val restTimerButtonFill = surface
+    val restTimerButtonGap: Dp = 6.dp
+    val restTimerButtonIcon: Dp = 24.dp
+    val restTimerButtonStepLabel: TextUnit = 16.sp
+    val restTimerOverFill = accent
+    val restTimerOverText = onAccent
+    val restTimerOverSize: Dp = 32.dp
+    val restTimerFlashFill = surface
+    val restTimerFlashText = accent
+    const val restTimerFlashCount: Int = 4
+    const val restTimerFlashOnMs: Long = 250L
+    const val restTimerFlashOffMs: Long = 250L
+    val restTimerRestTimeChipHeight: Dp = 40.dp
+    val restTimerRestTimeChipRadius: Dp = 20.dp
+    val restTimerRestTimeChipIcon: Dp = 18.dp
 }
 
 /** Screens read the theme through this local (DES-002 D-2). */
