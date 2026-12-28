@@ -1,0 +1,55 @@
+id: REV-TASK-8-r2
+type: review
+task: PLAN-007/TASK-8
+change_request: "pull request #1029"
+commit: "5eee8091da5a8ea41f082cc8e1037b868eecd7dd"
+round: 2
+date: 2026-12-28
+packet: "a2cbf71e225f86da7627996d47535eeff03263a98c23ba698e123e3ae5d878a9"
+agents:
+  author: "implementation-test@7 (Claude Code)"
+  reviewer: "reviewer@9 (Claude Code, claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code, claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-4.3.3
+      verdict: proven
+      evidence:
+        - "UsedUpLoginTest.tst_007_tc_4_3_3_aCopyOfALoginIsRefusedAfterTheLogOut (tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/session/UsedUpLoginTest.kt:21), integration level against dev with the COMP-1 clients in the test JVM, run by the post-deployment integration job"
+        - "Given: Ana's fixed account (apiTest(\"ana@example.com\")), a workout of hers logged (line 24). WebLoginCopy.of copies only the refresh token, user id and email, with no access token (ARCH-007 §9). A check before the log-out shows the copy works (line 27). Then signOut() (line 30)"
+        - "Then: Cognito refuses new tokens for the copy (assertIs AuthResult.Failure, line 40), and the API answers 401 to listWorkouts, so no data is returned (lines 36-41). Not changed since round 1"
+    - id: TC-4.6.2
+      verdict: proven
+      evidence:
+        - "NoticeStepRefusedTest.tst_007_tc_4_6_2_aLoginThatHasNotAcceptedTheNoticeCanNeitherReadNorWrite (tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/gate/NoticeStepRefusedTest.kt:39), parameterized with one run per example row, integration level, run by the post-deployment integration job"
+        - "Given: the stand-in's Google account FixedProviderAccount.NEW_PROVIDER1 reset to the notice step (line 42), signed in, 403 on /profile, then restart() for coming back with the stored login (lines 43-47)"
+        - "Rows: the read of the list of workouts (line 70), and the save with back-squat 3 x 5 x 80 kg (lines 72-79). The case's date 2027-01-08 is moved to LocalDate.now(UTC).minusDays(7) (line 64), as TST-007 test_data requires. The read range moves with it (now-14 to now)"
+        - "Then: 403 and PRIVACY_NOTICE_REQUIRED (lines 55-56), the account's records unchanged (line 57), and no notice version recorded (line 58)"
+  architecture_conformance: []
+  findings:
+    - id: F-4
+      severity: note
+      about: "TC-4.6.2, NoticeStepRefusedTest.kt:73"
+      text: "The save row's label still says 2027-01-08 while the body sends the moved date. Round 1 asked for this so the label keeps the case's text, and the comment on line 63 explains the move."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1]

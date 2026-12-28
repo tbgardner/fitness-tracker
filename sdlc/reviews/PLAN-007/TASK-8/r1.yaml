@@ -1,0 +1,102 @@
+id: REV-TASK-8-r1
+task: PLAN-007/TASK-8
+change_request: 1029
+commit: 8c3ebcba108c5086baf4684dfd81f7d7a7c9b54c
+round: 1
+outcome: changes_requested
+ai_review:
+  reviewer: reviewer@9 (Claude Code, claude-opus-5-5)
+  packet: a2cbf71e225f86da7627996d47535eeff03263a98c23ba698e123e3ae5d878a9
+checks:
+  - { name: build, result: pending, output: "pipeline of 8c3ebcb still running" }
+  - { name: acceptance tests per case, result: pending, output: "integration level runs in the post-deployment run against dev, not on the pull request" }
+  - { name: contract, result: pending, output: "pipeline still running" }
+  - { name: check_cases.py, result: pending, output: "pipeline still running" }
+  - { name: check_change.py, result: pending, output: "pipeline still running; the author reports pass" }
+  - { name: security scan, result: pending, output: "pipeline still running" }
+  - { name: sdlc validators, result: pending, output: "pipeline still running" }
+acceptance_criteria: []
+test_cases:
+  - id: TC-4.3.3
+    verdict: proven
+    evidence: >-
+      tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/session/UsedUpLoginTest.kt:21
+      UsedUpLoginTest.tst_007_tc_4_3_3_aCopyOfALoginIsRefusedAfterTheLogOut, integration level against dev with the COMP-1
+      clients in the test JVM (TST-007 strategy). Given: Ana's fixed account (apiTest("ana@example.com")) with a workout saved (line 24).
+      WebLoginCopy.of copies the refresh token, the user id and the email, and no access token
+      (support/WebLoginCopy.kt:17-26, ARCH-007 §9). A check before the log-out shows the copy still works (line 27), and
+      app.client.signOut() logs her out (line 30). When/then: the copy asks Cognito for new tokens, and the test asserts
+      AuthResult.Failure (line 40). The copy then asks the API for her workouts, and the test expects ApiException 401, so no data is
+      returned (lines 36-41). It asserts nothing the case doesn't state.
+  - id: TC-4.6.2
+    verdict: not_proven
+    evidence: >-
+      tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/gate/NoticeStepRefusedTest.kt:37
+      NoticeStepRefusedTest.tst_007_tc_4_6_2_aLoginThatHasNotAcceptedTheNoticeCanNeitherReadNorWrite, with one parameterized run per
+      example row, integration level. NEW_PROVIDER1 is the stand-in's Google account (support/PoolUsers.kt:156), reset to the notice
+      step (support/ProviderGate.kt:53-59). ProviderApp.restart() stands for coming back with the stored login. The then-part is
+      asserted: 403, PRIVACY_NOTICE_REQUIRED, the account's records unchanged, and no notice version recorded (lines 51-55). The test
+      is not proven because of F-1: the save row uses the literal date 2027-01-08, which is in the future on the run day. TST-007
+      test_data says the cases' dates are moved so that no workout is in the future.
+architecture: []
+scope:
+  - item: the diff only touches COMP-11 paths
+    verdict: met
+    evidence: >-
+      git diff --stat origin/epic/BRF-007...HEAD shows two new files under tests/acceptance/src/integration/ and nothing else. The
+      merge of FLC-150 brought the provider-tests.txt line (tests/acceptance/provider-tests.txt:9).
+  - item: a test task changes no implementation code
+    verdict: met
+    evidence: "No path outside tests/acceptance/src changed."
+  - item: decided by standing answer
+    verdict: met
+    evidence: "None listed. Q-TASK-8-1 was resolved by FLC-150 as the recorded answer says."
+definition_of_done:
+  - item: Each case is an executable test named after TST-007 and its case; it runs and fails only because its feature is missing, or passes where the behaviour exists already
+    verdict: not_met
+    evidence: >-
+      Both tests are named tst_007_tc_<case>_…, the underscore form used across the suite (for example tst_004_tc_6_3_2_…).
+      TC-4.6.2's save row does not follow the TST-007 date rule (F-1).
+  - item: The pull-request pipeline is green
+    verdict: pending
+    evidence: "Pipeline of 8c3ebcb still running."
+  - item: Lint, type checks and existing tests pass
+    verdict: pending
+    evidence: "Pipeline jobs still running; the author reports that the code compiles."
+  - item: sdlc validators pass
+    verdict: pending
+    evidence: "Pipeline still running."
+findings:
+  - id: F-1
+    severity: major
+    file: tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/gate/NoticeStepRefusedTest.kt
+    line: 70
+    summary: >-
+      The save row sends performedAt 2027-01-08T10:00:00Z as a literal. TST-007 test_data says "Dates of the cases are moved to the
+      same distance from the day of the run, so that no workout is in the future". The run happens now (2026-12-28), so this is a
+      future date. If the notice gate were missing, the API would refuse the request with 400 FUTURE_DATE
+      (backend CreateWorkoutTest.kt:187) and save nothing. The "nothing was saved" assertion of this row would then pass for a reason
+      other than the gate. Only the status and code assertions would still tell the two apart.
+    fix: >-
+      Move the date as the other integration tests do (for example LocalDate.now(UTC).minusDays(n), as in
+      bodyweight/BodyweightExercisesTest.kt:34 or support/RepeatedSaveSupport.kt:19), so the workout is in the past on the run day.
+      Move the read row's from/to range with it. Keep the row's label as the case's text.
+  - id: F-2
+    severity: note
+    file: tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/session/UsedUpLoginTest.kt
+    line: 36
+    summary: >-
+      The copy holds no access token, so the API request after the log-out is sent without one once the refresh fails
+      (shared FitnessApiClient.kt:150-151), and the 401 follows from the Cognito refusal. This is what the TST-007 strategy describes
+      and the only way the copy can reach the API, so it is not a defect. The test calls copy.restoredApp() a third time on line 37
+      instead of reusing `restored`. That is harmless.
+  - id: F-3
+    severity: note
+    file: tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/gate/NoticeStepRefusedTest.kt
+    line: 52
+    summary: >-
+      Asserting PRIVACY_NOTICE_REQUIRED goes slightly further than "refused". It is the refusal the gate gives
+      (backend NoticeGate.kt:16, ARCH-004 D-4) and the one the existing PrivacyNoticeGateTest expects, so it adds no new
+      expectation.
+resolves: []
+noticed: []
