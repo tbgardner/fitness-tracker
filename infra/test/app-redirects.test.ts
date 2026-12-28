@@ -1,4 +1,4 @@
-import { MOBILE_REDIRECT_ADDRESS, webRedirectAddress } from '../lib/config';
+import { MOBILE_REDIRECT_ADDRESS, webAppAddress, webRedirectAddress } from '../lib/config';
 
 // ARCH-004 D-7: the redirect addresses the app builds receive.
 describe('redirect addresses', () => {
@@ -8,6 +8,14 @@ describe('redirect addresses', () => {
   test('the web returns to its own root address, with no localhost', () => {
     expect(webRedirectAddress('dev')).toBe('https://dev.fiare.app/');
     expect(webRedirectAddress('prod')).toBe('https://fiare.app/');
+  });
+});
+
+// ARCH-007 D-7: the web app's own address, the root with a slash today.
+describe('web app address', () => {
+  test('is the root of the web host, with a slash', () => {
+    expect(webAppAddress('dev')).toBe('https://dev.fiare.app/');
+    expect(webAppAddress('prod')).toBe('https://fiare.app/');
   });
 });
 

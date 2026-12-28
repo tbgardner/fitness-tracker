@@ -60,6 +60,14 @@ export const ADDRESSES: Record<EnvironmentName, AddressSettings> = {
  */
 export const MOBILE_REDIRECT_ADDRESS = 'fiare://auth/callback';
 
+/**
+ * ARCH-007 §3.1, D-7: the address of the web app, with a slash at the end. Today it is the root; a later task of PLAN-007 gives it
+ * the path `/app/`. `WebAppUrl` keeps its meaning (the address without a path: privacy links and the API's allowed origin).
+ */
+export function webAppAddress(environment: EnvironmentName): string {
+  return `https://${ADDRESSES[environment].webHost}/`;
+}
+
 export function webRedirectAddress(environment: EnvironmentName): string {
   return `https://${ADDRESSES[environment].webHost}/`;
 }

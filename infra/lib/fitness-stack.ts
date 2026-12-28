@@ -2,7 +2,7 @@ import { Aspects, CfnOutput, Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { FitnessHttpApi } from './api/fitness-http-api';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
-import { ADDRESSES, EnvironmentName } from './config';
+import { ADDRESSES, EnvironmentName, webAppAddress } from './config';
 import { domainHostedZone } from './domain/hosted-zone';
 import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
@@ -165,6 +165,8 @@ export class FitnessStack extends Stack {
     new CfnOutput(this, 'ApiUrl', { value: this.httpApi.url });
     // The web app's address (COMP-8), where the browser e2e tests open it.
     new CfnOutput(this, 'WebAppUrl', { value: this.webHosting.origin });
+    // ARCH-007 D-7: where the web app itself is, with a slash at the end; the browser tests open it (DevStack.APP_URL).
+    new CfnOutput(this, 'AppUrl', { value: webAppAddress(props.environmentName) });
 
     Aspects.of(this).add(new LogRetentionAspect());
   }

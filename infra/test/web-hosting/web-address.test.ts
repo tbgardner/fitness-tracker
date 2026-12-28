@@ -57,6 +57,8 @@ describe('dev web address', () => {
     const dev = Template.fromStack(built.node.findChild('fitness-dev') as FitnessStack);
     const prod = Template.fromStack(built.node.findChild('fitness-prod') as FitnessStack);
     dev.hasOutput('WebAppUrl', { Value: `https://${host}` });
+    dev.hasOutput('AppUrl', { Value: `https://${host}/` });
+    prod.hasOutput('AppUrl', { Value: 'https://fiare.app/' });
     prod.hasOutput('WebAppUrl', { Value: 'https://fiare.app' });
   });
 });
