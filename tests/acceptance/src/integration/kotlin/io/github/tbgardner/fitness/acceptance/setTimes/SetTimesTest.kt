@@ -84,11 +84,11 @@ class SetTimesTest {
             performedAt = "${day}T18:00:00Z",
             localDate = day.toString(),
             exercises =
-                listOf(
-                    // Lat Pulldown 10 × 60 and a drop 10 × 45; Pull-Up 8 reps with no added weight
-                    OldExercise(LAT_PULLDOWN, listOf(OldSet(10, 60.0), OldSet(10, 45.0, drop = true))),
-                    OldExercise(PULL_UP, listOf(OldSet(8, 0.0))),
-                ),
+            listOf(
+                // Lat Pulldown 10 × 60 and a drop 10 × 45; Pull-Up 8 reps with no added weight
+                OldExercise(LAT_PULLDOWN, listOf(OldSet(10, 60.0), OldSet(10, 45.0, drop = true))),
+                OldExercise(PULL_UP, listOf(OldSet(8, 0.0))),
+            ),
             mainMuscleGroups = listOf("back"),
         )
 
@@ -128,22 +128,15 @@ class SetTimesTest {
                     localDate = day.toString(),
                     exerciseId = SQUAT,
                     sets =
-                        listOf(
-                            TimedSetItem(5, 100.0, "${day}T18:00:00Z"),
-                            TimedSetItem(5, 105.0, "${day}T18:03:20Z"),
-                            TimedSetItem(5, 110.0, "${day}T18:06:50Z"),
-                        ),
+                    listOf(
+                        TimedSetItem(5, 100.0, "${day}T18:00:00Z"),
+                        TimedSetItem(5, 105.0, "${day}T18:03:20Z"),
+                        TimedSetItem(5, 110.0, "${day}T18:06:50Z"),
+                    ),
                     mainMuscleGroup = "legs",
                 )
-            val expected =
-                (
-                    listOf(
-                        "PROFILE",
-                        REST_TIMER_SORT_KEY,
-                        REST_EXERCISE_PREFIX + SQUAT,
-                        REST_EXERCISE_PREFIX + LAT_PULLDOWN,
-                    ) + workoutKeys
-                    ).sorted()
+            val restKeys = listOf(REST_TIMER_SORT_KEY, REST_EXERCISE_PREFIX + SQUAT, REST_EXERCISE_PREFIX + LAT_PULLDOWN)
+            val expected = (listOf("PROFILE") + restKeys + workoutKeys).sorted()
             assertEquals(expected, MadeUpUser.remaining(userId), "given: the user's items are in the table before the deletion")
 
             // When the account's data is deleted
