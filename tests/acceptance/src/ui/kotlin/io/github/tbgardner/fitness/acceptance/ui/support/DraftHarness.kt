@@ -429,7 +429,9 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
         val workout =
             workouts.filter { it.id != exclude && it.performedAt.instant < limit && it.exercises.any { e -> e.exerciseId == exerciseId } }
                 .maxByOrNull { it.performedAt.instant } ?: return null
-        return PreviousPerformanceDto(workout.id, workout.performedAt, workout.exercises.first { it.exerciseId == exerciseId }.sets)
+        // The contract's performance items carry no set time (ARCH-006 D-7).
+        val sets = workout.exercises.first { it.exerciseId == exerciseId }.sets.map { it.copy(finishedAt = null) }
+        return PreviousPerformanceDto(workout.id, workout.performedAt, sets)
     }
 
     private fun stored(id: String, input: WorkoutInputDto) = WorkoutDto(
