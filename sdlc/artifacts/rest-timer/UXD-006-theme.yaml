@@ -1,5 +1,5 @@
 # UXD-006-theme.yaml — the theme of UXD-006: UXD-007's theme with every value unchanged, plus `rest_timer`, the values of the
-# rest bar, the flash and the controls around them. The task that builds the rest bar brings this block into contracts/theme.yaml,
+# rest row, the flash and the controls around them. The task that builds the rest row brings this block into contracts/theme.yaml,
 # names the source in contracts/sources.yaml and extends .github/scripts/generate-theme.py with it.
 id: UXD-006-theme
 type: theme
@@ -74,11 +74,11 @@ home_page:               # the public page at fiare.app and /about (px); everyth
   gaps: { columns: 32, stacked: 48, section: 56 }
   picture: { ratio: "39:70", radius: 20, border: 1 }   # app pictures: 780 x 1400 px files, border in `border`
 
-rest_timer:              # the rest bar, the flash and the rest time of an exercise; every colour is a role from above
-  bar: { height: 68, fill: surface, border: border, wide_width: 440 }   # dp; wide_width: in the web's wide layout
-  time: { family: display, size: 36, weight: 700, line_height: 1.0 }    # sp; "10:00" fits next to the four buttons at 360 dp
-  progress: { height: 4, fill: accent, track: border }                  # the line at the top of the bar; it shrinks to the left
-  button: { height: 48, step_width: 50, start_again_width: 72, skip_width: 52, gap: 6, label: 12, step_label: 14 }   # dp, sp
-  over: { fill: accent, text: on_accent, size: 32 }                     # the bar once the rest is over
-  flash: { colour: accent, opacity: 0.6, count: 4, on_ms: 250, off_ms: 250 }   # 2 flashes a second, 2 s in total (CP-006/US-4.AC-1)
+rest_timer:              # the rest row, the flash and the rest time of an exercise; every colour is a role from above
+  row: { height: 68, fill: surface_raised, wide_bar_width: 440 }        # dp; as wide as its card; the same row is the bar at the bottom
+  time: { family: display, size: 32, weight: 700, line_height: 1.0 }    # sp; "10:00" fits next to the four buttons at 360 dp
+  progress: { height: 4, fill: accent, track: border }                  # the line at the top of the row; it shrinks to the left
+  button: { height: 48, fill: surface, step_width: 48, start_again_width: 70, skip_width: 48, gap: 5, label: 12, step_label: 14 }   # dp, sp
+  over: { fill: accent, text: on_accent, size: 32 }                     # the row once the rest is over
+  flash: { fill: surface, text: accent, count: 4, on_ms: 250, off_ms: 250 }   # the dark phase; 2 a second, 2 s in total (CP-006/US-4.AC-1)
   rest_time_chip: { height: 40, radius: 20, icon: 18 }                  # next to the exercise's name, in a 48 dp touch target
