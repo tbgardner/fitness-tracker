@@ -136,7 +136,8 @@ describe('privacy notice at /privacy', () => {
       fs.readdirSync(path.join(assembly.directory, `asset.${key.replace('.zip', '')}`)).sort(),
     );
     expect(published).toEqual([['index.html'], ['privacy.html'], ['sign-in-start.html'],
-      ['about-barlow-condensed-OFL.txt', 'about-barlow-condensed-bold.ttf', 'about.html']]);
+      // The three app pictures are published (PLAN-007/TASK-15); the notes in web/about/PICTURES.md are not.
+      ['about-barlow-condensed-OFL.txt', 'about-barlow-condensed-bold.ttf', 'about.html', 'calendar.webp', 'records.webp', 'workout.webp']]);
   });
 
   test('the page has no value left to fill in', () => {
