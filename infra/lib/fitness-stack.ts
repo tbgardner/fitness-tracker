@@ -2,7 +2,7 @@ import { Aspects, CfnOutput, Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { FitnessHttpApi } from './api/fitness-http-api';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
-import { ADDRESSES, EnvironmentName, webAppAddress } from './config';
+import { ADDRESSES, EnvironmentName, REGION, webAppAddress } from './config';
 import { domainHostedZone } from './domain/hosted-zone';
 import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
@@ -93,6 +93,14 @@ export class FitnessStack extends Stack {
     // Before the user pool: the sign-in address's domain waits for the web address's A record (ARCH-004 D-2).
     this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
       webAppDir: this.node.tryGetContext(webAppDirContextKey(props.environmentName)),
+      // ARCH-007 D-8: the API, Cognito and the sign-in address are the only other places a page connects to.
+      connectOrigins: [
+        props.webCertificate
+          ? `https://${ADDRESSES[props.environmentName].apiHost}`
+          : `https://*.execute-api.${REGION}.amazonaws.com`,
+        `https://cognito-idp.${REGION}.amazonaws.com`,
+        `https://${ADDRESSES[props.environmentName].authHost}`,
+      ],
       domain: props.webCertificate && {
         webHost: ADDRESSES[props.environmentName].webHost,
         redirectHosts: ADDRESSES[props.environmentName].redirectHosts,
