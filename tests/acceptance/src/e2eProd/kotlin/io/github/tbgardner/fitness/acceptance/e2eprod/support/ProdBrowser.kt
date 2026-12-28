@@ -52,6 +52,12 @@ class ProdPage(private val caseId: String, private val page: Page) {
         return true
     }
 
+    /** True once a level-1 heading is shown (structure only, so a change of the page's words doesn't break the harness). */
+    fun seesHeading(level: Int): Boolean {
+        page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(level)).first().waitFor()
+        return true
+    }
+
     /** The screenshot of the page, saved as build/evidence/<case-id>/<name>.png. */
     fun screenshot(name: String) {
         val dir = File(System.getProperty("acceptance.evidenceDir") ?: "build/evidence", caseId).apply { mkdirs() }
@@ -67,3 +73,19 @@ fun <T> prodBrowser(caseId: String, target: ProdTarget = ProdTarget.current, blo
             context.use { block(ProdPage(caseId, it.newPage())) }
         }
     }
+
+/**
+ * True when [body] holds the web app's login screen: a "Log in" button. The web app is recognised by its login screen, never by a
+ * script in the page, because the home page has a script and a "Log in" link too (PLAN-007/TASK-5, ARCH-007 §13). CloudFront's own
+ * redirect page and the home page have no such button.
+ */
+fun showsLoginScreen(body: String): Boolean =
+    Regex("<button\\b[^>]*>\\s*Log in\\s*</button>", RegexOption.IGNORE_CASE).containsMatchIn(body)
+
+/**
+ * True when [body] is a page of the web app (F-1 of REV-TASK-5-r1): its login screen's "Log in" button (the stand-in's page), or its
+ * entry script, `<script src="app.js">`, which is all the real index.html has (app/src/wasmJsMain/resources/index.html). The home
+ * page's inline script has no `src` and its "Log in" is a link, so neither matches.
+ */
+fun servesWebApp(body: String): Boolean =
+    showsLoginScreen(body) || Regex("<script\\b[^>]*\\bsrc\\s*=\\s*\"[^\"]*\\bapp\\.js\"", RegexOption.IGNORE_CASE).containsMatchIn(body)

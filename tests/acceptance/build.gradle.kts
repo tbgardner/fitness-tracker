@@ -436,6 +436,8 @@ val e2eProdTest by tasks.registering(Test::class) {
     systemProperty("acceptance.evidenceDir", layout.buildDirectory.dir("evidence").get().asFile.absolutePath)
     // The release matrix's browser (FLC-013), as for the browser e2e level.
     acceptanceBrowser?.let { systemProperty("acceptance.browser", it) }
+    // The layout of the shared stand-in (PLAN-007/TASK-5): root-app (default) or home-page. Checked by the stand-in.
+    providers.gradleProperty("acceptance.standinLayout").orNull?.let { systemProperty("acceptance.standinLayout", it) }
     // The answers of prod change between runs: never from the cache.
     outputs.upToDateWhen { false }
 }
