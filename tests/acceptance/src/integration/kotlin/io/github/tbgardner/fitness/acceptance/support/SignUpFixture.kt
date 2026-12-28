@@ -136,7 +136,9 @@ class SignUpFixture(private val testKey: String) : AutoCloseable {
 
     /** The account of an example row for [caseEmail]: the test's fixed one, which the test must leave as it is. */
     suspend fun rowAccount(caseEmail: String, account: Account, label: String = ""): RowAccount = when (account) {
-        Account.PENDING -> fixedPendingAccount(caseEmail, label = label).let { RowAccount(it.email, AccountStatus.PENDING, it.signUpCode, null) }
+        Account.PENDING -> fixedPendingAccount(caseEmail, label = label).let {
+            RowAccount(it.email, AccountStatus.PENDING, it.signUpCode, null)
+        }
         Account.VERIFIED -> fixedVerifiedAccount(caseEmail, label = label).let {
             RowAccount(it, AccountStatus.VERIFIED, CodeCatcher.newestVerifyCode(it), null)
         }
