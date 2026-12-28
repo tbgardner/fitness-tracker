@@ -77,12 +77,13 @@ def files_naming(root, case_ids, include, exclude, tst=None):
 
 def scope_widening(root):
     """Errors for a sdlc/scope.yaml that adds to `acceptance_support` or `acceptance_tests`, or drops from `protected`,
-    compared with the protected branch (the merge base with origin/main, else HEAD~1)."""
+    compared with the protected branch (the merge base with the branch it goes into, else HEAD~1)."""
     import subprocess
     def git(*args):
         p = subprocess.run(['git', *args], cwd=root, capture_output=True, text=True)
         return p.stdout if p.returncode == 0 else None
-    base = (git('merge-base', 'HEAD', 'origin/main') or git('rev-parse', 'HEAD~1') or '').strip()
+    target = os.environ.get('SDLC_BASE') or os.environ.get('GITHUB_BASE_REF') or os.environ.get('CI_MERGE_REQUEST_TARGET_BRANCH_NAME') or 'main'
+    base = (git('merge-base', 'HEAD', f'origin/{target}') or git('rev-parse', 'HEAD~1') or '').strip()
     old_text = git('show', f'{base}:sdlc/scope.yaml') if base else None
     if old_text is None:
         return ['sdlc/scope.yaml changed, and its version on the protected branch could not be read to compare']

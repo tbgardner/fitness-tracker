@@ -1,0 +1,1098 @@
+id: PLAN-007
+type: plan
+title: Fiare — public home page at fiare.app
+version: 1
+status: approved
+parents:
+- id: ARCH-007
+  version: 1
+- id: TST-007
+  version: 1
+- id: UXD-007
+  version: 1
+owner: Tiberiu (tech lead)
+drafted_by: AI (Claude, project thread)
+created: '2026-12-28'
+updated: '2026-12-28'
+approved_by: Tiberiu Gradinariu (tech lead)
+approved_at: '2026-12-28'
+milestones:
+- id: MS-1
+  name: 'Walking skeleton: addresses and harnesses'
+  goal: The web app's address is a setting of its own, the local stand-in can serve the site as it will be, and every test level is ready for
+    the new cases. Users see no change.
+- id: MS-2
+  name: The remembered login
+  goal: On dev the web app stays logged in for 30 days after the login, all tabs follow a log-out, and an open notice step comes back.
+- id: MS-3
+  name: The home page
+  goal: On dev the new page with the three app pictures is at /about, and the privacy notice says what the browser keeps.
+- id: MS-4
+  name: The move
+  goal: The home page is at the root and the app at /app/, on dev and, after the PM's checks, for everyone.
+tasks:
+- id: TASK-1
+  title: Give the web app's address a setting of its own
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Add webAppAddress(env) to infra/lib/config.ts with today''s value, the root with a slash, the stack output AppUrl, and appUrl
+    in the dev and prod stack configuration files and their scripts. The acceptance build passes it on as DevStack.APP_URL, also to the local
+    stand-in run. WebAppUrl keeps its meaning, the address without a path: privacy links and the API''s allowed origin use it.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-7
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-007 §3.1
+  - ARCH-007 §4 D-7
+  definition_of_done:
+  - DevStack.APP_URL is https://dev.fiare.app/ on dev; no address that a user sees changed
+  - The script tests test-stack-config.sh and test-dev-stack-properties.sh cover appUrl, also when it is missing
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-2
+  title: Let the local stand-in serve the site in both layouts
+  milestone: MS-1
+  type: setup
+  executor: agent
+  size: M
+  review: ai
+  description: 'The local stand-in serves the pages of web/ and the web app the way CloudFront does: in today''s layout (app at the root), and,
+    by one setting, in the new one (home page at the top, app in the folder /app/). It uses the rules of ARCH-007 §3.1, with the www addresses
+    as host names that lead to it. Today''s layout stays the default until TASK-23.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-7
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-007 §3.1
+  - ARCH-007 §4 D-1
+  - ARCH-007 §4 D-7
+  definition_of_done:
+  - A test of the stand-in reads every address of the table in ARCH-007 §3.1 in the new layout, and the root in today's
+  - run-browser-e2e-local.sh passes in today's layout as before
+  - It calls no AWS service
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-3
+  title: 'Extend the browser e2e harness: app address, days, tabs and browser restarts'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Every browser test opens the app through DevStack.APP_URL; tests of the privacy notice and of /about keep WEB_APP_URL. New support
+    code: set the page''s clock, open a second tab, start a new browser process on the same profile folder, turn JavaScript off, and list the
+    pages and requests a tab went through with what each page drew.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - e2e
+  depends_on:
+  - TASK-1
+  - TASK-2
+  context:
+  - TST-007 strategy
+  - ARCH-007 §3.1
+  - ARCH-007 §4 D-7
+  definition_of_done:
+  - One smoke test (no case id) logs in, moves the clock, opens a second tab and restarts the browser, on the stand-in and on dev
+  - No browser test opens the app through WEB_APP_URL or a written-out address
+  - Every existing e2e test still passes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-4
+  title: 'Extend the ui harness: the real web token storage with faked Cognito answers'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: ui tests on the web can start App() with the real SecureTokenStorage and a CognitoClient whose HTTP answers are faked (a refresh
+    that works, one that is refused), close it and start it again on the same browser storage, and read that storage. Each test starts with an
+    empty one.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - ui
+  depends_on: []
+  context:
+  - TST-007 strategy
+  - ARCH-007 §3.1
+  definition_of_done:
+  - One smoke test (no case id) logs in, starts the app again and finds the calendar
+  - Every existing ui test still passes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-5
+  title: Extend the infra, integration and e2e-prod harnesses
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'infra: support code that reads the text, links, buttons and pictures of web/about/about.html. integration: keep a copy of what
+    the web stores of a login, and use it against the API and for a refresh. e2e-prod: its local stand-in serves the new layout, and the app is
+    recognised by its login screen, not by a script in the page, because the home page has a script too.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - infra
+  - integration
+  - e2e-prod
+  depends_on: []
+  context:
+  - TST-007 strategy
+  - ARCH-007 §3.1
+  - ARCH-007 §13
+  definition_of_done:
+  - One smoke test (no case id) per level runs the way its cases will run
+  - Every existing test of the three levels still passes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-6
+  title: Retire the tests of the superseded cases of TST-003
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: 'Remove the tests of the six cases that CP-007 supersedes: the login screen at the root of prod, and the logins at the root of
+    dev. The new cases for the same behaviour come in TASK-18 and TASK-21.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  retires_tests:
+  - TST-003/TC-1.1.1
+  - TST-003/TC-1.3.1
+  - TST-003/TC-6.1.1
+  - TST-003/TC-6.1.2
+  - TST-003/TC-6.2.1
+  - TST-003/TC-6.2.2
+  depends_on:
+  - TASK-3
+  - TASK-5
+  context:
+  - TST-007 strategy
+  - ARCH-007 §2
+  - CP-007/US-3
+  definition_of_done:
+  - No test names one of the retired cases
+  - No test of a case that is not retired was removed or weakened
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-7
+  title: Write the ui cases of the remembered login and the notice
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: 'Turn the three ui cases into tests, and one test without a case id for ARCH-007 D-5: any request of the signed-in screens that
+    is answered with 403 PRIVACY_NOTICE_REQUIRED puts the notice step in their place.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-4.3.2
+  - TC-4.5.1
+  - TC-4.7.2
+  depends_on:
+  - TASK-4
+  context:
+  - TST-007 strategy
+  - TST-007 cases in writes_tests
+  - CP-007/US-4
+  - ARCH-007 §3.1
+  - ARCH-007 §3.2
+  - ARCH-007 §4 D-5
+  definition_of_done:
+  - Each case is an executable test named after TST-007 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-8
+  title: Write the integration cases of a used-up login and the notice gate
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: 'Turn the two integration cases into tests: a copy of a login is refused after the log-out, and a login without an accepted notice
+    can''t read or write.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-4.3.3
+  - TC-4.6.2
+  depends_on:
+  - TASK-5
+  context:
+  - TST-007 strategy
+  - TST-007 cases in writes_tests
+  - CP-007/US-4
+  - CP-007/NFR-4
+  - ARCH-007 §9
+  definition_of_done:
+  - Each case is an executable test named after TST-007 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-9
+  title: Write the e2e cases of the remembered login
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the cases into browser tests: coming back after closing the tab and the browser, the 30 days by the page''s clock, the log-out,
+    two tabs, and coming back to the notice step. The Apple and Google rows use the stand-in''s fixed accounts, one test after another.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.1.5
+  - TC-3.3.1
+  - TC-4.1.1
+  - TC-4.1.2
+  - TC-4.1.3
+  - TC-4.1.4
+  - TC-4.2.1
+  - TC-4.3.1
+  - TC-4.4.1
+  - TC-4.4.2
+  - TC-4.6.1
+  depends_on:
+  - TASK-3
+  - TASK-6
+  context:
+  - TST-007 strategy
+  - TST-007 cases in writes_tests
+  - CP-007/US-4
+  - CP-007/US-3
+  - ARCH-007 §3.1
+  definition_of_done:
+  - Each case is an executable test named after TST-007 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The tests run on the local stand-in in the new layout as far as the app allows
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-10
+  title: Write the refresh token's 30 days into the user pool's clients
+  milestone: MS-2
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: Set refreshTokenValidity to 30 days on both app clients in the CDK. It is Cognito's default and today's value; written down, a
+    test can hold it. Token rotation stays off.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-007/BR-2
+    decisions:
+    - D-3
+  verifies_nfr: []
+  components:
+  - COMP-4
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-007 §4 D-3
+  definition_of_done:
+  - A CDK assertion holds 30 days for both clients
+  - check-cdk-diff.py shows an update in place of the clients and no replacement
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-11
+  title: Keep the web's login in the browser's local storage, with its end
+  milestone: MS-2
+  type: shared
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'The web''s SecureTokenStorage moves to localStorage with the four keys of ARCH-007 §3.1. A login writes its end, 30 days later,
+    from one constant; the end is written last and removed first. TokenStorage gets the operation update for a refresh: it never moves the end
+    and keeps nothing when the stored refresh token is no longer the one that was used. A login past its end, or without one, is cleared.'
+  covers:
+  - CP-007/US-3.AC-3
+  - CP-007/US-4.AC-3
+  - CP-007/US-4.AC-5
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-007/BR-2
+    - CP-007/BR-3
+    decisions:
+    - D-3
+  verifies_nfr:
+  - CP-007/NFR-4
+  components:
+  - COMP-1
+  - COMP-3
+  tests:
+  - TC-3.3.1
+  - TC-4.3.2
+  - TC-4.3.3
+  - TC-4.5.1
+  writes_tests: []
+  depends_on:
+  - TASK-7
+  - TASK-8
+  - TASK-9
+  context:
+  - ARCH-007 §3.1
+  - ARCH-007 §9
+  - UXD-007 §5
+  - CP-007/US-4
+  - CP-007/NFR-4
+  - ARCH-007 §4 D-3
+  definition_of_done:
+  - 'Test cases pass: TC-3.3.1, TC-4.3.2, TC-4.3.3, TC-4.5.1'
+  - 'Unit tests with a set clock: 30 days minus 1 second, exactly 30 days, a refresh, a missing end, a storage that can''t be written, a refresh
+    that answers after a log-out'
+  - The rule of update also holds for the Android, iOS and in-memory storages
+  - No log line holds a token
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-12
+  title: Let all tabs follow a log-out or another login
+  milestone: MS-2
+  type: web
+  executor: agent
+  size: M
+  review: two_ai
+  description: CognitoClient gets storageChanged, and the web app calls it on the browser's storage event and when a tab becomes visible. A login
+    that is gone signs the tab out at once, without a request, with the existing message; another user's login loads the page again; a tab on
+    the login or sign-up screen stays as it is. The closed workout keeper writes nothing back.
+  covers:
+  - CP-007/US-4.AC-4
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-007/BR-3
+    decisions:
+    - D-4
+  verifies_nfr:
+  - CP-007/NFR-4
+  components:
+  - COMP-1
+  - COMP-3
+  tests:
+  - TC-4.4.1
+  - TC-4.4.2
+  writes_tests: []
+  depends_on:
+  - TASK-9
+  - TASK-11
+  context:
+  - ARCH-007 §3.1
+  - ARCH-007 §3.2
+  - UXD-007 §5
+  - CP-007/US-4
+  - ARCH-007 §4 D-4
+  definition_of_done:
+  - 'Test cases pass: TC-4.4.1, TC-4.4.2'
+  - 'Tests without a case id: another user''s login reloads the page, a tab on the sign-up screen keeps what was typed, a draft that was cleared
+    at the log-out is not written again'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-13
+  title: Show the notice step whenever the API asks for it
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: S
+  review: two_ai
+  description: An answer 403 PRIVACY_NOTICE_REQUIRED to any request of the signed-in screens replaces them with the notice step, in the common
+    code, so also after a start with a remembered login. Accepting opens the calendar; leaving logs out, as today.
+  covers:
+  - CP-007/US-4.AC-6
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-5
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-4.6.2
+  writes_tests: []
+  depends_on:
+  - TASK-7
+  - TASK-8
+  context:
+  - ARCH-007 §4 D-5
+  - UXD-007 §3
+  - CP-007/US-4
+  definition_of_done:
+  - 'Test cases pass: TC-4.6.2'
+  - The test of TASK-7 for D-5 passes
+  - The check right after a provider sign-in works as before
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-14
+  title: Write the infra cases of the home page and the privacy notice
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: Turn the five infra cases into tests that read web/about/about.html and web/privacy/privacy.html, and add a check without a case
+    id that the page's colours are those of contracts/theme.yaml.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.2.1
+  - TC-1.5.1
+  - TC-2.3.1
+  - TC-4.7.1
+  - TC-6.2.1
+  depends_on:
+  - TASK-5
+  context:
+  - TST-007 strategy
+  - TST-007 cases in writes_tests
+  - CP-007/US-1
+  - CP-007/US-2
+  - CP-007/US-6
+  - ARCH-007 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-007 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-15
+  title: Take the three app pictures from the real app
+  milestone: MS-3
+  type: web
+  executor: agent
+  size: M
+  review: ai
+  description: A picture test in the app module draws the workout screen, the calendar and the records in Chromium, at phone size, with the made-up
+    workouts of UXD-007 and faked answers, and writes three WebP files of 780 × 1400 pixels, which are committed in web/about/. It runs only when
+    asked for, so that the pipeline doesn't get slower.
+  covers:
+  - CP-007/US-1.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-2
+  verifies_nfr: []
+  components:
+  - COMP-3
+  - COMP-8
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - UXD-007 §3
+  - UXD-007 §5
+  - UXD-007 §6
+  - CP-007/US-1
+  - ARCH-007 §4 D-2
+  definition_of_done:
+  - No text on the pictured screens holds an @, checked by the picture test
+  - The three files together are at most 800 kB
+  - One command, written in web/about/ next to the files, makes them again
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-16
+  title: Build the home page in about.html
+  milestone: MS-3
+  type: web
+  executor: agent
+  size: M
+  review: ai
+  description: 'web/about/about.html becomes the page of UXD-007, layout B: headline, introduction, the button "Get started" to /app/, the three
+    pictures with their text alternatives, "Your account", the privacy notice and the contact address. The inline script of ARCH-007 D-2 stands
+    in its head and acts only at the root address. Without JavaScript the page is complete. The comment about Google''s requirements stays, adapted.'
+  covers:
+  - CP-007/US-1.AC-2
+  - CP-007/US-1.AC-5
+  - CP-007/US-2.AC-3
+  - CP-007/US-6.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-007/BR-1
+    - CP-007/BR-4
+    decisions:
+    - D-2
+  verifies_nfr:
+  - CP-007/NFR-2
+  components:
+  - COMP-8
+  tests:
+  - TC-1.2.1
+  - TC-1.5.1
+  - TC-2.3.1
+  - TC-6.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-14
+  - TASK-15
+  context:
+  - UXD-007 §2
+  - UXD-007 §3
+  - UXD-007 §4
+  - UXD-007 §5
+  - UXD-007 §7
+  - UXD-007-theme.yaml
+  - ARCH-007 §3.1
+  - ARCH-007 §3.2
+  - CP-007/US-6
+  - ARCH-007 §4 D-2
+  definition_of_done:
+  - 'Test cases pass: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-6.2.1'
+  - 'The script is tested with a faked browser: root with a login, root with a login past its end, root without storage, /about with a login'
+  - The text of UXD-007 §5 is used word for word
+  - At 360 and 1280 px nothing scrolls sideways, looked at in screenshots
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-17
+  title: Publish a new version of the privacy notice
+  milestone: MS-3
+  type: web
+  executor: agent
+  size: S
+  review: two_ai
+  description: web/privacy/privacy.html gets the two texts of ARCH-007 §3.2 and a new version date, the same as PRIVACY_NOTICE_VERSION in the
+    app. If the rest timer's notice is on the branch already, its text stays and the date is later than its date.
+  covers:
+  - CP-007/US-4.AC-7
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-3
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-8
+  tests:
+  - TC-4.7.1
+  - TC-4.7.2
+  writes_tests: []
+  depends_on:
+  - TASK-7
+  - TASK-14
+  context:
+  - ARCH-007 §3.2
+  - ARCH-007 §10
+  - UXD-007 §3
+  - CP-007/US-4
+  - ARCH-007 §4 D-3
+  definition_of_done:
+  - 'Test cases pass: TC-4.7.1, TC-4.7.2'
+  - The date in the page's meta tag, its Version line and the app are the same
+  - Accounts with an earlier version are not asked again
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-18
+  title: Write the e2e cases of the home page
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the cases into browser tests: downloads, cookies and hosts, pictures, JavaScript off, widths, the accessibility scan, /about
+    with and without a login, "Get started", and the logins at the app''s address on dev.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.1.3
+  - TC-1.1.4
+  - TC-1.3.1
+  - TC-1.4.1
+  - TC-1.6.1
+  - TC-1.6.2
+  - TC-2.1.1
+  - TC-2.1.2
+  - TC-3.2.1
+  - TC-3.2.2
+  - TC-3.5.1
+  - TC-3.6.1
+  - TC-3.7.1
+  - TC-6.1.1
+  depends_on:
+  - TASK-3
+  - TASK-6
+  context:
+  - TST-007 strategy
+  - TST-007 cases in writes_tests
+  - CP-007/US-1
+  - CP-007/US-2
+  - CP-007/US-3
+  - CP-007/US-6
+  - ARCH-007 §3.1
+  - ARCH-007 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-007 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The tests run on the local stand-in in the new layout
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-19
+  title: Keep an earlier Android app for the tests
+  milestone: MS-4
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: The Android part of the dev tests also gets an app built from one fixed commit, the last one of main before this Brief, with the
+    dev settings. It is built once and then taken from the cache, so that later runs don't wait for it. The module acceptance-android-blackbox
+    can install it.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-6
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - TST-007 strategy
+  - ARCH-007 §4 D-6
+  - CP-007/US-5
+  definition_of_done:
+  - A second run takes the app from the cache
+  - The fixed commit stands in one place, with a comment that says why
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-20
+  title: Write the provider cases on the web and in the earlier app
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the cases into tests: Google and Apple sign-in on the web that finishes, is cancelled or fails, with the list of pages the
+    tab went through; and the two sign-ins and the privacy link in the earlier Android app. They join the provider part, where tests run one after
+    another.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-5.1.1
+  - TC-5.2.1
+  - TC-5.2.2
+  - TC-5.3.1
+  - TC-5.3.2
+  depends_on:
+  - TASK-3
+  - TASK-6
+  - TASK-19
+  context:
+  - TST-007 strategy
+  - TST-007 cases in writes_tests
+  - CP-007/US-5
+  - ARCH-007 §3.1
+  - ARCH-007 §4 D-6
+  definition_of_done:
+  - Each case is an executable test named after TST-007 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-21
+  title: Write the e2e-prod cases and the checklist for the Google page
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: Turn the five read-only cases into tests of the prod addresses. On pull requests they run against the level's local stand-in only.
+    TC-6.3.1 gets its checklist in tests/acceptance/src/manual/.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.1.1
+  - TC-1.1.2
+  - TC-3.1.1
+  - TC-3.4.1
+  - TC-6.1.2
+  - TC-6.3.1
+  depends_on:
+  - TASK-5
+  - TASK-6
+  context:
+  - TST-007 strategy
+  - TST-007 cases in writes_tests
+  - CP-007/US-1
+  - CP-007/US-3
+  - CP-007/US-6
+  - ARCH-007 §3.1
+  definition_of_done:
+  - Each case is an executable test named after TST-007 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - Tests of TST-003 that stay take the app's address where they look for the login screen
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-22
+  title: Send security headers with every file of the web address
+  milestone: MS-4
+  type: infra
+  executor: agent
+  size: M
+  review: two_ai
+  description: CloudFront sends the headers of ARCH-007 D-8 with every file. The hashes of the two inline scripts are computed from the files
+    when the CDK runs. The local stand-in sends the same headers.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr:
+  - CP-007/NFR-3
+  components:
+  - COMP-8
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-2
+  - TASK-16
+  context:
+  - ARCH-007 §9
+  - UXD-007 §3
+  - CP-007/NFR-3
+  - ARCH-007 §4 D-8
+  definition_of_done:
+  - CDK assertions hold each part of the policy and that a changed inline script changes its hash
+  - The local browser tests pass with the headers in Chromium, Firefox and WebKit, without a policy message in the browser's console
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-23
+  title: Move the web app to /app/ and open fiare.app with the home page
+  milestone: MS-4
+  type: infra
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'The step of ARCH-007 §10: one upload with the app in the folder app/, about.html as the default file, the function''s rules for
+    /app and /app/, webAppAddress and the web client''s return address with /app/, the web app''s fallback return address (its own folder), the
+    start page''s fallback to /app/, and the new layout as the stand-in''s default. Everything in one change, because the parts only work together.'
+  covers:
+  - CP-007/US-1.AC-1
+  - CP-007/US-1.AC-3
+  - CP-007/US-1.AC-4
+  - CP-007/US-1.AC-6
+  - CP-007/US-2.AC-1
+  - CP-007/US-3.AC-1
+  - CP-007/US-3.AC-2
+  - CP-007/US-3.AC-4
+  - CP-007/US-3.AC-5
+  - CP-007/US-3.AC-6
+  - CP-007/US-3.AC-7
+  - CP-007/US-4.AC-1
+  - CP-007/US-4.AC-2
+  - CP-007/US-4.AC-3
+  - CP-007/US-4.AC-6
+  - CP-007/US-5.AC-1
+  - CP-007/US-5.AC-2
+  - CP-007/US-5.AC-3
+  - CP-007/US-6.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-007/BR-1
+    - CP-007/BR-4
+    decisions:
+    - D-1
+    - D-6
+    - D-7
+  verifies_nfr:
+  - CP-007/NFR-1
+  - CP-007/NFR-2
+  - CP-007/NFR-3
+  - CP-007/NFR-4
+  components:
+  - COMP-3
+  - COMP-4
+  - COMP-8
+  - COMP-11
+  tests:
+  - TC-1.1.3
+  - TC-1.1.4
+  - TC-1.1.5
+  - TC-1.3.1
+  - TC-1.4.1
+  - TC-1.6.1
+  - TC-1.6.2
+  - TC-2.1.1
+  - TC-2.1.2
+  - TC-3.2.1
+  - TC-3.2.2
+  - TC-3.5.1
+  - TC-3.6.1
+  - TC-3.7.1
+  - TC-4.1.1
+  - TC-4.1.2
+  - TC-4.1.3
+  - TC-4.1.4
+  - TC-4.2.1
+  - TC-4.3.1
+  - TC-4.6.1
+  - TC-5.1.1
+  - TC-5.2.1
+  - TC-5.2.2
+  - TC-5.3.1
+  - TC-5.3.2
+  - TC-6.1.1
+  writes_tests: []
+  depends_on:
+  - TASK-1
+  - TASK-2
+  - TASK-9
+  - TASK-10
+  - TASK-12
+  - TASK-13
+  - TASK-16
+  - TASK-17
+  - TASK-18
+  - TASK-20
+  - TASK-22
+  context:
+  - ARCH-007 §3.1
+  - ARCH-007 §10
+  - ARCH-007 §13
+  - UXD-007 §4
+  - UXD-007 §5
+  - CP-007/US-3
+  - CP-007/US-5
+  - ARCH-007 §4 D-1
+  - ARCH-007 §4 D-6
+  - ARCH-007 §4 D-7
+  definition_of_done:
+  - 'Test cases pass: TC-1.1.3, TC-1.1.4, TC-1.1.5, TC-1.3.1, TC-1.4.1, TC-1.6.1, TC-1.6.2, TC-2.1.1, TC-2.1.2, TC-3.2.1, TC-3.2.2, TC-3.5.1,
+    TC-3.6.1, TC-3.7.1, TC-4.1.1, TC-4.1.2, TC-4.1.3, TC-4.1.4, TC-4.2.1, TC-4.3.1, TC-4.6.1, TC-5.1.1, TC-5.2.1, TC-5.2.2, TC-5.3.1, TC-5.3.2,
+    TC-6.1.1'
+  - 'CDK assertions: one upload, one return address of the web client, the mobile client unchanged, no bucket, distribution or user pool replaced'
+  - The function's rules are unit-tested with query strings and the www addresses
+  - app-redirects and the stack-config script tests hold the new addresses
+  - The whole local browser run passes in the new layout
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-24
+  title: Try the result, deploy to production and look at Google's branding page
+  milestone: MS-4
+  type: setup
+  executor: human
+  when: final
+  size: M
+  description: 'Human task, after the last agent task: the demo on a computer and an iPhone, a screen-reader pass, the release matrix in four
+    browsers, the production deployment with its read-only checks, Google''s branding page, and the bill a month later.'
+  covers:
+  - CP-007/US-6.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-007/NFR-2
+  - CP-007/NFR-5
+  - CP-007/NFR-6
+  components:
+  - COMP-2
+  - COMP-3
+  - COMP-8
+  tests:
+  - TC-1.1.1
+  - TC-1.1.2
+  - TC-3.1.1
+  - TC-3.4.1
+  - TC-6.1.2
+  - TC-6.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-21
+  - TASK-23
+  context:
+  - runbooks/TASK-24.md
+  - ARCH-007 §10
+  - ARCH-007 §11
+  - CP-007/US-6
+  definition_of_done:
+  - The Outputs table of runbooks/TASK-24.md is filled in
+  - 'The e2e-prod part of the production run is green: TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1, TC-6.1.2'
+  - TC-6.3.1 is confirmed with a screenshot
+renumbered: []
+open_questions:
+- id: Q-1
+  question: Coding of the rest timer (BRF-006) runs at the same time and its new browser tests open the web app too. How do they get the app's
+    address? (a) Each Brief stays on its own branch; whichever lands second brings main in and changes its new tests to DevStack.APP_URL. (b)
+    TASK-1 and TASK-3 go to main first, and both Briefs start after them.
+  raised_by: planning
+  affects:
+  - TASK-1
+  - TASK-3
+  - TASK-23
+  status: answered
+  answer: '(a) (proposed by the agent, confirmed by Tiberiu Gradinariu with the approval, 2026-12-28). Why: a run on dev deploys its own branch, so each Brief''s tests meet the layout they were
+    written for, and nobody waits. The change in the second Brief is one name in its new tests.'
+- id: Q-2
+  question: When can the first agent task start?
+  raised_by: planning
+  affects:
+  - TASK-1
+  status: answered
+  answer: 'After the framework release for parallel Briefs is installed in the repository (Tiberiu Gradinariu, 2026-12-27: the two Briefs are
+    its test).'
+changelog:
+- version: 1
+  date: '2026-12-28'
+  author: AI (Claude, project thread)
+  change: Initial plan from ARCH-007 v1, TST-007 v1 and UXD-007 v1. Approved on a decision card in the project thread, 2026-12-28

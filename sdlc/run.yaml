@@ -27,7 +27,8 @@ autonomy:
   max_hours: 12                 # wall-clock limit per `sdlc/run auto` invocation
   wait_on_limit_hours: 6        # how long `auto` waits for an agent's usage limit to reset before it stops
   # Hands-off settings (orchestrator card: Hands-off mode). Set `plan` above to BRF-004's Plan once it exists.
-  max_cost_usd: 280             # estimated cost of the Brief's agents (sdlc/usage/) at which the run stops
+  max_cost_usd: 1000            # estimated agent cost of a Brief (sdlc/usage/) at which its run stops. Only a guard against a runaway
+                                # loop: the subscription covers the agents, and only AWS costs count (BRF-007, 2026-12-28)
   dev_tests: { workflow: deploy.yml, inputs: { deploy_prod: 'false' } }   # each milestone's tests on dev; never prod
   # Before each round of dev_tests: the web and Android e2e tests against the local stand-in, on this machine (about 13 minutes). The
   # round starts once no case of the milestone fails there; without an emulator it starts as before.
@@ -35,6 +36,14 @@ autonomy:
   watch_later: [deploy]         # the run doesn't wait for the deployment to dev after each merge; it looks at it with the next task
   review_during_pipeline: true  # the AI review of a change runs while its pipeline does, and counts once that has passed
   prod_deploy: gh workflow run deploy.yml --ref main -f deploy_prod=true   # shown at the end; no agent runs it
+
+# Briefs built at the same time (hands-off mode; orchestrator card: Parallel Briefs), each on its branch epic/BRF-nnn and in a folder of
+# its own: `sdlc/run parallel start BRF-nnn` in the main folder makes both. They need no entry in autonomy.briefs. `flc` is the
+# Brief's own block of fast-lane numbers. Take a Brief out once it is signed off.
+parallel_briefs:
+  BRF-006: { flc: 100-149 }     # the workout rest timer
+  BRF-007: { flc: 150-199 }     # the public home page
+parallel_copy: [local.properties]   # files git doesn't know that the new folder needs too (the Android SDK's path)
 
 # `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;
 # change requests, pipelines, reviews, merges and records stay one task at a time.

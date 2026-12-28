@@ -2,7 +2,7 @@
 fast-lane record (`flc FLC-nnn`), and marking a record done once its code is merged (`done FLC-nnn`)."""
 import datetime, glob, hashlib, os, re, shlex, subprocess, sys, yaml
 from sdlc_lib import brief_of, load_scope, matches, sha256
-from run_core import (BASE, BRANCH_RULE, CFG, PLAN_ID, PLAN_REL, QID, REMOTE, ROOT, RUN_PY, STATE_DIR, _await_head,
+from run_core import (BASE, BRANCH_RULE, BRIEF, CFG, PARALLEL, PLAN_ID, PLAN_REL, QID, REMOTE, ROOT, RUN_PY, STATE_DIR, _await_head, flc_block,
     _digest_add, _finish_bookkeeping, _flc_brief, _local_check, _reset_usage, _usage_entries, _wait_pipeline,
     autonomy_for, card_version, conflicted, hands_off_for, load_state, merge_base_message, need_state, need_task,
     platform, progress, report, run_agent, runner_only, save_state, sh, write_tmp)
@@ -217,7 +217,18 @@ def _next_flc_id(plat):
     nums = [int(m.group(1)) for n in names if (m := re.search(r'FLC-(\d{3})\.yaml$', n))]
     nums += [int(i[4:]) for i in register(ROOT) if re.fullmatch(r'FLC-\d{3}', i)]
     nums += [int(m.group(1)) for c in plat.list_change_requests() if (m := re.match(r'flc/FLC-(\d{3})$', c['branch']))]
-    return f'FLC-{(max(nums) if nums else 0) + 1:03d}'
+    block = flc_block(BRIEF) if BRIEF else None
+    if block:   # a parallel Brief numbers its own: another Brief's branch can't be seen from here (FLC-076 to 078, given twice)
+        n = max([x for x in nums if x in block] or [block.start - 1]) + 1
+        if n not in block:
+            raise SystemExit(f'error: {BRIEF} has used its fast-lane numbers {block.start} to {block.stop - 1}: give it a wider block '
+                             f'(sdlc/run.yaml → parallel_briefs)')
+        return f'FLC-{n:03d}'
+    taken = [b for b in map(flc_block, PARALLEL) if b]
+    n = max([x for x in nums if not any(x in b for b in taken)] or [0]) + 1
+    while any(n in b for b in taken):
+        n += 1
+    return f'FLC-{n:03d}'
 
 
 def _paths_of(comp, scope):

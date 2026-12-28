@@ -5,9 +5,9 @@ the agents implement a Plan, and the one approval at the end. `decide` (a separa
 human overturned) and `signoff` (one sign-off for the Brief). `sdlc/run auto` calls them in order (hands_off_next)."""
 import datetime, glob, hashlib, os, re, shlex, shutil, signal, subprocess, sys, time, yaml
 import xml.etree.ElementTree as ET
-from run_core import (ART_ID, ASIDE, AUTO, BASE, DIGEST_HEADER, GATE_DIR, GATE_FOR, HALT, PLAN, PLAN_ID, PLAN_PATH, REMOTE,
+from run_core import (ART_ID, ASIDE, AUTO, BASE, DIGEST_HEADER, GATE_DIR, GATE_FOR, HALT, MAIN, PLAN, PLAN_ID, PLAN_PATH, REMOTE,
     ROOT, RUN_PY, STATE_DIR, TASKS, _auto_save, _auto_state, _digest_add, _digest_count, _finish_bookkeeping, _timing, _wait_pipeline, card_version,
-    drop_pending, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, pend_digest,
+    drop_pending, hands_off_for, load_state, machine_lock, main_news, merge_base_message, merged_tasks, need_state, need_task, pend_digest,
     pending_digest, platform, progress, report, run_agent, save_state, set_aside, sh, still_running, tasks_aside, write_tmp)
 from run_gates import _gate_findings_text, _snapshot, _undo
 from run_revise import _question_entries, _rev_label, _revisions, _task_reports
@@ -17,6 +17,7 @@ from run_steps import cmd_fix
 from run_task import _step
 from run_finish import _accept_download
 from run_worktrees import drop_worktree, worktree_path
+from run_parallel import LAND, note_clashes
 from sdlc_lib import case_owners, dropped_tasks, setup_and_final
 
 NOT_YOURS = ('BRF', 'CP', 'UXD')   # approved by the human; no agent changes what they say
@@ -378,7 +379,7 @@ def _later():
 def _runs_since(plat, since):
     """The runs that commit `since` and the later ones on the protected branch started, oldest commit first; `on` is the commit."""
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
-    shas = [since] + sh(['git', 'rev-list', '--reverse', f'{since}..{REMOTE}/{BASE}']).stdout.split()
+    shas = [since] + sh(['git', 'rev-list', '--first-parent', '--reverse', f'{since}..{REMOTE}/{BASE}']).stdout.split()
     return [{**r, 'on': s} for s in shas for r in plat.commit_runs(s) if r.get('event') != 'workflow_dispatch']
 
 
@@ -436,7 +437,7 @@ def _red(runs):
 def _was_red(plat, sha, names):
     """Workflows of `names` whose newest finished run before commit `sha` had failed already."""
     out, left = [], set(names)
-    for s in sh(['git', 'rev-list', '--max-count=15', f'{sha}^'], check=False).stdout.split():
+    for s in sh(['git', 'rev-list', '--first-parent', '--max-count=15', f'{sha}^'], check=False).stdout.split():
         for r in plat.commit_runs(s):
             if r.get('name') in left and r.get('conclusion') in RED + ('success',):
                 left.discard(r['name'])
@@ -556,7 +557,7 @@ def _look_back(plat, brief, wait, before=None):
         if wait or _red(_results(runs)):
             runs = _waited_runs(plat, sha) if _busy(runs) else runs
         first = [r for r in runs if r.get('name') in _later() and r.get('conclusion') in RED + ('success',) and not _records_only(r['on'])][:1]
-        own = sh(['git', 'rev-list', f'{sha}..{nxt}']).stdout.split() if nxt else []
+        own = sh(['git', 'rev-list', '--first-parent', f'{sha}..{nxt}']).stdout.split() if nxt else []
         if first and nxt and first[0]['on'] not in [sha] + own[1:]:
             _note_unchecked(brief, task)   # its own run was cancelled for a later task's, which answers for both
             continue
@@ -604,6 +605,7 @@ def cmd_watch(a):
     s = load_state(a.task)
     s['watched'], s['watch_found'] = how, found
     save_state(a.task, s)
+    note_clashes()
     report(f'watch — {a.task}: {BASE} is ' + {'ok': 'fine after its merge.', 'fixed': 'fine again after a fix.',
                                               'reverted': 'fine again: the merge is reverted.'}[how],
            found=found + earlier + [f'{n} is still running; the run looks at it later' for n in left])
@@ -758,6 +760,11 @@ def _local_tests(ms):
     os.makedirs(folder)
     minutes, log = float(conf.get('minutes', 60)), os.path.join(ROOT, '.sdlc', 'local-tests.log')
     progress(f'Local tests before the tests on dev: {conf["cmd"]} (log: .sdlc/local-tests.log)')
+    with machine_lock('local-tests', 'the local tests'):   # fixed ports and one emulator: one folder at a time
+        return _run_local_tests(ms, conf, folder, minutes, log)
+
+
+def _run_local_tests(ms, conf, folder, minutes, log):
     t0, late = time.time(), False
     with still_running('the local tests'), open(log, 'w', encoding='utf-8') as f:   # a file: a daemon it leaves can't block the run
         p = subprocess.Popen(conf['cmd'].replace('{results}', shlex.quote(folder)), shell=True, cwd=ROOT, stdin=subprocess.DEVNULL,
@@ -863,9 +870,12 @@ def cmd_devtest(a):
         fixed = True
     urls = [r.get('url') for r in runs]
     st = _auto_state(brief)
+    before, main = (st.get('milestones') or {}).get(a.milestone), sh(['git', 'rev-parse', f'{REMOTE}/{MAIN}']).stdout.strip()
     st.setdefault('milestones', {})[a.milestone] = {
+        'sha': (st.get('dev_runs') or {}).get('commit') if runs else sh(['git', 'rev-parse', f'{REMOTE}/{BASE}']).stdout.strip(),
         'runs': urls, 'failing': sorted(failing), 'not_run': missing, 'problems': problems, 'fixes': fixes, 'at': _now(),
         **({'held': held} if held else {}),
+        **({'again': {main: (before.get('again') or {}).get(main, 0) + 1}} if BASE != MAIN and before else {}),
         'merged': sorted(t for t in merged_tasks() if TASKS.get(t, {}).get('milestone') == a.milestone)}
     _auto_save(brief, st)
     bad = ([f"{c} fails: {'; '.join(failing[c])}" for c in sorted(failing)] + ([f"no result: {', '.join(missing)}"] if missing else []) +
@@ -1100,6 +1110,22 @@ def cmd_signoff(a):
 
 
 # ---------------------------------------------------------------- what comes next in a hands-off run
+RETESTS = 3
+
+
+def _retest(state, plan, order):
+    """The first milestone whose code changed since its tests on dev, for a Brief that is about to land. A repair during one
+    milestone's tests asks for the others again, so at most RETESTS times for each state of the protected branch."""
+    if not AUTO.get('dev_tests'):
+        return None
+    main = sh(['git', 'rev-parse', f'{REMOTE}/{MAIN}']).stdout.strip()
+    for m in order:
+        r = (state.get('milestones') or {}).get(m)
+        if r and not _accepted(plan, m) and (not r.get('sha') or _code_since(r['sha'])) and (r.get('again') or {}).get(main, 0) < RETESTS:
+            return m
+    return None
+
+
 def hands_off_next(brief, pid, plan, merged, wave_of, env):
     """What `auto` does next for the Plan of a hands-off Brief, in the form _auto_next gives it; None once every milestone is
     accepted. Setup by the human, then the agents' tasks and each milestone's tests on dev, then the human's part: what was set
@@ -1130,6 +1156,8 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
     order = [m['id'] for m in plan.get('milestones') or []]
     open_ = list(unchecked(brief, pid))   # what the last merges left running (autonomy.watch_later): settled before it is built on
     look = ('run', f'{pid}: what the last merges left running on {BASE}', ['watch', open_[-1]], {}, env) if open_ else None
+    news = main_news()   # a parallel Brief: what others brought to the protected branch comes in before more is built on it
+    bring = ('run', f'{brief}: bring {MAIN} into {BASE}', ['parallel', 'sync', brief], {}, env) if news else None
     untested = []
     if AUTO.get('dev_tests'):   # a milestone whose tasks are all settled is tested before more is built on it
         for m in order:
@@ -1143,7 +1171,9 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
                 if need:   # set aside, or behind a task that is: its round comes once they are merged or dropped
                     untested.append(f"{m} is not tested on dev yet: its cases need {', '.join(need)}")
                     continue
-                return look or ('run', f'{pid}/{m}: tests on dev', ['devtest', m], {}, env)
+                return look or bring or ('run', f'{pid}/{m}: tests on dev', ['devtest', m], {}, env)
+    if ready and news == 'code':
+        return look or bring
     if ready:
         m = min((tasks[t].get('milestone') for t in ready), key=lambda x: order.index(x) if x in order else 99)
         these = [t for t in ready if tasks[t].get('milestone') == m]
@@ -1162,6 +1192,12 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
     if mine:
         return ('stop', f"you took over {', '.join(mine)}, not merged yet.", untested,
                 f'merge each with the title "{pid}/TASK-n: <title>"; then {go}')
+    if BASE != MAIN:   # it lands as it was tested: with all of the protected branch in it
+        if bring:
+            return bring
+        again = _retest(state, plan, order)
+        if again:
+            return ('run', f'{pid}/{again}: tests on dev again, the code has changed since', ['devtest', again], {}, env)
     if pending_digest(brief):
         return ('run', 'write the digest', ['digest', brief, '--flush'], {})
     waits = _digest_count(brief)
@@ -1177,6 +1213,11 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
     results = [f"{m} on dev: " + ('every case passes' if not (r.get('failing') or r.get('not_run') or r.get('problems')) else
                                   ', '.join([f'{c} fails' for c in r['failing']] + [f'{c} has no result' for c in r['not_run']] + r['problems']))
                for m, r in (state.get('milestones') or {}).items()]
+    if BASE != MAIN:
+        return ('stop', f'{brief} is finished on {BASE}; it goes into {MAIN} with your word.', results + untested +
+                [f'{m} was not tested on dev with the code as it is now' for m, r in (state.get('milestones') or {}).items()
+                 if not r.get('sha') or _code_since(r['sha'])],
+                f'`{prefix}{LAND}`; then {go} for the demo, the production deployment and the sign-off')
     demo = os.path.join(os.path.dirname(env['SDLC_PLAN']), 'runbooks', 'acceptance-demo.md')
     ends = [t for t in final if t not in merged and t not in dropped]
     return ('stop', f'{brief} waits for its last step, yours: the demo, the production deployment and the sign-off.',

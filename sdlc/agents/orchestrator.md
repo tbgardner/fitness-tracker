@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 15
+version: 16
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -147,6 +147,26 @@ twice: for the setup before the first agent task, and for one approval at the en
 
 Merge rule in this mode: a change request the human would have to approve merges when both reviewers approved the same
 commit. `sdlc/run merge --approve` is never used by an agent.
+
+## Parallel Briefs
+For Briefs listed in `parallel_briefs` of `sdlc/run.yaml`, in Hands-off mode (L-095). A Brief that runs alone doesn't need this and runs as
+above, on the protected branch.
+
+1. **Each Brief has its own branch and folder.** `sdlc/run parallel start BRF-NNN` makes the branch `epic/BRF-NNN` from the protected branch and
+   a clone next to the main folder. In that folder every command works on the Brief's branch wherever this card says "the protected branch".
+   The protected branch holds only finished Briefs, so it can go to production at any time.
+2. **Numbers.** The Brief's artifacts take its own number (BRF-006: CP-006, ARCH-006), its fast-lane records the block in `parallel_briefs`.
+3. **Shared files.** The Architecture lists the files that the Briefs built at the same time will both change. Only one of them may add or replace
+   a store (a table, a user pool, a bucket, a key, a secret): they share one dev environment. After every merge, `sdlc/run` tries the merge with
+   the protected branch and with the other Briefs' branches; files that would newly conflict are named and noted in the digest.
+4. **Keeping up.** `auto` brings the protected branch into the Brief's (`sdlc/run parallel sync`): before a wave when code has arrived there, and
+   before every round of tests on dev and before landing in any case. It is a change request of its own, merged with a merge commit. The coding
+   agent resolves conflicts and fixes what the pipeline then finds, at most twice; a fresh reviewer compares its work with both sides, and
+   it is a digest entry with a risk. When that doesn't work, the whole run stops.
+5. **Landing.** When everything is built and the digest is confirmed, with all of the protected branch in it and the tests on dev repeated for code
+   that changed since, `auto` stops. `sdlc/run parallel land` asks the human and merges the Brief with a merge commit, never squashed: finished tasks
+   are read from the commit titles. The Brief that is finished first lands first. The folder then works on the protected branch, where the demo,
+   the production deployment and the sign-off follow as always.
 
 ## Never
 - Write or change code, tests, review records or approved artifacts.
