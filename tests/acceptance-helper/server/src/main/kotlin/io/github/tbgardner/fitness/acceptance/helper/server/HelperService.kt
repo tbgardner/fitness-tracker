@@ -5,6 +5,8 @@ import io.github.tbgardner.fitness.acceptance.helper.CodeKind
 import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestKept
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestSettings
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
@@ -30,6 +32,11 @@ interface UserPoolAdmin {
 /** Logs a workout through the HTTP API as the test user (FLC-004). Returns the new workout's id. */
 fun interface WorkoutLogger {
     fun log(email: String, password: String, workout: HelperWorkout): String
+}
+
+/** Sets the rest settings of a test user through the HTTP API, as that user (PLAN-006/TASK-8, ARCH-006 §6). Answers what was kept. */
+fun interface RestSettingsSetter {
+    fun set(email: String, password: String, settings: HelperRestSettings): HelperRestKept
 }
 
 /**
@@ -85,6 +92,7 @@ class HelperService(
     /** The access code of the stand-in provider's page (ARCH-004 D-8); null where there is none. */
     private val providerAccessCode: (() -> String)? = null,
     private val providerNotice: ProviderNoticeReset? = null,
+    private val restSettings: RestSettingsSetter? = null,
 ) {
     fun handle(request: HelperRequest): HelperResponse = when (request.op) {
         HelperProtocol.OP_PING -> HelperResponse(ok = true)
@@ -109,6 +117,21 @@ class HelperService(
             if (password.isNullOrEmpty()) return@withTestUser HelperResponse(ok = false, error = "password is missing")
             val workout = request.workout ?: return@withTestUser HelperResponse(ok = false, error = "workout is missing")
             HelperResponse(ok = true, workoutId = logger.log(email, password, workout))
+        }
+        HelperProtocol.OP_SET_REST_SETTINGS -> withTestUser(request) { email ->
+            val setter = restSettings
+                ?: return@withTestUser HelperResponse(
+                    ok = false,
+                    error = "setRestSettings is not configured (ACCEPTANCE_APP_CLIENT_ID, ACCEPTANCE_API_URL)",
+                )
+            val password = request.password
+            if (password.isNullOrEmpty()) return@withTestUser HelperResponse(ok = false, error = "password is missing")
+            val settings = request.restSettings ?: return@withTestUser HelperResponse(ok = false, error = "restSettings is missing")
+            val hasTime = settings.exerciseId != null && settings.seconds != null
+            if ((settings.exerciseId == null) != (settings.seconds == null) || (settings.timerOn == null && !hasTime)) {
+                return@withTestUser HelperResponse(ok = false, error = "restSettings needs timerOn, or exerciseId with seconds")
+            }
+            HelperResponse(ok = true, restKept = setter.set(email, password, settings))
         }
         HelperProtocol.OP_RESET_USER_DATA -> withTestUser(request) { email ->
             if (!isFixedAccount(email)) {

@@ -3,9 +3,13 @@ package io.github.tbgardner.fitness.acceptance.helper.server
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
 import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestKept
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestSettings
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.RestTimeInputDto
+import io.github.tbgardner.fitness.shared.api.RestTimerInputDto
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
@@ -18,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.UtcOffset
+import kotlin.time.Clock
 
 /**
  * Logs workouts through the HTTP API as the test user (FLC-004), the way the apps do: sign-in with the COMP-1 Cognito client
@@ -31,6 +36,29 @@ class ApiWorkoutLogger(private val config: CognitoConfig, private val apiUrl: St
         if (signedIn is AuthResult.Failure) throw IllegalStateException("sign-in failed: ${signedIn.error.name}")
         FitnessApiClient(apiUrl, AccessTokenProvider { (cognito.accessToken() as? AuthResult.Success)?.value?.value }).use { api ->
             api.createWorkout(workout.toInput()).id
+        }
+    }
+}
+
+/**
+ * Sets the rest settings through the HTTP API as the test user (PLAN-006/TASK-8), as [ApiWorkoutLogger] logs workouts: sign-in with the
+ * COMP-1 Cognito client, then setRestTimer and setRestTime with the COMP-1 API client. The change counts as made now (ARCH-006 D-5).
+ * Failures name only the auth error case or the error's class, never the email or the password.
+ */
+class ApiRestSettingsSetter(private val config: CognitoConfig, private val apiUrl: String) : RestSettingsSetter {
+    override fun set(email: String, password: String, settings: HelperRestSettings): HelperRestKept = runBlocking {
+        val cognito = CognitoClient(config, InMemoryTokenStorage())
+        val signedIn = cognito.signIn(email, password)
+        if (signedIn is AuthResult.Failure) throw IllegalStateException("sign-in failed: ${signedIn.error.name}")
+        FitnessApiClient(apiUrl, AccessTokenProvider { (cognito.accessToken() as? AuthResult.Success)?.value?.value }).use { api ->
+            var kept = settings.timerOn?.let { api.setRestTimer(RestTimerInputDto(it, Clock.System.now())) }
+            val exerciseId = settings.exerciseId
+            val seconds = settings.seconds
+            if (exerciseId != null && seconds != null) {
+                kept = api.setRestTime(exerciseId, RestTimeInputDto(seconds, Clock.System.now()))
+            }
+            val answer = kept ?: api.getRestSettings()
+            HelperRestKept(answer.timerOn, exerciseId?.let { answer.own[it] })
         }
     }
 }

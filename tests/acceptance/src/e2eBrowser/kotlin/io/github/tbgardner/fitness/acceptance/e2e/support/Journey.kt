@@ -186,7 +186,9 @@ class Accounts(private val caseId: String = "") : AutoCloseable {
 
 /** One browser session of a visitor on the web app in dev, with screenshots saved per case (build/evidence/<case-id>/). */
 class Visitor(private val caseId: String, private val browser: Browser) : AutoCloseable {
-    private var context: BrowserContext = newBrowserContext(browser, null)
+    /** The visitor's browser context; a new one after [restartInTimeZone]. */
+    internal var context: BrowserContext = newBrowserContext(browser, null)
+        private set
     internal lateinit var log: RequestLog
         private set
     var page: Page = openFirstScreen()

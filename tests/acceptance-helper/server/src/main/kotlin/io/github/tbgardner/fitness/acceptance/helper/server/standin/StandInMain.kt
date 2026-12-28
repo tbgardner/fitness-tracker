@@ -80,6 +80,7 @@ fun main() {
             { state.signUps },
             { providers.accessCode },
             api::resetProviderNotice,
+            StandInRestSettingsSetter(state, gateway, tokens),
         )
 
     val executor = Executors.newVirtualThreadPerTaskExecutor()
