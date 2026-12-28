@@ -279,3 +279,35 @@ entries:
   text: BRF-006 and BRF-007 now change the same lines in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt
   link: null
   status: noted
+- id: D-26
+  at: '2026-12-28T14:43:51Z'
+  kind: gate_approval
+  subject: ARCH-006 v3
+  text: 'approved by the AI gate in place of the tech_lead: ARCH-006 v3 revises v2, which the AI gate approved on 2026-12-28
+    (sdlc/reviews/gates/ARCH-006-v2-r1.yaml). The diff (commit 0ecd32aa) touches only the front matter, one sentence added
+    to the D-1 "Flash" bullet, a new §14 row Q-TASK-26-1, the unticked checklist and the changelog. The catalogue and the
+    contract are unchanged. The new sentence applies option (a) of Q-TASK-26-1, which Tiberiu Gradinariu answered: when the
+    zero is reached with the app on screen, the rest alert is cancelled at once. That is a reading of CP-006/US-4.AC-1 ("the
+    phone shows no rest alert"). It adds nothing to the Change proposal and uses the existing "cancel" operation of §3.1.
+    D-3 and D-4 still hold. Nothing changes in cost, paid services, accounts, secrets or permissions. Approve.'
+  link: sdlc/reviews/gates/ARCH-006-v3-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-26
+- id: D-27
+  at: '2026-12-28T14:44:52Z'
+  kind: gate_approval
+  subject: PLAN-006 v3
+  text: 'approved by the AI gate in place of the tech_lead: PLAN-006 v3 revises v2 (approved by the AI gate on 2026-12-28)
+    for the answer to TASK-26''s Q-TASK-26-1, option (a). The diff (commit af731860) changes only the header (version 3, draft,
+    approval cleared), the ARCH-006 parent from 2 to 3, the description of TASK-29 and one new definition-of-done item of
+    TASK-29, and adds a changelog entry. The view is regenerated. ARCH-006 v3 is approved by the AI gate (sdlc/reviews/gates/ARCH-006-v3-r1.yaml);
+    TST-006 v1 and UXD-006 v1 are unchanged. TASK-29 is the task that builds the zero reached on screen (D-1 Flash), it is
+    not merged, and it already has the cases TC-4.1.1 and TC-5.1.3 ("no rest alert is shown"), so the cancel belongs there.
+    Its dependency chain reaches TASK-5, which added the rest alert interface with its cancel. No scope, coverage, case assignment,
+    dependency or numbering changes, and no merged task is edited. No cost, account, secret, permission or production change.
+    Approve.'
+  link: sdlc/reviews/gates/PLAN-006-v3-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-26

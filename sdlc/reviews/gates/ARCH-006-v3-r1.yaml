@@ -1,0 +1,68 @@
+id: GATE-ARCH-006-v3-r1
+type: gate
+artifact: ARCH-006
+version: 3
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: architecture (Claude, architecture agent via sdlc/run revise)
+outcome: approve
+summary: 'ARCH-006 v3 revises v2, which the AI gate approved on 2026-12-28 (sdlc/reviews/gates/ARCH-006-v2-r1.yaml). The diff
+  (commit 0ecd32aa) touches only the front matter, one sentence added to the D-1 "Flash" bullet, a new §14 row Q-TASK-26-1,
+  the unticked checklist and the changelog. The catalogue and the contract are unchanged. The new sentence applies option
+  (a) of Q-TASK-26-1, which Tiberiu Gradinariu answered: when the zero is reached with the app on screen, the rest alert is
+  cancelled at once. That is a reading of CP-006/US-4.AC-1 ("the phone shows no rest alert"). It adds nothing to the Change
+  proposal and uses the existing "cancel" operation of §3.1. D-3 and D-4 still hold. Nothing changes in cost, paid services,
+  accounts, secrets or permissions. Approve.'
+checklist:
+- n: 1
+  item: Decisions accepted (tech lead)
+  verdict: true
+  reason: 'D-2 to D-8 are as in approved v2. D-1 only adds the tech lead''s answer (a) to Q-TASK-26-1. It uses the §3.1 rest
+    alert "cancel" operation ("nothing is scheduled, and a shown alert is removed"). It agrees with D-3 and D-4, which already
+    show nothing while the app is on screen, and it says why they stay: an alarm can fire just before the app sees zero. On
+    the web, alerts are "not available", so cancelling there does nothing, as COMP-3 needs.'
+- n: 2
+  item: Every Change proposal acceptance criterion covered (§6 operations + §12)
+  verdict: true
+  reason: §6 and §12 are unchanged from v2, where they covered US-1 to US-8. The change makes the existing coverage of CP-006/US-4.AC-1
+    (§12 row US-4, D-1) more exact. It also fits US-5.AC-2 (stale alerts go) and the ACs that say "without a rest alert".
+- n: 3
+  item: '§3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)'
+  verdict: true
+  reason: §3.2 is unchanged from v2. Cancelling an alert adds no screen, control or text.
+- n: 4
+  item: Every business rule and NFR has an implementation and verification (§7, §8)
+  verdict: true
+  reason: §7 (BR-1 to BR-5) and §8 (NFR-1 to NFR-6) are unchanged. The cancel happens on the device and calls no server, so
+    NFR-6 (0 server requests for an alert) still holds. BR-2 (one alert per phone) is not affected.
+- n: 5
+  item: Cost estimate within the Change proposal's cost NFR
+  verdict: true
+  reason: '§11.1 is unchanged: less than $0.02 a month added, and the product stays within $10 (NFR-6). No new resource.'
+- n: 6
+  item: §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+  verdict: true
+  reason: §11.2 is unchanged from v1, which the PM approved. v3 adds no test level and no service that costs money.
+- n: 7
+  item: 'Data files approved by their owner: the 60 predefined rest times of §5.4 (PM)'
+  verdict: true
+  reason: §5.4 and ARCH-006-catalogue.yaml are unchanged since the PM approved v1. The diff from v2 (566fa91e) to v3 touches
+    only ARCH-006.md and FLC-100.yaml under the artifacts folder, and not the catalogue.
+- n: 8
+  item: No open questions remain
+  verdict: true
+  reason: Q-1, Q-TASK-3-1 and Q-TASK-26-1 are all answered by Tiberiu Gradinariu, and the validators passed. None of the answers
+    changes the Brief, the Change proposal or the UX design.
+findings:
+- id: G-1
+  severity: note
+  where: §4 D-1 Flash bullet
+  text: The cancel also removes "a shown one" when the zero is reached on screen. A shown alert from an earlier rest is already
+    removed when the app opens or the next rest starts (D-4), so this mostly protects against an alarm that fired just before
+    zero. That is harmless, and it is consistent with US-4.AC-1.
+  fix: None needed.
+earlier_findings: []
+needs_human: null

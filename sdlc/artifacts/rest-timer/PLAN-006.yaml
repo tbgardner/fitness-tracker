@@ -1,11 +1,11 @@
 id: PLAN-006
 type: plan
 title: Fiare — timed workouts with a rest timer
-version: 2
+version: 3
 status: approved
 parents:
 - id: ARCH-006
-  version: 2
+  version: 3
 - id: TST-006
   version: 1
 - id: UXD-006
@@ -1330,7 +1330,8 @@ tasks:
   size: M
   review: ai
   description: When the zero is reached with the app on screen, the row or the bar flashes 4 times in 2 seconds, a phone vibrates once, and "Rest
-    over" is announced once. With reduced motion nothing flashes. The next finished set replaces it.
+    over" is announced once, and it cancels the rest alert through the rest alert interface. With reduced motion nothing flashes. The next finished
+    set replaces it.
   covers:
   - CP-006/US-4.AC-1
   - CP-006/US-4.AC-3
@@ -1372,6 +1373,7 @@ tasks:
   - Only the row or bar redraws during the flash
   - A rest that was over when the app opened neither flashes nor vibrates
   - The time left is no live region while it counts down
+  - A unit test shows that reaching zero on screen cancels the scheduled rest alert
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
@@ -1817,3 +1819,7 @@ changelog:
     and the strict contract tests; the backend''s request readers keep their tolerance (DES-001). TASK-3 definition_of_done item 2 now reads "A
     unit test shows that the client reads an answer with an unknown property, and that the shared strict ApiJson still refuses one", and its description
     says the same. No change to scope, coverage, dependencies or numbering. v1 was approved on 2026-12-28 by Tiberiu Gradinariu (tech lead).'
+- version: 3
+  date: '2026-12-28'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'Parent ARCH-006 2 -> 3. TASK-26''s Q-TASK-26-1 was answered with option (a): ARCH-006 D-1 now says the rest alert is cancelled at once when the zero is reached with the app on screen, so TC-4.1.1 and TC-5.1.3 stay as committed and assert that nothing is scheduled or shown after zero. TASK-29 (the zero reached on screen) now says in its description that it cancels the rest alert through the rest alert interface, and its definition_of_done adds "A unit test shows that reaching zero on screen cancels the scheduled rest alert". No change to scope, coverage, test assignment, dependencies or numbering. Merged tasks that name D-1 or other sections are unchanged. v2 was approved on 2026-12-28 by AI gate (gate-reviewer@3, claude-opus-5-5).'
