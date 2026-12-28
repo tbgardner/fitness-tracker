@@ -483,20 +483,13 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
 
     /**
      * "The user closes the tab and opens the app again" (ARCH-005 D-5): the tab is closed and a new one opens the web app, in the
-     * same browser, so local storage stays and the session, which ends with the tab, does not. The login screen shows.
+     * same browser, so local storage stays. The login is remembered (CP-007/US-4.AC-1), so the signed-in screen shows without a log-in.
      */
     fun closeTabAndOpenAgain() {
         val closing = current
         val opened = openTab(DevStack.APP_URL)
         closing.close()
         current = opened
-        seeLoginScreen()
-    }
-
-    /** [closeTabAndOpenAgain], then a new log-in to the same account; returns when the signed-in screen shows. */
-    fun closeTabAndLogInAgain(email: String, password: String) {
-        closeTabAndOpenAgain()
-        logIn(email, password)
         seeSignedIn()
     }
 
