@@ -251,11 +251,11 @@ class RestTimerSwitchUiTest {
     }
 
     @Test
-    fun `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28 at 06.00, 12 hours are allowed`() =
+    fun `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28 at 06-00, 12 hours are allowed`() =
         runComposeUiTest { offeredFor("2026-12-28 06:00", offered = true) }
 
     @Test
-    fun `tst_006_tc_1_3_2 the rest timer is not offered for a workout dated 2026-12-28 at 05.59`() =
+    fun `tst_006_tc_1_3_2 the rest timer is not offered for a workout dated 2026-12-28 at 05-59`() =
         runComposeUiTest { offeredFor("2026-12-28 05:59", offered = false) }
 
     /** From Calendar: a new workout with set 1 of Back Squat 5 × 100 finished now, with the rest timer on: a rest of 3:00 runs. */

@@ -1,0 +1,32 @@
+id: GATE-FLC-100-v1-r1
+type: gate
+artifact: FLC-100
+version: 1
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked FLC-100 v1 against the FLC rules (conventions: Fast lane 1–7), the fastlane template and the Gates table
+  (maintenance: tech lead only), and its change (git diff origin/epic/BRF-006...HEAD). The diff is the record plus exactly
+  the two function names in RestTimerSwitchUiTest.kt, "06.00" → "06-00" and "05.59" → "05-59"; the bodies, offeredFor(...)
+  calls, data and assertions are unchanged, so the tests check as much of TST-006/TC-1.3.2 as before. The names keep the tst_006_tc_1_3_2
+  prefix check_cases.py matches; check_cases.py is untouched. It resolves Q-TASK-19-3 as the human answered. No cost, account,
+  secret, platform, identity or data change. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.definition_of_done
+  text: 'Items 2, 3 and 5 (JUnit names, pending case on epic/BRF-006, rerun on TASK-19''s branch) are proven by browser-test
+    runs that the record reports from the author''s measurements; the gate did not rerun them. They are runs the task''s review
+    and TASK-19''s agent perform, not something the record itself must contain.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null
