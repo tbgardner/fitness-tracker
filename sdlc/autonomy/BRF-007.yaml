@@ -326,3 +326,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1061
   status: to_confirm
   risk: sensitive code
+- id: D-30
+  at: '2026-12-28T14:32:02Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-19
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1071
+  status: to_confirm
+  risk: sensitive code
+- id: D-31
+  at: '2026-12-28T14:32:02Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-3
+  text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-4.7.1, TC-4.7.2, TC-6.2.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52306561320
+  status: to_confirm
+  risk: failing tests
