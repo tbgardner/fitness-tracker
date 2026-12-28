@@ -2,6 +2,8 @@
 
 package io.github.tbgardner.fitness.acceptance.ui.support
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -10,8 +12,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.toPixelMap
 import io.github.tbgardner.fitness.app.rest.RestAlert
 import io.github.tbgardner.fitness.app.rest.RestAlertState
 import io.github.tbgardner.fitness.shared.api.RestSettingsDto
@@ -198,10 +198,8 @@ data class ScheduledAlert(val endsAt: Instant, val exerciseName: String)
  * An alert is scheduled only while the state allows alerts ([RestAlertState.Allowed], [RestAlertState.AllowedMaybeLate]); every
  * call is kept in [scheduleCalls]. The phone shows a scheduled alert at its end moment: the test calls [showDue] with the time.
  */
-class FakeRestAlert(
-    var state: RestAlertState = RestAlertState.Allowed,
-    var answerToAsk: RestAlertState = RestAlertState.Allowed,
-) : RestAlert {
+class FakeRestAlert(var state: RestAlertState = RestAlertState.Allowed, var answerToAsk: RestAlertState = RestAlertState.Allowed) :
+    RestAlert {
     /** How many times the phone's question was shown. */
     var asked = 0
         private set

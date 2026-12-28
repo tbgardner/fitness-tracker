@@ -36,10 +36,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.App
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
-import io.github.tbgardner.fitness.app.rest.RestAlert
-import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
+import io.github.tbgardner.fitness.app.rest.RestAlert
+import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.draft.DraftStore

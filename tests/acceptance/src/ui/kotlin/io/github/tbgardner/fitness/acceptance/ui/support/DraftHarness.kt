@@ -27,8 +27,8 @@ import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
-import io.github.tbgardner.fitness.shared.rest.TimerStore
 import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.github.tbgardner.fitness.shared.rest.TimerStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -321,9 +321,14 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                 val exerciseId = path.removePrefix("/rest-settings/exercises/")
                 val sent = ApiJson.decodeFromString<RestTimeInputDto>(body)
                 when {
-                    !rest.knows(exerciseId) -> respond("""{"code":"NOT_FOUND","message":"no such exercise"}""", HttpStatusCode.NotFound, json)
+                    !rest.knows(exerciseId) ->
+                        respond("""{"code":"NOT_FOUND","message":"no such exercise"}""", HttpStatusCode.NotFound, json)
                     sent.seconds !in 15..600 || sent.seconds % 15 != 0 ->
-                        respond("""{"code":"VALIDATION_ERROR","message":"seconds","field":"seconds"}""", HttpStatusCode.UnprocessableEntity, json)
+                        respond(
+                            """{"code":"VALIDATION_ERROR","message":"seconds","field":"seconds"}""",
+                            HttpStatusCode.UnprocessableEntity,
+                            json,
+                        )
                     else -> respond(ApiJson.encodeToString(rest.setTime(account, exerciseId, sent.seconds, sent.changedAt)), headers = json)
                 }
             }

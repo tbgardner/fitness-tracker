@@ -37,7 +37,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 /**
  * Harness smoke tests (PLAN-006/TASK-6; no case id). Each proves one part of the rest harness without any rest timer feature, the
