@@ -12,10 +12,11 @@ to change the priorities; remove an item once its Brief is approved.
 | 4 | [Link to the apps in the stores from the home page](#4-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
 | 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
 | 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
-| 7 | [Push notifications](#7-push-notifications) | Idea |
-| 8 | [Schedule workouts and get reminders](#8-schedule-workouts-and-get-reminders) | Idea |
-| 9 | [Weekly and monthly recap](#9-weekly-and-monthly-recap) | Idea |
-| 10 | [Leaderboards](#10-leaderboards) | Idea |
+| 7 | [Translate the app](#7-translate-the-app) | Idea |
+| 8 | [Push notifications](#8-push-notifications) | Idea |
+| 9 | [Schedule workouts and get reminders](#9-schedule-workouts-and-get-reminders) | Idea |
+| 10 | [Weekly and monthly recap](#10-weekly-and-monthly-recap) | Idea |
+| 11 | [Leaderboards](#11-leaderboards) | Idea |
 
 ## 1. Show the workout on the lock screen
 
@@ -92,14 +93,31 @@ the app.
   what happens on a device without an email app, and whether the message is filled in with the app version and platform,
   which the user should see before sending.
 
-## 7. Push notifications
+## 7. Translate the app
+
+Show the app in other languages than English (Tibi, 2026-12-28). Ranked here because the features after it add many new
+texts, which are easier to write for several languages from the start.
+
+- Changes an approved requirement: the UI is in English (CP-001/NFR-10).
+- Today only the longer messages are in a text file that can be translated. The labels of buttons and fields and the
+  names of the months are written in the code, and the UI tests find the controls by these labels.
+- The names of the predefined exercises come from the catalogue, in English only, and the exercise search and the PRs show
+  or use them. Custom exercises stay as the user typed them.
+- Outside the app's screens: the home page, the privacy notice, the emails with codes, and the texts and screenshots in the
+  stores.
+- Questions for the Brief: which languages, and which comes first; whether the exercise names are translated, and whether
+  the search then finds the English names too; whether the app follows the device's language or also has a setting; which
+  of the texts outside the app are included, the privacy notice above all; whether deleting an account still asks for the
+  word "DELETE"; and who checks the translations.
+
+## 8. Push notifications
 
 Let the server send notifications to the user's devices, as a shared base for the features that need it (Tibi,
 2026-12-24). Today the app has no notifications of any kind.
 
-- Who may need it: workout reminders (item 8), if the phone can't set them itself, and rest timer alerts on the web
-  (BRF-006 leaves them out). The rest timer on Android and iOS can do without it. The leaderboard results (item 10) do need a server, and
-  the recap (item 9) may. Pick this item up together with the first feature that really needs a server, so that it isn't
+- Who may need it: workout reminders (item 9), if the phone can't set them itself, and rest timer alerts on the web
+  (BRF-006 leaves them out). The rest timer on Android and iOS can do without it. The leaderboard results (item 11) do need a server, and
+  the recap (item 10) may. Pick this item up together with the first feature that really needs a server, so that it isn't
   built for nothing.
 - Involves: Firebase Cloud Messaging for Android and Apple's push service for iOS, a place on the server for each user's
   devices, asking for permission, a way to turn notifications off, and a check of the privacy notice.
@@ -107,7 +125,7 @@ Let the server send notifications to the user's devices, as a shared base for th
   Screen), which service sends them and what it costs, and what happens to a device's registration when the user logs out
   or deletes the account.
 
-## 8. Schedule workouts and get reminders
+## 9. Schedule workouts and get reminders
 
 Plan a workout for a coming day, with its exercises and sets, and get a push notification that reminds you of it (Tibi,
 2026-12-23).
@@ -119,20 +137,20 @@ Plan a workout for a coming day, with its exercises and sets, and get a push not
 - Questions for scheduling: whether a planned set needs both reps and weight, whether a workout can repeat weekly or be
   planned from an earlier one (close to routines, which BRF-001 Q-8 left out), how the calendar tells it apart from a
   logged one, how the planned sets become the logged ones when the user trains, and what happens to one that is missed.
-- Questions for the reminders: whether the phone can set them itself or a server has to send them (item 7), whether
+- Questions for the reminders: whether the phone can set them itself or a server has to send them (item 8), whether
   the web app gets them too, how long before the workout they come, and how the user turns them off.
 - Builds on the unfinished workout and the calendar of BRF-005.
 
-## 9. Weekly and monthly recap
+## 10. Weekly and monthly recap
 
 A "wrapped" at the end of each week and month: a few screens that sum up the user's own training and new records, with a
-notification when it is ready (Tibi, 2026-12-24). Kept apart from the leaderboards (item 10) because it uses only the
+notification when it is ready (Tibi, 2026-12-24). Kept apart from the leaderboards (item 11) because it uses only the
 user's own data, so it works from the first user on and shows nothing to anyone else.
 
 - What it could show, all from data the app already has: the number of workouts, the total volume (weight × reps, added
   up) and the volume per muscle group, the heaviest set, the new PRs, and the change from the week or month before. Every
   exercise already has a main muscle group, so "chest volume" needs no new data from the user.
-- The recap itself doesn't need push notifications (item 7): it can be a screen that opens from the app. A notification
+- The recap itself doesn't need push notifications (item 8): it can be a screen that opens from the app. A notification
   that only says the recap is ready could perhaps be set by the phone; one with results in it, such as "3 new PRs this
   week", more likely needs a server.
 - If leaderboards are built, the user's ranks become one more screen of the recap, and one notification covers both.
@@ -143,11 +161,11 @@ user's own data, so it works from the first user on and shows nothing to anyone 
   edited afterwards; what someone who didn't train sees, and whether they are notified at all; whether earlier recaps can
   be opened again; whether it can be shared as an image; and how the user turns the notification off.
 
-## 10. Leaderboards
+## 11. Leaderboards
 
 Weekly and monthly rankings against other users, with a push notification at the end of the period, such as "You ranked
 8th in bench press weight and 3rd in chest volume" (Tibi, 2026-12-24). Ranked last because a ranking means little until
-enough people use the app, and because it builds on push notifications (item 7) and the recap (item 9).
+enough people use the app, and because it builds on push notifications (item 8) and the recap (item 10).
 
 - Changes an approved decision: each user sees only their own data (BRF-001 CAP-1), and social features, with
   leaderboards named, are out of scope (BRF-001 non-goals, CP-001).
