@@ -1,0 +1,89 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-007/TASK-21's Q-TASK-21-1.
+
+id: FLC-153
+version: 1
+type: maintenance          # one step of the pull-request pipeline only: no product behaviour, no artifact and no case changes
+title: "Run the whole e2e-prod level against the stand-in on pull requests"
+status: approved                              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-007/Q-TASK-21-1]
+origin: >
+  PLAN-007/TASK-21's Q-TASK-21-1: the task's five e2e-prod cases don't run on pull requests, because pr-pipeline.yml:238-244 runs only
+  *ProdSmokeE2eProdTest*. The task can't edit the workflow, which belongs to COMP-11 (check_change.py: "test task changed a
+  non-acceptance path").
+
+  The answer, option B: a fast-lane change to COMP-11 that replaces the step with one that runs the whole level on the stand-in in the
+  home-page layout (e2eProdTest -Pacceptance.standinLayout=home-page, then require-passing.sh with the filter E2eProdTest), renames it,
+  and rewrites its comment. No test changes.
+
+  The answer describes the state after TASK-21, and this change merges before it. Measured on 2026-12-28 on the protected branch's code
+  (f20921ee), the answer's command fails 3 of 8 tests in one run and 4 of 8 in another. ProdSmokeE2eProdTest looks for the login screen
+  at the root, where this layout has the home page. The others time out while the home page loads, because the stand-in answers on one
+  thread. TASK-21 fixes both in its own paths: with its commit d075655d the same command passes, 13 tests, 0 failed. So the step
+  accepts both states: with TASK-21's test file it runs what the answer says, without it the smoke test as before. TASK-21's own
+  change request has the file, so its pipeline runs the whole level.
+created: 2026-12-28
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1, TC-6.1.2]   # of TST-007: the cases this runs on pull requests; they don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one step of one workflow
+
+artifact_changes: []
+
+task:
+  id: FLC-153/TASK-1
+  title: "Run the whole e2e-prod level against the stand-in on pull requests"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "TST-007 strategy, e2e-prod"
+    - "ARCH-007 §3.1 and D-7: the new layout and the stand-in"
+    - "PLAN-007/TASK-21 and TASK-23"
+    - "tests/acceptance/build.gradle.kts: e2eProdTest and acceptance.standinLayout"
+    - ".github/scripts/require-passing.sh"
+  change: >
+    .github/workflows/pr-pipeline.yml, job kotlin-acceptance: the step "Acceptance tests (run e2e-prod smoke against the stand-in)"
+    becomes "Acceptance tests (run e2e-prod against the stand-in, home-page layout)".
+
+    1. When tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdHomePageE2eProdTest.kt (TASK-21's
+    test file) exists: `./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest -Pacceptance.standinLayout=home-page`,
+    then `.github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest E2eProdTest`.
+
+    2. When it doesn't: one line in the log says so, and the step's two commands from before run unchanged (the smoke test only).
+
+    3. The comment names PLAN-007/TASK-21, keeps the no-network, no-account note (CP-003/NFR-6), and says that TASK-23 drops the
+    -Pacceptance.standinLayout flag when it makes home-page the stand-in's default, and the part for branches without TASK-21's tests.
+
+    Unchanged: every test, the stand-in, tests/acceptance/build.gradle.kts, require-passing.sh and the prod job of deploy.yml.
+  definition_of_done:
+    - "Without TASK-21's test file, the step's script runs the smoke test only and exits 0"
+    - "With TASK-21's commit, the step's script runs the whole level in the home-page layout (13 tests, 0 failed) and exits 0"
+    - "actionlint and the pull-request pipeline pass"
+    - "The sdlc validators pass"
+    - "After the merge: TASK-21 merges the protected branch into its branch, and its pull-request pipeline runs its five cases in this step and passes, or fails for another reason than the cases not running"
+    - "Q-TASK-21-1 is closed on PLAN-007/TASK-21's change request as resolved by FLC-153, with that pipeline run as evidence for \"The pull-request pipeline is green\""
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
