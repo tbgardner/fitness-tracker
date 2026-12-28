@@ -96,7 +96,7 @@ Only the rows this change adds; every other word of ARCH-001, ARCH-002, ARCH-004
 | Changing a rest time | Row under the exercise's name | "Rest time"; buttons with the labels "15 seconds less" and "15 seconds more" around "<m:ss>"; "Kept for <exercise name> in your next workouts too." (UXD). The row is a group "Rest time of <exercise name>", which tells its buttons apart from those of the rest row |
 | Notifications, explanation | Heading, text, button | "Know when your rest is over"; "Fiare can send you a notification when a rest ends while your phone is locked or you use another app. Your phone asks for permission next."; "Continue" (UXD) |
 | Workout, notifications refused | Line and link on the "Rest timer" card | "Notifications are off, so there is no alert while the app is closed."; "Open phone settings" (UXD) |
-| Workout, alerts possibly late (Android 12 and later) | Line and link in the same place and look | **New, [Q-1](#q-1):** "Your phone may show the alert some minutes late."; "Allow alerts on time" |
+| Workout, alerts possibly late (Android 12 and later) | Line and link in the same place and look | New ([Q-1](#q-1)): "Your phone may show the alert some minutes late."; "Allow alerts on time" |
 | Rest alert | Notification | Title "Rest over", text "<exercise name>" (UXD). Its category in Android's settings is named "Rest timer" |
 | Saved workout | Time between sets | "<m:ss> since set <n>", for example "3:20 since set 1"; "<m:ss> since the last set of <exercise name>", for example "3:10 since the last set of Back Squat" (UXD) |
 | Privacy notice | Training data | The entry becomes: "**Training data:** your workouts (date and time, exercises, sets, repetitions, weights and, when you use the rest timer, the time you finished each set), the exercises you create (name and muscle groups) and your rest settings (whether the rest timer is on and the rest times you chose). Your personal records are calculated from your workouts." |
@@ -306,7 +306,7 @@ Order of the work: (1) the contract copies, the catalogue, the backend's operati
 ## 14. Open questions
 | ID | Question | Raised by | Affects | Status | Answer |
 |---|---|---|---|---|---|
-| <a id="q-1"></a>Q-1 | How does the alert come on time on Android 14 and later? (1) The user allows "Alarms & reminders" for Fiare once, in the phone's settings. Until then the "Rest timer" card says "Your phone may show the alert some minutes late." with the link "Allow alerts on time". (2) Nothing to allow, but every rest shows a second, permanent notification while it runs, and Google reviews this use before the app can be published. iPhones and Android 13 or earlier need neither. Recommendation: (1): one visit to the settings, once, and no risk at the store. | Architecture agent | [D-3](#d-3), [CP-006/US-5](CP-006.md#us-5) | open | |
+| <a id="q-1"></a>Q-1 | How does the alert come on time on Android 14 and later? (1) The user allows "Alarms & reminders" for Fiare once, in the phone's settings. Until then the "Rest timer" card says "Your phone may show the alert some minutes late." with the link "Allow alerts on time". (2) Nothing to allow, but every rest shows a second, permanent notification while it runs, and Google reviews this use before the app can be published. iPhones and Android 13 or earlier need neither. Recommendation: (1): one visit to the settings, once, and no risk at the store. | Architecture agent | [D-3](#d-3), [CP-006/US-5](CP-006.md#us-5) | answered | (1): allowed once in the phone's settings, with the line and link as written (Tiberiu Gradinariu, 2026-12-28) |
 
 ## 15. Approval checklist
 - [ ] Decisions accepted (tech lead)
@@ -316,7 +316,7 @@ Order of the work: (1) the contract copies, the catalogue, the backend's operati
 - [ ] Cost estimate within the Change proposal's cost NFR
 - [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
 - [ ] Data files approved by their owner: the 60 predefined rest times of §5.4 (PM)
-- [ ] No open questions remain
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
