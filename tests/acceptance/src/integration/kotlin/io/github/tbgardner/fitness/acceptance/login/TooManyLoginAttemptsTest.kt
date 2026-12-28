@@ -59,11 +59,11 @@ class LoginLockoutThresholdTest {
     @Test
     fun tc_2_7_2_fiveWrongPasswordsGiveTheGenericLoginErrorNotTheTooManyAttemptsError() = signUpTest {
         // Given a verified user verified.user@example.com with password Lift2026 and no failed logins
-        val user = verifiedAccount("verified.user@example.com", CASE_PASSWORD)
+        val user = fixedVerifiedAccount("verified.user@example.com", CASE_PASSWORD)
         val app = App()
 
         // When logins with the wrong passwords Wrong001 to Wrong005 are attempted in a row (5 attempts)
-        val results = (1..5).map { app.client.signIn(user.email, wrongPassword(it)) }
+        val results = (1..5).map { app.client.signIn(user, wrongPassword(it)) }
 
         // Then each of the 5 attempts fails with the generic login error of TC-2.2.1, not the too-many-attempts error,
         // and the user is not logged in
@@ -71,6 +71,6 @@ class LoginLockoutThresholdTest {
             assertEquals(AuthResult.Failure(AuthError.InvalidCredentials), result, "attempt ${i + 1} gives the generic login error")
         }
         assertNoTokensAndSignedOut(app)
-        assertStatus(AccountStatus.VERIFIED, user.email, "the account's status is unchanged")
+        assertStatus(AccountStatus.VERIFIED, user, "the account's status is unchanged")
     }
 }

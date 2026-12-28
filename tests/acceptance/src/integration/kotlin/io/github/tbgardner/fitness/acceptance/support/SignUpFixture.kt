@@ -59,14 +59,21 @@ enum class Account(private val label: String) {
     override fun toString(): String = label
 }
 
-/** The state of a row's email after its Given: its email, its status and the newest code stored for it before the action. */
+/**
+ * The state of a row's email after its Given: its email, its status, the newest code stored for it before the action, and the code
+ * that verified it (null for a fixed account, which an earlier run verified).
+ */
 class RowAccount(val email: String, val status: AccountStatus, val newestCode: StoredCode?, val verifiedWith: String?)
 
 /**
- * The users and data of one test (TST-001 test_data): each test creates its own users from tagged emails and removes every one
- * with the Cognito admin delete when it ends, so tests can run in any order and in parallel.
+ * The users and data of one test (TST-001 test_data). A test whose account stays as it is uses its fixed ones ([fixedPendingAccount],
+ * [fixedVerifiedAccount]), which are kept. A test that changes its account (verifies it, deletes it) or needs the code that verified
+ * it makes brand-new users from tagged emails; each is removed with the Cognito admin delete when the test ends. Every test has
+ * accounts of its own, so tests can run in any order and in parallel.
+ *
+ * [testKey] names the test for its fixed accounts (see [FixedAccounts.callerKey]).
  */
-class SignUpFixture : AutoCloseable {
+class SignUpFixture(private val testKey: String) : AutoCloseable {
     private val emails = Collections.synchronizedList(mutableListOf<String>())
 
     /**
@@ -89,7 +96,19 @@ class SignUpFixture : AutoCloseable {
         assertEquals(AccountStatus.NONE, UserPoolAdmin.status(it), "given: the unknown email has no account")
     }
 
-    /** A pending account for [caseEmail], signed up on [app], whose sign-up code has been stored. */
+    /**
+     * The test's fixed pending account for [caseEmail], for a test that leaves it pending (TST-001 test_data): signed up in an earlier
+     * run, or now when it has none. [label] tells two accounts of one test and email apart, such as [FixedAccounts.timeBlock].
+     */
+    suspend fun fixedPendingAccount(caseEmail: String, password: String = CASE_PASSWORD, label: String = ""): PendingAccount =
+        // "pending" is part of the key: a verified fixed account of the same test and email must not share the address
+        FixedAccounts.preparePending(FixedAccounts.email(caseEmail, "$testKey|pending|$label"), password)
+
+    /** The test's fixed verified account for [caseEmail], with no failed logins; returns its email. [label] as for a pending one. */
+    suspend fun fixedVerifiedAccount(caseEmail: String, password: String = CASE_PASSWORD, label: String = ""): String =
+        FixedAccounts.email(caseEmail, "$testKey|verified|$label").also { FixedAccounts.prepare(it, password) }
+
+    /** A brand-new pending account for [caseEmail], signed up on [app], whose sign-up code has been stored. */
     suspend fun pendingAccount(caseEmail: String, password: String = CASE_PASSWORD, app: App = App()): PendingAccount {
         val email = email(caseEmail)
         assertEquals(
@@ -102,7 +121,7 @@ class SignUpFixture : AutoCloseable {
         return PendingAccount(email, password, app, code)
     }
 
-    /** A verified account for [caseEmail]: public sign-up, then confirmSignUp with the newest stored code. */
+    /** A brand-new verified account for [caseEmail]: public sign-up, then confirmSignUp with the newest stored code. */
     suspend fun verifiedAccount(caseEmail: String, password: String = CASE_PASSWORD): VerifiedAccount {
         val pending = pendingAccount(caseEmail, password)
         val code = CodeCatcher.newestVerifyCode(pending.email) ?: fail("given: no sign-up code stored")
@@ -115,16 +134,23 @@ class SignUpFixture : AutoCloseable {
         return VerifiedAccount(pending.email, code.code)
     }
 
-    /** The account of an example row for [caseEmail]. */
-    suspend fun rowAccount(caseEmail: String, account: Account): RowAccount = when (account) {
-        Account.PENDING -> pendingAccount(caseEmail).let { RowAccount(it.email, AccountStatus.PENDING, it.signUpCode, null) }
-        Account.VERIFIED -> verifiedAccount(caseEmail).let {
-            RowAccount(it.email, AccountStatus.VERIFIED, CodeCatcher.newestVerifyCode(it.email), it.codeThatVerifiedIt)
+    /** The account of an example row for [caseEmail]: the test's fixed one, which the test must leave as it is. */
+    suspend fun rowAccount(caseEmail: String, account: Account, label: String = ""): RowAccount = when (account) {
+        Account.PENDING -> fixedPendingAccount(caseEmail, label = label).let {
+            RowAccount(it.email, AccountStatus.PENDING, it.signUpCode, null)
+        }
+        Account.VERIFIED -> fixedVerifiedAccount(caseEmail, label = label).let {
+            RowAccount(it, AccountStatus.VERIFIED, CodeCatcher.newestVerifyCode(it), null)
         }
         Account.NONE -> RowAccount(unknownEmail(caseEmail), AccountStatus.NONE, null, null)
     }
 
-    /** Removes every user of this test with the Cognito admin delete (TST-001 test_data: Removal). */
+    /** A brand-new verified account for a row that a fixed one can't serve: it needs the code that verified it, or a reset code. */
+    suspend fun newVerifiedRowAccount(caseEmail: String): RowAccount = verifiedAccount(caseEmail).let {
+        RowAccount(it.email, AccountStatus.VERIFIED, CodeCatcher.newestVerifyCode(it.email), it.codeThatVerifiedIt)
+    }
+
+    /** Removes every brand-new user of this test with the Cognito admin delete (TST-001 test_data: Removal). */
     override fun close() {
         val failures = mutableListOf<Exception>()
         synchronized(emails) { emails.toList() }.forEach {
@@ -147,9 +173,11 @@ class SignUpFixture : AutoCloseable {
     }
 }
 
-/** Runs an integration test with its own [SignUpFixture], which removes the test's users at the end. */
-fun signUpTest(block: suspend SignUpFixture.() -> Unit): Unit = runBlocking {
-    withTimeout(10.minutes) { SignUpFixture().use { it.block() } }
+/** Runs an integration test with its own [SignUpFixture], which removes the test's brand-new users at the end. */
+fun signUpTest(block: suspend SignUpFixture.() -> Unit) {
+    // Read here, on the test's own thread and outside any coroutine
+    val testKey = FixedAccounts.callerKey()
+    runBlocking { withTimeout(10.minutes) { SignUpFixture(testKey).use { it.block() } } }
 }
 
 /** A 6-digit code other than the newest stored one: a wrong code in a series of attempts (TST-001 test_data). */

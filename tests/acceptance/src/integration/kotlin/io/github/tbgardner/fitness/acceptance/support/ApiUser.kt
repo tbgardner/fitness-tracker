@@ -73,7 +73,7 @@ fun apiTest(caseEmail: String = "user@example.com", fresh: Boolean = false, bloc
 /** [apiTest] for the test that [testKey] names (see [FixedAccounts.callerKey]). */
 internal fun apiTestAs(caseEmail: String, fresh: Boolean, testKey: String, block: suspend ApiUser.() -> Unit): Unit = runBlocking {
     withTimeout(10.minutes) {
-        SignUpFixture().use { fixture ->
+        SignUpFixture(testKey).use { fixture ->
             val email =
                 if (fresh) {
                     fixture.verifiedAccount(caseEmail).email
