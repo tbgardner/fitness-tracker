@@ -10,7 +10,7 @@ to change the priorities; remove an item once its Brief is approved.
 | 2 | [Remove an exercise while logging a workout](#2-remove-an-exercise-while-logging-a-workout) | Idea |
 | 3 | [Import workouts from a handwritten notebook with the camera](#3-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
 | 4 | [Link to the apps in the stores from the home page](#4-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
-| 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
+| 5 | [Show an animation while the app is working](#5-show-an-animation-while-the-app-is-working) | Idea |
 | 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
 | 7 | [Translate the app into Romanian](#7-translate-the-app-into-romanian) | Idea |
 | 8 | [Push notifications](#8-push-notifications) | Idea |
@@ -72,15 +72,28 @@ page of BRF-007, but it can only be done after the apps are launched.
 - Questions for whoever picks it up: whether the links also go on `/about`, and whether a visitor on a phone sees only the
   store of that phone.
 
-## 5. Show progress while logging in
+## 5. Show an animation while the app is working
 
-Show that the app is working while it waits for the login request, on mobile web, Android and iOS (reported by Tibi,
-2026-12-23). Today the "Log in" button only dims until the answer arrives, which doesn't read as loading.
+Show something that moves whenever the user waits for the app, in the same way everywhere, on the web, Android and iOS.
+Reported by Tibi for the login (2026-12-23), and for the Apple sign-in and saving a workout (2026-12-28), with the
+question where else it is missing. The list below is from the app's code on 2026-12-28.
 
-- Questions for the Brief: what the progress looks like (the visual refresh's loading state, UXD-002 §5, is grey shapes
-  without a spinner, meant for content rather than a button), and whether the other account screens that wait the same
-  way (sign up, verify your email, password reset) get it too.
-- Related: the Apple and Google buttons wait for an answer too.
+- **Nothing changes on screen:** logging out. The screen stays as it was, and "Log out" can still be pressed, until the
+  server has answered.
+- **Only words that stand still:** "Signing you in", after Apple and Google, also on the web's page of that name. BRF-007
+  shows the same screen when the app starts with a remembered login.
+- **Only a dimmed button:** "Log in", the Apple and Google buttons, sign up, verifying the email, sending a new code,
+  resetting the password, accepting the privacy notice, creating an exercise, deleting a workout and deleting the account.
+- **An empty space:** opening a saved workout, the list of exercises in the picker, the email in Profile, the previous
+  performance of an exercise, and the start of the app, on the web also while the page downloads.
+- **Easy to miss:** saving a workout. The card "Saving workout…" stands still; only the small ring in the day's cell turns.
+- **Grey shapes that stand still:** the calendar, a day's sets and the PRs while they load.
+- Not needed for the rest timer (BRF-006), whose changes count at once and are sent in the background, nor for the public
+  home page (BRF-007), which is a plain page.
+- Changes approved designs: loading has no spinner (UXD-002 §5), and "Signing you in" is a heading alone (UXD-004 §5).
+- Questions for the Brief: what it looks like on a button, on a whole screen and on the grey shapes; whether it waits a
+  moment before it appears, so that it doesn't flash when the answer is quick; and what is shown with reduced motion set
+  on the device, where the ring of a save stands still today.
 
 ## 6. Send feedback from the app
 
