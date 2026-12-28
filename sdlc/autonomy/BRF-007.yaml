@@ -450,3 +450,15 @@ entries:
   link: sdlc/reviews/gates/FLC-153-v1-r1.yaml
   status: to_confirm
   task: TASK-21
+- id: D-40
+  at: '2026-12-28T16:00:21Z'
+  kind: flc_done
+  subject: FLC-153
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: Without TASK-21''s test file, the step''s
+    script runs the smoke test only and exits 0; With TASK-21''s commit, the step''s script runs the whole level in the home-page
+    layout (13 tests, 0 failed) and exits 0; actionlint and the pull-request pipeline pass; The sdlc validators pass; After
+    the merge: TASK-21 merges the protected branch into its branch, and its pull-request pipeline runs its five cases in this
+    step and passes, or fails for another reason than the cases not running; Q-TASK-21-1 is closed on PLAN-007/TASK-21''s
+    change request as resolved by FLC-153, with that pipeline run as evidence for "The pull-request pipeline is green"'
+  link: '#1085 merged (66d3a2f)'
+  status: to_confirm
