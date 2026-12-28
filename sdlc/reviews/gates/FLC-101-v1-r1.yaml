@@ -1,0 +1,44 @@
+id: GATE-FLC-101-v1-r1
+type: gate
+artifact: FLC-101
+version: 1
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked FLC-101 v1 against the Fast lane rules 1-7 (conventions §6), the fast-lane card''s Musts and the template,
+  and checked its change (git diff origin/epic/BRF-006...HEAD) against the record line by line. The record is `maintenance`:
+  one Karma setting of the ui tests'' runner. It changes no behaviour, artifact, case or assertion, and adds no cost, account,
+  secret or platform setting. The diff is three added lines in tests/acceptance/build.gradle.kts, which COMP-11 owns. They
+  go directly after `config.pingTimeout = 60000;` in the generated compose-resources.js: two comment lines and `config.browserNoActivityTimeout
+  = 120000;`. That is exactly what `change` says. The origin gives a measured cause (Karma''s 30 s no-activity limit and TC-7.1.1''s
+  long silent clock advance) with a before/after reproduction, and the definition of done can be checked. Verdict: approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.definition_of_done / origin
+  text: 'The reproduction ran on a Mac with the browser''s CPU slowed 3 times, not on the pipeline''s runners. The 120 s limit
+    leaves about 2.3 times the 51 s measured for TC-7.1.1 under that slowdown. The DoD item that names this change request''s
+    pr-pipeline and the one on epic/BRF-006 is the real proof, and the record already makes it a done condition, so this needs
+    no change.
+
+    '
+  fix: None needed; `sdlc/run done FLC-101` waits for those runs.
+- id: G-2
+  severity: note
+  where: origin
+  text: 'Mocha''s per-test limit stays at 10 s, while the record measures TC-7.1.1 silent for 16.5 s. The record does not
+    claim that TC-7.1.1 passes, only that the run completes and every test is reported. Whether that case passes belongs to
+    PLAN-006/TASK-33 and check_cases.py, and the record reports check_cases.py passing at level ui. Leaving Mocha''s limit
+    unchanged keeps the change inside the answer (card: Must not widen the change).
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null

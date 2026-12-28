@@ -4,7 +4,7 @@ id: FLC-101
 version: 1
 type: maintenance          # one setting of the ui tests' runner: no behaviour, no artifact, no case and no assertion changes
 title: "Give the browser of the ui tests 120 s to report a test"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-006/Q-TASK-33-901]
 origin: >
   PLAN-006/TASK-33's Q-TASK-33-901, found by sdlc/run after the merge of its change request #1083 (43c8293): the pr-pipeline run
@@ -74,7 +74,7 @@ task:
     - "Q-TASK-33-901 is closed on PLAN-006/TASK-33's change request (#1083) as resolved by FLC-101"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }   # always
   # pm: not needed for maintenance
 
 links:
