@@ -26,7 +26,10 @@ class SecurityHeadersTest {
     fun `the four headers, with the policy's parts`() {
         page("about", "about.html", "var a = 1;")
         page("sign-in", "sign-in-start.html", "var b = 2;")
-        val headers = SecurityHeaders.forPages(pages, listOf("https://cognito-idp.eu-central-1.amazonaws.com", "https://127.0.0.1:47621"))!!.headers
+        val headers = SecurityHeaders.forPages(
+            pages,
+            listOf("https://cognito-idp.eu-central-1.amazonaws.com", "https://127.0.0.1:47621"),
+        )!!.headers
         assertEquals("nosniff", headers["X-Content-Type-Options"])
         assertEquals("no-referrer", headers["Referrer-Policy"])
         assertEquals("max-age=31536000; includeSubDomains", headers["Strict-Transport-Security"])
