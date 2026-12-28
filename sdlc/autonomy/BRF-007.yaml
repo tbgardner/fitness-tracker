@@ -1,0 +1,28 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-007
+type: autonomy_digest
+brief: BRF-007
+entries:
+- id: D-1
+  at: '2026-12-28T05:31:28Z'
+  kind: decision
+  subject: PLAN-007/TASK-5
+  text: '(agent) **Q-TASK-5-1** (status: answered, blocking: no): ARCH-007 D-7 says the stand-in serves the home page at `/`
+    and the app at `/app/`. Existing TC-1.1.1 and the existing e2e-prod smoke test open the root and expect the login screen,
+    and this task may not change their assertions. **Option A:** the stand-in has a layout switch (`acceptance.standinLayout`),
+    and `root-app` stays the default for now. **Option B:** serve the new layout by default now; this breaks those two tests
+    until the move''s task rewrites them. **Pick:** A. It keeps every existing test passing, as the Definition of Done requires.
+    The move''s task flips the default in `ProdStandIn.Layout.configured` and rewrites those two tests to open `ProdAddresses.APP`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/981
+  status: to_confirm
+- id: D-2
+  at: '2026-12-28T05:31:28Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-5
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdAddressesE2eProdTest.kt,
+    tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdSmokeE2eProdTest.kt, tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/standin/ProdStandIn.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/981
+  status: to_confirm
+  risk: changed tests
