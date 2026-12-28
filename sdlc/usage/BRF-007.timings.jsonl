@@ -251,3 +251,13 @@
 {"at": "2026-12-28T12:58:52Z", "subject": "TASK-16", "phase": "agent", "name": "reviewer", "seconds": 102.1, "brief": "BRF-007", "task": "PLAN-007/TASK-16", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-28T13:02:25Z", "subject": "TASK-16", "phase": "pipeline_wait", "name": "#1059", "seconds": 211.9, "brief": "BRF-007", "task": "PLAN-007/TASK-16", "result": "pass"}
 {"at": "2026-12-28T13:07:33Z", "subject": "PLAN-007", "phase": "branch_wait", "name": "epic/BRF-007 after 0edb723", "seconds": 299.4, "brief": "BRF-007", "task": "PLAN-007/TASK-16"}
+{"at": "2026-12-28T13:08:34Z", "subject": "Records: PLAN-007/TASK-16 (#1060)", "phase": "pipeline_wait", "name": "#1060", "seconds": 53.5, "brief": "BRF-007", "task": "PLAN-007/TASK-16", "result": "pass"}
+{"at": "2026-12-28T13:09:05Z", "subject": "TASK-17", "phase": "agent", "name": "coder", "seconds": 21.6, "brief": "BRF-007", "task": "PLAN-007/TASK-17", "work": "implementation", "result": "pass"}
+{"at": "2026-12-28T13:09:06Z", "subject": "TASK-17", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-007", "task": "PLAN-007/TASK-17", "result": "pass"}
+{"at": "2026-12-28T13:09:11Z", "subject": "TASK-17", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.1, "brief": "BRF-007", "task": "PLAN-007/TASK-17", "result": "pass"}
+{"at": "2026-12-28T13:09:16Z", "subject": "TASK-17", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 4.2, "brief": "BRF-007", "task": "PLAN-007/TASK-17", "result": "pass"}
+{"at": "2026-12-28T13:09:17Z", "subject": "TASK-17", "phase": "push", "name": "git push", "seconds": 1.8, "brief": "BRF-007", "task": "PLAN-007/TASK-17", "result": "pass"}
+{"at": "2026-12-28T13:10:37Z", "subject": "TASK-17", "phase": "agent", "name": "reviewer", "seconds": 75.0, "brief": "BRF-007", "task": "PLAN-007/TASK-17", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-28T13:11:24Z", "subject": "TASK-17", "phase": "agent", "name": "reviewer", "seconds": 47.4, "brief": "BRF-007", "task": "PLAN-007/TASK-17", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-28T13:14:13Z", "subject": "TASK-17", "phase": "pipeline_wait", "name": "#1061", "seconds": 168.6, "brief": "BRF-007", "task": "PLAN-007/TASK-17", "result": "pass"}
+{"at": "2026-12-28T13:20:03Z", "subject": "PLAN-007", "phase": "branch_wait", "name": "epic/BRF-007 after b29abb7", "seconds": 341.0, "brief": "BRF-007", "task": "PLAN-007/TASK-17"}
