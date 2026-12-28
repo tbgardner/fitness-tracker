@@ -1,0 +1,81 @@
+id: REV-TASK-7-r1
+type: review
+task: PLAN-006/TASK-7
+change_request: "pull request #1001"
+commit: "1b41cf3753c028b2ef87b92879991a9d0775b240"
+round: 1
+date: 2026-12-28
+packet: "372397867edf4ff5ee7318c089165e5cc5b4271ef2e85f8ae947aa41eef64ba6"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-006 §5.2"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/RestSupport.kt:45 (REST#TIMER with on BOOL and changedAt S)"
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/RestSupport.kt:59 (REST#EXERCISE#<id> with seconds N and changedAt S)"
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/OldFormItems.kt:34-52 (a set has no finishedAt; drop only when true, as backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:240-242 writes it)"
+    - id: "ARCH-006 §9"
+      verdict: met
+      evidence:
+        - "No token, set time or rest setting is logged. Refusal messages hold only the made-up id (MadeUpUser.kt:25)."
+    - id: "ARCH-006 §11.2"
+      verdict: met
+      evidence:
+        - "Only fixed accounts (ApiUser.kt:70-82, FixedAccounts.prepare) and DynamoDB requests on fitness-dev are used. The deletion runs on a made-up partition from the test JVM (MadeUpUser.kt:56-66), so it needs no sign-up and deletes no account."
+        - "The test role allows dynamodb:Query, BatchWriteItem and DeleteItem on the dev table only (infra/lib/test-role.ts:105), which is all DynamoDbUserData uses."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdPrivacyNoticeSmokeE2eProdTest.kt"
+      text: "The pull-request e2e-prod step runs only tests matching '*ProdSmokeE2eProdTest*' (.github/workflows/pr-pipeline.yml:227-228). The name ProdPrivacyNoticeSmokeE2eProdTest does not contain that string, so neither smoke test runs on a pull request. That includes the offline test of PrivacyNotice.parse. They run only in the post-prod-deployment e2eProdTest run (.github/workflows/deploy.yml:685). Before then, the only proof is the author's local run against the stand-in. The infra part, which reads the same text and version from the file, does run on every pull request (pr-pipeline.yml:313)."
+      suggestion: "Rename the class so the pull-request filter picks it up, for example PrivacyNoticeProdSmokeE2eProdTest, or widen the filter in a change to the pipeline file."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/RestSupport.kt:30"
+      text: "inSecondSession closes the second FitnessApiClient but does not sign out the second App. Its session stays valid on dev until its tokens expire. This is harmless on a fixed test account and matches apiTestAs, which also only closes its client."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/RestSupport.kt:45-100"
+      text: "putRestTimerItem, putRestTimeItem and sortKeysOf take any sub without the prefix guard. They only put or read, and only in fitness-dev through the dev test role. The DoD asks for the guard on deletion only, and every deleting helper has it (MadeUpUser.kt:56-66). The refusal test covers deleteAll, deleteProfile, remaining, putItems, an empty id, the bare prefix and an id with '#'."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/harness/RestHarnessSmokeTest.kt"
+      text: "The new test methods have new fixed-account keys. On the first dev run in a slot, FixedAccounts.prepare signs up each missing fixed account once; later runs reuse it. This is the accepted fixed-account pattern (FLC-046, TST-001/TST-006 test_data). It is guarded by SignUpCap and costs $0 within the 10,000 free monthly users of ARCH-006 §11.2. No test signs up per run, and none deletes a real account."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Scope and existing tests"
+      text: "Only tests/acceptance/src/**, the paths of COMP-11, is touched. pages.ts is a pure extract (privacyPage now calls parsePrivacyPage with the same steps). Existing users of privacyPage (privacy-notice-providers.test.ts:11, domain-gate-mail.test.ts:257) are unchanged. OldSet's new drop defaults to false, so existing uses (RepeatedSaveAndDropTest, BodyweightExercisesTest, OldFormItemsSmokeTest) still write exactly the items they wrote before. No assertion of an existing acceptance test is changed. Catalogue.exercises reads the same id, name and main as before, plus an optional rest."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

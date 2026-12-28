@@ -108,3 +108,11 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/992
   status: to_confirm
   risk: unsettled question
+- id: D-8
+  at: '2026-12-28T06:48:28Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-7
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1001
+  status: to_confirm
+  risk: sensitive code
