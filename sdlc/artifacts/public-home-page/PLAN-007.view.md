@@ -1,6 +1,6 @@
-# PLAN-007 v2 — Fiare — public home page at fiare.app
+# PLAN-007 v3 — Fiare — public home page at fiare.app
 
-> Generated from `PLAN-007.yaml` — do not edit. Status: **approved**. Parent: ARCH-007 v1, TST-007 v2, UXD-007 v1.
+> Generated from `PLAN-007.yaml` — do not edit. Status: **draft**. Parent: ARCH-007 v1, TST-007 v2, UXD-007 v1.
 
 **24 tasks** — 23 agent, 1 human — in 8 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 

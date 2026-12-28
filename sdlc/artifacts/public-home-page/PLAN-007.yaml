@@ -1,8 +1,8 @@
 id: PLAN-007
 type: plan
 title: Fiare — public home page at fiare.app
-version: 2
-status: approved
+version: 3
+status: draft
 parents:
 - id: ARCH-007
   version: 1
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-28'
-approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
-approved_at: 2026-12-28
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: 'Walking skeleton: addresses and harnesses'
@@ -908,7 +908,7 @@ tasks:
   - ARCH-007 §4 D-8
   definition_of_done:
   - CDK assertions hold each part of the policy and that a changed inline script changes its hash
-  - The local browser tests pass with the headers in Chromium, Firefox and WebKit, without a policy message in the browser's console
+  - 'With the headers, the local browser tests in Chromium pass: e2e-prod against the stand-in, and in the browser e2e level no case fails that passes without the headers. A probe of /, /about and /app/ in Chromium, Firefox and WebKit against the stand-in shows every D-8 header and no policy message in the browser''s console. The full run in Firefox and WebKit with the headers is TASK-24''s release matrix against dev.'
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
@@ -1069,6 +1069,7 @@ tasks:
   - The Outputs table of runbooks/TASK-24.md is filled in
   - 'The e2e-prod part of the production run is green: TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1, TC-6.1.2'
   - TC-6.3.1 is confirmed with a screenshot
+  - The release matrix runs against dev with the D-8 headers deployed, and no browser shows a policy message in its console.
 renumbered: []
 open_questions:
 - id: Q-1
@@ -1100,3 +1101,7 @@ changelog:
   date: '2026-12-28'
   author: Claude (planning agent, sdlc/run revise), for the tech lead
   change: 'Parent TST-007 v1 -> v2, from TASK-9''s Q-TASK-9-1 (the www rows of TC-4.1.2 can''t pass on the local stand-in). Answer: a fast-lane change in COMP-11 (tests/acceptance-helper) so the www rows run on the local stand-in, with no acceptance test changed; TASK-9 keeps its ACCEPTANCE_WWW_ADDRESSES gate. No change to tasks, scope, coverage, dependencies or numbering. v1 was approved on 2026-12-28 by Tiberiu Gradinariu (tech lead)'
+- version: 3
+  date: '2026-12-28'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'From TASK-22''s Q-TASK-22-1. Answer: option (a), with the three-browser proof in TASK-24''s release matrix, not the dev deploy run (it starts e2eBrowserTest without acceptance.browser, so Chromium only). TASK-22 definition_of_done item 2 now asks for Chromium local tests, a three-browser header probe against the stand-in, and leaves the full Firefox and WebKit run to TASK-24; TASK-24 definition_of_done adds that the release matrix runs against dev with the D-8 headers and no browser shows a policy message. No change to scope, coverage, dependencies or numbering. v2 was approved on 2026-12-28 by AI gate (gate-reviewer@3, claude-opus-5-5)'
