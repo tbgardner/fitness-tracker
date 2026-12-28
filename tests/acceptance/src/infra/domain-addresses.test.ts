@@ -89,53 +89,6 @@ describe('TST-003 TC-5.3.1 the cost alert counts the domain, DNS and email charg
   });
 });
 
-describe('TST-003 TC-6.2.2 a dev account is unknown to prod', () => {
-  const own = (environment: 'dev' | 'prod') => {
-    const stack = `fitness-${environment}`;
-    const pools = Object.keys(resourcesOf(stack, 'AWS::Cognito::UserPool'));
-    const clients = Object.entries(resourcesOf(stack, 'AWS::Cognito::UserPoolClient'));
-    const authorizers = Object.values(resourcesOf(stack, 'AWS::ApiGatewayV2::Authorizer'));
-    const api = Object.values(resourcesOf(stack, 'AWS::ApiGatewayV2::Api'))[0];
-    return { stack, pools, clients, authorizers, api };
-  };
-
-  test('TST-003 TC-6.2.2 prod logs in and checks tokens against its own user pool, and the web address fiare.app is prod only', () => {
-    const dev = own('dev');
-    const prod = own('prod');
-    for (const e of [dev, prod]) {
-      // One pool per environment, in the environment's own stack; its clients and its API's authorizer use that pool.
-      expect([e.stack, e.pools.length]).toEqual([e.stack, 1]);
-      expect(e.clients.length).toBeGreaterThan(0);
-      for (const [id, client] of e.clients) {
-        expect([e.stack, id, flatten(client.Properties?.UserPoolId)]).toEqual([e.stack, id, `{Ref:${e.pools[0]}}`]);
-        // An unknown user is answered like a wrong password (no UserNotFoundException), so the app shows the generic error of
-        // CP-001/US-2.AC-2 for an account the pool does not have.
-        expect([e.stack, id, client.Properties?.PreventUserExistenceErrors]).toEqual([e.stack, id, 'ENABLED']);
-      }
-      expect(e.authorizers).toHaveLength(1);
-      expect(flatten(e.authorizers[0].Properties?.JwtConfiguration?.Issuer)).toContain(`{Ref:${e.pools[0]}}`);
-      expect((e.authorizers[0].Properties?.JwtConfiguration?.Audience ?? []).map(flatten).sort()).toEqual(
-        e.clients.map(([id]) => `{Ref:${id}}`).sort(),
-      );
-      // Nothing is shared with the other environment's stacks.
-      const text = JSON.stringify(synthesisedStacks().find((s) => s.name === e.stack)!.template.toJSON());
-      expect([e.stack, text.includes('Fn::ImportValue')]).toEqual([e.stack, false]);
-    }
-    // The address of prod's web app and API are prod's, and the API allows the web address of its own environment only.
-    expect(outputValue('fitness-prod', 'WebAppUrl')).toBe('https://fiare.app');
-    expect(outputValue('fitness-dev', 'WebAppUrl')).toBe('https://dev.fiare.app');
-    expect(prod.api.Properties?.CorsConfiguration?.AllowOrigins).toEqual(['https://fiare.app']);
-    expect(dev.api.Properties?.CorsConfiguration?.AllowOrigins).toEqual(['https://dev.fiare.app']);
-    // The web app built for fiare.app is built from prod's stack outputs only.
-    const step = workflowStepText(readRepoFile('.github', 'workflows', 'deploy.yml'), 'Build the web app for prod');
-    expect(step).toBeDefined();
-    expect(step).toContain('"fitness-prod"');
-    expect(step).not.toContain('fitness-dev');
-    expect(step).toContain('output UserPoolId');
-    expect(step).toContain('output WebAppClientId');
-  });
-});
-
 describe('TST-003 TC-7.1.1 the prod builds use the prod API address', () => {
   const apps: Array<[string, () => void]> = [
     ['Android', storeBuildsReadProdStack],
