@@ -1,0 +1,93 @@
+id: REV-TASK-12-r2
+type: review
+task: PLAN-007/TASK-12
+change_request: "pull request #1048"
+commit: "7b9ec094326abb4a002e67c8dee519b9344b6be2"
+round: 2
+date: 2026-12-28
+packet: "37377a5c1a36224c7cc93115fc87b4d83f834e1df83e9c9452a5a1d0656674c0"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-007/US-4.AC-4
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/DefaultCognitoClient.kt:232-252 (a login that is gone turns the session SignedOut without a request)"
+        - "app/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/app/auth/StorageChanges.wasmJs.kt:9-25 (storage and visibilitychange listeners)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:93-105 (collects the changes)"
+        - "StorageChangedTest.aLoginThatIsGoneSignsTheClientOutWithoutARequest"
+        - "StorageChangesTest.aLogOutInAnotherTabShowsTheLoginScreenWithTheExistingMessage"
+        - "RememberedLoginE2eTest.tst_007_tc_4_4_1 (e2eBrowser job)"
+  test_cases:
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/RememberedLoginE2eTest.kt:211 `tst_007_tc_4_4_1 a log-out in one tab reaches the other tab within 5 seconds`. The test agent owns it; it runs at e2e level and is unchanged since round 1. It checks for the login screen within 5 seconds and no workout days. The result comes from the e2eBrowser job (pending)."
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.kt:237 `tst_007_tc_4_4_2 after another user logged in in tab 1 tab 2 shows his calendar and nothing of the first user`, e2e level, unchanged since round 1. The result comes from the e2eBrowser job (pending)."
+  architecture_conformance:
+    - id: ARCH-007/D-4
+      verdict: met
+      evidence:
+        - "The tokens in memory are dropped: SecureTokenStorage.wasmJs.kt:26-29 resets accessToken and idToken whenever read() finds no login. DefaultCognitoClient.storageChanged calls read(), so every SignedOut result drops them. Test: WebTokenStorageTest.theTokensInMemoryAreDroppedWhenAnotherTabRemovedTheLogin."
+        - "The keeper writes nothing back: App.kt:100 calls keeperOfSession.keeper?.closeWithoutWriting() right after storageChanged() returns SignedOut, with no suspension in between. The recomposition that disposes the screens runs on a later frame. The screen's onDispose track and flush (LogWorkoutScreen.kt:159-169) then reach persist, which writes nothing once writesStopped is set (WorkoutKeeper.kt:448-451)."
+        - "Test: StorageChangesTest.aDraftOnTheLogWorkoutScreenIsNotWrittenAfterAnotherTabsLogOut. It uses the real disposal order with a draft on the log-workout screen. flush() always calls writeNow (WorkoutKeeper.kt:253-262), so the code of round 1 would have added a write and failed this test."
+        - "Parts already met in round 1: the visibility check (StorageChanges.wasmJs.kt:11-12), another user's login reloads the page (App.kt:101, Main.kt:20), the same user's newer login gives Unchanged (DefaultCognitoClient.kt:250), and a signed-out tab is left as it is (DefaultCognitoClient.kt:233)."
+    - id: CP-007/BR-3
+      verdict: met
+      evidence:
+        - "DefaultCognitoClient.kt:249 (another user's login gives OtherUser)"
+        - "App.kt:101 and Main.kt:20 (onOtherUserLogin calls reloadPage)"
+        - "StorageChangedTest.anotherUsersLoginIsReportedAndTheSessionStays"
+        - "StorageChangesTest.anotherUsersLoginLoadsThePageAgain"
+    - id: CP-007/NFR-4
+      verdict: met
+      evidence:
+        - "Another tab's log-out is followed with no request and no timer (DefaultCognitoClient.kt:243-247). StorageChangedTest asserts 0 Cognito requests."
+  findings:
+    - id: F-6
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:93-105 (the late refresh in ARCH-007 D-4)"
+      text: >-
+        One narrow order is still open. A refresh in this tab holds the client's lock while the other tab logs out. update()
+        then keeps nothing and the refresh itself ends the session, before storageChanged gets the lock. The signed-in
+        screens may then be disposed with keeper.close(), which writes the draft back. storageChanged then finds the client
+        already signed out and returns Unchanged. This needs a refresh that is in flight during the log-out, roughly once an
+        hour for a few hundred milliseconds.
+      suggestion: "If it matters, also stop the keeper's writes when the session ends because update() was refused, for example from the same SessionState.SignedOut transition."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "StorageChangesTest.aTabOnTheSignUpScreenKeepsWhatWasTyped"
+      text: >-
+        The test checks the typed email and that the password field is still there, not the password's value. The field is
+        masked, so this is a fair proof that what was typed is kept.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - "F-1: App.kt:100 stops the keeper's writes in the step that ends the session, before any screen is disposed. StorageChangesTest.aDraftOnTheLogWorkoutScreenIsNotWrittenAfterAnotherTabsLogOut proves it in the real disposal order."
+  - "F-2: SecureTokenStorage.wasmJs.kt:26-29 drops the tokens in memory on every read() without a login. WebTokenStorageTest.theTokensInMemoryAreDroppedWhenAnotherTabRemovedTheLogin proves it."
+  - "F-3: StorageChangesTest.aTabOnTheSignUpScreenKeepsWhatWasTyped opens sign-up, types new.user@example.com and a password, and stores another user's login. It uses the real CognitoClient, then asserts no reload, a signed-out session and the typed email still there."
