@@ -4,7 +4,7 @@ id: FLC-152
 version: 1
 type: maintenance          # the Android run script and the dev workflow only: no product behaviour, no artifact and no case changes
 title: "Put the earlier Android app on the emulator before the blackbox tests"
-status: approved                           # draft | in_review | approved | done | rejected
+status: done                               # draft | in_review | approved | done | rejected — done 2026-12-28: #1080 merged (cacb772)
 resolves_questions: [PLAN-007/Q-TASK-20-1]
 origin: >
   PLAN-007/TASK-20's Q-TASK-20-1: the Android rows of TC-5.3.1 and TC-5.3.2 run on the app built from the last commit before the move.

@@ -375,3 +375,17 @@ entries:
   link: sdlc/reviews/gates/FLC-152-v1-r1.yaml
   status: to_confirm
   task: TASK-20
+- id: D-35
+  at: '2026-12-28T15:11:39Z'
+  kind: flc_done
+  subject: FLC-152
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: With a fake adb and a fake Gradle, the
+    blackbox module and an existing file: one push to /data/local/tmp/earlier-app-debug.apk, after the wait and before Gradle;
+    no push output on the console; exit 0; The same with EARLIER_APP_APK empty or not set: no push, exit 0; The same with
+    a missing file, or a push that fails: the message is printed, Gradle still runs, exit 1; MODULES=acceptance-android with
+    the variable set: no push; deploy.yml passes check-deploy-gate.py structure, and actionlint in the pull-request pipeline;
+    The sdlc validators and the pull-request pipeline pass; After the merge: TASK-20 merges the protected branch into its
+    branch, and in a deploy run with its tests TC-5.3.1 and TC-5.3.2 pass on Android, or fail for another reason than the
+    missing earlier app; Q-TASK-20-1 is closed on PLAN-007/TASK-20''s change request as resolved by FLC-152'
+  link: '#1080 merged (cacb772)'
+  status: to_confirm
