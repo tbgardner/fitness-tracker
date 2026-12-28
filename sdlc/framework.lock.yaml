@@ -1,7 +1,7 @@
 # Written by sdlc/framework (sdlc/tools/framework.py). Do not edit: run `sdlc/framework upgrade <tag>`.
 source: https://github.com/tbgardner/sdlc-framework
-version: 0.12.0
-commit: 439131b48a8aedc13aa7001aca716bc59bafbda9
+version: 0.12.1
+commit: 4ab06739de4d6bfa621b3954cb7292ed48bf8d1f
 installed: '2026-12-28'
 owned:
 - sdlc/README.md
@@ -29,7 +29,7 @@ files:
   adapters/claude-code/settings.example.json: 37d323a25d2823e32272186ad6992ac4c0e89f20aa33b870f8152eda1e4eb389
   adapters/github/platform.py: 2e8cb328a158c2fce3a7fda72b6dab1ee7a507a516d337130c7742af45db72b1
   adapters/gitlab/platform.py: 4462279c9af5260d911b48cd7a208488407d0aebede9b8aa2522c2479598c906
-  sdlc/LESSONS.md: 21a150efcaf5e3673af3daa0dd1140d3e91a1b1bf8bd67494d120c052eecb4ab
+  sdlc/LESSONS.md: 0d9592ecaf0808a7bdacceb17340d73cb4c2182b9ae28da7292e3fe520bd5558
   sdlc/README.md: 934003afea8f7826ac10c81e11077806c1621e2d16a2ac6d9838d4d19069ea78
   sdlc/agents/README.md: d30a848fa778d8f840507523988ccafee931c0a6d3ee0f90da0ca01e8ac32978
   sdlc/agents/_shared.md: 3c4614412c057341c6d6f2502fb672ce1b0b6b4fc4abe7de22d571e468173c58
@@ -104,7 +104,7 @@ files:
   sdlc/tools/linkify.py: 17912f2d24a33d233dade17f3d29312ec0d7a9996f3daff100a36952a5fce05c
   sdlc/tools/md_rules.py: 7cf9aaa0c7e0290b3b9dc57afd1c66ef0cb5b229be1e4d3e16bc229cf4388167
   sdlc/tools/migrate_names.py: 5cc1ef4b7f0f3ff0ef5fe5b9ad60ffae2d73e2d9fd61756aee512ca70a370173
-  sdlc/tools/question_text.py: 528d465bf2bbaa25829e9ba56dffa83ad6e5b47237baf9452dce367cb290581e
+  sdlc/tools/question_text.py: 0e0386c58838e6190c1eb925d58d6cc155855f67d31addb6e8583a4e4f939142
   sdlc/tools/readiness.py: 1e43ae769c4a7ba7b8b02307155078712edaca9b4eb2081fdc830ab92ca24009
   sdlc/tools/render_plan.py: 1ac9d662fac4b417500f1e2f95055d0cdd04735b29a3eb5917d4e5c6f9025187
   sdlc/tools/retire.py: 40a6f77843142c6aa76579aaed4d6a9c676d22b25c581c3f478661c964773dbc
