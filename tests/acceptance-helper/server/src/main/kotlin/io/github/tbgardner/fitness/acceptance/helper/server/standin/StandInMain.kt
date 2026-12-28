@@ -100,8 +100,13 @@ fun main() {
         )
 
     val executor = Executors.newVirtualThreadPerTaskExecutor()
+    // ARCH-007 D-8: the headers CloudFront sends with every file; Cognito is reached at its own name, the sign-in address is the Cognito port.
+    val securityHeaders = SecurityHeaders.forPages(
+        pagesDir,
+        listOf("https://$COGNITO_HOST", "https://127.0.0.1:$cognitoPort", "https://localhost:$cognitoPort"),
+    )?.headers.orEmpty()
     val web = HttpServer.create(InetSocketAddress(LOOPBACK, webPort), 0).apply {
-        createContext("/") { exchange -> exchange.guarded { serveWeb(it, site, gateway) } }
+        createContext("/") { exchange -> exchange.guarded { serveWeb(it, site, gateway, securityHeaders) } }
         setExecutor(executor)
         start()
     }
@@ -217,7 +222,7 @@ private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: 
 }
 
 /** The API, and the web app's pages when there is a [webDir]. */
-private fun serveWeb(exchange: HttpExchange, site: Site, gateway: ApiGateway) {
+private fun serveWeb(exchange: HttpExchange, site: Site, gateway: ApiGateway, securityHeaders: Map<String, String> = emptyMap()) {
     val method = exchange.requestMethod
     val path = exchange.requestURI.path
     // A navigation is the browser opening a page; every other request is the app calling the API.
@@ -238,11 +243,11 @@ private fun serveWeb(exchange: HttpExchange, site: Site, gateway: ApiGateway) {
     // null: today's layout's fallback for an address nothing answers, the web app's index.html (when there is a web app).
     val answer = site.answer(host, path, exchange.requestURI.rawQuery)
     if (answer?.location != null) {
-        return exchange.reply(answer.status, "text/plain", ByteArray(0), mapOf("Location" to answer.location))
+        return exchange.reply(answer.status, "text/plain", ByteArray(0), mapOf("Location" to answer.location) + securityHeaders)
     }
     val target = answer?.file ?: (if (answer == null) site.fallback() else null)
-        ?: return exchange.reply(404, "text/plain", "not found".toByteArray())
-    exchange.reply(200, contentType(target.name), Files.readAllBytes(target.toPath()))
+        ?: return exchange.reply(404, "text/plain", "not found".toByteArray(), securityHeaders)
+    exchange.reply(200, contentType(target.name), Files.readAllBytes(target.toPath()), securityHeaders)
 }
 
 private fun contentType(name: String): String = when (name.substringAfterLast('.', "")) {
