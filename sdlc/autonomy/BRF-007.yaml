@@ -75,3 +75,10 @@ entries:
   text: BRF-007 and BRF-006 now change the same lines in tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt
   link: null
   status: noted
+- id: D-9
+  at: '2026-12-28T09:28:16Z'
+  kind: clash
+  subject: BRF-007
+  text: BRF-007 and BRF-006 now change the same lines in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt
+  link: null
+  status: noted
