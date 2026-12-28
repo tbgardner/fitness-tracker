@@ -98,15 +98,15 @@ class SignUpFixture(private val testKey: String) : AutoCloseable {
 
     /**
      * The test's fixed pending account for [caseEmail], for a test that leaves it pending (TST-001 test_data): signed up in an earlier
-     * run, or now when it has none. [label] tells two accounts with the same email in one test apart.
+     * run, or now when it has none. [label] tells two accounts of one test and email apart, such as [FixedAccounts.timeBlock].
      */
     suspend fun fixedPendingAccount(caseEmail: String, password: String = CASE_PASSWORD, label: String = ""): PendingAccount =
         // "pending" is part of the key: a verified fixed account of the same test and email must not share the address
         FixedAccounts.preparePending(FixedAccounts.email(caseEmail, "$testKey|pending|$label"), password)
 
-    /** The test's fixed verified account for [caseEmail], with no failed logins; returns its email. */
-    suspend fun fixedVerifiedAccount(caseEmail: String, password: String = CASE_PASSWORD): String =
-        FixedAccounts.email(caseEmail, testKey).also { FixedAccounts.prepare(it, password) }
+    /** The test's fixed verified account for [caseEmail], with no failed logins; returns its email. [label] as for a pending one. */
+    suspend fun fixedVerifiedAccount(caseEmail: String, password: String = CASE_PASSWORD, label: String = ""): String =
+        FixedAccounts.email(caseEmail, "$testKey|verified|$label").also { FixedAccounts.prepare(it, password) }
 
     /** A brand-new pending account for [caseEmail], signed up on [app], whose sign-up code has been stored. */
     suspend fun pendingAccount(caseEmail: String, password: String = CASE_PASSWORD, app: App = App()): PendingAccount {
@@ -135,9 +135,9 @@ class SignUpFixture(private val testKey: String) : AutoCloseable {
     }
 
     /** The account of an example row for [caseEmail]: the test's fixed one, which the test must leave as it is. */
-    suspend fun rowAccount(caseEmail: String, account: Account): RowAccount = when (account) {
-        Account.PENDING -> fixedPendingAccount(caseEmail).let { RowAccount(it.email, AccountStatus.PENDING, it.signUpCode, null) }
-        Account.VERIFIED -> fixedVerifiedAccount(caseEmail).let {
+    suspend fun rowAccount(caseEmail: String, account: Account, label: String = ""): RowAccount = when (account) {
+        Account.PENDING -> fixedPendingAccount(caseEmail, label = label).let { RowAccount(it.email, AccountStatus.PENDING, it.signUpCode, null) }
+        Account.VERIFIED -> fixedVerifiedAccount(caseEmail, label = label).let {
             RowAccount(it, AccountStatus.VERIFIED, CodeCatcher.newestVerifyCode(it), null)
         }
         Account.NONE -> RowAccount(unknownEmail(caseEmail), AccountStatus.NONE, null, null)

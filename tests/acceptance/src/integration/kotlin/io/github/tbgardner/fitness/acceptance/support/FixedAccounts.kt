@@ -11,6 +11,8 @@ import software.amazon.awssdk.services.dynamodb.model.DeleteRequest
 import software.amazon.awssdk.services.dynamodb.model.WriteRequest
 import java.security.MessageDigest
 import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.fail
@@ -45,6 +47,13 @@ object FixedAccounts {
         val (local, domain) = caseEmail.split("@").also { require(it.size == 2 && it[1] == "example.com") }
         return "$local+fixed-$slot-${hash("$testKey|$caseEmail")}@$domain".lowercase()
     }
+
+    /**
+     * A part of the test key for a test whose own request Cognito must still accept: the two-hour block of the day (UTC), so such a
+     * test has 12 accounts and each serves only a few runs a day. Cognito accepts 5 new-code requests and 15 wrong codes of an account
+     * and then refuses more for over 50 minutes (measured on dev, 2026-12-28).
+     */
+    fun timeBlock(): String = "block ${LocalTime.now(ZoneOffset.UTC).hour / 2}"
 
     /**
      * The calling test: the first frame of a test method (named `tc_…`) outside this support package, or else the first frame

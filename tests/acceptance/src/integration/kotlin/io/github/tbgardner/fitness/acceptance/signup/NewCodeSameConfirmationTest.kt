@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.acceptance.signup
 
 import io.github.tbgardner.fitness.acceptance.support.Account
 import io.github.tbgardner.fitness.acceptance.support.App
+import io.github.tbgardner.fitness.acceptance.support.FixedAccounts
 import io.github.tbgardner.fitness.acceptance.support.assertStatus
 import io.github.tbgardner.fitness.acceptance.support.signUpTest
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -24,7 +25,7 @@ class NewCodeSameConfirmationTest(private val row: Row) {
     @Test
     fun tc_1_8_1_newCodeRequestGivesTheSameConfirmationForEveryEmail() = signUpTest {
         // Given the email in the table
-        val given = rowAccount(row.email, row.account)
+        val given = rowAccount(row.email, row.account, FixedAccounts.timeBlock())
         val app = App()
         assertStatus(given.status, given.email, "before: the row's account")
 

@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.acceptance.signup
 import io.github.tbgardner.fitness.acceptance.support.AccountStatus
 import io.github.tbgardner.fitness.acceptance.support.CODE_NOT_SENT
 import io.github.tbgardner.fitness.acceptance.support.CodeCatcher
+import io.github.tbgardner.fitness.acceptance.support.FixedAccounts
 import io.github.tbgardner.fitness.acceptance.support.assertNoTokensAndSignedOut
 import io.github.tbgardner.fitness.acceptance.support.assertSignedInAs
 import io.github.tbgardner.fitness.acceptance.support.assertStatus
@@ -65,7 +66,7 @@ class CodeEntryAfterSignUpTest {
     fun tc_1_12_1_newCodeOnTheCodeEntryAfterSignUpIsEmailed() = signUpTest {
         // Given a pending account for again.user@example.com with password Lift2026, on the code entry shown after sign-up
         // (no app restart)
-        val account = fixedPendingAccount("again.user@example.com", "Lift2026")
+        val account = fixedPendingAccount("again.user@example.com", "Lift2026", FixedAccounts.timeBlock())
 
         // When the user asks for a new code
         val result = account.app.client.resendCode(account.email)

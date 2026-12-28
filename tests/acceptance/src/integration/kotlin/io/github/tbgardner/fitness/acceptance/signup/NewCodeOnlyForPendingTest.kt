@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.acceptance.signup
 import io.github.tbgardner.fitness.acceptance.support.Account
 import io.github.tbgardner.fitness.acceptance.support.App
 import io.github.tbgardner.fitness.acceptance.support.CodeCatcher
+import io.github.tbgardner.fitness.acceptance.support.FixedAccounts
 import io.github.tbgardner.fitness.acceptance.support.assertStatus
 import io.github.tbgardner.fitness.acceptance.support.signUpTest
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -30,7 +31,7 @@ class NewCodeOnlyForPendingTest(private val row: Row) {
         // Given the email in the table
         val given = rowAccount(row.email, row.account)
         // (the pending account whose new code marks when the row's code would have been stored)
-        val marker = fixedPendingAccount("pending.user@example.com", label = "marker of ${row.account}")
+        val marker = fixedPendingAccount("pending.user@example.com", label = "marker of ${row.account}, ${FixedAccounts.timeBlock()}")
         val app = App()
         assertStatus(given.status, given.email, "before: the row's account")
 
