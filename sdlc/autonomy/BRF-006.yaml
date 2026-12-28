@@ -146,3 +146,11 @@ entries:
   text: BRF-006 and BRF-007 now change the same lines in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt
   link: null
   status: noted
+- id: D-13
+  at: '2026-12-28T08:57:13Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-12
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1021
+  status: to_confirm
+  risk: sensitive code
