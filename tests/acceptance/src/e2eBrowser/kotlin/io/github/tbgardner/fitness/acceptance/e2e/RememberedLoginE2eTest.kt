@@ -5,11 +5,9 @@ import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.Accounts
-import io.github.tbgardner.fitness.acceptance.e2e.support.FIXED_PASSWORD
 import io.github.tbgardner.fitness.acceptance.e2e.support.DotWorkout
+import io.github.tbgardner.fitness.acceptance.e2e.support.FIXED_PASSWORD
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
-import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
-import io.github.tbgardner.fitness.acceptance.e2e.support.closeBrowserAndOpen
 import io.github.tbgardner.fitness.acceptance.e2e.support.closeTabAndOpen
 import io.github.tbgardner.fitness.acceptance.e2e.support.daysAgo
 import io.github.tbgardner.fitness.acceptance.e2e.support.deleteEverythingTheSiteKept
@@ -41,22 +39,21 @@ import kotlin.test.assertTrue
  */
 class RememberedLoginE2eTest {
     @Test
-    fun `tst_007_tc_1_1_5 a browser that deleted what the site kept shows the home page`() =
-        e2eTest("TC-1.1.5") { accounts, newVisitor ->
-            // Given Ana logged in on this browser, and 8 days later the browser deleted everything that fiare.app kept in it
-            val visitor = newVisitor("TC-1.1.5")
-            visitor.logInAna(accounts, ana(accounts), visitor.daysAgo(1), DotWorkout.SQUAT)
-            visitor.passTime(Duration.ofDays(8))
-            visitor.deleteEverythingTheSiteKept()
-            visitor.screenshot("everything-deleted")
+    fun `tst_007_tc_1_1_5 a browser that deleted what the site kept shows the home page`() = e2eTest("TC-1.1.5") { accounts, newVisitor ->
+        // Given Ana logged in on this browser, and 8 days later the browser deleted everything that fiare.app kept in it
+        val visitor = newVisitor("TC-1.1.5")
+        visitor.logInAna(accounts, ana(accounts), visitor.daysAgo(1), DotWorkout.SQUAT)
+        visitor.passTime(Duration.ofDays(8))
+        visitor.deleteEverythingTheSiteKept()
+        visitor.screenshot("everything-deleted")
 
-            // When she opens https://fiare.app
-            visitor.closeTabAndOpen(DevStack.WEB_APP_URL)
+        // When she opens https://fiare.app
+        visitor.closeTabAndOpen(DevStack.WEB_APP_URL)
 
-            // Then the home page is shown
-            visitor.seeHomePage()
-            visitor.screenshot("home-page")
-        }
+        // Then the home page is shown
+        visitor.seeHomePage()
+        visitor.screenshot("home-page")
+    }
 
     @Test
     fun `tst_007_tc_3_3_1 a user who is logged in is not asked to log in when the page is reloaded or opened from a bookmark`() =
@@ -133,35 +130,34 @@ class RememberedLoginE2eTest {
         }
 
     @Test
-    fun `tst_007_tc_4_1_4 a new login after a log-out starts its own 30 days`() =
-        e2eTest("TC-4.1.4") { accounts, newVisitor ->
-            // Given Ana logged in on day 0 at 08:00, logged out on day 6, and logged in again on the same browser on day 6 at 09:00
-            val visitor = newVisitor("TC-4.1.4")
-            val email = ana(accounts)
-            val date = visitor.daysAgo(1)
-            visitor.logInAna(accounts, email, date, DotWorkout.SQUAT)
-            val firstLogin = visitor.clockNow()
-            visitor.setClock(firstLogin.plus(Duration.ofDays(6)))
-            visitor.page.reload()
-            visitor.seeSignedIn()
-            visitor.signOut()
-            visitor.seeLoginScreen()
-            visitor.setClock(firstLogin.plus(Duration.ofDays(6)).plus(Duration.ofHours(1)))
-            visitor.logIn(email, FIXED_PASSWORD)
-            visitor.seeSignedIn()
+    fun `tst_007_tc_4_1_4 a new login after a log-out starts its own 30 days`() = e2eTest("TC-4.1.4") { accounts, newVisitor ->
+        // Given Ana logged in on day 0 at 08:00, logged out on day 6, and logged in again on the same browser on day 6 at 09:00
+        val visitor = newVisitor("TC-4.1.4")
+        val email = ana(accounts)
+        val date = visitor.daysAgo(1)
+        visitor.logInAna(accounts, email, date, DotWorkout.SQUAT)
+        val firstLogin = visitor.clockNow()
+        visitor.setClock(firstLogin.plus(Duration.ofDays(6)))
+        visitor.page.reload()
+        visitor.seeSignedIn()
+        visitor.signOut()
+        visitor.seeLoginScreen()
+        visitor.setClock(firstLogin.plus(Duration.ofDays(6)).plus(Duration.ofHours(1)))
+        visitor.logIn(email, FIXED_PASSWORD)
+        visitor.seeSignedIn()
 
-            // When she opens https://fiare.app on day 30 at 08:05, more than 30 days after the first login and less than 30 days
-            // after the second
-            visitor.setClock(firstLogin.plus(Duration.ofDays(30)).plus(Duration.ofMinutes(5)))
-            visitor.closeTabAndOpen(DevStack.WEB_APP_URL)
+        // When she opens https://fiare.app on day 30 at 08:05, more than 30 days after the first login and less than 30 days
+        // after the second
+        visitor.setClock(firstLogin.plus(Duration.ofDays(30)).plus(Duration.ofMinutes(5)))
+        visitor.closeTabAndOpen(DevStack.WEB_APP_URL)
 
-            // Then the calendar with her workouts is shown at the app address, and she is not asked to log in
-            visitor.seeCalendarWithWorkout(date, DotWorkout.SQUAT)
-            visitor.screenshot("calendar")
-        }
+        // Then the calendar with her workouts is shown at the app address, and she is not asked to log in
+        visitor.seeCalendarWithWorkout(date, DotWorkout.SQUAT)
+        visitor.screenshot("calendar")
+    }
 
     @Test
-    fun `tst_007_tc_4_2_1 exactly 30 days after the login the home page and the login screen are shown, and using the app did not extend it`() =
+    fun `tst_007_tc_4_2_1 exactly 30 days after the login the home page and the login screen are shown`() =
         e2eTest("TC-4.2.1") { accounts, newVisitor ->
             // Given Ana logged in at 08:00 on day 0, has used the app every day since, the last time at 07:55 on day 30, and did
             // not log out
@@ -204,30 +200,29 @@ class RememberedLoginE2eTest {
         }
 
     @Test
-    fun `tst_007_tc_4_4_1 a log-out in one tab reaches the other tab within 5 seconds`() =
-        e2eTest("TC-4.4.1") { accounts, newVisitor ->
-            // Given Ana has the web app open in two tabs of one browser. Tab 2 shows her workout of the day before yesterday
-            val visitor = newVisitor("TC-4.4.1")
-            val date = visitor.daysAgo(2)
-            visitor.logInAna(accounts, ana(accounts), date, DotWorkout.SQUAT)
-            val tab1 = visitor.tab
-            val tab2 = visitor.openTab(DevStack.APP_URL)
-            visitor.useTab(tab2)
-            visitor.seeCalendarWithWorkout(date, DotWorkout.SQUAT)
-            visitor.screenshot("tab-2-before")
-            visitor.useTab(tab1)
+    fun `tst_007_tc_4_4_1 a log-out in one tab reaches the other tab within 5 seconds`() = e2eTest("TC-4.4.1") { accounts, newVisitor ->
+        // Given Ana has the web app open in two tabs of one browser. Tab 2 shows her workout of the day before yesterday
+        val visitor = newVisitor("TC-4.4.1")
+        val date = visitor.daysAgo(2)
+        visitor.logInAna(accounts, ana(accounts), date, DotWorkout.SQUAT)
+        val tab1 = visitor.tab
+        val tab2 = visitor.openTab(DevStack.APP_URL)
+        visitor.useTab(tab2)
+        visitor.seeCalendarWithWorkout(date, DotWorkout.SQUAT)
+        visitor.screenshot("tab-2-before")
+        visitor.useTab(tab1)
 
-            // When she logs out in tab 1, and nobody touches tab 2
-            visitor.signOut()
-            visitor.seeLoginScreen()
+        // When she logs out in tab 1, and nobody touches tab 2
+        visitor.signOut()
+        visitor.seeLoginScreen()
 
-            // Then within 5 seconds tab 2 shows the login screen and no workout data
-            tab2.page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN).setExact(true)).first()
-                .waitFor(Locator.WaitForOptions().setTimeout(WITHIN_MS))
-            assertEquals(0, workoutDaysShown(tab2.page), "tab 2 shows no workout data")
-            visitor.useTab(tab2)
-            visitor.screenshot("tab-2-after")
-        }
+        // Then within 5 seconds tab 2 shows the login screen and no workout data
+        tab2.page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN).setExact(true)).first()
+            .waitFor(Locator.WaitForOptions().setTimeout(WITHIN_MS))
+        assertEquals(0, workoutDaysShown(tab2.page), "tab 2 shows no workout data")
+        visitor.useTab(tab2)
+        visitor.screenshot("tab-2-after")
+    }
 
     @Test
     fun `tst_007_tc_4_4_2 after another user logged in in tab 1 tab 2 shows his calendar and nothing of the first user`() =

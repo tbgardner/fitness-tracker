@@ -109,8 +109,7 @@ fun Visitor.seeHomePage() {
 }
 
 /** The login button of the login screen. */
-private fun Visitor.loginButton(): Locator =
-    page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN).setExact(true))
+private fun Visitor.loginButton(): Locator = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN).setExact(true))
 
 /** No page the tab went through drew [text]. */
 fun Visitor.assertNeverDrew(text: String, what: String) {
