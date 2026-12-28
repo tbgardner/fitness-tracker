@@ -275,13 +275,14 @@ CHECK_PENDING = re.compile(r'required status checks? .*?\b(is|are) (expected|pen
 MERGE_WAIT_S, MERGE_RETRY_S = 1800, 10
 
 
-def merge_change_request(number, title, sha):
-    """Squash-merge the change request, only if its head is still `sha`. Returns the merge commit's sha. While GitHub
+def merge_change_request(number, title, sha, method='squash'):
+    """Merge the change request, only if its head is still `sha`: squashed, or with a merge commit (`method='merge'`), which keeps
+    its commits and their titles. Returns the merge commit's sha. While GitHub
     refuses because a required check hasn't finished, wait and try again; any other refusal raises at once."""
     start = time.time()
     while True:
         try:
-            return _api(f'{REPO}/pulls/{number}/merge', '-f', 'merge_method=squash', '-f', f'commit_title={title}',
+            return _api(f'{REPO}/pulls/{number}/merge', '-f', f'merge_method={method}', '-f', f'commit_title={title}',
                         '-f', f'sha={sha}', method='PUT')['sha']
         except RuntimeError as e:
             if not CHECK_PENDING.search(str(e)) or time.time() - start > MERGE_WAIT_S:

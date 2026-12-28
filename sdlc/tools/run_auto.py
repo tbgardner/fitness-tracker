@@ -3,7 +3,7 @@ Plan), `wave` (one start signal for a Plan wave), `auto` (one Brief from approve
 (what agents decided and AI gates approved, for the human to confirm)."""
 import datetime, glob, os, re, subprocess, sys, time, yaml
 from concurrent.futures import ThreadPoolExecutor
-from run_core import (ASIDE, AUTO, AUTO_DIR, BASE, CFG, GATE_DIR, HALT, PLAN, PLAN_ID, PLAN_REL, PLAN_SOURCE, REMOTE,
+from run_core import (ASIDE, AUTO, AUTO_DIR, BASE, BRIEF, CFG, GATE_DIR, HALT, PARALLEL, PLAN, PLAN_ID, PLAN_REL, PLAN_SOURCE, REMOTE,
     LIMIT_RE, ROOT, RUN_PY, STATE_DIR, TASKS, USE_FILE, _auto_save, _auto_state, _digest_count,
     agent_error, autonomy_for, hands_off_for, load_state, merged_tasks, open_tasks, over_cost, pending_digest, platform, report, resolve_plan, role_for, set_aside, sh,
     still_running, tasks_aside)
@@ -671,8 +671,21 @@ def cmd_use(a):
            nxt='`sdlc/run use PLAN-nnn` to change it, or `sdlc/run --plan PLAN-nnn <command>` for one command')
 
 
+def _restart(brief):
+    """This process again, with the settings and tools as they are in the checkout now."""
+    if PLAN_SOURCE == 'run.yaml':   # its own choice, which run.yaml may have changed
+        os.environ.pop('SDLC_PLAN', None)
+    print('auto: the protected branch is in; the run goes on with its settings and tools.', flush=True)
+    os.execv(sys.executable, [sys.executable, RUN_PY, 'auto', brief])
+
+
 def cmd_auto(a):
     """The autonomous run of one Brief: the next action, again and again, until a human gate or a hard stop."""
+    if BRIEF and a.brief != BRIEF:
+        report(f'nothing: this folder is for {BRIEF}.', ok=False)
+    if not BRIEF and a.brief in PARALLEL:
+        report(f'nothing: {a.brief} runs beside other Briefs, in a folder of its own (sdlc/run.yaml → parallel_briefs).',
+               nxt=f'`sdlc/run parallel start {a.brief}` makes the folder, or names it when it is there', ok=False)
     if autonomy_for(a.brief) != a.brief:
         report(f'nothing: the autonomous run mode is not on for {a.brief} (sdlc/run.yaml → autonomy: mode autonomous '
                f'or hands_off, briefs).', ok=False)
@@ -784,6 +797,9 @@ def cmd_auto(a):
         if effects.get('drafted'):
             st.setdefault('drafted', {})[effects['drafted']] = True
         _auto_save(a.brief, st)
+        if args[:2] == ['parallel', 'sync']:   # run.yaml and sdlc/run itself may be new
+            log.close()
+            _restart(a.brief)
         if effects.get('stop_after'):
             stop(f'{label} is built: the milestone waits for the PM\'s sign-off.',
                  nxt=f"try the demo, then `{' '.join(f'{k}={v}' for k, v in env.items())} sdlc/run accept {args[1]} "

@@ -49,6 +49,21 @@ def meta_of(path):
     return (front_matter(text) if path.endswith('.md') else (yaml.safe_load(text) or {})), text
 
 
+BESIDE = """## Built at the same time
+
+Another Brief is built on its own branch while this one is, and both are merged into the main branch when they are done:
+
+{which}
+
+Read its Architecture and Plan as far as they exist. In the Architecture, list under the risks the files that both are expected to
+change, and keep that list short: put new code into files of its own, and change a shared file only where you have to. Only one of the two
+may add or replace a store (a table, a user pool, a bucket, a key, a secret): both use one dev environment, one after the other, and a
+deployment of the one would remove the other's. If both need one, say so in an open question. In the Plan, put the tasks that change the
+shared files early.
+
+"""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('step', choices=list(CARD)); ap.add_argument('brief')
@@ -58,6 +73,7 @@ def main():
     ap.add_argument('--context', nargs='*', default=[], help='other artifacts to inline, not parents (any status)')
     ap.add_argument('--autonomous', action='store_true')
     ap.add_argument('--hands-off', action='store_true', help='with --autonomous: the Brief runs hands-off after its Plan')
+    ap.add_argument('--beside', action='append', default=[], metavar='BRF-nnn=REF', help='a Brief built at the same time, and its branch')
     ap.add_argument('--findings', help='a gate round asked for changes: its findings (file)')
     ap.add_argument('-o', '--out'); ap.add_argument('--root')
     a = ap.parse_args()
@@ -112,6 +128,9 @@ def main():
     else:
         job = (f"Draft {a.target}{part}, version 1, status `draft`, as {FILES[a.step].format(id=a.target)} in `{folder}/`, "
                f"from the template. Set `parents` to: {', '.join(f'{p} v{v}' for p, v, _, _ in parents) or a.brief}.")
+    beside = '' if not a.beside else BESIDE.format(which='\n'.join(
+        f'- {b} on `{ref}`: `git ls-tree -r --name-only {ref} sdlc/artifacts/` lists its artifacts, `git show {ref}:<path>` shows one'
+        for b, ref in (x.split('=', 1) for x in a.beside)))
     header = f"""# Step packet — {a.step}{part} for {a.brief}: {a.target}
 
 - step: {a.step}{part}
@@ -129,7 +148,7 @@ conventions below. Write only inside `{folder}/`. Write plain IDs; links are add
 yourself before you finish (conventions: the checker for this artifact; also `python3 sdlc/tools/checklinks.py` on
 Markdown files) and fix what it finds. Commit on this branch with a message starting "{a.target}"; don't push.
 
-{HANDS_OFF + chr(10) if a.hands_off else ''}{questions}
+{beside}{HANDS_OFF + chr(10) if a.hands_off else ''}{questions}
 
 ## Hand-over (end your run with exactly this block)
 

@@ -297,6 +297,31 @@ your own tests that need no dev environment run before each round of tests on de
 there; the script puts its JUnit XML into `{results}`. A constitution that asks for a human review of
 some code needs a new version before this mode may review it with agents. The rules: orchestrator card, Hands-off mode.
 
+### Several Briefs at once: `parallel_briefs`
+
+Two hands-off Briefs can be built side by side, each on its own branch and in its own folder. `main` only gets finished Briefs. The
+rules: orchestrator card, Parallel Briefs.
+
+1. **Settings,** merged into `main`: a block of fast-lane numbers per Brief, used by nobody else. `sdlc/templates/run.yaml` shows them and what
+   the pipeline needs once (it runs for `epic/**`, dev can be deployed from there, `main` accepts merge commits).
+
+   ```yaml
+   parallel_briefs:
+     BRF-006: { flc: 100-149 }
+     BRF-007: { flc: 150-199 }
+   ```
+
+2. **Start,** once the Brief is approved: `sdlc/run parallel start BRF-006` in the main folder. It makes the branch `epic/BRF-006` and the folder
+   `<main folder>-brf-006`. Everything for this Brief runs in that folder, `sdlc/run auto BRF-006` first.
+3. **During the run,** `auto` brings `main` in when it has moved, and says which files two Briefs both changed in a way that will conflict.
+   `sdlc/run parallel` shows how far each Brief is from `main`.
+4. **Land.** When `auto` says so: `sdlc/run parallel land` in the Brief's folder. Then `sdlc/run auto BRF-006` there again, for the demo, the production
+   deployment and the sign-off. The other Brief takes the landed one in at its next step.
+5. **Afterwards,** delete the folder and take the Brief out of `parallel_briefs`.
+
+The folders share one machine: local tests (`autonomy.local_tests`) of two Briefs run one after the other. They also share one dev
+environment; the product's deployment pipeline has to queue the rounds, and to refuse a branch that doesn't hold all of `main`.
+
 ## Status
 
 - Steps 0–4: templates and checkers done; tried end to end on the fitness tracker (BRF-001 → PLAN-001, all approved).
