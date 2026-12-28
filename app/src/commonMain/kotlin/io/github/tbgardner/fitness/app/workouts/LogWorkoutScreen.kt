@@ -77,6 +77,8 @@ import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.app.resources.workout_first_time
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
+import io.github.tbgardner.fitness.app.rest.RestTimeChip
 import io.github.tbgardner.fitness.app.rest.RestTimerCard
 import io.github.tbgardner.fitness.app.ui.BottomBar
 import io.github.tbgardner.fitness.app.ui.Card
@@ -436,6 +438,9 @@ internal fun LogWorkoutScreen(
             firstTime = firstTime,
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
+            // The rest time stands next to the exercise only in a current workout with the rest timer on (CP-006/US-6.AC-9).
+            restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
+            onRestTime = { seconds -> restKeeper?.setRestTime(entry.exercise.id, seconds) },
             onChange = ::changed,
             enabled = !saving && !locked,
             onRemoveSet = if (existing == null) {
@@ -657,6 +662,8 @@ private fun ExerciseEntry(
     firstTime: String,
     opened: Opened?,
     full: Boolean,
+    restTime: Int?,
+    onRestTime: (Int) -> Unit,
     onChange: () -> Unit,
     onRemove: (() -> Unit)?,
     enabled: Boolean,
@@ -673,8 +680,21 @@ private fun ExerciseEntry(
             addSet.bringIntoView()
         }
     }
+    var changingRest by remember { mutableStateOf(false) }
     Card {
-        CardTitle(name)
+        if (restTime == null) {
+            CardTitle(name)
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { CardTitle(name) }
+                RestTimeChip(name, restTime) { changingRest = !changingRest }
+            }
+            if (changingRest) RestTimeChangeRow(name, restTime, onRestTime)
+        }
         if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
         // The place is as tall as the first-time line needs at this width, in every state, so that the controls below don't move
         // when the answer arrives (FLC-042). What only keeps the place is not in the accessibility tree.

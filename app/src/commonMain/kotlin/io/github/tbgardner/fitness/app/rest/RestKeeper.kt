@@ -16,6 +16,7 @@ import io.github.tbgardner.fitness.shared.rest.PendingRestTime
 import io.github.tbgardner.fitness.shared.rest.PendingTimer
 import io.github.tbgardner.fitness.shared.rest.TimerStore
 import io.github.tbgardner.fitness.shared.rest.UserTimer
+import io.github.tbgardner.fitness.shared.rest.restTimeOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -114,6 +115,9 @@ internal class RestKeeper(
 
     /** The user's own rest times by exercise id: the copy's, with the pending ones over them. */
     val ownTimes: Map<String, Int> get() = copy?.own.orEmpty() + pending.times.mapValues { it.value.seconds }
+
+    /** The rest time of [exerciseId] in seconds (CP-006/BR-4): the own one, else the predefined one, else the built-in 60 (ARCH-006 D-6). */
+    fun restTimeOf(exerciseId: String): Int = restTimeOf(exerciseId, ownTimes, copy?.predefined.orEmpty())
 
     /** The copy of the last answer of the server, or null on a device that has none. */
     val lastAnswer: RestSettingsDto? get() = copy
