@@ -1,0 +1,106 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-007/TASK-23's Q-TASK-23-1 to -3.
+
+id: FLC-154
+version: 1
+type: maintenance          # browser e2e tests adapted to the approved CP-007 and ARCH-007; no product, artifact or case changes
+title: "Adapt four browser e2e tests to the remembered login, the notice step and the provider's code"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-007/Q-TASK-23-1, PLAN-007/Q-TASK-23-2, PLAN-007/Q-TASK-23-3]
+origin: >
+  Three questions of PLAN-007/TASK-23 (needs_change_in acceptance_tests), each answered by the human. The tests contradict the approved
+  artifacts, or look at more than their case says; the app stays as it is.
+
+  Q-TASK-23-1, TST-007/TC-3.2.2: assertNoTokenInAddressesOrLogs takes the provider's code in the sign-in domain's /oauth2/idpresponse
+  address for a token of the login, because the test provider's code has the look of a JWT. It is the provider's code to Cognito. The
+  answer, option A: leave the value of `code` out of the JWT check for that address only, and keep every other check. No change to the
+  test provider.
+
+  Q-TASK-23-2, TST-007/TC-4.6.1: the test asserts that "Profile" was never drawn. ARCH-007 D-5 accepts that "the calendar's empty frame
+  can be seen for a moment before the step", and the case says which screen is shown. The answer: check the shown screen, twice, about
+  2 seconds apart.
+
+  Q-TASK-23-3, TST-005/TC-1.1.1 (tab row) and the harness smoke test (no case id): both wait for the login screen after the tab is
+  closed and the app is opened again. CP-007/US-4.AC-1 and ARCH-007 D-3 keep the login, so the signed-in screen shows. The answer: wait
+  for that screen, delete closeTabAndLogInAgain, and leave every "then" assertion as it is.
+
+  Measured on 2026-12-28 with tests/acceptance-helper/run-browser-e2e-local.sh (local stand-in, headless Chromium), on ComeBackE2eTest,
+  DraftHarnessSmokeE2eTest, tst_007_tc_4_6_1 and tst_007_tc_3_2_2, 6 tests. (1) epic/BRF-007 at af947399, tests unchanged: 4 fail. The
+  tab row and the smoke test time out; TC-4.6.1 says "the calendar was not drawn on the way, but pages [...] drew "Profile""; TC-3.2.2
+  says "a page address looks like a token of the login: https://.../oauth2/idpresponse?code=eyJ...". (2) The same commit with this
+  change: all 6 pass. (3) TASK-23's commit 0d6f5b09 with this change, in a local copy that was not pushed: all 6 pass. In (3) a
+  temporary check in the smoke test showed that the "Profile" lookup used for TC-4.6.1 does find the entry on a signed-in screen.
+  So the change passes before TASK-23's work and with it.
+created: 2026-12-28
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []           # those the cases verify don't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-007/TC-3.2.2, TST-007/TC-4.6.1, TST-005/TC-1.1.1]   # their tests only; given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # ARCH-007 D-3 and D-5 are approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: three tests and two support files
+
+artifact_changes: []
+
+task:
+  id: FLC-154/TASK-1
+  title: "Adapt four browser e2e tests to the remembered login, the notice step and the provider's code"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-007/TC-3.2.2, TST-007/TC-4.6.1, TST-005/TC-1.1.1]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-007/US-4.AC-1 and US-4.AC-6"
+    - "ARCH-007 §4 D-3 and D-5"
+    - "TST-007/TC-3.2.2 and TC-4.6.1, TST-005/TC-1.1.1"
+    - "PLAN-007/TASK-23"
+  change: >
+    Five files under tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/.
+
+    1. support/HomePageJourney.kt, LoginTrace.assertNoTokenInAddressesOrLogs (Q-TASK-23-1): for a page address whose host is that of
+    "https://" + DevStack.AUTH_DOMAIN and whose path is /oauth2/idpresponse, the `jwt` regex is applied to the address without the value
+    of its `code` parameter (new private withoutProviderCode), and to the URL-decoded form of that. Other page addresses are checked
+    whole, as they are and decoded (the decoded form is new for the `jwt` regex). Unchanged: the search for the login's own tokens and
+    the `named` regex on the full address, and every check on console lines. The decoding moves to a private urlDecoded. The KDoc says
+    that this code is the provider's code to Cognito, not a token of the login (TC-3.2.2).
+
+    2. ProviderSignInE2eTest.kt, tst_007_tc_4_6_1 (Q-TASK-23-2): assertNeverDrew(Texts.PROFILE, "the calendar") becomes: no visible
+    element has the text Texts.PROFILE (new private assertProfileNotVisible); wait 2 seconds; the notice step is still shown
+    (noticeStepIsShown, then seeNoticeStepControls); still no visible "Profile". seeNoticeStepControls(), assertNoNavigation() and
+    assertNeverDrew(HomeTexts.GET_STARTED, "the home page") stay before it. A comment names ARCH-007 D-5.
+
+    3. support/Journey.kt (Q-TASK-23-3): closeTabAndOpenAgain() ends with seeSignedIn() instead of seeLoginScreen(), and its KDoc says
+    that the login is remembered (CP-007/US-4.AC-1). closeTabAndLogInAgain is deleted.
+
+    4. ComeBackE2eTest.kt: the "tab" row is `comeBackCase("tab") { visitor, _ -> visitor.closeTabAndOpenAgain() }`.
+
+    5. DraftHarnessSmokeE2eTest.kt: closeTabAndLogInAgain(email, "Lift2026") becomes closeTabAndOpenAgain(). Beyond the answer's
+    letter, the class's KDoc and the test's name no longer say that the user logs in again, which would now be false. No assertion
+    changes.
+  definition_of_done:
+    - "tst_007_tc_3_2_2, tst_007_tc_4_6_1, the tab row of tst_005_tc_1_1_1 and the harness smoke test failed on epic/BRF-007 before the change and pass after it, without TASK-23's work"
+    - "The same tests pass with TASK-23's work and this change"
+    - "No given, when or then of a case changes, and every \"then\" assertion of tst_005_tc_1_1_1 and the smoke test is as before"
+    - "Lint and the sdlc validators pass"
+    - "After the merge: TASK-23 merges the protected branch into its branch, and its rerun of these tests passes, or fails for another reason"
+    - "Q-TASK-23-1, Q-TASK-23-2 and Q-TASK-23-3 are closed on PLAN-007/TASK-23's change request as resolved by FLC-154"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
