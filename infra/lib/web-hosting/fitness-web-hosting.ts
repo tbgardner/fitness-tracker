@@ -13,6 +13,7 @@ import { ARecord, AaaaRecord, RecordTarget } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { domainHostedZone } from '../domain/hosted-zone';
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
+import { inlineScriptHashes, securityHeadersPolicy } from './security-headers';
 import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import { Construct } from 'constructs';
 
@@ -64,7 +65,18 @@ export function webViewerRequest(redirect?: { readonly hosts: readonly string[];
 /** The function without a redirect host (dev): only the `/privacy` and `/about` rewrites. */
 export const PRIVACY_NOTICE_REWRITE = webViewerRequest();
 
+/** The two pages with an inline script, which the content security policy allows by hash (ARCH-007 D-8). */
+export const INLINE_SCRIPT_FILES: readonly string[] = [
+  path.join(ABOUT_DIR, 'about.html'),
+  path.join(SIGN_IN_START_DIR, 'sign-in-start.html'),
+];
+
 export interface FitnessWebHostingProps {
+  /**
+   * The origins besides the web address that the pages may connect to (ARCH-007 D-8): the API, Cognito and the sign-in address.
+   * They are in the content security policy's `connect-src`.
+   */
+  readonly connectOrigins?: readonly string[];
   /**
    * The folder with the built web app (the wasmJs production distribution, D-2). When given, its files and the privacy notice page
    * are uploaded to the bucket and the distribution's cache is cleared. When not given, nothing is uploaded and the files already
@@ -116,6 +128,11 @@ export class FitnessWebHosting extends Construct {
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(this.bucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        // ARCH-007 D-8: one set of security headers for every file.
+        responseHeadersPolicy: securityHeadersPolicy(this, 'SecurityHeaders', {
+          scriptHashes: inlineScriptHashes(INLINE_SCRIPT_FILES),
+          connectOrigins: props.connectOrigins ?? [],
+        }),
         functionAssociations: [
           {
             eventType: FunctionEventType.VIEWER_REQUEST,
