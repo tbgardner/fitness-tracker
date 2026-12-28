@@ -180,7 +180,7 @@ object AppTheme {
     val restTimerButtonStepLabel: TextUnit = 16.sp
     val restTimerOverFill = accent
     val restTimerOverText = onAccent
-    val restTimerOverSize: Dp = 32.dp
+    val restTimerOverSize: TextUnit = 32.sp
     val restTimerFlashFill = surface
     val restTimerFlashText = accent
     const val restTimerFlashCount: Int = 4

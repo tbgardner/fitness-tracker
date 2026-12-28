@@ -36,7 +36,7 @@ for line in ('val restTimerRowHeight: Dp = 68.dp', 'val restTimerRowFill = surfa
              'val restTimerProgressHeight: Dp = 4.dp', 'val restTimerProgressFill = accent', 'val restTimerProgressTrack = border',
              'val restTimerButtonSize: Dp = 48.dp', 'val restTimerButtonFill = surface', 'val restTimerButtonGap: Dp = 6.dp',
              'val restTimerButtonIcon: Dp = 24.dp', 'val restTimerButtonStepLabel: TextUnit = 16.sp',
-             'val restTimerOverFill = accent', 'val restTimerOverText = onAccent', 'val restTimerOverSize: Dp = 32.dp',
+             'val restTimerOverFill = accent', 'val restTimerOverText = onAccent', 'val restTimerOverSize: TextUnit = 32.sp',
              'val restTimerFlashFill = surface', 'val restTimerFlashText = accent', 'const val restTimerFlashCount: Int = 4',
              'const val restTimerFlashOnMs: Long = 250L', 'const val restTimerFlashOffMs: Long = 250L',
              'val restTimerRestTimeChipHeight: Dp = 40.dp', 'val restTimerRestTimeChipRadius: Dp = 20.dp',

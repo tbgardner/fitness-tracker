@@ -59,7 +59,7 @@ REST_TIMER = {   # block rest_timer (UXD-006 6): group -> {key: kind}; kinds: dp
     'time': {'family': 'family', 'size': 'sp', 'weight': 'weight', 'line_height': 'number'},
     'progress': {'height': 'dp', 'fill': 'role', 'track': 'role'},
     'button': {'size': 'dp', 'fill': 'role', 'gap': 'dp', 'icon': 'dp', 'step_label': 'sp'},
-    'over': {'fill': 'role', 'text': 'role', 'size': 'dp'},
+    'over': {'fill': 'role', 'text': 'role', 'size': 'sp'},
     'flash': {'fill': 'role', 'text': 'role', 'count': 'int', 'on_ms': 'ms', 'off_ms': 'ms'},
     'rest_time_chip': {'height': 'dp', 'radius': 'dp', 'icon': 'dp'},
 }
