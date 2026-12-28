@@ -196,3 +196,32 @@ entries:
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52266315509
   status: to_confirm
+- id: D-19
+  at: '2026-12-28T12:40:27Z'
+  kind: gate_approval
+  subject: FLC-100 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, because the change touches an existing acceptance
+    test. I checked FLC-100 v1 on my own against the FLC rules (conventions: Fast lane 1, 2, 5, 6), the fastlane template
+    and its change (git diff origin/epic/BRF-006...HEAD: the record plus RestTimerSwitchUiTest.kt, 2 lines). The only test
+    change is the two function names, "06.00" → "06-00" and "05.59" → "05-59". The bodies still call offeredFor("2026-12-28
+    06:00", offered = true) and offeredFor("2026-12-28 05:59", offered = false), and the shared offeredFor body (given / when
+    / then) is untouched. So the tests check exactly what TST-006/TC-1.3.2 asks (its given, when, then and both examples),
+    as much as before. The names keep the tst_006_tc_1_3_2 prefix and now have no dot, so the case can be found by name (Test
+    design rule 8). check_cases.py is unchanged. No other test name under tests/acceptance/src has a dot (grep: 0 matches).
+    There is no security, stored-data, cost, account, secret, platform or identity change. Approve.'
+  link: sdlc/reviews/gates/FLC-100-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-19
+- id: D-20
+  at: '2026-12-28T12:47:46Z'
+  kind: flc_done
+  subject: FLC-100
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is the two
+    function names; no body, assertion, data or other test changes; The JUnit results name both tests in full, starting with
+    tst_006_tc_1_3_2; before the change they named them "00, 12 hours are allowed" and "59"; On epic/BRF-006 without TASK-19''s
+    work, TC-1.3.2 is pending in check_cases.py, not an error; ktlintCheck and the sdlc validators pass; With this change
+    merged into TASK-19''s branch, its agent reruns check_cases.py with --current TASK-19: TC-1.3.2 matches both tests, and
+    they pass; Q-TASK-19-3 is closed on PLAN-006/TASK-19''s change request (#1052) as resolved by FLC-100'
+  link: '#1054 merged (73c6173)'
+  status: to_confirm
