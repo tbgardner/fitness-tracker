@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.BrowserContext
 import com.microsoft.playwright.BrowserType
+import com.microsoft.playwright.Clock
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
@@ -20,8 +21,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.AssumptionViolatedException
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.Paths
 import java.security.MessageDigest
+import java.time.Duration
+import java.time.Instant
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.regex.Pattern
@@ -32,7 +37,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /*
- * Browser e2e (TST-001 levels: e2e): Playwright drives the web app deployed to dev (DevStack.WEB_APP_URL). Codes and the admin
+ * Browser e2e (TST-001 levels: e2e): Playwright drives the web app deployed to dev (DevStack.APP_URL). Codes and the admin
  * calls come only from the acceptance helper (Q-TASK-12-3). Elements are found by the visible text and accessibility labels:
  * the texts the Spec gives, and the values of the message resources of DES-001 §3.1, read from the app's string resources, so
  * the tests hold whatever the wording. Neither the Spec nor the Design names the field labels, the privacy-notice checkbox or
@@ -184,19 +189,97 @@ class Accounts(private val caseId: String = "") : AutoCloseable {
     }
 }
 
-/** One browser session of a visitor on the web app in dev, with screenshots saved per case (build/evidence/<case-id>/). */
-class Visitor(private val caseId: String, private val browser: Browser) : AutoCloseable {
-    private var context: BrowserContext = newBrowserContext(browser, null)
-    internal lateinit var log: RequestLog
-        private set
-    var page: Page = openFirstScreen()
-        private set
+/**
+ * One browser session of a visitor on the web app in dev, with screenshots saved per case (build/evidence/<case-id>/). The browser
+ * runs on a profile folder of its own, so that [restartBrowser] can start a new browser process on the same profile: what the web
+ * keeps in local storage stays, what the tab keeps in session storage does not. The page's clock is set with [setClock].
+ */
+class Visitor(private val caseId: String, private val playwright: Playwright) : AutoCloseable {
+    private var profile: Path = Files.createTempDirectory("e2e-profile-")
+    private var timeZone: String? = null
+    private var javaScript = true
+
+    // The clock: the distance of the page's time from the real time, set by setClock. Null while the clock is not set.
+    private var clockShift: Duration? = null
+    private var context: BrowserContext = launchProfile(playwright, profile, timeZone, javaScript)
+    private val openTabs = mutableListOf<Tab>()
+    private var current: Tab = openFirstScreen()
     private var shots = 0
 
-    /** A new page on the web app, with its network log attached before the first request. */
-    private fun openFirstScreen(): Page = context.newPage().also {
-        log = RequestLog(it)
-        it.navigate(DevStack.WEB_APP_URL)
+    /** The tab the visitor works in now: the helpers of this class read and press in it. */
+    val tab: Tab get() = current
+
+    /** The tab's page. */
+    val page: Page get() = current.page
+
+    internal val log: RequestLog get() = current.log
+
+    /** The open tabs, oldest first. */
+    val tabs: List<Tab> get() = openTabs.toList()
+
+    /** A new tab on the web app in the first page of the context, with its network log and trail attached before the first request. */
+    private fun openFirstScreen(): Tab = openTab(DevStack.APP_URL).also { current = it }
+
+    /**
+     * Opens a second tab in the same browser, on [address] (the app's address by default). The visitor keeps working in the tab it was in;
+     * [useTab] changes that. Both tabs share local storage and the clock, and each has its own session storage.
+     */
+    fun openTab(address: String = DevStack.APP_URL): Tab {
+        val tab = Tab(context.pages().firstOrNull { p -> p.url() == "about:blank" && openTabs.none { it.page == p } } ?: context.newPage())
+        openTabs += tab
+        tab.page.onClose { openTabs.remove(tab) }
+        tab.page.navigate(address)
+        return tab
+    }
+
+    /** Works in [tab] from now on and brings it to the front. */
+    fun useTab(tab: Tab) {
+        check(tab in openTabs) { "the tab is closed" }
+        tab.page.bringToFront()
+        current = tab
+    }
+
+    /** Opens [address] in the current tab. */
+    fun open(address: String) {
+        page.navigate(address)
+    }
+
+    /**
+     * Sets the clock of every page of the browser to [now] (Playwright's clock): the pages' time runs on from there. It holds for
+     * the pages that are opened later and after [restartBrowser]. Only the pages see it; Cognito and the API keep the real time.
+     */
+    fun setClock(now: Instant) {
+        val shift = Duration.between(Instant.now(), now)
+        if (clockShift == null) {
+            context.clock().install(Clock.InstallOptions().setTime(now.toEpochMilli()))
+        } else {
+            context.clock().setSystemTime(now.toEpochMilli())
+        }
+        clockShift = shift
+    }
+
+    /** Moves the clock on by [days] days from the time it shows now (the real time when it was not set). */
+    fun passDays(days: Long) = setClock(clockNow().plus(Duration.ofDays(days)))
+
+    /** The time the pages show now. */
+    fun clockNow(): Instant = Instant.now().plus(clockShift ?: Duration.ZERO)
+
+    /**
+     * Closes the whole browser and starts a new browser process on the same profile folder, with JavaScript on or [javaScript] off,
+     * and opens the app's address in it. Local storage and cookies stay; session storage and every tab are gone. The clock stays as set.
+     * [javaScript] false turns JavaScript off for the pages of the new browser, until the next restart.
+     */
+    fun restartBrowser(javaScript: Boolean = true): Tab {
+        this.javaScript = javaScript
+        startBrowser()
+        return openFirstScreen()
+    }
+
+    private fun startBrowser() {
+        openTabs.clear()
+        context.close()
+        context = launchProfile(playwright, profile, timeZone, javaScript)
+        clockShift?.let { context.clock().install(Clock.InstallOptions().setTime(Instant.now().plus(it).toEpochMilli())) }
     }
 
     fun screenshot(what: String) {
@@ -403,8 +486,10 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
      * same browser, so local storage stays and the session, which ends with the tab, does not. The login screen shows.
      */
     fun closeTabAndOpenAgain() {
-        page.close()
-        page = openFirstScreen()
+        val closing = current
+        val opened = openTab(DevStack.APP_URL)
+        closing.close()
+        current = opened
         seeLoginScreen()
     }
 
@@ -420,12 +505,20 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
      * browser, unlike Chromium's DevTools call it replaces). Only for a visitor who has not signed in yet: the state is dropped.
      */
     fun restartInTimeZone(zoneId: String) {
-        context.close()
-        context = newBrowserContext(browser, zoneId)
-        page = openFirstScreen()
+        timeZone = zoneId
+        profile.toFile().deleteRecursively()
+        profile = Files.createTempDirectory("e2e-profile-")
+        startBrowser()
+        openFirstScreen()
     }
 
-    override fun close() = context.close()
+    override fun close() {
+        try {
+            context.close()
+        } finally {
+            profile.toFile().deleteRecursively()
+        }
+    }
 }
 
 private const val LOG_OUT_TEXT = "Log out"
@@ -443,21 +536,31 @@ fun launchSelectedBrowser(playwright: Playwright): Browser = when (selectedBrows
     else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
 }
 
-/** A browser context; in the time zone [zoneId], or else in acceptance.timeZone when that is set (NFR-10), else the machine's. */
-private fun newBrowserContext(browser: Browser, zoneId: String?): BrowserContext {
+/**
+ * A new browser process of acceptance.browser on the profile folder [profile], with its one context; in the time zone [zoneId], or else
+ * in acceptance.timeZone when that is set (NFR-10), else the machine's. Closing the context ends the process.
+ */
+internal fun launchProfile(playwright: Playwright, profile: Path, zoneId: String?, javaScript: Boolean): BrowserContext {
     val zone = zoneId ?: System.getProperty("acceptance.timeZone")
-    return browser.newContext(Browser.NewContextOptions().apply { if (zone != null) setTimezoneId(zone) })
+    val options = BrowserType.LaunchPersistentContextOptions().setJavaScriptEnabled(javaScript)
+    if (zone != null) options.setTimezoneId(zone)
+    return when (selectedBrowser) {
+        "chromium" -> playwright.chromium().launchPersistentContext(profile, options)
+        "msedge" -> playwright.chromium().launchPersistentContext(profile, options.setChannel("msedge"))
+        "firefox" -> playwright.firefox().launchPersistentContext(profile, options)
+        "webkit" -> playwright.webkit().launchPersistentContext(profile, options)
+        else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
+    }
 }
 
 /** Runs an e2e test with its own accounts and browser; every test user is removed at the end (TST-001 test_data). */
 fun e2eTest(caseId: String, block: suspend (Accounts, (String) -> Visitor) -> Unit): Unit = runBlocking {
-    if (DevStack.WEB_APP_URL.isEmpty()) fail("the dev stack is not configured (acceptance.webAppUrl); the e2e level runs only against dev")
+    if (DevStack.APP_URL.isEmpty()) fail("the dev stack is not configured (acceptance.appUrl); the e2e level runs only against dev")
     Playwright.create().use { playwright ->
-        val browser = launchSelectedBrowser(playwright)
         val visitors = mutableListOf<Visitor>()
         Accounts(caseId).use { accounts ->
             try {
-                withTimeout(10.minutes) { block(accounts) { id -> Visitor(id, browser).also { visitors += it } } }
+                withTimeout(10.minutes) { block(accounts) { id -> Visitor(id, playwright).also { visitors += it } } }
             } catch (e: Throwable) {
                 // The screen each visitor was on when the case failed, next to its other screenshots (FLC-015)
                 visitors.forEach { visitor -> runCatching { visitor.screenshot("failed") } }
