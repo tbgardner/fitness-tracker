@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
+import com.microsoft.playwright.Page
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.DotWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
@@ -7,6 +8,7 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.HomeTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.ProviderTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.UserIdentity
+import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStep
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStepIfShownAndSeeSignedIn
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertAtAppAddress
@@ -294,7 +296,13 @@ class ProviderSignInE2eTest {
                 visitor.seeNoticeStepControls()
                 visitor.assertNoNavigation()
                 visitor.assertNeverDrew(HomeTexts.GET_STARTED, "the home page")
-                visitor.assertNeverDrew(Texts.PROFILE, "the calendar")
+                // The calendar's empty frame may be seen for a moment before the step (ARCH-007 D-5), so the shown screen is checked,
+                // now and again two seconds later
+                visitor.assertProfileNotVisible()
+                visitor.page.waitForTimeout(NOTICE_STEP_STAYS_MS)
+                assertTrue(visitor.noticeStepIsShown(), "the notice step is still shown")
+                visitor.seeNoticeStepControls()
+                visitor.assertProfileNotVisible()
                 visitor.screenshot("notice-step")
             }
         }
@@ -384,7 +392,14 @@ class ProviderSignInE2eTest {
             }
         }
 
+    /** No visible element has the text "Profile", the navigation entry of every signed-in screen. */
+    private fun Visitor.assertProfileNotVisible() {
+        val visible = page.getByText(Texts.PROFILE, Page.GetByTextOptions().setExact(true)).all().count { it.isVisible }
+        assertEquals(0, visible, "no \"${Texts.PROFILE}\" is shown: the notice step is on the screen, not the calendar")
+    }
+
     private companion object {
+        const val NOTICE_STEP_STAYS_MS = 2_000.0
         const val USER_GONE_MS = 60_000L
         const val POLL_MS = 1_000.0
     }

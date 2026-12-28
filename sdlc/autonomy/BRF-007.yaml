@@ -553,3 +553,30 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1100
   status: to_confirm
   risk: unsettled question
+- id: D-46
+  at: '2026-12-28T19:57:54Z'
+  kind: gate_approval
+  subject: FLC-154 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: I am the second reviewer. I judged the maintenance record
+    and its diff (git diff origin/epic/BRF-007...HEAD) on my own, and looked hardest at the existing tests it changes. I compared
+    each with its approved case (TST-007/TC-3.2.2, TC-4.6.1, TST-005/TC-1.1.1) and with what it checked before. The diff stays
+    in the five files named in the record, all under acceptance_tests, and does what the human''s answers to Q-TASK-23-1 to
+    -3 say. No given, when or then changes, no "then" assertion is removed, and no test checks less than its case. There is
+    no new cost, account, secret, platform setting or stored data. Here, :acceptance:compileE2eBrowserKotlinJvm and :acceptance:ktlintCheck
+    pass. Approve, with one minor finding (a stale line in the TST-005 strategy) for the next TST-005 version.'
+  link: sdlc/reviews/gates/FLC-154-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-23
+- id: D-47
+  at: '2026-12-28T20:02:01Z'
+  kind: flc_done
+  subject: FLC-154
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: tst_007_tc_3_2_2, tst_007_tc_4_6_1, the
+    tab row of tst_005_tc_1_1_1 and the harness smoke test failed on epic/BRF-007 before the change and pass after it, without
+    TASK-23''s work; The same tests pass with TASK-23''s work and this change; No given, when or then of a case changes, and
+    every "then" assertion of tst_005_tc_1_1_1 and the smoke test is as before; Lint and the sdlc validators pass; After the
+    merge: TASK-23 merges the protected branch into its branch, and its rerun of these tests passes, or fails for another
+    reason; Q-TASK-23-1, Q-TASK-23-2 and Q-TASK-23-3 are closed on PLAN-007/TASK-23''s change request as resolved by FLC-154'
+  link: '#1102 merged (affc2c1)'
+  status: to_confirm
