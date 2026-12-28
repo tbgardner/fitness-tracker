@@ -1,0 +1,160 @@
+id: REV-TASK-26-r1
+type: review
+task: PLAN-006/TASK-26
+change_request: "pull request #1072"
+commit: "973fe08392163afbbd9616652b0e679a6c6d9985"
+round: 1
+date: 2026-12-28
+packet: "8c3efeff0597e94cd53c349ecccb6ccb248ab21436d16eb35a239468212c634b"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-4.1.1
+      verdict: not_proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_1_1 Rest over replaces the countdown and only that part flashes, a phone vibrates once, no rest alert is shown`"
+        - "rest/RestOverUiTest.kt:112 samples only the weight field of set 2 as the rest of the screen (F-2)"
+        - "rest/RestOverUiTest.kt:119 no rest alert as nothing scheduled after zero (F-3, waits_on Q-TASK-26-1)"
+        - "Countdown gone (:107), Rest over (:108), flash limits (:113), vibrates once (:118) and no request (:120) are asserted"
+    - id: TC-4.1.2
+      verdict: not_proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_1_2 the rest ends while the user types in the reps field of set 2 and the cursor and what they typed stay`"
+        - "rest/RestOverUiTest.kt:139-142: typeMore (support/RestEndScreens.kt:170) calls performTextInput, which focuses the field first (compose ui-test 1.10.3 TextActions.kt:39, getNodeAndFocus), so the hasCursor check after it can't fail if the rest end took the cursor away (F-1)"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_2_1 Rest over on Calendar flashes and choosing it opens the workout`, `... on PRs ...`, `... on Profile ...` (one test per example)"
+        - "rest/RestOverUiTest.kt:150-176: 0:05 left on the screen, Rest over button shown and flashes within limits, choosing it shows set 2 of the workout"
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_3_1 on a device set to reduce motion nothing flashes, Rest over is shown and a phone vibrates once`"
+        - "support/RestEndScreens.kt:176-198 sets prefers-reduced-motion, which the app reads in app/src/wasmJsMain/.../ReducedMotion.wasmJs.kt:6 (ARCH-006 §12: the phone's reduced-motion setting as today)"
+        - "rest/RestOverUiTest.kt:205-208: no colour change, Rest over shown, 1 vibration"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_4_1 a screen reader is given nothing while the rest counts down and Rest over once at the end`"
+        - "rest/RestOverUiTest.kt:229-243: no live region text at 0:03, 0:02, 0:01; time left read from the group 'Rest, time left'; one assertive live region 'Rest over' (ARCH-006 §3.2 'announced once as an alert'), still one 5 s later"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_5_1 finishing set 2 with 5 x 105 takes Rest over away and shows a rest of 3-00`"
+        - "rest/RestOverUiTest.kt:250-266: Back Squat 3:00, Rest over after set 1, finishSet(squat, 2, reps = \"5\", weight = \"105\"), 3:00 shown and Rest over gone"
+    - id: TC-5.1.3
+      verdict: not_proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_1_3 a rest of 1-00 that ends with the workout on screen shows Rest over in the app and no rest alert on the phone`"
+        - "rest/RestAlertUiTest.kt:119 requires the alert to be cancelled at zero with the app on screen, a reading ARCH-006 D-1/D-3/D-4 don't state (F-3, waits_on Q-TASK-26-1)"
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_2_2 a rest alert that was not tapped is gone when the user opens the app from its icon` (rest/RestAlertUiTest.kt:126-144)"
+        - "RestAlertUiTest `tst_006_tc_5_2_2 a rest alert that was not tapped is gone when the user starts the next rest by finishing a set` (rest/RestAlertUiTest.kt:146-168)"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_3_1 turning the rest timer on in a new workout makes the app explain, and then the phone asks`"
+        - "RestAlertUiTest `tst_006_tc_5_3_1 opening a new workout in which the rest timer is already on makes the app explain, and then the phone asks`"
+        - "rest/RestAlertUiTest.kt:172-180: explanation text shown, asked 0 before Continue, asked 1 after"
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_3_2 with the rest timer off the app and the phone ask nothing about notifications`"
+        - "rest/RestAlertUiTest.kt:207-232: login, Calendar, PRs, Profile, new workout, a finished set, save; nothing explained and asked 0 at each step"
+    - id: TC-5.3.3
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_3_3 after the answer allowed the app and the phone don't ask again`"
+        - "RestAlertUiTest `tst_006_tc_5_3_3 after the answer refused the app and the phone don't ask again`"
+        - "rest/RestAlertUiTest.kt:234-256: timer off and on, another new workout; no explanation and asked 0"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_4_1 with notifications refused a line says no alert while closed, the countdown runs and Rest over flashes`"
+        - "rest/RestAlertUiTest.kt:276-307: Dumbbell Fly 1:00, line and link of §3.2, 0:30 after 30 s, Rest over flashes within limits, link opens settings once"
+    - id: TC-5.4.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_4_2 the line is gone when the user allows notifications in the phone's settings and returns to the app`"
+        - "rest/RestAlertUiTest.kt:310-329: line shown, state set to allowed in settings, return (close, open, Continue workout), line and link gone"
+  architecture_conformance:
+    - id: ARCH-006 §3.2
+      verdict: met
+      evidence:
+        - "support/RestEndScreens.kt:34-44 copies the explanation, the refused line, the late line and their links word for word; RestTexts.REST_OVER is 'Rest over'"
+    - id: D-3
+      verdict: met
+      evidence:
+        - "RestAlertUiTest `tst_006 the line for alerts that may be late is shown when the phone may show them late, and goes with the permission` (rest/RestAlertUiTest.kt:334-363): late line and link, no refused line (one line at a time), link opens settings, line gone after a return with the permission"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "TC-5.3.1/5.3.2/5.3.3 tests ask only at timer on or a new workout with it on; the state is read again at the return to the app in TC-5.4.2 (rest/RestAlertUiTest.kt:91-96)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-4.1.2, rest/RestOverUiTest.kt:139-142, support/RestEndScreens.kt:169-173"
+      text: "The cursor check can't fail on a lost cursor. typeMore uses performTextInput, and in Compose ui-test 1.10.3 that requests focus on the field first when it isn't focused (TextActions.kt:39, getNodeAndFocus). If the end of the rest took the cursor out of the reps field, typeMore puts it back, the typed text is appended to '1' and both assertions pass. 'The cursor stayed in the field' is not proven."
+      suggestion: "Assert hasCursor(squat.reps(2)) right after waitForRestOver() and before typing. Then type '2' without refocusing, for example by sending the key to the focused node (a node found with isFocused()), or by failing when the reps field is not focused before typing."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-4.1.1 and the definition of done ('asserts that the rest of the screen stays as it is'), rest/RestOverUiTest.kt:112"
+      text: "'Only that part of the screen flashes' and 'the rest of the screen stays as it is' are checked with one node: the middle pixel of the weight field of set 2. That pixel is inside the field's own container or a glyph, so a flash of the screen's background, of the whole Rest timer card or of the exercise card would not change it and the test would pass."
+      suggestion: "Sample several parts of the screen outside the rest row at the same steps, for example the exercise heading, the Rest timer card's switch area, the bottom navigation and a point of the screen's background outside the row's bounds (a captureToImage of the root, comparing the pixels outside the row's bounds between frames)."
+      waits_on: null
+    - id: F-3
+      severity: major
+      about: "TC-4.1.1 and TC-5.1.3, rest/RestOverUiTest.kt:119, rest/RestAlertUiTest.kt:119; Q-TASK-26-1"
+      text: "The tests assert that no alert is scheduled after a rest ends with the app on screen. To pass, the app must cancel the alert at zero. ARCH-006 D-3 sets the alert when the rest starts, and D-3 and D-4 show nothing while the app is on screen. D-1 lists the moments the alert is cancelled, and the end of a rest on screen is not one of them. The TST-006 rule ('no rest alert' as nothing scheduled) was written for rests with no alert at all. Q-TASK-26-1 picks a reading that decides implementation behaviour and marks it answered, but no standing answer covers it (a decision or behaviour change is never one, _shared.md §2a)."
+      suggestion: "Raise Q-TASK-26-1 as an open question (blocking: no). Options: (a) the app cancels the alert at zero on screen; ARCH-006 adds this, and the tests stay. (b) The harness fake learns foreground (a harness fix) and the tests assert nothing shown. (c) Assert only that nothing is shown and nothing was shown while the app is on screen, and leave the scheduling to D-3/D-4."
+      waits_on: Q-TASK-26-1
+    - id: F-4
+      severity: minor
+      about: "TC-5.3.2, rest/RestAlertUiTest.kt:230-231"
+      text: "The test also asserts that no rest alert is scheduled and schedule was never called. The case's then is only that the app and the phone ask nothing about notifications."
+      suggestion: "Drop the two extra assertions, or move them to a case that states them."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-4.1.1 'no sound is played'"
+      text: "Not asserted. ARCH-006 §3.1's rest alert has no sound operation (only vibrate), so the shared code has nothing to play. The class comment says so (rest/RestOverUiTest.kt:61-62). Acceptable at this level."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-5.2.2, second example"
+      text: "With the app on screen the alert can also go because the app saw the end of the rest before the set was finished. The test proves that the alert is gone, as the case states, not which event removed it. The author noted this."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "TC-4.4.1, rest/RestOverUiTest.kt:220, 232"
+      text: "'Nothing to read while it counts down' is asserted as no non-blank live region on the whole screen. Another live region of the workout screen (a save status, for example) would make this case fail for a reason outside the rest."
+      suggestion: "Consider counting only live regions whose text has the time shape or 'Rest'."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
