@@ -1,4 +1,4 @@
-# PLAN-007 v2 — Fiare — public home page at fiare.app
+# PLAN-007 v3 — Fiare — public home page at fiare.app
 
 > Generated from `PLAN-007.yaml` — do not edit. Status: **approved**. Parent: ARCH-007 v1, TST-007 v2, UXD-007 v1.
 
