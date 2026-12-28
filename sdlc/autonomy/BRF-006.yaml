@@ -70,3 +70,41 @@ entries:
   status: to_confirm
   risk: changed planning documents
   task: TASK-3
+- id: D-6
+  at: '2026-12-28T06:22:46Z'
+  kind: decision
+  subject: PLAN-006/TASK-3
+  text: '(agent) F-2 and F-3: the doc comments of `ApiJson` and `SetDto.finishedAt` were corrected to match what the code
+    does. Resolved in `dec23ef` and `e6ceab2`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/992
+  status: to_confirm
+- id: D-7
+  at: '2026-12-28T06:22:46Z'
+  kind: decision
+  subject: PLAN-006/TASK-3
+  text: 'Q-TASK-3-1: - **Q-TASK-3-1** (status: open, blocking: yes, changes_artifact: [ARCH-006, PLAN-006]): what does "the
+    backend still refuses a request with an unknown property" (D-8 and the TASK-3 definition-of-done item) mean? Every backend
+    request reader sets `ignoreUnknownKeys = true`: `CreateWorkout.kt:26`, `CreateExercise.kt:29`, `AcceptPrivacyNotice.kt:18`
+    and `RequestAccountDeletion.kt:27`. - **Option A (recommended):** it means the strict shared `ApiJson` plus the strict
+    contract tests. The next ARCH-006 version rewords D-8, and the next PLAN-006 version rewords the TASK-3 definition-of-done
+    item. The — decided: Option A. "The backend still refuses a request with an unknown property" means: the shared strict
+    ApiJson (ApiModels.kt:28, which leaves ignoreUnknownKeys off) stays strict, and the contract tests go on comparing both
+    sides strictly. The backend''s request readers keep the tolerance they have today (CreateWorkout.kt:26, CreateExercise.kt:29,
+    AcceptPrivacyNotice.kt:18, RequestAccountDeletion.kt:27 stay unchanged, as DES-001 allows). TASK-3 needs no further code
+    or test change. The DoD item counts as met by ApiModelsTest.theClientJsonSkipsUnknownPropertiesAndTheStrictOneRefusesThem
+    together with FitnessApiClientTest.readsAnAnswerWithAnUnknownProperty. The ApiJson KDoc (F-3, already reworded in dec23ef)
+    must not claim the backend readers use ApiJson unchanged. Artifact edits for `sdlc/run revise`: (1) ARCH-006 §4 D-8 Decision
+    becomes "The API client reads answers with ''ignore unknown properties''. The shared ApiJson and the contract tests stay
+    strict. The backend''s request readers keep their current tolerance of unknown properties (DES-001)." (2) PLAN-006 TASK-3
+    definition_of_done item 2 becomes "A unit test shows that the client reads an answer with an unknown property, and that
+    the shared strict ApiJson still refuses one". Close Q-TASK-3-1 as resolved by those artifact versions.. Why: The approved
+    contract (DES-001, cited at CreateWorkout.kt:25) already lets requests carry other properties, and the backend has never
+    refused them. So D-8''s "goes on refusing" describes behaviour that never existed, while D-8''s reason concerns only the
+    client. Rewording fixes the artifacts to match the approved contract and the running code. It weakens no check that was
+    ever in force, and it can be undone later. Rejected: Option B (make the four backend readers strict in COMP-6, for example
+    in PLAN-006/TASK-12): it goes against DES-001''s "allows other properties", changes backend behaviour for every endpoint
+    without a CP-006 requirement, and is a larger change that would also need its own PLAN-006 change to move the DoD item
+    to a backend task.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/992
+  status: to_confirm
+  risk: unsettled question
