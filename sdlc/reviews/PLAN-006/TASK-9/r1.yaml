@@ -1,0 +1,73 @@
+id: REV-TASK-9-r1
+type: review
+task: PLAN-006/TASK-9
+change_request: "pull request #1010"
+commit: "4c6b0c7b551c35c815edeb398e23ff2d0d227156"
+round: 1
+date: 2026-12-28
+packet: "86f0ba36e3de8bfa74c7ced0c9d8e443655686a4355d55324977e91543e09a2a"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.2.4
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:38-50 tst_006_tc_1_2_4_aSecondSessionGetsTheRestTimerAsOn: asserts timer off as given, sets it on in the first session, reads it in a second login (RestSupport.kt:30 inSecondSession) and asserts timerOn true; integration level over HTTP; runs in the dev integration job"
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:52-63 tst_006_tc_6_1_2_allSixtyCatalogueExercisesHaveTheApprovedRestTime: asserts own is empty (given), the predefined map equals the map read from sdlc/artifacts/rest-timer/ARCH-006-catalogue.yaml, and every value is 180/120/60"
+        - "ARCH-006-catalogue.yaml has 60 entries (8x180, 24x120, 28x60), matching ARCH-006 §5.4; the line and rest regexes in ExerciseSupport.kt:32-33 parse its one-line entries"
+    - id: TC-6.4.2
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:65-75 tst_006_tc_6_4_2_aSecondSessionGetsTheRestTimeTheFirstSet: first session sets back-squat to 120, second session's getRestSettings has own[back-squat] == 120"
+    - id: TC-6.4.3
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:77-90 tst_006_tc_6_4_3_theLastChangeIsTheOneKept: device B (second session) sends 240 with changedAt 11:00, then device A sends 120 with changedAt 10:00; asserts 240 in the answer (D-5: the answer is the settings as kept) and in a fresh read. Each change carries its own changedAt, as the TST-006 strategy requires"
+    - id: TC-6.4.4
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:92-121 tst_006_tc_6_4_4_anotherUserNeverSeesOrChangesTheRestSettingsOfAUser: A creates 'Sled Push', turns the timer on and sets back-squat to 120 (given checked); B (asOtherUser, ExerciseSupport.kt:77, a fixed account cleared by the fixture) reads 180 predefined for back-squat, empty own and timer off; B's setRestTime of 90 s on A's Sled Push id is rejected with 404 and NOT_FOUND; A's full RestSettingsDto equals the one before the attempt (DoD item)"
+    - id: TC-6.5.2
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:123-150 tst_006_tc_6_5_2_0SecondsIsRefusedAsNotValid, tst_006_tc_6_5_2_100Seconds1m40IsRefusedAsNotValid, tst_006_tc_6_5_2_615Seconds10m15IsRefusedAsNotValid: one test per example (0, 100, 615); each expects 422 VALIDATION_ERROR (a contract code), then no own back-squat time and predefined 180"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: note
+      about: "TC-6.4.3, RestSettingsTest.kt:25"
+      text: "The cases give clock times without a date, and the test pins them to 2026-12-27. That date stays in the past, and the fixture removes the rest items before each test (RestSupport.kt:17, FixedAccounts.clearData). So an older changedAt from an earlier run can't be kept over the new one, and no time counts as in the future. The '12:00' send time is the real time of the request, which is later than both changedAt values. This fits the case."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-6.1.2, RestSettingsTest.kt:58"
+      text: "assertEquals(60, approvedRestTimes.size) checks the approved file, not the API. It guards against a misparse of the file and adds no expectation about the system."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
