@@ -155,10 +155,10 @@ class ProviderSignUpLoginE2eTest {
 
             // When they open a screen with user data, such as the calendar (back navigation, then the app's address)
             visitor.page.goBack()
-            if (!visitor.page.url().startsWith(DevStack.WEB_APP_URL)) visitor.page.navigate(DevStack.WEB_APP_URL)
+            if (!visitor.page.url().startsWith(DevStack.APP_URL)) visitor.page.navigate(DevStack.APP_URL)
             visitor.seeLoginScreen()
             assertEquals(0, visitor.page.getByText(Texts.CALENDAR).count(), "no user data is shown after going back")
-            visitor.page.navigate(DevStack.WEB_APP_URL)
+            visitor.page.navigate(DevStack.APP_URL)
 
             // Then login is required again
             visitor.seeLoginScreen()

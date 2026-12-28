@@ -67,7 +67,7 @@ class CustomDomainE2eTest {
 
             // When its user opens https://dev.fiare.app, logs in and shows March 2026 in the Calendar
             // (a browser refuses a page whose certificate is not valid for the host, so the page loading proves the certificate)
-            visitor.page.navigate(DEV_WEB)
+            visitor.page.navigate(DevStack.APP_URL)
             visitor.seeLoginScreen()
             assertAtDevWebAddress(visitor)
             visitor.logIn(email, "Lift2026")
@@ -105,7 +105,7 @@ class CustomDomainE2eTest {
             val visitor = newVisitor("TST-003-TC-6.2.1")
 
             // When someone logs in with its email and password at https://dev.fiare.app
-            visitor.page.navigate(DEV_WEB)
+            visitor.page.navigate(DevStack.APP_URL)
             visitor.seeLoginScreen()
             assertAtDevWebAddress(visitor)
             visitor.logIn(prodOnlyEmail, "Prod-Only-2026")
