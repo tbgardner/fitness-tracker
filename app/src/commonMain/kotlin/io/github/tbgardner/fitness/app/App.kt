@@ -90,11 +90,14 @@ fun App(
                             if (providerCallback?.startedFromSignUp == true) it.providerStarted(ProviderStart.SignUp)
                         }
                     }
+                val keeperOfSession = remember(cognitoClient) { KeeperOfSession() }
                 LaunchedEffect(cognitoClient, storageChanges) {
                     storageChanges.collect {
                         // Set in the same step that ends the session, so that it is known when the signed-in screens are left.
                         when (cognitoClient.storageChanged()) {
-                            StorageChange.SignedOut -> sessionEnd.endedByAnotherTab()
+                            // Before any screen is left: a screen that is disposed writes its draft at once, and that other
+                            // tab's log-out has removed the drafts of the user.
+                            StorageChange.SignedOut -> keeperOfSession.keeper?.closeWithoutWriting()
                             StorageChange.OtherUser -> onOtherUserLogin()
                             StorageChange.Unchanged -> Unit
                         }
@@ -220,7 +223,11 @@ fun App(
                                 WorkoutKeeper(userId, draftStore, apiClient.asWorkoutServer().reporting { noticeRequired(it) })
                             }
                         DisposableEffect(keeper) {
-                            onDispose { if (sessionEnd.takeEndedByAnotherTab()) keeper.closeWithoutWriting() else keeper.close() }
+                            keeperOfSession.keeper = keeper
+                            onDispose {
+                                keeperOfSession.keeper = null
+                                keeper.close()
+                            }
                         }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()
@@ -249,6 +256,11 @@ fun App(
             }
         }
     }
+}
+
+/** The workout keeper of the signed-in screens that are shown now, for the step that ends the session (ARCH-007 D-4). */
+private class KeeperOfSession {
+    var keeper: WorkoutKeeper? = null
 }
 
 /** Where a provider sign-in stands once the session is signed in (ARCH-004 D-4). */
@@ -306,17 +318,7 @@ private class SessionEnd {
 
     fun takeAppleNote(): Boolean = appleNote.also { appleNote = false }
 
-    private var anotherTab = false
-
-    /** The other tab logged out: it removed the drafts of the user, so the keeper of this tab writes nothing back (ARCH-007 D-4). */
-    fun endedByAnotherTab() {
-        anotherTab = true
-    }
-
-    fun takeEndedByAnotherTab(): Boolean = anotherTab.also { anotherTab = false }
-
     fun started() {
-        anotherTab = false
         expired = true
     }
 

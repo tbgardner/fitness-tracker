@@ -24,6 +24,9 @@ actual class SecureTokenStorage internal constructor(private val web: WebStore, 
         val refreshToken = web.get(REFRESH_TOKEN_KEY)
         val endsAt = web.get(ENDS_AT_KEY)?.toLongOrNull()
         if (refreshToken == null || endsAt == null || clock.now().toEpochMilliseconds() >= endsAt) {
+            // No login: the tokens in memory go too, also when every key is gone already (a log-out in another tab, D-4).
+            accessToken = ""
+            idToken = ""
             if (refreshToken != null || endsAt != null || web.get(USER_ID_KEY) != null || web.get(EMAIL_KEY) != null) clear()
             return null
         }
