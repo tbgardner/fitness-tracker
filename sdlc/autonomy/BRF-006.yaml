@@ -367,3 +367,11 @@ entries:
     on PLAN-006/TASK-33''s change request (#1083) as resolved by FLC-101'
   link: '#1088 merged (83e2950)'
   status: to_confirm
+- id: D-31
+  at: '2026-12-28T17:33:12Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-37
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1097
+  status: to_confirm
+  risk: sensitive code
