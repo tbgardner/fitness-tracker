@@ -64,8 +64,8 @@ object FakedTokens {
 /** The Cognito answers of `fetch`, faked for one test: [install] first, [restore] after, in a `finally`. */
 object CognitoAnswers {
     /** Answers the sign-in as it works; a refresh works, or with [refreshRefused] is refused as Cognito refuses an ended login. */
-    fun install(refreshRefused: Boolean = false) =
-        fakeFetch(refreshRefused, FakedTokens.USER_ID, FakedTokens.EMAIL, FakedTokens.REFRESH_TOKEN)
+    fun install(refreshRefused: Boolean = false, email: String = FakedTokens.EMAIL) =
+        fakeFetch(refreshRefused, FakedTokens.USER_ID, email, FakedTokens.REFRESH_TOKEN)
 
     /** From now on a refresh is refused (true) or works (false). */
     fun refuseRefresh(refused: Boolean) = setRefused(refused)
@@ -124,13 +124,13 @@ class WebApp(private val test: ComposeUiTest) {
     }
 
     /** Waits in real time, giving the browser the turns its `fetch` answers need, until [condition] holds. */
-    suspend fun await(what: String, condition: () -> Boolean) {
-        repeat(200) {
+    suspend fun await(what: String, seconds: Int = 10, condition: () -> Boolean) {
+        repeat(seconds * 20) {
             test.waitForIdle()
             if (condition()) return
             withContext(Dispatchers.Default) { delay(50) }
         }
-        error("$what did not happen within 10 seconds")
+        error("$what did not happen within $seconds seconds")
     }
 }
 
