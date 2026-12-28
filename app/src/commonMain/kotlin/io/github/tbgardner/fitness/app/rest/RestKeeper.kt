@@ -1,0 +1,288 @@
+@file:OptIn(ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.app.rest
+
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.tbgardner.fitness.shared.api.ApiException
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.RestSettingsDto
+import io.github.tbgardner.fitness.shared.api.RestTimeInputDto
+import io.github.tbgardner.fitness.shared.api.RestTimerInputDto
+import io.github.tbgardner.fitness.shared.rest.PendingRestChanges
+import io.github.tbgardner.fitness.shared.rest.PendingRestTime
+import io.github.tbgardner.fitness.shared.rest.PendingTimer
+import io.github.tbgardner.fitness.shared.rest.TimerStore
+import io.github.tbgardner.fitness.shared.rest.UserTimer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/** The first wait before a pending change is sent again; each wait after it is twice the one before, up to [RETRY_LONGEST] (ARCH-006 D-5). */
+internal val RETRY_FIRST: Duration = 5.seconds
+internal val RETRY_LONGEST: Duration = 5.minutes
+
+/** A return to the screen reads the settings again only after this long (ARCH-006 D-5). */
+internal val READ_AFTER: Duration = 15.minutes
+
+/** The calls the keeper makes to the server (ARCH-006 §6): getRestSettings, setRestTimer and setRestTime. */
+internal interface RestServer {
+    suspend fun settings(): RestSettingsDto
+
+    suspend fun setTimer(input: RestTimerInputDto): RestSettingsDto
+
+    suspend fun setTime(exerciseId: String, input: RestTimeInputDto): RestSettingsDto
+}
+
+internal fun FitnessApiClient.asRestServer(): RestServer = object : RestServer {
+    override suspend fun settings() = getRestSettings()
+
+    override suspend fun setTimer(input: RestTimerInputDto) = setRestTimer(input)
+
+    override suspend fun setTime(exerciseId: String, input: RestTimeInputDto) = setRestTime(exerciseId, input)
+}
+
+/** What the server did with a change that was sent. */
+private sealed interface Sent {
+    class Answered(val settings: RestSettingsDto) : Sent
+
+    /** The server's answer for good (404, 422): the change is not sent again. */
+    data object Refused : Sent
+
+    /** No connection, 429, 5xx or anything else: the change stays pending. */
+    data object Kept : Sent
+}
+
+/** HTTP statuses of an answer for good (ARCH-006 D-5). */
+private const val NOT_FOUND = 404
+private const val UNPROCESSABLE = 422
+
+/**
+ * The rest keeper of ARCH-006 §3.1, settings half (D-5), created per signed-in session above the screens next to the workout
+ * keeper. The screens always use the device's copy: the last answer of the server with the pending changes over it ([timerOn],
+ * [ownTimes]). A change is written there and to [store] first and then sent. While something is pending it is sent again after
+ * [RETRY_FIRST], then with doubled waits up to [RETRY_LONGEST], and at once on [load], [opened] and [returned]. No error is shown.
+ *
+ * Each change carries `changedAt` from [clock]; the server keeps the newer. An answer is the settings as kept and replaces the copy,
+ * but never what is pending. The keeper reads the settings at [load], on [opened], and on [returned] after [READ_AFTER].
+ */
+internal class RestKeeper(
+    private val userId: String,
+    private val store: TimerStore,
+    private val server: RestServer,
+    private val clock: Clock,
+    // The app's scope, which outlives the signed-in screens, so that a clear at "Log out" is not cancelled with them.
+    private val scope: CoroutineScope,
+) {
+    private var copy by mutableStateOf<RestSettingsDto?>(null)
+    private var pending by mutableStateOf(PendingRestChanges())
+
+    // Of the account's timer data, the part that belongs to the rest itself: kept as it was read (a later task fills it).
+    private var kept: UserTimer = UserTimer()
+
+    // Counts the answers to a change: a read that began before one must not replace the newer copy.
+    private var answers = 0
+    private var lastRead: Instant? = null
+    private var reading = false
+    private var sender: Job? = null
+    private var cleared = false
+
+    // The copy was replaced by an answer and is not in the store yet: it is written when the app pauses or the session ends.
+    private var copyUnwritten = false
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val order = Mutex()
+
+    /** False until the store has been read. */
+    var ready by mutableStateOf(false)
+        private set
+
+    /** Whether the rest timer is on: the pending change over the copy; off on a device without a copy. */
+    val timerOn: Boolean get() = pending.timer?.on ?: copy?.timerOn ?: false
+
+    /** The user's own rest times by exercise id: the copy's, with the pending ones over them. */
+    val ownTimes: Map<String, Int> get() = copy?.own.orEmpty() + pending.times.mapValues { it.value.seconds }
+
+    /** The copy of the last answer of the server, or null on a device that has none. */
+    val lastAnswer: RestSettingsDto? get() = copy
+
+    /** Reads what the device kept, then reads the settings and sends what is pending. Once, at the app's start. */
+    suspend fun load() {
+        if (ready) return
+        val timer = store.read(userId)
+        if (cleared) return
+        kept = timer
+        // What was changed before the read finished stays over what was kept.
+        if (copy == null) copy = timer.settings
+        if (pending.timer == null && pending.times.isEmpty()) pending = timer.pending
+        ready = true
+        startSender()
+        refresh()
+        wake.trySend(Unit)
+    }
+
+    /** The user turns the rest timer on or off: shown at once, kept, and sent (CP-006/US-1.AC-2). */
+    fun setTimer(on: Boolean) {
+        if (cleared) return
+        pending = pending.copy(timer = PendingTimer(on, clock.now()))
+        changed()
+    }
+
+    /** The user changes the own rest time of [exerciseId] to [seconds]: shown at once, kept, and sent (CP-006/US-6). */
+    fun setRestTime(exerciseId: String, seconds: Int) {
+        if (cleared) return
+        pending = pending.copy(times = pending.times + (exerciseId to PendingRestTime(seconds, clock.now())))
+        changed()
+    }
+
+    /** A new workout is opened: the settings are read, and what is pending is sent at once. */
+    fun opened() {
+        refresh()
+        wake.trySend(Unit)
+    }
+
+    /** The app returns to the screen: what is pending is sent at once, and the settings are read when the last read is old. */
+    fun returned() {
+        wake.trySend(Unit)
+        val last = lastRead
+        if (last == null || clock.now() - last > READ_AFTER) refresh()
+    }
+
+    /** "Log out" and the deletion of the account: nothing of the account is kept on the device, pending changes included. */
+    fun clearAll() {
+        cleared = true
+        sender?.cancel()
+        sender = null
+        copy = null
+        pending = PendingRestChanges()
+        kept = UserTimer()
+        scope.launch { order.withLock { store.clear(userId) } }
+    }
+
+    /** The app pauses: a copy that only mirrors an answer is written to the store now. Changes are written when they are made. */
+    fun flush() {
+        if (copyUnwritten) persist()
+    }
+
+    /** The session ends: what is pending stays in the store and is sent at the next start. */
+    fun close() {
+        sender?.cancel()
+        sender = null
+        flush()
+    }
+
+    private fun changed() {
+        persist()
+        startSender()
+        wake.trySend(Unit)
+    }
+
+    private fun persist() {
+        copyUnwritten = false
+        scope.launch {
+            order.withLock {
+                // Written from the state of the moment the lock is held, so that a late write never replaces a newer one.
+                if (!cleared) store.write(userId, kept.copy(settings = copy, pending = pending))
+            }
+        }
+    }
+
+    private fun refresh() {
+        if (reading || cleared) return
+        reading = true
+        val before = answers
+        scope.launch {
+            try {
+                val settings = server.settings()
+                // An answer to a change came in meanwhile: it is newer than this one.
+                if (answers == before && !cleared) {
+                    copy = settings
+                    if (pending.timer == null && pending.times.isEmpty()) copyUnwritten = true else persist()
+                }
+                lastRead = clock.now()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // Not only exceptions: the web's engine reports a failed request as an Error. Nothing is shown.
+            } finally {
+                reading = false
+            }
+        }
+    }
+
+    private fun startSender() {
+        if (sender?.isActive == true || cleared) return
+        sender = scope.launch {
+            var wait = RETRY_FIRST
+            while (true) {
+                if (pending.timer == null && pending.times.isEmpty()) {
+                    wake.receive()
+                    wait = RETRY_FIRST
+                }
+                sendPending()
+                if (pending.timer == null && pending.times.isEmpty()) continue
+                // A timer job, not withTimeoutOrNull: the timeout of a composition's dispatcher doesn't follow a test's clock.
+                val timer = launch {
+                    delay(wait)
+                    wake.trySend(Unit)
+                }
+                wake.receive()
+                timer.cancel()
+                wait = minOf(wait * 2, RETRY_LONGEST)
+            }
+        }
+    }
+
+    private suspend fun sendPending() {
+        pending.timer?.let { change ->
+            val sent = call { server.setTimer(RestTimerInputDto(change.on, change.changedAt)) }
+            // A newer change made while this one was on its way stays.
+            applyAnswer(sent) { if (pending.timer == change) pending = pending.copy(timer = null) }
+        }
+        pending.times.toMap().forEach { (exerciseId, change) ->
+            val sent = call { server.setTime(exerciseId, RestTimeInputDto(change.seconds, change.changedAt)) }
+            applyAnswer(sent) {
+                if (pending.times[exerciseId] == change) pending = pending.copy(times = pending.times - exerciseId)
+            }
+        }
+    }
+
+    private fun applyAnswer(sent: Sent, removePending: () -> Unit) {
+        if (cleared) return
+        when (sent) {
+            is Sent.Answered -> {
+                answers++
+                copy = sent.settings
+                removePending()
+            }
+            Sent.Refused -> removePending()
+            Sent.Kept -> return
+        }
+        persist()
+    }
+
+    private suspend fun call(request: suspend () -> RestSettingsDto): Sent = try {
+        Sent.Answered(request())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiException) {
+        if (e.status == NOT_FOUND || e.status == UNPROCESSABLE) Sent.Refused else Sent.Kept
+    } catch (e: Throwable) {
+        Sent.Kept
+    }
+}
+
+/** The rest keeper of the signed-in session; null where there is none (tests of single screens). */
+internal val LocalRestKeeper = compositionLocalOf<RestKeeper?> { null }
