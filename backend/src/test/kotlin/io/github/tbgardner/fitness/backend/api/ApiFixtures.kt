@@ -20,6 +20,13 @@ import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.NoticeGate
 import io.github.tbgardner.fitness.backend.profile.PrivacyVersionRecorder
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
+import io.github.tbgardner.fitness.backend.rest.GetRestSettings
+import io.github.tbgardner.fitness.backend.rest.KeepResult
+import io.github.tbgardner.fitness.backend.rest.KeptRest
+import io.github.tbgardner.fitness.backend.rest.RestSettingsReader
+import io.github.tbgardner.fitness.backend.rest.RestStore
+import io.github.tbgardner.fitness.backend.rest.SetRestTime
+import io.github.tbgardner.fitness.backend.rest.SetRestTimer
 import io.github.tbgardner.fitness.backend.workout.ChangeResult
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.DeleteWorkout
@@ -98,10 +105,12 @@ fun handler(
     starter: DeletionStarter = DeletionStarter {},
     workouts: WorkoutStore = InMemoryWorkoutStore(store),
     recorder: PrivacyVersionRecorder = accounts as? PrivacyVersionRecorder ?: PrivacyVersionRecorder { _, _ -> },
+    rest: RestStore = InMemoryRestStore(store),
 ): ApiHandler {
     val ensureProfile = EnsureProfile(store, accounts, fixedClock)
     val catalogue = Catalogue.bundled()
     val visibleExercises = VisibleExercises(catalogue, exercises)
+    val restSettings = RestSettingsReader(catalogue, rest)
     return ApiHandler(
         apiRouter(
             GetProfile(ensureProfile),
@@ -115,6 +124,9 @@ fun handler(
             GetPreviousPerformance(visibleExercises, workouts),
             ListWorkouts(visibleExercises, workouts),
             ListPersonalRecords(visibleExercises, workouts),
+            GetRestSettings(restSettings),
+            SetRestTimer(restSettings, rest, ensureProfile, fixedClock),
+            SetRestTime(restSettings, rest, visibleExercises, ensureProfile, fixedClock),
             AcceptPrivacyNotice(store, accounts, recorder, ensureProfile, fixedClock),
             NoticeGate(store, accounts),
         ),
@@ -133,6 +145,33 @@ class InMemoryExerciseStore(private val profiles: ProfileStore) : ExerciseStore 
         if (!nameKeys.add(userId to nameKey)) return CreateResult.NAME_TAKEN
         items.getOrPut(userId) { mutableListOf() } += exercise
         return CreateResult.CREATED
+    }
+}
+
+/** The rest items, in memory, with the rule of the DynamoDB condition: kept unless the item there is newer. It looks for the profile in [profiles]. */
+class InMemoryRestStore(private val profiles: ProfileStore) : RestStore {
+    val timers = mutableMapOf<String, Pair<Boolean, Instant>>()
+    val times = mutableMapOf<Pair<String, String>, Pair<Int, Instant>>()
+
+    override fun read(userId: String) = KeptRest(
+        timers[userId]?.first ?: false,
+        times.filterKeys {
+            it.first == userId
+        }.entries.associate { it.key.second to it.value.first },
+    )
+
+    override fun keepTimer(userId: String, on: Boolean, changedAt: Instant): KeepResult {
+        if (profiles.find(userId) == null) return KeepResult.NO_PROFILE
+        if (timers[userId]?.second?.let { it > changedAt } == true) return KeepResult.NEWER_KEPT
+        timers[userId] = on to changedAt
+        return KeepResult.KEPT
+    }
+
+    override fun keepTime(userId: String, exerciseId: String, seconds: Int, changedAt: Instant): KeepResult {
+        if (profiles.find(userId) == null) return KeepResult.NO_PROFILE
+        if (times[userId to exerciseId]?.second?.let { it > changedAt } == true) return KeepResult.NEWER_KEPT
+        times[userId to exerciseId] = seconds to changedAt
+        return KeepResult.KEPT
     }
 }
 
