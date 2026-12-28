@@ -1,7 +1,7 @@
 package io.github.tbgardner.fitness.acceptance.rest
 
-import io.github.tbgardner.fitness.acceptance.support.Catalogue
 import io.github.tbgardner.fitness.acceptance.support.ApiUser
+import io.github.tbgardner.fitness.acceptance.support.Catalogue
 import io.github.tbgardner.fitness.acceptance.support.apiTest
 import io.github.tbgardner.fitness.acceptance.support.asOtherUser
 import io.github.tbgardner.fitness.acceptance.support.create
