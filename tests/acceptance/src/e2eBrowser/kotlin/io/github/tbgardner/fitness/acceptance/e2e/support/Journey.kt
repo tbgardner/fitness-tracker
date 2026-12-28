@@ -218,7 +218,7 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
     val tabs: List<Tab> get() = openTabs.toList()
 
     /** A new tab on the web app in the first page of the context, with its network log and trail attached before the first request. */
-    private fun openFirstScreen(): Tab = openTab(DevStack.APP_URL).also { current = it }
+    private fun openFirstScreen(address: String = DevStack.APP_URL): Tab = openTab(address).also { current = it }
 
     /**
      * Opens a second tab in the same browser, on [address] (the app's address by default). The visitor keeps working in the tab it was in;
@@ -266,13 +266,13 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
 
     /**
      * Closes the whole browser and starts a new browser process on the same profile folder, with JavaScript on or [javaScript] off,
-     * and opens the app's address in it. Local storage and cookies stay; session storage and every tab are gone. The clock stays as set.
+     * and opens [address] (the app's address by default) in it. Local storage and cookies stay; session storage and every tab are gone. The clock stays as set.
      * [javaScript] false turns JavaScript off for the pages of the new browser, until the next restart.
      */
-    fun restartBrowser(javaScript: Boolean = true): Tab {
+    fun restartBrowser(javaScript: Boolean = true, address: String = DevStack.APP_URL): Tab {
         this.javaScript = javaScript
         startBrowser()
-        return openFirstScreen()
+        return openFirstScreen(address)
     }
 
     private fun startBrowser() {
