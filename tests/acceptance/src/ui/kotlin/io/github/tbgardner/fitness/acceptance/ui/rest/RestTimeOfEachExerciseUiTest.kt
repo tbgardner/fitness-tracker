@@ -13,7 +13,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.FakeExercises
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeRestAlert
 import io.github.tbgardner.fitness.acceptance.ui.support.Lift
 import io.github.tbgardner.fitness.acceptance.ui.support.RestExercises
-import io.github.tbgardner.fitness.acceptance.ui.support.RestTexts
+import io.github.tbgardner.fitness.acceptance.ui.support.RestTimeTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.RestartableApp
 import io.github.tbgardner.fitness.acceptance.ui.support.SetClock
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
@@ -176,9 +176,9 @@ class RestTimeOfEachExerciseUiTest {
         val clock = clock()
         val app = open(api, clock)
         startWorkoutWithLifts(backSquat)
-        tapRestTime(backSquat.name, RestTexts.LESS)
+        tapRestTime(backSquat.name, RestTimeTexts.LESS)
         assertEquals("2:45", restTimeOf(backSquat.name), "the rest time after one step less")
-        tapRestTime(backSquat.name, RestTexts.MORE)
+        tapRestTime(backSquat.name, RestTimeTexts.MORE)
         assertEquals("3:00", restTimeOf(backSquat.name), "the rest time after one step more")
         finishSet(backSquat, 1)
         saveWorkout()
@@ -240,16 +240,16 @@ class RestTimeOfEachExerciseUiTest {
     }
 
     @Test
-    fun `tst_006_tc_6_5_1 0-15 more is 0-30`() = runComposeUiTest { assertStep(15, RestTexts.MORE, 30) }
+    fun `tst_006_tc_6_5_1 0-15 more is 0-30`() = runComposeUiTest { assertStep(15, RestTimeTexts.MORE, 30) }
 
     @Test
-    fun `tst_006_tc_6_5_1 0-15 less is 0-15, it cannot go lower`() = runComposeUiTest { assertStep(15, RestTexts.LESS, 15) }
+    fun `tst_006_tc_6_5_1 0-15 less is 0-15, it cannot go lower`() = runComposeUiTest { assertStep(15, RestTimeTexts.LESS, 15) }
 
     @Test
-    fun `tst_006_tc_6_5_1 10-00 less is 9-45`() = runComposeUiTest { assertStep(600, RestTexts.LESS, 585) }
+    fun `tst_006_tc_6_5_1 10-00 less is 9-45`() = runComposeUiTest { assertStep(600, RestTimeTexts.LESS, 585) }
 
     @Test
-    fun `tst_006_tc_6_5_1 10-00 more is 10-00, it cannot go higher`() = runComposeUiTest { assertStep(600, RestTexts.MORE, 600) }
+    fun `tst_006_tc_6_5_1 10-00 more is 10-00, it cannot go higher`() = runComposeUiTest { assertStep(600, RestTimeTexts.MORE, 600) }
 
     // ---- US-6.AC-6 -------------------------------------------------------------------------------------------------------------
 

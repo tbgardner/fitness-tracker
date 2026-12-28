@@ -36,12 +36,10 @@ import kotlin.time.ExperimentalTime
  * the group "Rest, time left" whose value is "<m:ss>". The buttons of the two rows have the same labels: those of the change row are
  * found inside their group, as §3.2 says.
  */
-object RestTexts {
+object RestTimeTexts {
     const val SWITCH = "Rest timer"
     const val LESS = "15 seconds less"
     const val MORE = "15 seconds more"
-    const val TIME_LEFT = "Rest, time left"
-    const val REST_OVER = "Rest over"
 
     fun timeOf(exercise: String) = "Rest time of $exercise"
 
@@ -66,11 +64,11 @@ object RestExercises {
 private fun SemanticsNode.descriptionText(): String = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
 
 private fun drawnRestTime(exercise: String): SemanticsMatcher =
-    hasContentDescription("${RestTexts.timeOf(exercise)}: ", substring = true) and hasClickAction()
+    hasContentDescription("${RestTimeTexts.timeOf(exercise)}: ", substring = true) and hasClickAction()
 
 /** The rest time shown next to [exercise], as drawn ("3:00"), or null when none is shown. */
 fun ComposeUiTest.restTimeOf(exercise: String): String? {
-    val prefix = "${RestTexts.timeOf(exercise)}: "
+    val prefix = "${RestTimeTexts.timeOf(exercise)}: "
     return onAllNodes(hasContentDescription(prefix, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
         .map { it.descriptionText() }.firstOrNull { it.contains(prefix) }?.substringAfter(prefix)?.trim()
 }
@@ -85,9 +83,9 @@ fun ComposeUiTest.waitForRestTimeOf(exercise: String): String {
 fun ComposeUiTest.assertNoRestTimeOf(exercise: String, vararg timesNotShown: String) {
     assertNull(restTimeOf(exercise), "no rest time is shown next to $exercise")
     assertTrue(
-        onAllNodes(hasContentDescription(RestTexts.timeOf(exercise), substring = true), useUnmergedTree = true)
+        onAllNodes(hasContentDescription(RestTimeTexts.timeOf(exercise), substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes().isEmpty(),
-        "nothing named \"${RestTexts.timeOf(exercise)}\" is shown",
+        "nothing named \"${RestTimeTexts.timeOf(exercise)}\" is shown",
     )
     // A time drawn on its own, as the rest time is, whatever its label: matched whole, so that "12:00" is not "2:00"
     timesNotShown.forEach { time ->
@@ -95,7 +93,7 @@ fun ComposeUiTest.assertNoRestTimeOf(exercise: String, vararg timesNotShown: Str
     }
 }
 
-private fun changeRow(exercise: String) = hasContentDescription(RestTexts.timeOf(exercise))
+private fun changeRow(exercise: String) = hasContentDescription(RestTimeTexts.timeOf(exercise))
 
 private fun ComposeUiTest.changeRowOpen(exercise: String): Boolean =
     onAllNodes(changeRow(exercise), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -127,11 +125,11 @@ fun ComposeUiTest.tapRestTime(exercise: String, button: String, times: Int = 1) 
 /** Changes the rest time next to [exercise] from [from] to [to] seconds, by taps of 0:15 on the row under its name. */
 fun ComposeUiTest.changeRestTime(exercise: String, from: Int, to: Int) {
     val steps = (to - from) / 15
-    tapRestTime(exercise, if (steps < 0) RestTexts.LESS else RestTexts.MORE, kotlin.math.abs(steps))
+    tapRestTime(exercise, if (steps < 0) RestTimeTexts.LESS else RestTimeTexts.MORE, kotlin.math.abs(steps))
     assertEquals(mmss(to), restTimeOf(exercise), "the rest time next to $exercise after the change")
 }
 
-private fun switchMatcher() = isToggleable() and (hasText(RestTexts.SWITCH) or hasContentDescription(RestTexts.SWITCH))
+private fun switchMatcher() = isToggleable() and (hasText(RestTimeTexts.SWITCH) or hasContentDescription(RestTimeTexts.SWITCH))
 
 /** Whether the switch "Rest timer" is shown and on; null when it is not shown. */
 fun ComposeUiTest.restTimerSwitchOn(): Boolean? =
@@ -139,33 +137,20 @@ fun ComposeUiTest.restTimerSwitchOn(): Boolean? =
         ?.let { it == ToggleableState.On }
 
 fun ComposeUiTest.assertRestTimerSwitch(on: Boolean) {
-    waitUntil("the switch \"${RestTexts.SWITCH}\" is shown", 5_000) { restTimerSwitchOn() != null }
-    assertEquals(on, restTimerSwitchOn(), "the switch \"${RestTexts.SWITCH}\" is ${if (on) "on" else "off"}")
+    waitUntil("the switch \"${RestTimeTexts.SWITCH}\" is shown", 5_000) { restTimerSwitchOn() != null }
+    assertEquals(on, restTimerSwitchOn(), "the switch \"${RestTimeTexts.SWITCH}\" is ${if (on) "on" else "off"}")
 }
 
 /** Turns the switch "Rest timer" with a tap. */
 fun ComposeUiTest.pressRestTimerSwitch() {
-    waitUntil("the switch \"${RestTexts.SWITCH}\" is shown", 5_000) { restTimerSwitchOn() != null }
+    waitUntil("the switch \"${RestTimeTexts.SWITCH}\" is shown", 5_000) { restTimerSwitchOn() != null }
     onNode(switchMatcher()).performClick()
     waitForIdle()
 }
 
-private fun SemanticsNode.allText(): List<String> = buildList {
-    config.getOrNull(SemanticsProperties.StateDescription)?.let { add(it) }
-    config.getOrNull(SemanticsProperties.Text)?.forEach { add(it.text) }
-    children.forEach { addAll(it.allText()) }
-}
-
-/** The time left that the group "Rest, time left" shows ("2:41"), or null when no rest row is shown. */
-fun ComposeUiTest.restTimeLeft(): String? {
-    val clock = Regex("""\b\d+:\d{2}\b""")
-    return onAllNodes(hasContentDescription(RestTexts.TIME_LEFT), useUnmergedTree = true).fetchSemanticsNodes()
-        .firstNotNullOfOrNull { node -> node.allText().firstNotNullOfOrNull { clock.find(it)?.value } }
-}
-
 /** Waits until a rest runs, and returns the time left it shows. */
 fun ComposeUiTest.waitForRestTimeLeft(): String {
-    waitUntil("the group \"${RestTexts.TIME_LEFT}\" shows a time", 5_000) { restTimeLeft() != null }
+    waitUntil("the group \"${RestTexts.REST_TIME_LEFT}\" shows a time", 5_000) { restTimeLeft() != null }
     return checkNotNull(restTimeLeft())
 }
 
