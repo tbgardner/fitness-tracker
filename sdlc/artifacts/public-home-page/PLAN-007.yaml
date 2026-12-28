@@ -1,21 +1,21 @@
 id: PLAN-007
 type: plan
 title: Fiare — public home page at fiare.app
-version: 1
-status: approved
+version: 2
+status: draft
 parents:
 - id: ARCH-007
   version: 1
 - id: TST-007
-  version: 1
+  version: 2
 - id: UXD-007
   version: 1
 owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-28'
-approved_by: Tiberiu Gradinariu (tech lead)
-approved_at: '2026-12-28'
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: 'Walking skeleton: addresses and harnesses'
@@ -1096,3 +1096,7 @@ changelog:
   date: '2026-12-28'
   author: AI (Claude, project thread)
   change: Initial plan from ARCH-007 v1, TST-007 v1 and UXD-007 v1. Approved on a decision card in the project thread, 2026-12-28
+- version: 2
+  date: '2026-12-28'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'Parent TST-007 v1 -> v2, from TASK-9''s Q-TASK-9-1 (the www rows of TC-4.1.2 can''t pass on the local stand-in). Answer: a fast-lane change in COMP-11 (tests/acceptance-helper) so the www rows run on the local stand-in, with no acceptance test changed; TASK-9 keeps its ACCEPTANCE_WWW_ADDRESSES gate. No change to tasks, scope, coverage, dependencies or numbering. v1 was approved on 2026-12-28 by Tiberiu Gradinariu (tech lead)'
