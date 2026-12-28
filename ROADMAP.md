@@ -6,11 +6,11 @@ to change the priorities; remove an item once its Brief is approved.
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | [Show the workout on the lock screen](#1-show-the-workout-on-the-lock-screen) | Idea, after BRF-006 |
-| 2 | [Remove an exercise while logging a workout](#2-remove-an-exercise-while-logging-a-workout) | Idea |
-| 3 | [Import workouts from a handwritten notebook with the camera](#3-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 4 | [Link to the apps in the stores from the home page](#4-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
-| 5 | [Show an animation while the app is working](#5-show-an-animation-while-the-app-is-working) | Idea |
+| 1 | [Show an animation while the app is working](#1-show-an-animation-while-the-app-is-working) | Idea |
+| 2 | [Show the workout on the lock screen](#2-show-the-workout-on-the-lock-screen) | Idea, after BRF-006 |
+| 3 | [Remove an exercise while logging a workout](#3-remove-an-exercise-while-logging-a-workout) | Idea |
+| 4 | [Import workouts from a handwritten notebook with the camera](#4-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
+| 5 | [Link to the apps in the stores from the home page](#5-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
 | 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
 | 7 | [Translate the app into Romanian](#7-translate-the-app-into-romanian) | Idea |
 | 8 | [Push notifications](#8-push-notifications) | Idea |
@@ -18,65 +18,12 @@ to change the priorities; remove an item once its Brief is approved.
 | 10 | [Weekly and monthly recap](#10-weekly-and-monthly-recap) | Idea |
 | 11 | [Leaderboards](#11-leaderboards) | Idea |
 
-## 1. Show the workout on the lock screen
-
-During a workout, show the current exercise, the set and the rest countdown on the phone's lock screen, so the user can
-follow them without unlocking it (Tibi, 2026-12-28). Ranked first
-because it builds on the rest timer of [BRF-006](sdlc/artifacts/rest-timer/BRF-006.md), which is built before it.
-
-- On iPhone this is a [Live Activity](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities),
-  which also shows in the Dynamic Island on iPhones that have one. On Android 16 and later it is a
-  [Live Update](https://developer.android.com/develop/ui/views/notifications/live-update), and on older versions a normal
-  ongoing notification. The web app has nothing like it.
-- Can work without a server: the phone draws the countdown itself. BRF-006 leaves it out, and its design keeps room
-  for it.
-- On iPhone it needs a part of its own in the app, written in Swift with Apple's widget tools, because the shared Compose
-  screens can't be used there. The app supports iOS 16.0, and Live Activities need 16.1.
-- Questions for the Brief: which buttons it has, such as skipping the rest or adding 15 seconds; what it shows when no rest
-  is running, and when the rest timer is off; when it starts and ends, also for a workout that is left open; what it shows
-  after a rest ends while the app isn't running; and whether the user can turn it off.
-
-## 2. Remove an exercise while logging a workout
-
-Let the user take an exercise out of a workout that isn't saved yet (user feedback, passed on by Tibi, 2026-12-28).
-Ranked here because it is small and the missing button can cost a user a whole workout's entries.
-
-- Today only a saved workout has this: opened from the calendar, each exercise has a "Remove" button, and so does each set
-  (CP-001/US-10.AC-1). The screen for a new workout has neither.
-- So an exercise added by mistake is in the way: the workout can't be saved while an exercise has no sets
-  (CP-001/US-4.AC-5). The user has to discard the whole workout, or enter a made-up set, save, and remove the exercise
-  afterwards.
-- A set entered by mistake can be emptied, and is then left out when saving (CP-005/BR-3), so removing sets is less
-  urgent.
-- Likely small: the code that removes exercises and sets exists, and is only switched off for a new workout.
-- Questions for the Brief: whether sets get the button too; whether removing an exercise that already has sets asks first
-  or can be undone; and what happens to a running rest timer (BRF-006) when its exercise is removed.
-
-## 3. Import workouts from a handwritten notebook with the camera
-
-Photograph pages of a paper training notebook and turn them into logged workouts, so past training history comes into
-the app without typing it in.
-
-- Questions for the Brief: which platforms take the photo (Android, iOS, web), how the handwriting is read (on-device
-  text recognition or a cloud service, and what that costs), how the user checks and corrects what was read before it is
-  saved, and how exercises written in the notebook are matched to the app's exercises.
-
-## 4. Link to the apps in the stores from the home page
-
-Once the apps are published, link to them in the App Store and Google Play from the public home page at
-https://fiare.app, so visitors can install them (Tibi, 2026-12-27). It completes the home
-page of BRF-007, but it can only be done after the apps are launched.
-
-- The home page is built first ([BRF-007](sdlc/artifacts/public-home-page/BRF-007.md)) and has no store links until then.
-- Apple and Google each have their own badges, with rules for how they are used.
-- Questions for whoever picks it up: whether the links also go on `/about`, and whether a visitor on a phone sees only the
-  store of that phone.
-
-## 5. Show an animation while the app is working
+## 1. Show an animation while the app is working
 
 Show something that moves whenever the user waits for the app, in the same way everywhere, on the web, Android and iOS.
 Reported by Tibi for the login (2026-12-23), and for the Apple sign-in and saving a workout (2026-12-28), with the
-question where else it is missing. The list below is from the app's code on 2026-12-28.
+question where else it is missing. Ranked first because Tibi picked it as the next Brief
+(2026-12-28). The list below is from the app's code on that day.
 
 - **Nothing changes on screen:** logging out. The screen stays as it was, and "Log out" can still be pressed, until the
   server has answered.
@@ -94,6 +41,60 @@ question where else it is missing. The list below is from the app's code on 2026
 - Questions for the Brief: what it looks like on a button, on a whole screen and on the grey shapes; whether it waits a
   moment before it appears, so that it doesn't flash when the answer is quick; and what is shown with reduced motion set
   on the device, where the ring of a save stands still today.
+
+## 2. Show the workout on the lock screen
+
+During a workout, show the current exercise, the set and the rest countdown on the phone's lock screen, so the user can
+follow them without unlocking it (Tibi, 2026-12-28). Ranked high
+because it builds on the rest timer of [BRF-006](sdlc/artifacts/rest-timer/BRF-006.md), which is built before it.
+
+- On iPhone this is a [Live Activity](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities),
+  which also shows in the Dynamic Island on iPhones that have one. On Android 16 and later it is a
+  [Live Update](https://developer.android.com/develop/ui/views/notifications/live-update), and on older versions a normal
+  ongoing notification. The web app has nothing like it.
+- Can work without a server: the phone draws the countdown itself. BRF-006 leaves it out, and its design keeps room
+  for it.
+- On iPhone it needs a part of its own in the app, written in Swift with Apple's widget tools, because the shared Compose
+  screens can't be used there. The app supports iOS 16.0, and Live Activities need 16.1.
+- Questions for the Brief: which buttons it has, such as skipping the rest or adding 15 seconds; what it shows when no rest
+  is running, and when the rest timer is off; when it starts and ends, also for a workout that is left open; what it shows
+  after a rest ends while the app isn't running; and whether the user can turn it off.
+
+## 3. Remove an exercise while logging a workout
+
+Let the user take an exercise out of a workout that isn't saved yet (user feedback, passed on by Tibi, 2026-12-28).
+Ranked here because it is small and the missing button can cost a user a whole workout's entries.
+
+- Today only a saved workout has this: opened from the calendar, each exercise has a "Remove" button, and so does each set
+  (CP-001/US-10.AC-1). The screen for a new workout has neither.
+- So an exercise added by mistake is in the way: the workout can't be saved while an exercise has no sets
+  (CP-001/US-4.AC-5). The user has to discard the whole workout, or enter a made-up set, save, and remove the exercise
+  afterwards.
+- A set entered by mistake can be emptied, and is then left out when saving (CP-005/BR-3), so removing sets is less
+  urgent.
+- Likely small: the code that removes exercises and sets exists, and is only switched off for a new workout.
+- Questions for the Brief: whether sets get the button too; whether removing an exercise that already has sets asks first
+  or can be undone; and what happens to a running rest timer (BRF-006) when its exercise is removed.
+
+## 4. Import workouts from a handwritten notebook with the camera
+
+Photograph pages of a paper training notebook and turn them into logged workouts, so past training history comes into
+the app without typing it in.
+
+- Questions for the Brief: which platforms take the photo (Android, iOS, web), how the handwriting is read (on-device
+  text recognition or a cloud service, and what that costs), how the user checks and corrects what was read before it is
+  saved, and how exercises written in the notebook are matched to the app's exercises.
+
+## 5. Link to the apps in the stores from the home page
+
+Once the apps are published, link to them in the App Store and Google Play from the public home page at
+https://fiare.app, so visitors can install them (Tibi, 2026-12-27). It completes the home
+page of BRF-007, but it can only be done after the apps are launched.
+
+- The home page is built first ([BRF-007](sdlc/artifacts/public-home-page/BRF-007.md)) and has no store links until then.
+- Apple and Google each have their own badges, with rules for how they are used.
+- Questions for whoever picks it up: whether the links also go on `/about`, and whether a visitor on a phone sees only the
+  store of that phone.
 
 ## 6. Send feedback from the app
 
