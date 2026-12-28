@@ -16,26 +16,26 @@ class WrongLoginSameErrorTest {
     @Test
     fun tc_2_2_1_wrongPasswordAndUnknownEmailGiveTheSameGenericLoginError() = signUpTest {
         // Given a verified user user@example.com
-        val user = verifiedAccount("user@example.com")
+        val user = fixedVerifiedAccount("user@example.com")
         val unknown = unknownEmail("unknown@example.com")
         val app = App()
 
         // When a login is attempted with (a) the right email and a wrong password, (b) an unknown email
-        val wrongPassword = app.client.signIn(user.email, wrongPassword(1))
+        val wrongPassword = app.client.signIn(user, wrongPassword(1))
         val unknownEmail = app.client.signIn(unknown, wrongPassword(1))
 
         // Then both attempts fail with the same generic error and the user is not logged in
         assertEquals(AuthResult.Failure(AuthError.InvalidCredentials), wrongPassword, "(a) the generic login error")
         assertEquals(AuthResult.Failure(AuthError.InvalidCredentials), unknownEmail, "(b) the same generic login error")
         assertNoTokensAndSignedOut(app)
-        assertStatus(AccountStatus.VERIFIED, user.email, "the user's account is unchanged")
+        assertStatus(AccountStatus.VERIFIED, user, "the user's account is unchanged")
         assertStatus(AccountStatus.NONE, unknown, "the unknown email still has no account")
     }
 
     @Test
     fun tc_2_6_1_loginToAnUnverifiedAccountGivesTheSameGenericLoginError() = signUpTest {
         // Given unverified@example.com signed up with password Lift2026 but never entered the code
-        val pending = pendingAccount("unverified@example.com")
+        val pending = fixedPendingAccount("unverified@example.com")
         val app = pending.app.restart()
 
         // When a login is attempted with unverified@example.com and Lift2026
