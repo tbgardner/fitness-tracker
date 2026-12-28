@@ -37,7 +37,8 @@ private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0,
 
 /**
  * The local stand-in for the browser e2e level (PLAN-001/TASK-61, README.md). One process, on the loopback address only:
- * - the web app's local build, from STANDIN_WEB_DIR, and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT. Without
+ * - the web app's local build, from STANDIN_WEB_DIR, the pages of `web/` from STANDIN_PAGES_DIR and the layout from STANDIN_LAYOUT
+ *   (root-app, today's, the default; or home-page, the app in /app/: Site.kt, ARCH-007 §3.1), and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT. Without
  *   STANDIN_WEB_DIR there is no web app: every page answers 404 (the Android run needs none);
  * - the Cognito JSON API over https on STANDIN_COGNITO_PORT, with a throwaway self-signed certificate made at start-up (the run
  *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate), and the API again:
@@ -54,6 +55,12 @@ fun main() {
         System.err.println("STANDIN_WEB_DIR must be the web app's build folder (with index.html), or unset")
         exitProcess(2)
     }
+    val pagesDir = System.getenv("STANDIN_PAGES_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
+    val layout = SiteLayout.parse(System.getenv("STANDIN_LAYOUT")) ?: run {
+        System.err.println("STANDIN_LAYOUT must be root-app (default) or home-page, or unset")
+        exitProcess(2)
+    }
+    val site = Site(layout, webDir, pagesDir)
     val webPort = System.getenv("STANDIN_WEB_PORT")?.toIntOrNull() ?: DEFAULT_WEB_PORT
     val cognitoPort = System.getenv("STANDIN_COGNITO_PORT")?.toIntOrNull() ?: DEFAULT_COGNITO_PORT
     val helperPort = System.getenv("HELPER_PORT")?.toIntOrNull() ?: HelperProtocol.DEFAULT_PORT
@@ -84,7 +91,7 @@ fun main() {
 
     val executor = Executors.newVirtualThreadPerTaskExecutor()
     val web = HttpServer.create(InetSocketAddress(LOOPBACK, webPort), 0).apply {
-        createContext("/") { exchange -> exchange.guarded { serveWeb(it, webDir, gateway) } }
+        createContext("/") { exchange -> exchange.guarded { serveWeb(it, site, gateway) } }
         setExecutor(executor)
         start()
     }
@@ -173,7 +180,7 @@ private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: 
     }
     // Only a Cognito call names its action in this header; the web app's preflight has it in a list of header names.
     val target = exchange.requestHeaders.getFirst("X-Amz-Target")
-    if (target == null && exchange.requestMethod != "OPTIONS") return serveWeb(exchange, null, gateway)
+    if (target == null && exchange.requestMethod != "OPTIONS") return serveWeb(exchange, Site(SiteLayout.ROOT_APP, null, null), gateway)
     // The app runs on another origin (the web server's port): allow it, and answer its preflight.
     val cors = mapOf(
         "Access-Control-Allow-Origin" to "*",
@@ -196,7 +203,7 @@ private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: 
 }
 
 /** The API, and the web app's pages when there is a [webDir]. */
-private fun serveWeb(exchange: HttpExchange, webDir: File?, gateway: ApiGateway) {
+private fun serveWeb(exchange: HttpExchange, site: Site, gateway: ApiGateway) {
     val method = exchange.requestMethod
     val path = exchange.requestURI.path
     // A navigation is the browser opening a page; every other request is the app calling the API.
@@ -212,10 +219,15 @@ private fun serveWeb(exchange: HttpExchange, webDir: File?, gateway: ApiGateway)
             return exchange.reply(response.status, "application/json", response.body.toByteArray())
         }
     }
-    if (webDir == null || (method != "GET" && method != "HEAD")) return exchange.reply(404, "text/plain", "not found".toByteArray())
-    val file = File(webDir, path.trimStart('/')).canonicalFile
-    val inside = file.path.startsWith(webDir.canonicalPath + File.separator)
-    val target = if (inside && file.isFile) file else File(webDir, "index.html")
+    if (method != "GET" && method != "HEAD") return exchange.reply(404, "text/plain", "not found".toByteArray())
+    val host = exchange.requestHeaders.getFirst("Host").orEmpty()
+    // null: today's layout's fallback for an address nothing answers, the web app's index.html (when there is a web app).
+    val answer = site.answer(host, path, exchange.requestURI.rawQuery)
+    if (answer?.location != null) {
+        return exchange.reply(answer.status, "text/plain", ByteArray(0), mapOf("Location" to answer.location))
+    }
+    val target = answer?.file ?: (if (answer == null) site.fallback() else null)
+        ?: return exchange.reply(404, "text/plain", "not found".toByteArray())
     exchange.reply(200, contentType(target.name), Files.readAllBytes(target.toPath()))
 }
 
@@ -225,6 +237,7 @@ private fun contentType(name: String): String = when (name.substringAfterLast('.
     "wasm" -> "application/wasm"
     "css" -> "text/css; charset=utf-8"
     "json" -> "application/json"
+    "ttf" -> "font/ttf"
     "png" -> "image/png"
     "svg" -> "image/svg+xml"
     "xml" -> "application/xml"
