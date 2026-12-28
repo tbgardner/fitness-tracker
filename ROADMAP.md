@@ -7,8 +7,8 @@ to change the priorities; remove an item once its Brief is approved.
 | # | Feature | Status |
 |---|---|---|
 | 1 | [Timed workouts with a rest timer](#1-timed-workouts-with-a-rest-timer) | Brief [BRF-006](sdlc/artifacts/rest-timer/BRF-006.md) in draft |
-| 2 | [Import workouts from a handwritten notebook with the camera](#2-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 3 | [Public home page at fiare.app](#3-public-home-page-at-fiareapp) | Brief [BRF-007](sdlc/artifacts/public-home-page/BRF-007.md) in review |
+| 2 | [Show the workout on the lock screen](#2-show-the-workout-on-the-lock-screen) | Idea, after item 1 |
+| 3 | [Import workouts from a handwritten notebook with the camera](#3-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
 | 4 | [Link to the apps in the stores from the home page](#4-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
 | 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
 | 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
@@ -49,7 +49,24 @@ important"). Ranked first because it helps in every workout.
   also how long the rest took, and where it is shown; and that no countdown starts between drop sets or when a
   past workout is entered or edited.
 
-## 2. Import workouts from a handwritten notebook with the camera
+## 2. Show the workout on the lock screen
+
+During a workout, show the current exercise, the set and the rest countdown on the phone's lock screen, so the user can
+follow them without unlocking it (Tibi, 2026-12-28). Ranked right after the rest timer (item 1), which it builds on.
+
+- On iPhone this is a [Live Activity](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities),
+  which also shows in the Dynamic Island on iPhones that have one. On Android 16 and later it is a
+  [Live Update](https://developer.android.com/develop/ui/views/notifications/live-update), and on older versions a normal
+  ongoing notification. The web app has nothing like it.
+- Can work without a server: the phone draws the countdown itself. BRF-006 leaves it out, and its design keeps room
+  for it.
+- On iPhone it needs a part of its own in the app, written in Swift with Apple's widget tools, because the shared Compose
+  screens can't be used there. The app supports iOS 16.0, and Live Activities need 16.1.
+- Questions for the Brief: which buttons it has, such as skipping the rest or adding 15 seconds; what it shows when no rest
+  is running, and when the rest timer is off; when it starts and ends, also for a workout that is left open; what it shows
+  after a rest ends while the app isn't running; and whether the user can turn it off.
+
+## 3. Import workouts from a handwritten notebook with the camera
 
 Photograph pages of a paper training notebook and turn them into logged workouts, so past training history comes into
 the app without typing it in.
@@ -58,33 +75,13 @@ the app without typing it in.
   text recognition or a cloud service, and what that costs), how the user checks and corrects what was read before it is
   saved, and how exercises written in the notebook are matched to the app's exercises.
 
-## 3. Public home page at fiare.app
-
-Show visitors at https://fiare.app what the app does before they log in, instead of a login screen, while people who are
-logged in still land straight in the app (Tibi, 2026-12-27). Ranked here because the same page has its own
-address, `/about`, for now, so this improves the first look and nothing waits for it.
-
-- Builds on the page at `/about`, made for Google's check of the sign-in: a static page without a login. Its text and
-  design can be reused. It must keep saying what the app takes from a Google account and linking the privacy notice, and
-  `/about` must keep working for as long as Google's branding settings name it.
-- The web app is served at the root address today, so the Brief has to choose between giving the app its own address,
-  such as `/app`, and keeping one address that shows the page or the app depending on whether the visitor is logged in.
-- An own address for the app also changes the address Apple and Google sign-in returns to, which is the root on the web
-  (`webRedirectUrl`), the page that starts the sign-in (`web/sign-in/`), and the tests that open the app at the root.
-- The web app keeps a login only for the browser tab (ARCH-001 D-11), so someone who opens fiare.app in a new tab
-  counts as logged out and would see the home page each time. Questions for the Brief: whether that is fine with a clear
-  "Log in" button, or whether the web app should remember the login for longer, which is a security decision of its own.
-- More questions for the Brief: what happens to bookmarks of fiare.app that people use to open the app; whether the page
-  links to the App Store and Google Play once the apps are launched (yes, as item 4); and whether `/about` then stays or leads to the
-  home page, after Google's settings are changed.
-
 ## 4. Link to the apps in the stores from the home page
 
 Once the apps are published, link to them in the App Store and Google Play from the public home page at
-https://fiare.app, so visitors can install them (Tibi, 2026-12-27). Ranked next to the home page (item 3) because it
-completes that page, but it can only be done after the apps are launched.
+https://fiare.app, so visitors can install them (Tibi, 2026-12-27). It completes the home
+page of BRF-007, but it can only be done after the apps are launched.
 
-- The home page comes first (item 3) and has no store links until then.
+- The home page is built first ([BRF-007](sdlc/artifacts/public-home-page/BRF-007.md)) and has no store links until then.
 - Apple and Google each have their own badges, with rules for how they are used.
 - Questions for whoever picks it up: whether the links also go on `/about`, and whether a visitor on a phone sees only the
   store of that phone.
