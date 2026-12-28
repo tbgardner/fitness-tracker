@@ -39,9 +39,8 @@ object RestNow {
     const val ACCOUNT = DraftUsers.FIRST_ID
 }
 
-private fun restSwitch(): SemanticsMatcher =
-    SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState) and
-        (hasText(RestTexts.REST_TIMER) or hasContentDescription(RestTexts.REST_TIMER))
+private fun restSwitch(): SemanticsMatcher = SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState) and
+    (hasText(RestTexts.REST_TIMER) or hasContentDescription(RestTexts.REST_TIMER))
 
 /** Whether the switch "Rest timer" is offered on the screen (scrolling to it when it is not composed yet). */
 fun ComposeUiTest.restTimerOffered(): Boolean = reachable(restSwitch())

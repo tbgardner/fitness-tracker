@@ -16,11 +16,14 @@ import io.github.tbgardner.fitness.acceptance.ui.support.RestartableApp
 import io.github.tbgardner.fitness.acceptance.ui.support.SetClock
 import io.github.tbgardner.fitness.acceptance.ui.support.UnfinishedTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
+import io.github.tbgardner.fitness.acceptance.ui.support.addExercise
+import io.github.tbgardner.fitness.acceptance.ui.support.addSet
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoRestAlert
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoRestShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertSetShown
 import io.github.tbgardner.fitness.acceptance.ui.support.buttonCount
 import io.github.tbgardner.fitness.acceptance.ui.support.fill
+import io.github.tbgardner.fitness.acceptance.ui.support.hasSet
 import io.github.tbgardner.fitness.acceptance.ui.support.leaveWeight
 import io.github.tbgardner.fitness.acceptance.ui.support.leaveWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.liveRegions
@@ -39,11 +42,8 @@ import io.github.tbgardner.fitness.acceptance.ui.support.startNewWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.startWorkoutWith
 import io.github.tbgardner.fitness.acceptance.ui.support.turnRestTimer
 import io.github.tbgardner.fitness.acceptance.ui.support.waitForField
-import io.github.tbgardner.fitness.acceptance.ui.support.waitForStartButton
 import io.github.tbgardner.fitness.acceptance.ui.support.waitForRestTimer
-import io.github.tbgardner.fitness.acceptance.ui.support.addExercise
-import io.github.tbgardner.fitness.acceptance.ui.support.addSet
-import io.github.tbgardner.fitness.acceptance.ui.support.hasSet
+import io.github.tbgardner.fitness.acceptance.ui.support.waitForStartButton
 import io.github.tbgardner.fitness.app.rest.RestAlertState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -268,28 +268,29 @@ class RestTimerSwitchUiTest {
     }
 
     @Test
-    fun `tst_006_tc_1_4_1 turning the rest timer off ends the rest without a flash or an alert and keeps the set time`() = runComposeUiTest {
-        // Given a current workout with the rest timer on, in which set 1 of Back Squat was finished at 18:00:00. Its rest of 3:00 has 1:20 left
-        val api = apiWithTimer(true)
-        val clock = SetClock(RestNow.AT)
-        val app = openApp(api, clock)
-        finishSet1WithTimerOn()
-        moveClock(clock, 100.seconds)
-        assertEquals("1:20", restTimeLeft(), "1:20 is left")
+    fun `tst_006_tc_1_4_1 turning the rest timer off ends the rest without a flash or an alert and keeps the set time`() =
+        runComposeUiTest {
+            // Given a current workout with the rest timer on, in which set 1 of Back Squat was finished at 18:00:00. Its rest of 3:00 has 1:20 left
+            val api = apiWithTimer(true)
+            val clock = SetClock(RestNow.AT)
+            val app = openApp(api, clock)
+            finishSet1WithTimerOn()
+            moveClock(clock, 100.seconds)
+            assertEquals("1:20", restTimeLeft(), "1:20 is left")
 
-        // When the user turns the rest timer off, waits 2 minutes and saves the workout
-        turnRestTimer(false)
-        assertNull(app.alert.scheduled, "no alert is scheduled once the timer is off")
-        assertNoRestFor(clock, steps = 8)
-        app.alert.showDue(clock.now())
-        saveWorkout()
-        waitForStartButton(UnfinishedTexts.LOG_WORKOUT)
+            // When the user turns the rest timer off, waits 2 minutes and saves the workout
+            turnRestTimer(false)
+            assertNull(app.alert.scheduled, "no alert is scheduled once the timer is off")
+            assertNoRestFor(clock, steps = 8)
+            app.alert.showDue(clock.now())
+            saveWorkout()
+            waitForStartButton(UnfinishedTexts.LOG_WORKOUT)
 
-        // Then the rest ended when it was turned off, without a flash and without a rest alert; the saved set 1 has the set time 18:00:00
-        assertEquals(emptyList(), app.alert.shown, "no rest alert is shown")
-        assertEquals(emptyList(), app.alert.everShown, "no rest alert was ever shown")
-        assertEquals(listOf(RestNow.AT), setTimesOf(api.created.last()), "set 1 has the set time 18:00:00")
-    }
+            // Then the rest ended when it was turned off, without a flash and without a rest alert; the saved set 1 has the set time 18:00:00
+            assertEquals(emptyList(), app.alert.shown, "no rest alert is shown")
+            assertEquals(emptyList(), app.alert.everShown, "no rest alert was ever shown")
+            assertEquals(listOf(RestNow.AT), setTimesOf(api.created.last()), "set 1 has the set time 18:00:00")
+        }
 
     /** A current workout with the rest timer off and two finished sets of Back Squat, 5 × 100 and 5 × 105, and an empty set 3. */
     private fun ComposeUiTest.twoFinishedSetsTimerOff() {
