@@ -139,6 +139,8 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 
 **Hands-off run mode** (`mode: hands_off`, orchestrator card: Hands-off mode): the planning gates are those of the autonomous run mode. From the first agent task on, no gate waits for a human: two AI reviewers stand in for a human review (Review rule 3), a deciding agent answers open questions inside the approved documents, and a task no agent may finish is set aside while the others go on. The human confirms the setup tasks before (Plan rule 19), and approves the digest and signs off once, after the last task. Nothing in this mode lets an agent spend money that isn't approved, handle an account or a secret, touch production, delete stored data, or make a test check less than its approved case.
 
+**Parallel Briefs** (`parallel_briefs` in `sdlc/run.yaml`, orchestrator card: Parallel Briefs): hands-off Briefs built at the same time. Each has its own branch, `epic/BRF-NNN`, and these conventions mean that branch where they say "the protected branch", until the finished Brief lands with a merge commit. The gates are those of the hands-off run mode; landing needs the human's word.
+
 ## 6. Validation rules
 
 ### Brief (`BRF`)

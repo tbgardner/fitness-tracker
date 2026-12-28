@@ -145,6 +145,13 @@ tasks are done no task waits for you: what the agents can't settle is set aside,
   sdlc/run devtest MS-n           the milestone's tests on dev (autonomy.dev_tests), with at most two rounds of fixes; the project's
                                   local tests come first (autonomy.local_tests) and hold them back while a case fails
   sdlc/run rework BRF-nnn         agents change what you overturned in the digest
+Parallel Briefs (run.yaml → parallel_briefs; orchestrator card: Parallel Briefs; hands-off mode only). Each Brief is built on its
+branch epic/BRF-nnn in a folder of its own; the protected branch holds only finished Briefs:
+  sdlc/run parallel               the parallel Briefs: how far each is from the protected branch, and which files would conflict
+  sdlc/run parallel start BRF-nnn from the main folder: the branch, and a clone next to this one (<this folder>-brf-nnn); from then
+                                  on every command for the Brief runs there, `sdlc/run auto BRF-nnn` first
+  sdlc/run parallel land          in the Brief's folder, once `auto` says so: merges it with a merge commit; then `auto` again there
+  sdlc/run parallel sync          brings the protected branch into the Brief's; `auto` runs it when it is due
 `approve`, `done`, `records`, `close`, `confirm`, `draft`, `answer` and `digest` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/, .sdlc/locks/.
@@ -164,6 +171,7 @@ and 5 when the whole run has to stop."""
 #   run_steps      status and the task steps S1–S7: start, implement, pr, adopt, review, fix, merge, records; rerun
 #   run_task       task (the steps in order)
 #   run_finish     ship, accept, consolidate, retire, release, close and confirm
+#   run_parallel   parallel: Briefs built at the same time, each on its own branch and in its own folder
 #   run_handsoff   the hands-off run mode: decide, redraft, watch, devtest, aside, rework and signoff
 #   run_auto       use, wave, auto and digest
 import argparse, os, re, sys, traceback
@@ -172,6 +180,7 @@ from run_worktrees import cmd_cleanup
 from run_gates import STEP_KIND, cmd_answer, cmd_approve, cmd_draft
 from run_revise import cmd_revise
 from run_flc import cmd_done, cmd_flc
+from run_parallel import cmd_parallel
 from run_steps import (cmd_adopt, cmd_fix, cmd_implement, cmd_merge, cmd_pr, cmd_records, cmd_rerun, cmd_review,
                        cmd_start, cmd_status)
 from run_task import cmd_task
@@ -332,6 +341,10 @@ def main():
     p.add_argument('brief', help='BRF-nnn, listed in sdlc/run.yaml → autonomy.briefs')
     p.add_argument('--dry-run', action='store_true', help='say what it would do next, and do nothing')
     p.set_defaults(fn=cmd_auto)
+    p = sub.add_parser('parallel', help='several Briefs at once, each on its own branch and in its own folder; no argument: an overview')
+    p.add_argument('what', nargs='?', choices=['start', 'sync', 'land'])
+    p.add_argument('brief', nargs='?', help='BRF-nnn, listed in sdlc/run.yaml → parallel_briefs')
+    p.set_defaults(fn=cmd_parallel)
     p = sub.add_parser('draft', help='steps 2–4: the step\'s agent drafts the Brief\'s next artifact; checks; merged as a draft')
     p.add_argument('step', choices=list(STEP_KIND))
     p.add_argument('brief')

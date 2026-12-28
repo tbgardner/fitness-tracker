@@ -169,6 +169,17 @@ human approves once at the end. The rules are in the orchestrator card (Hands-of
 - **The cost is the bound,** not actions or hours: a run may take days of waiting for pipelines at no cost.
 - **Exit codes** between the commands: 4 for a task that is set aside, 5 for a run that has to stop.
 
+## Parallel Briefs (2026-12-27, L-095)
+Decided by Tiberiu after BRF-005 ran beside BRF-004 with hand-made means. The rules are in the orchestrator card (Parallel Briefs); why:
+
+- **A branch per Brief, not small merges to main behind switches.** `main` can go to production at any time, and a Brief is accepted as a
+  whole. The price is that two Briefs meet late, so the protected branch comes in often and clashes are shown early.
+- **A trial merge, not a comparison of plans.** In fitness-tracker nearly every task touches the same three components. Git knows
+  which lines clash, after every merge, at no cost.
+- **A folder of its own,** because the state of a run (`.sdlc/`), its Plan and its checkout belong to one Brief.
+- **Turns on one dev environment,** queued by the product's pipeline, not by the framework: only the pipeline sees every deployment.
+- **Merge commits,** since finished tasks are read from the titles of the commits.
+
 ## Still open
 - Whether a cloud runner is worth its API cost once the Mac runner has been tried.
 - Whether the second reviewer finds enough to be worth its cost: compare its findings after the first hands-off Brief.

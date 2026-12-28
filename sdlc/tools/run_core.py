@@ -65,7 +65,42 @@ PLAN_PATH = os.path.join(ROOT, PLAN_REL)
 PLAN = yaml.safe_load(open(PLAN_PATH, encoding='utf-8'))
 PLAN_ID = PLAN['id']
 TASKS = {t['id']: t for t in PLAN['tasks']}
-BASE, REMOTE = CFG.get('base', 'main'), CFG.get('remote', 'origin')
+REMOTE = CFG.get('remote', 'origin')
+
+# Briefs built side by side (run.yaml → parallel_briefs; orchestrator card: Parallel Briefs; L-095). Each has a folder of its own,
+# made by `sdlc/run parallel start`, whose .sdlc/brief (not committed) names the Brief: its commands work on the Brief's branch
+# until `parallel land` has merged that into MAIN ("BRF-nnn landed"). A folder without it works on MAIN, as ever.
+BRIEF_FILE = os.path.join(ROOT, '.sdlc', 'brief')
+PARALLEL = CFG.get('parallel_briefs') or {}
+MAIN = CFG.get('base', 'main')
+
+
+def brief_branch(brief):
+    return f'epic/{brief}'
+
+
+def flc_block(brief):
+    """The fast-lane numbers of a parallel Brief (`flc: 100-149`) as a range, or None."""
+    m = re.fullmatch(r'\s*(\d{1,3})\s*-\s*(\d{1,3})\s*', str((PARALLEL.get(brief) or {}).get('flc') or ''))
+    return range(int(m.group(1)), int(m.group(2)) + 1) if m else None
+
+
+def _own_brief():
+    """(this folder's parallel Brief or None, whether it has landed)."""
+    said = os.environ.get('SDLC_BRIEF') or (open(BRIEF_FILE, encoding='utf-8').read() if os.path.isfile(BRIEF_FILE) else '')
+    words = said.split()
+    return (words[0] if words else None), 'landed' in words[1:]
+
+
+BRIEF, LANDED = _own_brief()
+if BRIEF and not LANDED and not PARALLEL.get(BRIEF):
+    raise SystemExit(f'error: this folder is for {BRIEF} (.sdlc/brief), but sdlc/run.yaml → parallel_briefs has no entry for it')
+BASE = brief_branch(BRIEF) if BRIEF and not LANDED else MAIN
+os.environ['SDLC_BASE'] = BASE       # for the tools this command starts (check_change.py)
+if BRIEF:
+    os.environ['SDLC_BRIEF'] = f"{BRIEF}{' landed' if LANDED else ''}"
+    CFG['autonomy'] = {**(CFG.get('autonomy') or {}), 'briefs': [BRIEF],
+                       **{k: v for k, v in (PARALLEL.get(BRIEF) or {}).items() if k == 'max_cost_usd'}}
 STATE_DIR = os.path.join(ROOT, '.sdlc', 'tasks')
 TITLE_RE = re.compile(r'^(PLAN-\d{3})/(TASK-\d+):')
 
@@ -214,6 +249,19 @@ def merged_id(sha, tid, plan=None, path=None):
                                    if r['plan_version'] not in before or sha in before[r['plan_version']]})
 
 
+def main_news():
+    """What the protected branch holds that this parallel Brief's branch doesn't: 'code', 'records' (only files under sdlc/),
+    or None. Also None in a folder that works on the protected branch itself."""
+    if BASE == MAIN:
+        return None
+    sh(['git', 'fetch', '--quiet', REMOTE, MAIN, BASE])
+    ours, theirs = f'{REMOTE}/{BASE}', f'{REMOTE}/{MAIN}'
+    if sh(['git', 'merge-base', '--is-ancestor', theirs, ours], check=False).returncode == 0:
+        return None
+    files = sh(['git', 'diff', '--name-only', f'{ours}...{theirs}']).stdout.splitlines()
+    return 'code' if any(not f.startswith('sdlc/') for f in files) else 'records'
+
+
 def open_tasks(merged):
     """Tasks started with sdlc/run, or with an open change request on the platform (also ones opened by hand)."""
     out = set()
@@ -325,6 +373,25 @@ def _timing(subject, phase, name, seconds, **extra):
             f.write(json.dumps(row) + '\n')
     except OSError:
         pass
+
+
+LOCKS_DIR = os.path.join(os.path.expanduser('~'), '.sdlc', 'locks')
+
+
+@contextlib.contextmanager
+def machine_lock(name, what):
+    """One at a time on this machine, over all its checkouts: what uses fixed ports or the one emulator. The system lets go of
+    the lock when the process ends, however it ends."""
+    import fcntl
+    os.makedirs(LOCKS_DIR, exist_ok=True)
+    with open(os.path.join(LOCKS_DIR, name), 'w') as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            progress(f'{what}: another checkout on this machine runs them now; waiting for it.')
+            with still_running(f'waiting for {what} of another checkout'):
+                fcntl.flock(f, fcntl.LOCK_EX)
+        yield
 
 
 def _local_check(subject, name, cmd, cwd):

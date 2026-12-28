@@ -3,9 +3,9 @@ human's answers to a draft artifact's open questions) and `draft` (steps 2–4: 
 artifact)."""
 import datetime, glob, hashlib, os, re, subprocess, sys, tempfile, yaml
 from sdlc_lib import brief_of
-from run_core import (AI_GATE_TYPES, AUTO, BASE, CFG, GATE_DIR, GATE_FOR, GATE_ROLE, PLAN_PATH, REMOTE, ROOT,
+from run_core import (AI_GATE_TYPES, AUTO, BASE, BRIEF, CFG, GATE_DIR, GATE_FOR, GATE_ROLE, LANDED, PARALLEL, PLAN_PATH, REMOTE, ROOT,
     _auto_save, _auto_state, _digest_add, _finish_bookkeeping, _reset_usage, _usage_entries, ai_gate_allowed,
-    autonomy_for, card_version, hands_off_for, platform, report, run_agent, sh, write_tmp)
+    autonomy_for, brief_branch, card_version, hands_off_for, platform, report, run_agent, sh, write_tmp)
 
 
 # ---------------------------------------------------------------- approve (human gate for artifacts)
@@ -464,7 +464,17 @@ def _next_id(kind, root=None):
             for p in glob.glob(os.path.join(root or ROOT, 'sdlc', d, '**', f'{kind}-*.*'), recursive=True)
             if ART_RE.match(os.path.basename(p))]
     nums += [int(i.split('-')[1]) for i in register(root or ROOT) if re.fullmatch(rf'{kind}-\d+', i)]   # retired (L-063)
-    return f'{kind}-{max(nums or [0]) + 1:03d}'
+    own = int(BRIEF[4:]) if BRIEF else None   # a parallel Brief's artifacts take its number: the other's drafts can't be seen from here
+    return f'{kind}-{own if own and own not in nums else max(nums or [0]) + 1:03d}'
+
+
+def _beside(step):
+    """For the steps that say what gets built where: the Briefs built at the same time, each with its branch (step_context.py)."""
+    if not BRIEF or LANDED or step not in ('architecture', 'plan'):
+        return []
+    return [x for b in PARALLEL if b != BRIEF and
+            sh(['git', 'fetch', '--quiet', REMOTE, brief_branch(b)], check=False).returncode == 0
+            for x in ('--beside', f'{b}={REMOTE}/{brief_branch(b)}')]
 
 
 def _approved(meta, part=None):
@@ -579,7 +589,8 @@ def cmd_draft(a):
     args = [sys.executable, os.path.join(wt, 'sdlc', 'tools', 'step_context.py'), a.step, a.brief, '--target', target,
             '--root', wt, '-o', packet] + (['--part', part] if part else []) + \
         (['--parents', *parents] if parents else []) + (['--context', *context] if context else []) + \
-        (['--autonomous'] if autonomous else []) + (['--hands-off'] if hands_off_for(a.brief) else []) + (['--findings', os.path.abspath(a.findings)] if a.findings else [])
+        (['--autonomous'] if autonomous else []) + (['--hands-off'] if hands_off_for(a.brief) else []) + _beside(a.step) + \
+        (['--findings', os.path.abspath(a.findings)] if a.findings else [])
     out = sh(args, cwd=wt, check=False)
     if out.returncode != 0:
         sh(['git', 'worktree', 'remove', '--force', wt]); sh(['git', 'branch', '-D', branch], check=False)

@@ -322,9 +322,11 @@ def download_test_results(run_id, dest, patterns=('*results*',)):
     return '; '.join(notes) or f'no job of pipeline {run_id} matching {", ".join(patterns)} has artifacts'
 
 
-def merge_change_request(number, title, sha):
-    """Squash-merge the change request, only if its head is still `sha`. Returns the merge commit's sha."""
-    m = _api(f'merge_requests/{number}/merge', 'PUT', {'squash': True, 'squash_commit_message': title, 'sha': sha})
+def merge_change_request(number, title, sha, method='squash'):
+    """Merge the change request, only if its head is still `sha`: squashed, or with a merge commit (`method='merge'`), which keeps
+    its commits and their titles. Returns the merge commit's sha."""
+    how = {'squash': False, 'merge_commit_message': title} if method == 'merge' else {'squash': True, 'squash_commit_message': title}
+    m = _api(f'merge_requests/{number}/merge', 'PUT', {**how, 'sha': sha})
     for _ in range(30):                     # the merge can finish a moment after the call returns
         if m.get('state') == 'merged' and _merge_sha(m):
             return _merge_sha(m)

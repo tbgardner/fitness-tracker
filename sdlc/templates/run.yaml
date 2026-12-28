@@ -41,6 +41,15 @@ autonomy:
   # prod_deploy: <the command or link that deploys to production>   # shown at the end; no agent runs it
   notify: true                  # a macOS notification when `auto` stops
 
+# Briefs built at the same time (hands-off mode only; orchestrator card: Parallel Briefs): each on its branch epic/BRF-nnn and in a
+# folder of its own, made by `sdlc/run parallel start BRF-nnn`. They need no entry in autonomy.briefs. Before the first one: the
+# pipeline also runs for change requests to epic/** and for pushes to it, the deployment to dev may be started from there, and the
+# protected branch accepts merge commits. Take a Brief out once it is signed off.
+# parallel_briefs:
+#   BRF-006: { flc: 100-149 }                      # its own block of fast-lane numbers, used by nobody else
+#   BRF-007: { flc: 150-199, max_cost_usd: 200 }   # its own cost limit, when autonomy.max_cost_usd doesn't fit
+# parallel_copy: [local.properties]                # files git doesn't know that the new folder needs too
+
 # `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;
 # change requests, pipelines, reviews, merges and records stay one task at a time.
 parallel:
