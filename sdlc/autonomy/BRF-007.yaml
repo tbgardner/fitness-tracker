@@ -512,3 +512,44 @@ entries:
   status: to_confirm
   risk: changed planning documents
   task: TASK-22
+- id: D-44
+  at: '2026-12-28T18:56:29Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-22
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1100
+  status: to_confirm
+  risk: sensitive code
+- id: D-45
+  at: '2026-12-28T18:56:29Z'
+  kind: decision
+  subject: PLAN-007/TASK-22
+  text: 'Q-TASK-22-1: - **Q-TASK-22-1** (status: open, blocking: yes, changes_artifact: [PLAN-007]): The DoD item asks for
+    the local browser tests in Chromium, Firefox and WebKit. The harness can''t run Firefox or WebKit against the stand-in,
+    with or without the headers. Options: - (a) **Recommended.** Accept the Chromium e2e-prod run plus the three-browser probe.
+    Move the full three-browser proof to the dev run D-8 names (`deploy.yml` `e2eBrowserTest`, with `acceptance.browser`)
+    or to TASK-23. Follow-up: PLAN-007 gets a new version that rewords TASK-22''s DoD item to this evidence and names where
+    the full three-brow — decided: Option (a), with the three-browser proof placed in TASK-24''s release matrix. Not the dev
+    deploy run: that run starts e2eBrowserTest without acceptance.browser, so it runs Chromium only (deploy.yml, "e2e level
+    in a browser"). PLAN-007 gets a new version with these edits: (1) TASK-22, definition_of_done item 2 becomes: "With the
+    headers, the local browser tests in Chromium pass: e2e-prod against the stand-in, and in the browser e2e level no case
+    fails that passes without the headers. A probe of /, /about and /app/ in Chromium, Firefox and WebKit against the stand-in
+    shows every D-8 header and no policy message in the browser''s console. The full run in Firefox and WebKit with the headers
+    is TASK-24''s release matrix against dev." (2) TASK-24''s description or definition_of_done adds: "The release matrix
+    runs against dev with the D-8 headers deployed, and no browser shows a policy message in its console." The task''s agent
+    changes no code for this. In its change request it keeps the evidence it already has: e2e-prod 13 of 13 in Chromium, the
+    three-browser probe, and the 8 HomePageE2eTest failures that happen with and without the headers. It ticks the DoD item
+    once the new Plan version is approved. The reviewer should check that those 8 failures are TASK-23''s layout cases and
+    not caused by the headers.. Why: The approved rules ask for the multi-browser check before production, not on the local
+    stand-in. D-8 says the policy goes to dev in a task of its own and the browser tests run against it there before prod,
+    and TST-007 places Chromium, Firefox, WebKit and Edge in the release matrix. TASK-24 runs that matrix before the prod
+    deployment, so nothing is checked less than an approved artifact says. Only the Plan''s wording changes, which is the
+    smaller change and easy to undo. Rejected: Moving the proof to the dev deploy run alone: that run is Chromium only, so
+    Firefox and WebKit would never be proven. Option (b), extending the stand-in harness: Firefox and WebKit can''t lead the
+    prod host names to the stand-in the way Chromium does, so this means routing their traffic through the stand-in (a proxy)
+    plus changes to the shared test code in tests/acceptance/src/e2eProd/**/support/ProdBrowser.kt. That is new test machinery
+    no approved artifact asks for. (run-browser-e2e-local.sh is in COMP-11, so it is within this task''s paths, not outside
+    them as the question says.)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1100
+  status: to_confirm
+  risk: unsettled question
