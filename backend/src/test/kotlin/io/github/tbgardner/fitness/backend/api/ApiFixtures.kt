@@ -192,14 +192,18 @@ class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
     override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate) =
         items.filterKeys { it.first == userId }.values.filter { it.localDate in from..to }
 
-    override fun create(userId: String, workout: Workout, setTimes: SetTimes): Boolean {
+    override fun create(userId: String, workout: Workout) = createTimed(userId, workout, emptyList())
+
+    override fun createTimed(userId: String, workout: Workout, setTimes: SetTimes): Boolean {
         if (profiles.find(userId) == null) return false
         items[userId to workout.id] = workout
         this.setTimes[userId to workout.id] = setTimes
         return true
     }
 
-    override fun update(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
+    override fun update(userId: String, previous: Workout, updated: Workout) = updateTimed(userId, previous, updated, emptyList())
+
+    override fun updateTimed(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
         if (profiles.find(userId) == null) return ChangeResult.NO_PROFILE
         if (items[userId to previous.id] != previous) return ChangeResult.CHANGED
         items[userId to previous.id] = updated

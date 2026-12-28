@@ -102,12 +102,12 @@ class CreateWorkoutTest {
 
                 override fun performanceItems(userId: String): List<PerformanceItem> = emptyList()
 
-                override fun create(userId: String, workout: Workout, setTimes: SetTimes): Boolean {
+                override fun create(userId: String, workout: Workout): Boolean {
                     attempts++
                     return false
                 }
 
-                override fun update(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes) = ChangeResult.DONE
+                override fun update(userId: String, previous: Workout, updated: Workout) = ChangeResult.DONE
 
                 override fun delete(userId: String, previous: Workout) = ChangeResult.DONE
 
@@ -230,9 +230,9 @@ class CreateWorkoutTest {
 
                 override fun performanceItems(userId: String): List<PerformanceItem> = emptyList()
 
-                override fun create(userId: String, workout: Workout, setTimes: SetTimes) = true
+                override fun create(userId: String, workout: Workout) = true
 
-                override fun update(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes) = ChangeResult.DONE
+                override fun update(userId: String, previous: Workout, updated: Workout) = ChangeResult.DONE
 
                 override fun delete(userId: String, previous: Workout) = ChangeResult.DONE
 
@@ -327,12 +327,12 @@ class CreateWorkoutTest {
         api().createRaw(bodyOf(id))
         var interfered = false
         val racing = object : WorkoutStore by workouts {
-            override fun update(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
+            override fun updateTimed(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
                 if (!interfered) {
                     interfered = true
                     workouts.items[userId to id] = previous.copy(updatedAt = previous.updatedAt.plus(kotlin.time.Duration.parse("1s")))
                 }
-                return workouts.update(userId, previous, updated, setTimes)
+                return workouts.updateTimed(userId, previous, updated, setTimes)
             }
         }
 

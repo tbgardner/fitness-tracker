@@ -367,7 +367,7 @@ class DynamoDbWorkoutStoreTest {
         val store = DynamoDbWorkoutStore(table, "fitness-dev")
         val time = kotlin.time.Instant.parse("2026-11-19T00:03:20Z")
         val times = listOf(listOf(time, null), listOf(null))
-        store.create(USER_ID, workout, times)
+        store.createTimed(USER_ID, workout, times)
 
         val written = table.writes.single().transactItems().mapNotNull { it.put()?.item() }
         val stored = written.single { it["SK"]?.s()?.startsWith("WORKOUT#") == true }

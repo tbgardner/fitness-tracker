@@ -56,15 +56,24 @@ interface WorkoutStore {
      * user's profile exists (§9 "Deleted accounts"). False when nothing is stored: there is no profile (or, for a store that checks
      * it, the id exists).
      */
-    fun create(userId: String, workout: Workout, setTimes: SetTimes = emptyList()): Boolean
+    fun create(userId: String, workout: Workout): Boolean
+
+    /**
+     * Like [create], with the workout's set times (ARCH-006 D-7). The default stores the workout without them: a store that
+     * keeps them overrides it.
+     */
+    fun createTimed(userId: String, workout: Workout, setTimes: SetTimes): Boolean = create(userId, workout)
 
     /**
      * Like [create], but only when the user has no workout with this id (ARCH-005 D-1, AP-1); [WorkoutCreateResult.EXISTS] otherwise.
      * The default looks first and then creates; a store that can do it in one transaction overrides it.
      */
-    fun createOnce(userId: String, workout: Workout, setTimes: SetTimes = emptyList()): WorkoutCreateResult = when {
+    fun createOnce(userId: String, workout: Workout): WorkoutCreateResult = createOnceTimed(userId, workout, emptyList())
+
+    /** Like [createOnce], with the workout's set times. */
+    fun createOnceTimed(userId: String, workout: Workout, setTimes: SetTimes): WorkoutCreateResult = when {
         find(userId, workout.id) != null -> WorkoutCreateResult.EXISTS
-        create(userId, workout, setTimes) -> WorkoutCreateResult.DONE
+        createTimed(userId, workout, setTimes) -> WorkoutCreateResult.DONE
         else -> WorkoutCreateResult.NO_PROFILE
     }
 
@@ -73,7 +82,11 @@ interface WorkoutStore {
      * [previous] that [updated] does not overwrite are deleted, and those of [updated] are put. Also checks that the user's
      * profile exists (§9 "Deleted accounts") and that the stored workout is still [previous].
      */
-    fun update(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes = emptyList()): ChangeResult
+    fun update(userId: String, previous: Workout, updated: Workout): ChangeResult
+
+    /** Like [update], with the workout's set times. The default stores the workout without them. */
+    fun updateTimed(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult =
+        update(userId, previous, updated)
 
     /**
      * Deletes [previous] and its performance items in one transaction (DES-001 D-6, AP-3), if the stored workout is still

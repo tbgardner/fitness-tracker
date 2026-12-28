@@ -70,7 +70,7 @@ internal fun replaceWorkout(
         // 404 if it was deleted since.
         val previous = workouts.find(caller.userId, id) ?: throw ApiError.notFound()
         val updated = change(previous)
-        when (workouts.update(caller.userId, previous, updated.workout, updated.setTimes)) {
+        when (workouts.updateTimed(caller.userId, previous, updated.workout, updated.setTimes)) {
             ChangeResult.DONE -> return updated
             ChangeResult.CHANGED -> Unit
             ChangeResult.NO_PROFILE -> {

@@ -74,10 +74,12 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         return found
     }
 
-    override fun create(userId: String, workout: Workout, setTimes: SetTimes): Boolean =
-        createOnce(userId, workout, setTimes) == WorkoutCreateResult.DONE
+    override fun create(userId: String, workout: Workout): Boolean = createTimed(userId, workout, emptyList())
 
-    override fun createOnce(userId: String, workout: Workout, setTimes: SetTimes): WorkoutCreateResult {
+    override fun createTimed(userId: String, workout: Workout, setTimes: SetTimes): Boolean =
+        createOnceTimed(userId, workout, setTimes) == WorkoutCreateResult.DONE
+
+    override fun createOnceTimed(userId: String, workout: Workout, setTimes: SetTimes): WorkoutCreateResult {
         val profileExists =
             TransactWriteItem.builder()
                 .conditionCheck { it.tableName(tableName).key(profileKey(userId)).conditionExpression("attribute_exists(PK)") }
@@ -104,7 +106,10 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         }
     }
 
-    override fun update(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
+    override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult =
+        updateTimed(userId, previous, updated, emptyList())
+
+    override fun updateTimed(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
         val profileExists =
             TransactWriteItem.builder()
                 .conditionCheck { it.tableName(tableName).key(profileKey(userId)).conditionExpression("attribute_exists(PK)") }

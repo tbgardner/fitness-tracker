@@ -107,10 +107,10 @@ class CreateWorkout(
 
     /** Creates [workout]; if the caller has one with its id, replaces that one through the path of updateWorkout (ARCH-005 D-1). */
     private fun store(caller: Caller, workout: Workout, setTimes: SetTimes): TimedWorkout {
-        var result = workouts.createOnce(caller.userId, workout, setTimes)
+        var result = workouts.createOnceTimed(caller.userId, workout, setTimes)
         if (result == WorkoutCreateResult.NO_PROFILE) {
             ensureProfile(caller)
-            result = workouts.createOnce(caller.userId, workout, setTimes)
+            result = workouts.createOnceTimed(caller.userId, workout, setTimes)
         }
         return when (result) {
             WorkoutCreateResult.DONE -> TimedWorkout(workout, setTimes)
