@@ -12,6 +12,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import io.github.tbgardner.fitness.app.rest.RestAlert
 import io.github.tbgardner.fitness.app.rest.RestAlertState
 import io.github.tbgardner.fitness.shared.api.ApiJson
@@ -282,13 +286,62 @@ class FakeRestAlert(var state: RestAlertState = RestAlertState.Allowed, var answ
 }
 
 /**
- * One device: the stores that outlive the app's composition ([drafts], [timers]) and its rest [alert]. A second device is a
- * second [Device]: stores of its own, the same faked API.
+ * The lifecycle of a device's app, which the test moves: the app is in the foreground ("resumed") until [goToBackground] (the user
+ * locks the phone or switches to another app: pause, then stop) and again from [comeBack] (start, then resume). The app reads it
+ * where it reads the platform's own (`LocalLifecycleOwner`), so what it does "in the background" (ARCH-006 D-2) runs here too.
+ */
+class DeviceLifecycle : LifecycleOwner {
+    private val observers = mutableListOf<LifecycleEventObserver>()
+    private var state = Lifecycle.State.RESUMED
+
+    // The test classpath has the lifecycle's interfaces and no registry: this one keeps the state and tells its observers.
+    private val registry = object : Lifecycle() {
+        override val currentState: State get() = state
+
+        override fun addObserver(observer: LifecycleObserver) {
+            val watcher = observer as LifecycleEventObserver
+            observers += watcher
+            // As the platform's: an observer is brought up to the state the app is in.
+            watcher.onStateChanged(this@DeviceLifecycle, Event.ON_CREATE)
+            if (state.isAtLeast(State.STARTED)) watcher.onStateChanged(this@DeviceLifecycle, Event.ON_START)
+            if (state.isAtLeast(State.RESUMED)) watcher.onStateChanged(this@DeviceLifecycle, Event.ON_RESUME)
+        }
+
+        override fun removeObserver(observer: LifecycleObserver) {
+            observers -= observer as LifecycleEventObserver
+        }
+    }
+
+    override val lifecycle: Lifecycle get() = registry
+
+    /** Whether the app is in the foreground now. */
+    val inForeground: Boolean get() = state.isAtLeast(Lifecycle.State.RESUMED)
+
+    private fun dispatch(event: Lifecycle.Event, to: Lifecycle.State) {
+        state = to
+        observers.toList().forEach { it.onStateChanged(this, event) }
+    }
+
+    fun goToBackground() {
+        dispatch(Lifecycle.Event.ON_PAUSE, Lifecycle.State.STARTED)
+        dispatch(Lifecycle.Event.ON_STOP, Lifecycle.State.CREATED)
+    }
+
+    fun comeBack() {
+        dispatch(Lifecycle.Event.ON_START, Lifecycle.State.STARTED)
+        dispatch(Lifecycle.Event.ON_RESUME, Lifecycle.State.RESUMED)
+    }
+}
+
+/**
+ * One device: the stores that outlive the app's composition ([drafts], [timers]), its rest [alert] and its [lifecycle]. A second
+ * device is a second [Device]: stores of its own, the same faked API.
  */
 class Device(
     val drafts: DraftStore = InMemoryDraftStore(),
     val timers: TimerStore = InMemoryTimerStore(),
     val alert: FakeRestAlert = FakeRestAlert(),
+    val lifecycle: DeviceLifecycle = DeviceLifecycle(),
 )
 
 /** A line of one drawn frame of a node: the colour of the pixel at its middle, as ARGB. */
