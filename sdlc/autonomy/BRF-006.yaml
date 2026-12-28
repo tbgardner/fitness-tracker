@@ -189,3 +189,10 @@ entries:
     implementers, including the stand-in, then keep compiling.
   link: https://github.com/tbgardner/fitness-tracker/pull/1023
   status: to_confirm
+- id: D-18
+  at: '2026-12-28T10:31:20Z'
+  kind: dev_tests
+  subject: PLAN-006/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52266315509
+  status: to_confirm

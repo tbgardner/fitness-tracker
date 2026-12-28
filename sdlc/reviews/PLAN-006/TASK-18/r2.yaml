@@ -1,0 +1,61 @@
+id: REV-TASK-18-r2
+type: review
+task: PLAN-006/TASK-18
+change_request: "pull request #1034"
+commit: "b37c35156bb52e66f2711198d5a2b3fd8cb3ed1a"
+round: 2
+date: 2026-12-28
+packet: "926002167c0bb053e7f02072843a2ff1514a98a93e91f0faa52c0a0d0a9ae1fc"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-2.2.2
+      verdict: proven
+      evidence:
+        - "Unchanged since round 1. RestComeBackBlackboxE2eTest.tst_006_tc_2_2_2_afterTheUserLocksThePhoneAndOpensTheAppAgain20SecondsLaterTheRestIsRunningWith240Left (example: locks the phone) and tst_006_tc_2_2_2_afterTheUserOpensAnotherAppAndOpensTheAppAgain20SecondsLaterTheRestIsRunningWith240Left (example: opens another app)"
+        - "Given: Back Squat 3:00 from the catalogue, 5 × 100, the cursor still in the weight field (RestComeBackBlackboxE2eTest.kt:47-49). When: leave the app, then open it again counted from that moment (:52-56). Then: assertAbout(160, 5, ...), that is 2:40 ± 5 s (:59)"
+        - "level e2e: the Android blackbox suite, run by the post-deployment Android job"
+    - id: TC-3.6.2
+      verdict: proven
+      evidence:
+        - "Unchanged since round 1. Android: RestComeBackBlackboxE2eTest.tst_006_tc_3_6_2_afterTheAndroidAppIsClosed10SecondsIntoTheRestAndOpenedAgain20SecondsLaterTheRestIsRunningWith230Left. Closed at +10 s, opened at +25 s, assertAbout(150, 5, ...) (RestComeBackBlackboxE2eTest.kt:73-93)"
+        - "Web: RestComeBackE2eTest.`tst_006_tc_3_6_2 after the tab is closed 10 seconds into the rest and opened 20 seconds later the rest runs with 2 30 left`. It logs in again, as the TST-006 strategy says, and asserts assertAbout(150, 5, ...) (RestComeBackE2eTest.kt:31-53)"
+        - "level e2e: the browser against dev, and the Android blackbox suite"
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "Example rest 1:00 / 0:40 left: RestComeBackE2eTest.`tst_006_tc_5_5_1 after another tab for 20 seconds a rest of 1 00 shows 0 40 left and no notification was asked for or shown`. The time away now counts from the start that startRest returns: stayInOtherTab((start + AWAY_MS - now).coerceAtLeast(0)) (RestComeBackE2eTest.kt:62-67). It asserts permissionRequests == 0, shownTitles empty and assertAbout(40, 3, ...) (:70-72, :88)"
+        - "Example rest 0:15 / 'Rest over': `tst_006_tc_5_5_1 after another tab for 20 seconds a rest of 0 15 shows Rest over and no notification was asked for or shown` now calls seeRestOverWithin(3_000) (RestComeBackE2eTest.kt:82). That is waitFor with a 3 s timeout (RestJourney.kt:71-74), the case's tolerance. A countdown that stopped while the tab was hidden would show 0:15 on return and fail."
+        - "stayInOtherTab(0) is safe: it opens the other tab, brings it to the front and waits 0 ms (BrowserNotifications.kt:118-130), so the user still turns to another tab."
+        - "level e2e: the browser against dev"
+  architecture_conformance: []
+  findings:
+    - id: F-5
+      severity: note
+      about: "RestJourney.kt:71-74"
+      text: "seeRestOverWithin waits for a visible 'Rest over' (waitFor's default state). getByText also matches it as part of a longer text, for example the bar's button of ARCH-006 §3.2. That is fine for this case, since 'Rest over' can't show before the rest has passed."
+      suggestion: "none needed"
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2]
