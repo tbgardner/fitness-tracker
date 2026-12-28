@@ -82,3 +82,29 @@ entries:
   text: BRF-007 and BRF-006 now change the same lines in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt
   link: null
   status: noted
+- id: D-10
+  at: '2026-12-28T09:33:16Z'
+  kind: gate_approval
+  subject: FLC-150 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against Fast lane rules 1-5, the fast-lane
+    card and the diff from origin/epic/BRF-007. It is maintenance with no artifact changes and pm left out, as the card asks.
+    Eligibility holds: one line in a list and one exemption in its check, size S, COMP-11 plus the unowned provider-tests.txt.
+    The diff matches `change` line by line and touches neither a human-review path (check-cdk-diff.py is the only .github
+    script listed there) nor identity, cost or data. I ran the check here, on a copy with 868d868c''s class, and on that copy
+    without the line. I also ran test-dev-tests-part.sh with its fixtures unchanged. Every result matched the definition of
+    done. Approve.'
+  link: sdlc/reviews/gates/FLC-150-v1-r1.yaml
+  status: to_confirm
+  task: TASK-8
+- id: D-11
+  at: '2026-12-28T09:37:54Z'
+  kind: flc_done
+  subject: FLC-150
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: check-provider-tests.py passes on this
+    branch, without TASK-8''s class, and on a copy with the class of 868d868c; On a copy with that class but without the new
+    line, check-provider-tests.py still fails; test-dev-tests-part.sh passes with its fixtures unchanged, the one for a listed
+    class that doesn''t exist included; The sdlc validators and the pull-request pipeline pass; After the merge: TASK-8 merges
+    the protected branch into its branch and check-provider-tests.py passes there; Q-TASK-8-1 is closed on PLAN-007/TASK-8''s
+    change request as resolved by FLC-150'
+  link: '#1027 merged (3b4f0db)'
+  status: to_confirm
