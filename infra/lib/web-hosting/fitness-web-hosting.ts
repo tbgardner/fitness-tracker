@@ -18,7 +18,7 @@ import { Construct } from 'constructs';
 
 /** The folder with the privacy notice page, `privacy.html`; every file in it is published next to the web app. */
 export const PRIVACY_NOTICE_DIR = path.join(__dirname, '../../../web/privacy');
-/** The folder with the public page about Fiare, `about.html`, and its font; every file in it is published next to the web app. */
+/** The folder with the public page about Fiare, `about.html`, and its font and pictures; every file in it is published next to the web app, except the notes (`*.md`, PLAN-007/TASK-15). */
 export const ABOUT_DIR = path.join(__dirname, '../../../web/about');
 /** The folder with the sign-in start page, `sign-in-start.html` (ARCH-004 D-11); every file in it is published next to the web app. */
 export const SIGN_IN_START_DIR = path.join(__dirname, '../../../web/sign-in');
@@ -147,7 +147,7 @@ export class FitnessWebHosting extends Construct {
       this.deployment = new BucketDeployment(this, 'WebApp', {
         // One deployment for both: a deployment removes the objects that are not in its sources.
         sources: [Source.asset(props.webAppDir), Source.asset(PRIVACY_NOTICE_DIR), Source.asset(SIGN_IN_START_DIR),
-          Source.asset(ABOUT_DIR)],
+          Source.asset(ABOUT_DIR, { exclude: ['*.md'] })],
         destinationBucket: this.bucket,
         distribution: this.distribution,
         distributionPaths: ['/*'],
