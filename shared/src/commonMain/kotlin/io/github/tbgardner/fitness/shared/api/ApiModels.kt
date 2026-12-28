@@ -23,7 +23,7 @@ import kotlin.time.Instant
 /**
  * The strict JSON configuration of the API: kotlinx.serialization defaults. Unknown properties are rejected
  * and properties holding their default value (optional nulls) are not written. The contract tests use it, and the backend's
- * request readers are built on it (they add their own tolerance; see Q-TASK-3-1) (ARCH-006 D-8).
+ * request readers are built on it (they add their own tolerance of unknown properties, DES-001) (ARCH-006 D-8).
  */
 val ApiJson: Json = Json
 
