@@ -44,3 +44,12 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/995
   status: to_confirm
   risk: changed tests
+- id: D-5
+  at: '2026-12-28T06:33:44Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-6
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/CustomDomainE2eTest.kt,
+    tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdAddressesE2eProdTest.kt, tests/acceptance/src/infra/domain-addresses.test.ts'
+  link: https://github.com/tbgardner/fitness-tracker/pull/998
+  status: to_confirm
+  risk: changed tests
