@@ -4,7 +4,7 @@ id: FLC-154
 version: 1
 type: maintenance          # browser e2e tests adapted to the approved CP-007 and ARCH-007; no product, artifact or case changes
 title: "Adapt four browser e2e tests to the remembered login, the notice step and the provider's code"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-007/Q-TASK-23-1, PLAN-007/Q-TASK-23-2, PLAN-007/Q-TASK-23-3]
 origin: >
   Three questions of PLAN-007/TASK-23 (needs_change_in acceptance_tests), each answered by the human. The tests contradict the approved
@@ -98,7 +98,7 @@ task:
     - "Q-TASK-23-1, Q-TASK-23-2 and Q-TASK-23-3 are closed on PLAN-007/TASK-23's change request as resolved by FLC-154"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }   # always
   # pm: not needed for maintenance
 
 links:
