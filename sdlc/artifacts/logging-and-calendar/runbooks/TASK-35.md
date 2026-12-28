@@ -12,7 +12,7 @@ Definition of done (PLAN-005): the Outputs table is filled in, and logging one e
 5. **Earlier data:** open a workout with Weighted Pull-Up from before the change. It says Pull-Up, with the same sets.
 6. **Production:** `gh workflow run deploy.yml --ref main -f deploy_prod=true`, and approve the run after its tests. Look at step 5 again on production.
 7. **Test builds:** make new Android and iPhone test builds. The ones from before this change can't show the exercise list any more (ARCH-005 §13).
-8. In the following month, read the AWS bill: the product stays within $10.
+8. In Cost Explorer, daily costs by service, once one full day after the production deployment is shown (from 2026-12-29): no new service, and at the daily costs shown the product stays within $10 a month. Changed 2026-12-28 by the PM's decision: no waiting for the monthly bill; the AWS budget alerts watch from then on.
 9. `sdlc/run --plan PLAN-005 confirm TASK-35`.
 
 ## Outputs
@@ -24,4 +24,4 @@ Definition of done (PLAN-005): the Outputs table is filled in, and logging one e
 | Screen-reader pass | 2026-12-27, VoiceOver on the iPhone: works correctly, no findings | this table |
 | Production deployment | run and date, to fill in | this table |
 | New test builds | version numbers, to fill in | Play internal testing, TestFlight |
-| AWS cost of the month after | amount, to fill in | this table |
+| Daily AWS costs after the deployment | daily amount, new services, date read, to fill in | this table |
