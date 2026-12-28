@@ -1,0 +1,90 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-007/TASK-20's Q-TASK-20-1.
+
+id: FLC-152
+version: 1
+type: maintenance          # the Android run script and the dev workflow only: no product behaviour, no artifact and no case changes
+title: "Put the earlier Android app on the emulator before the blackbox tests"
+status: draft                           # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-007/Q-TASK-20-1]
+origin: >
+  PLAN-007/TASK-20's Q-TASK-20-1: the Android rows of TC-5.3.1 and TC-5.3.2 run on the app built from the last commit before the move.
+  TASK-20's EarlierAppRule installs it from /data/local/tmp/earlier-app-debug.apk on the device and fails when the file isn't there. The
+  evidence is in the code: deploy.yml's provider part builds or restores the APK in tests/acceptance-android-blackbox/build/earlier-app/
+  (PLAN-007/TASK-19), but neither deploy.yml nor run-android-e2e.sh puts it on the emulator. Both files belong to COMP-11.
+
+  The answer, option A: a fast-lane change in COMP-11 (.github/**), with the acceptance tests and EarlierAppRule unchanged.
+  (1) run-android-e2e.sh reads an optional EARLIER_APP_APK and, for acceptance-android-blackbox only, pushes that file to the device
+  after wait_for_emulator and before the Gradle run. A missing file or a failed push prints one line and sets status=1, and the tests
+  still run. Empty changes nothing. (2) deploy.yml sets the variable in the provider part. (3) A case in the script's test suite, if it
+  has one.
+
+  Point 3 doesn't apply: no test suite under .github/scripts runs run-android-e2e.sh, so none is added. The behaviour was measured by hand
+  with a fake adb and a fake Gradle, kept outside the repository; the definition of done lists the results.
+
+  This change merges before TASK-20. No test on the protected branch reads the file on the device, so the push has no effect there.
+created: 2026-12-28
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-5.3.1, TC-5.3.2]   # of TST-007: the cases whose Android rows this lets run; the cases themselves don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one optional variable in one script, set in one workflow step
+
+artifact_changes: []
+
+task:
+  id: FLC-152/TASK-1
+  title: "Put the earlier Android app on the emulator before the blackbox tests"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "TST-007 strategy, e2e: TC-5.3.1 and TC-5.3.2 use an app built from the last commit before the move"
+    - "ARCH-007 D-6: the phone apps return to fiare://auth/callback as before"
+    - ".github/scripts/earlier-app.sh and deploy.yml's earlier-app steps (PLAN-007/TASK-19)"
+    - ".github/scripts/run-android-e2e.sh: its header and the loop over the two modules"
+  change: >
+    1. .github/scripts/run-android-e2e.sh: the header's "Environment:" lines document EARLIER_APP_APK (default: empty, nothing happens),
+    and say that only GRADLE, ADB and EMULATOR_WAIT_LIMIT are for testing the script. In the module loop, after the check for test sources
+    and wait_for_emulator and before the Gradle run: when the project is acceptance-android-blackbox and EARLIER_APP_APK is not empty,
+    `"$adb" push "$EARLIER_APP_APK" /data/local/tmp/earlier-app-debug.apk`, its output to /dev/null. If the file is missing or the push
+    fails, the script prints ":acceptance-android-blackbox: the earlier app could not be put on the device", sets status=1 and goes on
+    with the tests.
+
+    2. .github/workflows/deploy.yml, step "e2e level on the Android emulator", in the env that sets MODULES:
+    EARLIER_APP_APK is tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk when matrix.part is provider, else
+    empty; with a comment citing PLAN-007/TASK-20 and ARCH-007 D-6.
+
+    Unchanged: every acceptance test, earlier-app.sh, release-matrix.yml and run-android-e2e-local.sh (neither sets the variable).
+  definition_of_done:
+    - "With a fake adb and a fake Gradle, the blackbox module and an existing file: one push to /data/local/tmp/earlier-app-debug.apk, after the wait and before Gradle; no push output on the console; exit 0"
+    - "The same with EARLIER_APP_APK empty or not set: no push, exit 0"
+    - "The same with a missing file, or a push that fails: the message is printed, Gradle still runs, exit 1"
+    - "MODULES=acceptance-android with the variable set: no push"
+    - "deploy.yml passes check-deploy-gate.py structure, and actionlint in the pull-request pipeline"
+    - "The sdlc validators and the pull-request pipeline pass"
+    - "After the merge: TASK-20 merges the protected branch into its branch, and in a deploy run with its tests TC-5.3.1 and TC-5.3.2 pass on Android, or fail for another reason than the missing earlier app"
+    - "Q-TASK-20-1 is closed on PLAN-007/TASK-20's change request as resolved by FLC-152"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
