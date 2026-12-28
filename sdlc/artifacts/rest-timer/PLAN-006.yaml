@@ -2,7 +2,7 @@ id: PLAN-006
 type: plan
 title: Fiare — timed workouts with a rest timer
 version: 1
-status: draft
+status: approved
 parents:
 - id: ARCH-006
   version: 1
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-28'
-approved_by: null
-approved_at: null
+approved_by: Tiberiu Gradinariu (tech lead)
+approved_at: '2026-12-28'
 milestones:
 - id: MS-1
   name: 'Walking skeleton: rules, stores and API'
@@ -1803,7 +1803,7 @@ open_questions:
   - TASK-32
   - TASK-38
   status: answered
-  answer: 'Decided by the agent (to confirm): (a). Why: (b) would stop the agents in a hands-off run. A fault that only a real iPhone shows is
+  answer: '(a) (proposed by the agent, confirmed by Tiberiu Gradinariu with the approval, 2026-12-28). Why: (b) would stop the agents in a hands-off run. A fault that only a real iPhone shows is
     found at the end and fixed then.'
 changelog:
 - version: 1
