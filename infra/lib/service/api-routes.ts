@@ -22,6 +22,9 @@ export const API_ROUTES = [
   { path: '/workouts/{workoutId}', method: HttpMethod.DELETE },
   { path: '/exercises/{exerciseId}/previous-performance', method: HttpMethod.GET },
   { path: '/personal-records', method: HttpMethod.GET },
+  { path: '/rest-settings', method: HttpMethod.GET },
+  { path: '/rest-settings/timer', method: HttpMethod.PUT },
+  { path: '/rest-settings/exercises/{exerciseId}', method: HttpMethod.PUT },
 ];
 
 /**

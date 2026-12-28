@@ -46,12 +46,15 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       'GET /exercises/{exerciseId}/previous-performance',
       'GET /personal-records',
       'GET /profile',
+      'GET /rest-settings',
       'GET /workouts',
       'GET /workouts/{workoutId}',
       'POST /exercises',
       'POST /profile/deletion',
       'POST /workouts',
       'PUT /profile/privacy-notice',
+      'PUT /rest-settings/exercises/{exerciseId}',
+      'PUT /rest-settings/timer',
       'PUT /workouts/{workoutId}',
     ]);
     for (const route of routes) {
