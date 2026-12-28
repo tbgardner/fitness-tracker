@@ -1,12 +1,12 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
-import io.github.tbgardner.fitness.acceptance.e2e.support.RestTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
 import io.github.tbgardner.fitness.acceptance.e2e.support.continueWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.logInWithRestTimerOn
 import io.github.tbgardner.fitness.acceptance.e2e.support.recordNotifications
 import io.github.tbgardner.fitness.acceptance.e2e.support.restTimeLeftSeconds
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeRestOverWithin
 import io.github.tbgardner.fitness.acceptance.e2e.support.sleepUntil
 import io.github.tbgardner.fitness.acceptance.e2e.support.startRest
 import io.github.tbgardner.fitness.acceptance.e2e.support.stayInOtherTab
@@ -59,12 +59,12 @@ class RestComeBackE2eTest {
             val visitor = newVisitor("TC-5.5.1-${rest.replace(':', '-')}")
             val record = visitor.recordNotifications()
             visitor.logInWithRestTimerOn(accounts, email, password, restSeconds)
-            visitor.startRest(exercise, 5, "100")
+            val start = visitor.startRest(exercise, 5, "100")
             visitor.restTimeLeftSeconds()
             visitor.screenshot("rest-running")
 
-            // When the user turns to another tab for 20 seconds and returns
-            visitor.stayInOtherTab(AWAY_MS)
+            // When the user turns to another tab for 20 seconds and returns (counted from the start of the rest, as the steps above take time)
+            visitor.stayInOtherTab((start + AWAY_MS - System.currentTimeMillis()).coerceAtLeast(0))
 
             // Then no notification was asked for or shown, and the countdown is as shown (± 3 seconds for the run)
             assertEquals(0, record.permissionRequests(), "no notification was asked for")
@@ -79,7 +79,7 @@ class RestComeBackE2eTest {
 
     @Test
     fun `tst_006_tc_5_5_1 after another tab for 20 seconds a rest of 0 15 shows Rest over and no notification was asked for or shown`() =
-        otherTabCase(15, "0:15") { visitor -> visitor.see(RestTexts.REST_OVER) }
+        otherTabCase(15, "0:15") { visitor -> visitor.seeRestOverWithin(3_000) }
 
     private companion object {
         const val AWAY_MS = 20_000L

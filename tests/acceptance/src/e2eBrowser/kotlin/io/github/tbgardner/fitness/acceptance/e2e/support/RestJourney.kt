@@ -67,3 +67,8 @@ fun sleepUntil(millis: Long) {
     val wait = millis - System.currentTimeMillis()
     if (wait > 0) Thread.sleep(wait)
 }
+
+/** "Rest over" is shown within [millis] ms (the case's tolerance for the run), not after the default wait of 30 s. */
+fun Visitor.seeRestOverWithin(millis: Long) {
+    page.getByText(RestTexts.REST_OVER).first().waitFor(com.microsoft.playwright.Locator.WaitForOptions().setTimeout(millis.toDouble()))
+}
