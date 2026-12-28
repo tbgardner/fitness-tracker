@@ -30,6 +30,9 @@ object ScreenLabels {
     const val SEARCH_EXERCISES = "Search exercises"
     const val SAVE_WORKOUT = "Save workout"
     const val DATE_AND_TIME = "Date and time"
+
+    /** The switch of the rest timer on a current workout (ARCH-006 §3.2). */
+    const val REST_TIMER = "Rest timer"
     const val CREATE_EXERCISE = "Create exercise"
     const val NAME = "Name"
     const val MAIN_MUSCLE_GROUP = "Main muscle group"
