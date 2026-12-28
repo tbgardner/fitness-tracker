@@ -497,3 +497,18 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1084
   status: to_confirm
   risk: unsettled question
+- id: D-43
+  at: '2026-12-28T17:21:03Z'
+  kind: gate_approval
+  subject: PLAN-007 v3
+  text: 'approved by the AI gate in place of the tech_lead: v3 is a revision from TASK-22''s Q-TASK-22-1, and it is the smallest
+    change that answers it. Only TASK-22''s definition_of_done item 2, TASK-24''s definition_of_done, the header and the changelog
+    change. Parents, scope, coverage, tests, dependencies and numbering stay the same as in v2. The three-browser proof that
+    D-8 needs still runs before prod. TASK-22 now checks Chromium plus a header probe in three browsers against the stand-in,
+    and the full Firefox and WebKit run is TASK-24''s release matrix against dev, which runs before the production step. That
+    matches ARCH-007 D-8 (Consequences), the §13 risk row and TST-007''s release matrix. No test case checks less than before.
+    There is no new cost, account, secret or production step.'
+  link: sdlc/reviews/gates/PLAN-007-v3-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-22

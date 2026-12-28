@@ -2,7 +2,7 @@ id: PLAN-007
 type: plan
 title: Fiare — public home page at fiare.app
 version: 3
-status: draft
+status: approved
 parents:
 - id: ARCH-007
   version: 1
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-28'
-approved_by: null
-approved_at: null
+approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
+approved_at: 2026-12-28
 milestones:
 - id: MS-1
   name: 'Walking skeleton: addresses and harnesses'
