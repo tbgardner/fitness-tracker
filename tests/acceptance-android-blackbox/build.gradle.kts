@@ -82,6 +82,12 @@ tasks.register<Exec>("installEarlierApp") {
         // A cached app may be signed with another runner's debug key, so the app is uninstalled first (the first call may fail: no
         // app yet); -t allows a debug build, -d the older version number of an earlier build (REV-TASK-19-r1 F-3).
         val adb = adbExecutable.get().asFile.absolutePath
-        commandLine("sh", "-c", "\"\$0\" uninstall io.github.tbgardner.fitness > /dev/null 2>&1; exec \"\$0\" install -t -d \"\$1\"", adb, apk.absolutePath)
+        commandLine(
+            "sh",
+            "-c",
+            "\"\$0\" uninstall io.github.tbgardner.fitness > /dev/null 2>&1; exec \"\$0\" install -t -d \"\$1\"",
+            adb,
+            apk.absolutePath,
+        )
     }
 }
