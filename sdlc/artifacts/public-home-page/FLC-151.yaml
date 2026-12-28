@@ -4,7 +4,7 @@ id: FLC-151
 version: 1
 type: maintenance          # the local stand-in and its run script only: no product behaviour, no artifact and no case changes
 title: "Serve the www addresses on the local stand-in"
-status: approved                        # draft | in_review | approved | done | rejected
+status: done                            # draft | in_review | approved | done | rejected — done 2026-12-28: #1038 merged (f9190fb)
 resolves_questions: [PLAN-007/Q-TASK-9-1]
 origin: >
   PLAN-007/TASK-9's Q-TASK-9-1: the `www` rows of TC-4.1.2 can't pass on the local stand-in, where TST-007's strategy runs them (dev has
