@@ -9,6 +9,7 @@ QID = r'Q-[A-Z]*-?\d+(?:-\d+)?'
 ART_ID = r'\b(?:PLAN|CP|ARCH|TST|BRF|FLC)-\d{3}\b'
 COMP = r'COMP-\d+|acceptance[_ ]tests'
 NEEDS, ARTS = r'needs?[_ -]+(?:a[_ -]+)?changes?[_ -]+in\b', r'changes?[_ -]+artifacts?\b'
+EMPTY = ' \t\n"\'*_`[]{}()-–—.,;'   # what may stand around "none", or alone in its place: "[]", "-"
 FIELD = rf'(?:status|blocking|raised[_ -]by|affects|question|options?|answer|follow-?up|evidence|recommend\w*|{NEEDS}|{ARTS})'
 MARKS = re.compile(r'[*`"\']')
 OPEN, ANSWERED = ('open', 'reopened'), ('answered', 'decided')
@@ -73,6 +74,8 @@ def _ids(text, name, one):
     found, unread = None, None
     for m in re.finditer(rf'(?<![\w-]){name}\s*[:=]?\s*', text, re.I):
         rest = text[m.end():]
+        if '\n' in m.group(0) and re.match(r'[-*+\s]*[*`"]*\w+[*`"]*[ \t]*:', rest):
+            rest = ''                                  # left empty: the next line is another field
         if rest.startswith('['):
             value = _balanced(rest, 0)
             value = rest[1:].split('\n')[0] if value is None else value
@@ -84,8 +87,7 @@ def _ids(text, name, one):
         stated = ':' in m.group(0) or '=' in m.group(0)
         if ids:
             found = (found or []) + [x for x in ids if x not in (found or [])]
-        elif stated and re.match(r'\W*(?:none|null|no|n/?a)?\b', value, re.I).end() == len(value.rstrip()) or \
-                stated and re.match(r'\W*(?:none|null|n/?a)\b', value, re.I):
+        elif stated and (value.strip(EMPTY).lower() in ('', 'no') or re.match(r'\W*(?:none|null|n/?a)\b', value, re.I)):
             found = found or []
         elif stated and value.strip():
             unread = value.strip()[:80]
