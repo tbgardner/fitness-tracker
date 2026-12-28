@@ -580,3 +580,79 @@ entries:
     reason; Q-TASK-23-1, Q-TASK-23-2 and Q-TASK-23-3 are closed on PLAN-007/TASK-23''s change request as resolved by FLC-154'
   link: '#1102 merged (affc2c1)'
   status: to_confirm
+- id: D-48
+  at: '2026-12-28T20:23:13Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-23
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1104
+  status: to_confirm
+  risk: sensitive code
+- id: D-49
+  at: '2026-12-28T20:23:13Z'
+  kind: decision
+  subject: PLAN-007/TASK-23
+  text: 'Q-TASK-23-1: - **Q-TASK-23-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]) — TC-3.2.2, Apple
+    and Google rows. `HomePageJourney.kt:367` rejects any page address containing `eyJ…`. The test provider''s `/oauth2/idpresponse?code=…`
+    returns a signed, JWT-shaped code (`backend/.../TestProvider.kt:192`). Real Apple and Google codes are opaque, so the
+    dev stand-in provider would fail the same way. - Option A: the test ignores the provider''s own `code` on the `auth.`
+    host. The exact change is an exemption in `HomePageJourney.kt:354-367`. - Option B: the backend test provider issues opaque
+    cod — decided: Option A, as a fast-lane change to tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/HomePageJourney.kt,
+    LoginTrace.assertNoTokenInAddressesOrLogs (lines 354-367). For page addresses only: when the address''s host equals URI("https://"
+    + DevStack.AUTH_DOMAIN).host and its path is /oauth2/idpresponse, remove the value of the `code` query parameter from
+    the line, and from its URL-decoded form, before the `jwt` regex check. Keep three things as they are: the `tokens.none
+    { line.contains(it) || decoded.contains(it) }` check on the full address, the `named` (…token=) regex on the full address,
+    and every check on console lines. Add a KDoc line saying that this code is the provider''s code to Cognito, not a token
+    of the login (TC-3.2.2). No change to the backend test provider.. Why: TC-3.2.2 forbids a token of the login in a page
+    address. The provider''s code to Cognito is not one. The narrow exemption keeps every check of Fiare''s real tokens, and
+    it also fixes the dev runs, which use the same test provider. Rejected: Option B (opaque codes from the backend test provider)
+    changes a component outside this task to satisfy a test heuristic. It touches a signed format other tests and the dev
+    stand-in rely on, and it is the bigger change.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1104
+  status: to_confirm
+  risk: unsettled question
+- id: D-50
+  at: '2026-12-28T20:23:13Z'
+  kind: decision
+  subject: PLAN-007/TASK-23
+  text: 'Q-TASK-23-2: - **Q-TASK-23-2** (status: open, blocking: yes, needs_change_in: [acceptance_tests]) — TC-4.6.1. The
+    test requires that "Profile" is never drawn after reopening on the notice step. ARCH-007 D-5, as built at `App.kt:213-237`,
+    draws the signed-in shell first and switches to the notice step when a request answers 403. I read this as a mismatch
+    between the test and the architecture, not a move defect. It fails identically in the old layout. Options: - Relax the
+    test. - Change the architecture so the notice check runs before the shell is drawn. — decided: Correct the test to match
+    the case and ARCH-007 D-5, as a fast-lane change to tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt,
+    tst_007_tc_4_6_1. Replace `visitor.assertNeverDrew(Texts.PROFILE, "the calendar")` with a check of the shown screen. After
+    `visitor.seeNoticeStepControls()`, assert that no visible element has the text Texts.PROFILE. Wait about 2 seconds, then
+    assert again that the notice step''s controls are still visible and Profile is still not visible. Keep `seeNoticeStepControls()`,
+    `assertNoNavigation()` and `assertNeverDrew(HomeTexts.GET_STARTED, "the home page")` unchanged. The app code at App.kt:213-237
+    stays as it is.. Why: ARCH-007 D-5 (approved) says the calendar''s empty frame can be seen for a moment before the step.
+    TC-4.6.1''s ''the notice step is shown, not the calendar'' is about the screen the user ends on. The test asserted more
+    than the case and the architecture state. The home-page check and the server''s refusal of data (TC-4.6.2) still hold
+    in full. Rejected: Changing the architecture so the notice check runs before the shell is drawn: D-5 already considered
+    and rejected this (one more request at every start, and a lost connection would end the session). It would also need a
+    new ARCH-007 and app code beyond this move task.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1104
+  status: to_confirm
+  risk: unsettled question
+- id: D-51
+  at: '2026-12-28T20:23:13Z'
+  kind: decision
+  subject: PLAN-007/TASK-23
+  text: 'Q-TASK-23-3: - **Q-TASK-23-3** (status: open, blocking: yes, needs_change_in: [acceptance_tests]) — `ComeBackE2eTest`
+    "tab" (`tst_005_tc_1_1_1`) and `DraftHarnessSmokeE2eTest` expect the login screen after closing the tab (`Journey.kt:488`).
+    That is BRF-006''s behaviour. CP-007/US-4.AC-1 and TC-4.1.1 now require the calendar. They fail identically in the old
+    layout, so they predate this task. They should be updated, or restricted to the logged-out case. — decided: Update the
+    tests, as a fast-lane change. (1) In tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt,
+    closeTabAndOpenAgain(): replace the final `seeLoginScreen()` with `seeSignedIn()`. Change its KDoc to say that the login
+    is remembered (CP-007/US-4.AC-1), so the signed-in screen shows without a log-in. (2) Delete closeTabAndLogInAgain(email,
+    password). (3) In ComeBackE2eTest.kt:72, change the ''tab'' row to `comeBackCase("tab") { visitor, _ -> visitor.closeTabAndOpenAgain()
+    }`. (4) In DraftHarnessSmokeE2eTest.kt:21, replace `visitor.closeTabAndLogInAgain(email, "Lift2026")` with `visitor.closeTabAndOpenAgain()`.
+    Leave every ''then'' assertion of both tests as it is (Continue workout, the workout as entered, the calendar month).
+    Do not restrict them to the logged-out case.. Why: TST-005 TC-1.1.1''s tab row says ''closes the browser tab and opens
+    the web app again'', with no new log-in. Only the shared helper still expects BRF-006''s login screen, which CP-007/US-4.AC-1
+    replaced. Fixing the helper keeps the draft case proving what it states. Rejected: Restricting the tests to the logged-out
+    case would no longer match the row''s path (''opens the web app again'') under the current behaviour, and it adds a log-out
+    step the case doesn''t have. Leaving the tests failing breaks the definition-of-done item ''existing tests pass''.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1104
+  status: to_confirm
+  risk: unsettled question
