@@ -265,3 +265,33 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1035
   status: to_confirm
   risk: unsettled question
+- id: D-22
+  at: '2026-12-28T11:35:26Z'
+  kind: decision
+  subject: PLAN-007/TASK-11
+  text: '(standing answer) SA-7: when `update` keeps nothing but another login now stands in the storage, the client adopts
+    that login and answers `Unexpected` for that one call. If nothing stands, it answers `SessionExpired`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1044
+  status: to_confirm
+- id: D-23
+  at: '2026-12-28T11:35:26Z'
+  kind: decision
+  subject: PLAN-007/TASK-11
+  text: '(standing answer) SA-7: a `write` that throws clears the half-written login and rethrows.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1044
+  status: to_confirm
+- id: D-24
+  at: '2026-12-28T11:35:26Z'
+  kind: decision
+  subject: PLAN-007/TASK-11
+  text: '(standing answer) SA-7: the screen shown while a remembered login is checked is the existing "Signing you in" screen.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1044
+  status: to_confirm
+- id: D-25
+  at: '2026-12-28T11:35:26Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-11
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1044
+  status: to_confirm
+  risk: sensitive code
