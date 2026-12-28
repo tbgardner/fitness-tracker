@@ -26,3 +26,11 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/981
   status: to_confirm
   risk: changed tests
+- id: D-3
+  at: '2026-12-28T05:43:36Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-1
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/984
+  status: to_confirm
+  risk: sensitive code
