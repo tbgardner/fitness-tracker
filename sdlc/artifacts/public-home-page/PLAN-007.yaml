@@ -2,7 +2,7 @@ id: PLAN-007
 type: plan
 title: Fiare — public home page at fiare.app
 version: 1
-status: in_review
+status: approved
 parents:
 - id: ARCH-007
   version: 1
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-28'
-approved_by: null
-approved_at: null
+approved_by: Tiberiu Gradinariu (tech lead)
+approved_at: '2026-12-28'
 milestones:
 - id: MS-1
   name: 'Walking skeleton: addresses and harnesses'
@@ -1081,7 +1081,7 @@ open_questions:
   - TASK-3
   - TASK-23
   status: answered
-  answer: 'Decided by the agent (to confirm): (a). Why: a run on dev deploys its own branch, so each Brief''s tests meet the layout they were
+  answer: '(a) (proposed by the agent, confirmed by Tiberiu Gradinariu with the approval, 2026-12-28). Why: a run on dev deploys its own branch, so each Brief''s tests meet the layout they were
     written for, and nobody waits. The change in the second Brief is one name in its new tests.'
 - id: Q-2
   question: When can the first agent task start?
@@ -1095,4 +1095,4 @@ changelog:
 - version: 1
   date: '2026-12-28'
   author: AI (Claude, project thread)
-  change: Initial plan from ARCH-007 v1, TST-007 v1 and UXD-007 v1
+  change: Initial plan from ARCH-007 v1, TST-007 v1 and UXD-007 v1. Approved on a decision card in the project thread, 2026-12-28
