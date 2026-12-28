@@ -342,3 +342,22 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52306561320
   status: to_confirm
   risk: failing tests
+- id: D-32
+  at: '2026-12-28T14:56:27Z'
+  kind: decision
+  subject: PLAN-007/TASK-18
+  text: '(agent) **Q-TASK-18-1** (status: answered, blocking: no): TC-1.6.2 needs an accessibility engine and the build has
+    none. Option A: vendor axe-core 4.10.3 as a test resource inside the task''s paths. This is the pick. Option B: a fast-lane
+    change adds `com.deque.html.axe-core:playwright` to `tests/acceptance/build.gradle.kts` and `gradle/libs.versions.toml`
+    (COMP-11, outside this task''s paths), and the vendored file is then deleted. Why A: it works now and needs no change
+    outside the task. The human may prefer B in review.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1075
+  status: to_confirm
+- id: D-33
+  at: '2026-12-28T14:56:27Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-18
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignUpLoginE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1075
+  status: to_confirm
+  risk: changed tests
