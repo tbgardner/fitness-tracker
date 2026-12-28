@@ -1,0 +1,74 @@
+id: REV-TASK-27-r1
+type: review
+task: PLAN-006/TASK-27
+change_request: "pull request #1069"
+commit: "d84270c84e439aa827a41dba2d07a521bcb5e2a2"
+round: 1
+date: 2026-12-28
+packet: "5a24416d278d30e6a02524d741e52f54a6216c1ae79bc7d1ba5be9e29c01b391"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TC-5.1.1.md: Given, When and Then are word for word from TST-006 TC-5.1.1. It covers both phones from the examples (Samsung, iPhone), the settings that must be on, how to film the rests (clock and phone in one frame, at least 30 fps), and a table of ten rests per phone with delay, text, sound and vibration. It passes only at 10 of 10."
+        - "The checklist's content is complete. Where it is stored is F-1."
+    - id: TC-5.1.2
+      verdict: not_proven
+      evidence:
+        - "RestAlertBlackboxE2eTest.kt: tst_006_tc_5_1_2_thePhoneIsLocked…, tst_006_tc_5_1_2_anotherAppIsInUse…, tst_006_tc_5_1_2_fiareWasClosed…, tst_006_tc_5_1_2_lockedWithoutAConnection…: one test for each of the four states. Rest of 0:15 set through helper.setRestTime(…, \"back-squat\", 15). Each asserts exactly 1 notification of the app (assertOneRestAlert: awaitCount 1, then 3 s to settle, then assertEquals(1, count)), then 'Rest over' and 'Back Squat' in the shade. Airplane mode is set after the rest started, and PhoneState.restore turns it off."
+        - "Not proven because of F-2: the rest runs after set 1, but the case's given is 'after set 2 of Back Squat'."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "RestAlertBlackboxE2eTest.kt tst_006_tc_5_2_1_tappingTheRestAlertOpensTheWorkoutWithBackSquatAndTheRestAlertIsGone. Given: current workout with Back Squat, app in the background (phone.openOtherApp), its alert shown (assertOneRestAlert). When: notifications.tap(\"Rest over\"). Then: the field 'Back Squat set 1 reps' is shown (the workout with Back Squat) and awaitCount(pkg, 0) (the alert is gone). Runs at e2e in the blackbox suite. The case doesn't name a set number."
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: blocking
+      about: "tests/acceptance/src/manual/TC-5.1.1.md"
+      text: "The diff replaces the whole of the TST-003 TC-5.1.1 checklist (fiare.app registered in Route 53 with auto-renew, CP-003/US-5.AC-1) with the TST-006 checklist. That file held the filled-in record from the PLAN-003/TASK-6 runbook (commit a732c1f1: registered 2026-12-21, name servers of the zone, auto-renew on, expiry 2027-12-21). PLAN-003's done items and its human sign-off point to it ('Test case confirmed (TC-5.1.1), with its checklist filled in'). Case IDs are unique only within their Test design (conventions L-041), so this TC-5.1.1 is a different case. The overwrite loses the record of another plan's manual case, which is data loss outside this task's cases."
+      suggestion: "Restore tests/acceptance/src/manual/TC-5.1.1.md exactly as on the protected branch. Put the new checklist in its own file that carries the Test design, for example tests/acceptance/src/manual/TST-006-TC-5.1.1.md, with its heading kept as 'TST-006 TC-5.1.1 …'."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-5.1.2, RestAlertBlackboxE2eTest.kt afterSet2Rest"
+      text: "The case's given is 'a rest of 0:15 running after set 2 of Back Squat' (also CP-006/US-5.AC-1). afterSet2Rest enters only set 1 (5 × 100), then presses 'Add set to Back Squat' to leave the weight field. The rest under test therefore follows set 1, and the helper's name and KDoc ('set 1 entered as 5 × 100') don't match each other. The test doesn't use the case's exact data."
+      suggestion: "Enter set 1, let its rest start (or skip it), then enter set 2 and leave the set 2 weight field, so the rest under test runs after set 2. Count from that moment. Keep the assertion of exactly one notification: the rest after set 1 must not leave a second alert behind."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "RestAlertBlackboxE2eTest.kt alertCase"
+      text: "notifications.find(\"Rest over\") and notifications.find(\"Back Squat\") each search the whole shade. They don't check that both texts are in the same notification. The count of 1 for the app makes this close to equivalent, but another app's notification that contains one of the words would also match."
+      suggestion: "Optional: find the notification row with 'Rest over' and check that 'Back Squat' is inside that row."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/manual/TC-5.1.1.md, Settings that must be on"
+      text: "The checklist adds conditions the case doesn't state: battery saver off, the app not restricted in the background, and iPhone 'Time Sensitive' allowed. The case and NFR-1 only say 'with the permissions given'. These are reasonable test conditions, but they narrow where NFR-1 is shown to hold. Time Sensitive only shows in the settings if the iOS app asks for it. The PM may want to confirm both points when running the checklist."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
