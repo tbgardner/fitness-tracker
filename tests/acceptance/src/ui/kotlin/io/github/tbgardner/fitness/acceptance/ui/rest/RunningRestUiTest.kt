@@ -38,7 +38,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.restRowButtonEnabled
 import io.github.tbgardner.fitness.acceptance.ui.support.restTimeLeft
 import io.github.tbgardner.fitness.acceptance.ui.support.restTimeOf
 import io.github.tbgardner.fitness.acceptance.ui.support.scrollWorkoutToEnd
-import io.github.tbgardner.fitness.acceptance.ui.support.scrollWorkoutToSet
+import io.github.tbgardner.fitness.acceptance.ui.support.scrollWorkoutToMiddle
 import io.github.tbgardner.fitness.acceptance.ui.support.scrollWorkoutToTop
 import io.github.tbgardner.fitness.acceptance.ui.support.secondsOf
 import io.github.tbgardner.fitness.acceptance.ui.support.shown
@@ -49,6 +49,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.waitForRestOver
 import io.github.tbgardner.fitness.acceptance.ui.support.waitForRestTimeLeft
 import io.github.tbgardner.fitness.acceptance.ui.support.waitForTimeLeft
 import io.github.tbgardner.fitness.acceptance.ui.support.weightOf
+import io.github.tbgardner.fitness.acceptance.ui.support.workoutScrollOffsets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -110,9 +111,10 @@ class RunningRestUiTest {
         // When the user scrolls to the top, to the middle and to the end of the workout, one second apart
         // Then at each position the time left is one second lower than before, with the four buttons, and the set rows keep their columns
         var before = secondsOf("2:00")
+        val offsets = mutableListOf<List<Float>>()
         listOf<ComposeUiTest.() -> Unit>(
             { scrollWorkoutToTop() },
-            { scrollWorkoutToSet(squat, 3) },
+            { scrollWorkoutToMiddle() },
             { scrollWorkoutToEnd() },
         ).forEachIndexed { position, scroll ->
             moveClock(clock, 1.seconds)
@@ -122,6 +124,15 @@ class RunningRestUiTest {
             assertRestRowButtonsVisible()
             assertSetColumnsVisible(squat, sets = 5)
             before = secondsOf(left)
+            offsets += workoutScrollOffsets()
+        }
+        // The three positions are three places: a list that scrolls is at its top, in between and at its end
+        val (top, middle, end) = offsets
+        end.indices.filter { end[it] > top[it] }.forEach { i ->
+            assertTrue(
+                top[i] < middle[i] && middle[i] < end[i],
+                "list $i is at its top, in the middle and at its end: ${top[i]}, ${middle[i]}, ${end[i]}",
+            )
         }
     }
 

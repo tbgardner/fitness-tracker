@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -134,7 +135,7 @@ fun ComposeUiTest.assertRestRowButtonsVisible() {
 
 /**
  * The set rows that are in view keep their columns: for each set of [lift] up to [sets] whose reps field is inside the window, the reps
- * and the weight field are both inside the window and not empty (CP-002/US-4.AC-4). At least one set row must be in view.
+ * and the weight field are both inside the window (CP-002/US-4.AC-4). At least one set row must be in view.
  */
 fun ComposeUiTest.assertSetColumnsVisible(lift: Lift, sets: Int) {
     val window = windowRect()
@@ -167,10 +168,28 @@ private fun ComposeUiTest.scrollWorkoutBy(dy: Float) {
     waitForIdle()
 }
 
-/** The workout is scrolled to the reps field of set [set] of [lift]: about the middle of a list of sets. */
-fun ComposeUiTest.scrollWorkoutToSet(lift: Lift, set: Int) {
-    assertTrue(reachable(hasSetField(lift.reps(set))), "set $set of ${lift.name} is on the screen")
+private fun ComposeUiTest.scrollingLists() = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy))
+
+/** The vertical scroll offset of every scrolling list of the screen, in the tree's order (0 for a list without a vertical range). */
+fun ComposeUiTest.workoutScrollOffsets(): List<Float> =
+    scrollingLists().fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke() ?: 0f }
+
+/**
+ * The workout is scrolled to the middle of its scrolling: each list goes to half of the offset it has at its end. Starts from the
+ * top and leaves the lists in the middle. Returns the offsets at the end, so the test can tell a list that scrolls (end above 0)
+ * from one that shows the whole workout.
+ */
+fun ComposeUiTest.scrollWorkoutToMiddle(): List<Float> {
+    scrollWorkoutToEnd()
+    val ends = workoutScrollOffsets()
+    scrollWorkoutToTop()
+    ends.forEachIndexed { i, end ->
+        if (end > 0f) {
+            scrollingLists()[i].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, end / 2) }
+        }
+    }
     waitForIdle()
+    return ends
 }
 
 /** The rest is gone for the next [steps] steps of 15 seconds: no row, no "Rest over" (so nothing flashes) and no announcement. */
