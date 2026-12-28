@@ -1,0 +1,119 @@
+id: REV-TASK-9-r2
+type: review
+task: PLAN-007/TASK-9
+change_request: "pull request #1035"
+commit: "2519bd749a276b97831d75663fc8b18121c3bb3a"
+round: 2
+date: 2026-12-28
+packet: "fa46da2d622f05c5b1a09b27e74b2acbc599b68d97540028aa7d6e1c98883d18"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.5
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_1_1_5 (RememberedLoginE2eTest.kt:43): login, 8 days by the page's clock, deleteEverythingTheSiteKept on /privacy (RememberedLoginJourney.kt:147), then seeHomePage (RememberedLoginJourney.kt:97)"
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_3_3_1 (RememberedLoginE2eTest.kt:60): both rows, 1 h later, at the app address; seeCalendarWithWorkout asserts the calendar at the app address, no Log in, and the workout's dot"
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.tst_007_tc_4_1_1 (ProviderSignInE2eTest.kt:237): six rows; email = fixed Ana, Apple/Google = the stand-in's returning accounts with data reset (no sign-up); tab = closeTabAndOpen, whole browser = restartBrowser on the same profile; workout 2 days before the login, opened 1 day after it"
+        - "ProviderSignInE2eTest is in provider-tests.txt, so the provider rows run one after another (TST-004)"
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_1_2 (RememberedLoginE2eTest.kt:81): the http:// row always runs; the www rows run behind ACCEPTANCE_WWW_ADDRESSES=true (line 86), as TST-007 v2's strategy states"
+        - "FLC-151 is merged: run-browser-e2e-local.sh:38 starts the stand-in with STANDIN_WWW_REDIRECTS=own-origin, :65 maps www.fiare.app to the www port before '*.fiare.app ~NOTFOUND', :82 sets ACCEPTANCE_WWW_ADDRESSES=true; fiare.app and every other *.fiare.app host stay unreachable"
+        - "after the 301 to the stand-in's own address, the login stored at that origin is used, so the rows can pass once the feature exists (resolves F-2)"
+    - id: TC-4.1.3
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_1_3 (RememberedLoginE2eTest.kt:115): used every day until login + 30 d - 5 min, then a new tab at the web address shows the calendar at the app address"
+    - id: TC-4.1.4
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_1_4 (RememberedLoginE2eTest.kt:134): log-out on day 6, login on day 6 + 1 h, opened on day 30 + 5 min; calendar shown, no Log in"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_2_1 (RememberedLoginE2eTest.kt:160): the stored end is asserted to lie in [beforeLogin + 30 d, afterLogin + 30 d] (lines 172-175); clockNow (Journey.kt:265) is the page clock's time, so the bounds match the page's time (resolves F-1)"
+        - "used every day until end - 5 min, then at the end: the web address shows the home page and the app address the login screen"
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_3_1 (RememberedLoginE2eTest.kt:192): after the log-out a new tab shows the home page (seeHomePage), then the app address shows the login screen (seeLoginScreenAtAppAddress)"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_4_1 (RememberedLoginE2eTest.kt:212): the 5 s start at the Log out tap (signOutAndNoteTime, RememberedLoginJourney.kt:181); tab 2 waits only for the time that is left (lines 228-230), then no Calendar day cells (resolves F-3)"
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_4_2 (RememberedLoginE2eTest.kt:238): Ana's workout 2 days ago, Ben's 1 day ago; after Ben logs in in tab 1, tab 2 is reloaded: Ben's Bench press dot, no Log in, no Ana squat dot in the same month, no Ana email"
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.tst_007_tc_4_6_1 (ProviderSignInE2eTest.kt:275): Apple (newApple) and Google (newProvider1), fixed stand-in accounts with the notice reset; after the tab is closed, the web address shows the notice step's controls, with no navigation, and no page drew Get started or Profile"
+  architecture_conformance: []
+  findings:
+    - id: F-6
+      severity: note
+      about: "Second-reviewer check of the edited existing acceptance tests: ProviderSignInE2eTest.kt and Journey.kt"
+      text: >-
+        In ProviderSignInE2eTest the change only adds imports and two new tests. No existing test, case data or assertion
+        is changed. In Journey.kt, openFirstScreen and restartBrowser get an address parameter whose default is
+        DevStack.APP_URL, so every existing caller keeps its behaviour. No test checks less than before.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Security, data and cost"
+      text: >-
+        No secrets are added. FIXED_PASSWORD is the test password of the fixed dev accounts (TST-001 test_data), already
+        used in the acceptance tests. The data reset touches only the fixed Ana/Ben accounts and the stand-in's provider
+        accounts. No test signs up or deletes a user, so the runs stay at $0 under ARCH-007 §11.2. The local host rules
+        still block fiare.app and *.fiare.app, so a local run can't reach prod.
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "TC-4.1.2 'no certificate error'"
+      text: >-
+        Carried from F-4. The local wrapper passes --ignore-certificate-errors, so 'no certificate error' is shown only by
+        the dev run of the http:// row and by prod. The local www rows prove the redirect and the remembered login.
+      suggestion: ""
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "Decided by agent / standing answer"
+      text: >-
+        Q-TASK-9-2: reading fitness.auth.endsAt, a public interface (ARCH-007 §3.1), is test-internal. With the new bound
+        check it proves the 30 days. SA-7 choices: confirmed as in F-5.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
