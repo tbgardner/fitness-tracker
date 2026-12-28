@@ -25,7 +25,7 @@ class RestAlertBlackboxE2eTest {
 
     /**
      * Both permissions given before the app starts; signed in with the rest timer on and a rest time of 0:15 for Back Squat; set 1
-     * entered as 5 × 100. [block] gets the app and the time (epoch ms) at which the rest started (the cursor left the weight field).
+     * entered as 5 × 100. [block] gets the app and the time (epoch ms) at which the rest started (the cursor left the weight field of set 2).
      */
     private fun afterSet2Rest(testKey: String, block: (BlackboxApp, Long) -> Unit) =
         TestAccount.fixed("lifter@example.com", password, testKey, helper).use { account ->
@@ -45,7 +45,10 @@ class RestAlertBlackboxE2eTest {
             app.pressInForm("Add set to $exercise")
             app.type("$exercise set 1 reps", "5")
             app.type("$exercise set 1 weight (kg)", "100")
-            app.pressInForm("Add set to $exercise") // the cursor leaves the weight field: the rest starts
+            app.pressInForm("Add set to $exercise") // the rest after set 1 starts; set 2 replaces it
+            app.type("$exercise set 2 reps", "5")
+            app.type("$exercise set 2 weight (kg)", "100")
+            app.pressInForm("Add set to $exercise") // the cursor leaves the set 2 weight field: the rest after set 2 starts
             val start = System.currentTimeMillis()
             block(app, start)
         }
