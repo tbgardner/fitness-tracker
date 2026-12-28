@@ -75,4 +75,29 @@ class TokenStorageUpdateTest {
         assertNull(storage.read())
         assertEquals(SessionState.SignedOut, client.session.value)
     }
+
+    @Test
+    fun aLogOutForgetsTheLoginBeforeItAsksCognitoToRevokeIt() = runTest {
+        val inner = InMemoryTokenStorage().apply { write(login) }
+        var cleared = false
+        val storage =
+            object : TokenStorage by inner {
+                override suspend fun clear() {
+                    cleared = true
+                    inner.clear()
+                }
+            }
+        var clearedAtTheRevoke = false
+        val cognito =
+            FakeCognito {
+                if (it.action == "RevokeToken") clearedAtTheRevoke = cleared
+                Answer.Ok()
+            }
+
+        cognito.client(storage).signOut()
+
+        assertEquals("refresh-1", cognito.requests.single().body.getValue("Token").toString().trim('"'))
+        assertTrue(clearedAtTheRevoke)
+        assertNull(inner.read())
+    }
 }

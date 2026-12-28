@@ -139,9 +139,13 @@ internal class DefaultCognitoClient(
     }
 
     override suspend fun signOut(): AuthResult<AuthSuccess.SignedOut> = tokens.withLock {
-        revokeStoredToken()
+        // The login is forgotten first, so that nothing that interrupts the revocation (a closing tab) leaves it behind.
+        val refreshToken = storedRefreshToken()
         try {
-            if (discardTokens()) AuthResult.Success(AuthSuccess.SignedOut) else AuthResult.Failure(AuthError.Unexpected)
+            val discarded = discardTokens()
+            state.value = SessionState.SignedOut
+            revoke(refreshToken)
+            if (discarded) AuthResult.Success(AuthSuccess.SignedOut) else AuthResult.Failure(AuthError.Unexpected)
         } finally {
             state.value = SessionState.SignedOut
         }
@@ -163,17 +167,26 @@ internal class DefaultCognitoClient(
         false
     }
 
-    /** Revokes the stored refresh token if it can: the local sign-out happens anyway (DES-001 §3.1, signOut). */
-    private suspend fun revokeStoredToken() {
+    private suspend fun storedRefreshToken(): String? = try {
+        tokenStorage.read()?.refreshToken?.takeIf { it.isNotEmpty() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Unreadable storage: nothing more can be done here.
+        null
+    }
+
+    /** Revokes the refresh token if it can: the local sign-out happens anyway (DES-001 §3.1, signOut). */
+    private suspend fun revoke(refreshToken: String?) {
+        if (refreshToken == null) return
         try {
-            val refreshToken = tokenStorage.read()?.refreshToken?.takeIf { it.isNotEmpty() } ?: return
             api.call("RevokeToken", request { put("Token", refreshToken) })
         } catch (e: CancellationException) {
             throw e
         } catch (e: CognitoException) {
             logUnexpected(e.code)
         } catch (e: Exception) {
-            // Offline or unreadable storage: nothing more can be done here.
+            // Offline: nothing more can be done here.
         }
     }
 
