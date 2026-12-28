@@ -1,0 +1,110 @@
+id: REV-TASK-14-r1
+type: review
+task: PLAN-007/TASK-14
+change_request: "pull request #1056"
+commit: "dd49e138d92f23e3e58d7801a7d5a0d22462e59f"
+round: 1
+date: 2026-12-28
+packet: "49e6068e969471f23c92e7ac41c8ea081250c472d70f3f7997459bf6d27cf8c1"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:18 'TST-007 TC-1.2.1 the home page names Fiare, says what it is and what a user can do, and links the privacy notice and the contact address'"
+        - "Asserts every part of then: Fiare (:22), 'workout log for people who lift weights' (:23), the four actions (:25-28), a link resolving to https://fiare.app/privacy (:31), mailto:contact@fiare.app (:32). Reads web/about/about.html from the file (infra level)."
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:35 'TST-007 TC-1.5.1 nothing on the home page mentions or links the App Store, Google Play or an app to install'"
+        - "Scans the whole file without comments, so text, alt or aria-label and href targets are all covered (:38-43). See F-3 for a possible false positive."
+    - id: TC-2.3.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:45 'TST-007 TC-2.3.1 \"Get started\" is there once and is the only button, ...'"
+        - "F-1: home-page.test.ts:60 asserts that the page has no script, but ARCH-007 D-2 requires one inline script in its head."
+        - "F-2: home-page.test.ts:71-74 forbid 'sign up' anywhere in the page text, but the approved UXD-007 §5 text says 'You can sign up with an email address'."
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:77 'TST-007 TC-4.7.1 the privacy notice has a later version date, a 30-day browser login, and an account deletion confirmed by typing DELETE'"
+        - "PREVIOUS_NOTICE_VERSION '2026-12-26' (:12) matches origin/main web/privacy/privacy.html:12. The 30-day text follows ARCH-007 §3.2 (:85), the tab-session text must be gone (:86-87), and 'confirm by typing DELETE' must be there (:89)."
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:94 'TST-007 TC-6.2.1 the page says why Fiare asks for a Google account, what it takes, and links the notice of Google's branding settings'"
+        - "GOOGLE_PRIVACY_ADDRESS is the constant https://fiare.app/privacy (:10), as the TST-007 infra strategy says. Every privacy link must resolve to it (:105-107). Checks the 'only your email address and your Google user id' and 'only to sign you in' wording (:100-101), which also passes with the UXD-007 §5 text. See F-4."
+  architecture_conformance:
+    - id: ARCH-007 D-2
+      verdict: not_met
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:60 expect(page.scripts).toEqual([]) contradicts D-2 (ARCH-007.md:92), which requires an inline script in the head (F-1)."
+    - id: ARCH-007 §3.2
+      verdict: met
+      evidence:
+        - "'Get started' as the only button (:53-55), links to /privacy and contact@fiare.app (:63-67), and the privacy-notice texts (:85, :89) follow ARCH-007 §3.2."
+    - id: "TST-007 strategy (infra, NFR-2 colour check)"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:111 'TST-007 every colour of web/about/about.html is a colour of contracts/theme.yaml' reads the theme's colours above 'typography:' and compares every hex value in the page with them."
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-2.3.1, tests/acceptance/src/infra/home-page.test.ts:58-60"
+      text: "The test asserts that the home page has no script at all: expect(page.scripts).toEqual([]). ARCH-007 D-2 requires 'a small inline script in its head' in web/about/about.html, which goes to /app/ for a remembered login at the root. D-8 allows it by its hash. Once the page is built as the Architecture says, page.scripts is ['inline'], so this case fails forever. The definition-of-done item 'fails only because its feature is missing' is not met. The case asks about controls that lead to the app. It says nothing about scripts, so this is an expectation the case doesn't state."
+      suggestion: "Remove the assertion that there are no scripts, or limit it to what the case says (no control: no button, link, form or field leads to the app). Whether the D-2 script is correct is proven by its unit and e2e tests, not here."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-2.3.1, tests/acceptance/src/infra/home-page.test.ts:70-74"
+      text: "The test rejects /sign[ -]?up/i and /log[ -]?in\\b/i anywhere in the page's text, not only in its controls. The approved UXD-007 §5 text of 'Your account' starts with 'You can sign up with an email address, or continue with Google or Apple.' A page built with the approved words fails this test. The case's given and when are about going through every button, link and other control, and UXD-007 §1 removes the 'Log in' link at the top. So 'no Sign up or Log in' reads as no control with that label. The test uses a wider reading that conflicts with an approved artifact."
+      suggestion: "Check only the controls for 'Sign up' and 'Log in': the text of each link and button and the alt or aria-label of linked pictures. If you think the case really means any text on the page, raise an open question: TST-007 TC-2.3.1 and UXD-007 §5 then contradict each other."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-1.5.1, tests/acceptance/src/infra/home-page.test.ts:39"
+      text: "/app\\s*store/i also matches ordinary prose such as 'the app stores your sets' or 'app. Store'. The test would then fail for text that mentions no store."
+      suggestion: "Match 'App Store' as a name, for example /\\bapp\\s+store\\b(?!s)/i, or check for 'App Store' case-sensitively."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-6.2.1, tests/acceptance/src/infra/home-page.test.ts:97-99"
+      text: "The 'why' check passes for any sentence that mentions Google and 'sign you in', so the sentence about what Fiare takes satisfies it too. Under the reading 'Fiare asks for a Google account to sign you in', that is acceptable."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-4.7.1, tests/acceptance/src/infra/home-page.test.ts:80, :90"
+      text: "Two checks go a little beyond the case: the Version line must equal the meta version, and 'confirm with your email address' must be gone. Both follow from the case and ARCH-007 §3.2 (the deletion sentence is replaced), so they are not findings."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-2.3.1, tests/acceptance/src/infra/home-page.test.ts:63-67"
+      text: "Every non-button link must go to /privacy or a mailto: address. That is stricter than 'no other control leads to the app' (a skip link or a linked wordmark would fail), but it matches the controls listed in ARCH-007 §3.2 and UXD-007 §4."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
