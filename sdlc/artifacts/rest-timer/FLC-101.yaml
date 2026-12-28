@@ -4,7 +4,7 @@ id: FLC-101
 version: 1
 type: maintenance          # one setting of the ui tests' runner: no behaviour, no artifact, no case and no assertion changes
 title: "Give the browser of the ui tests 120 s to report a test"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-28: #1088 merged (83e2950)
 resolves_questions: [PLAN-006/Q-TASK-33-901]
 origin: >
   PLAN-006/TASK-33's Q-TASK-33-901, found by sdlc/run after the merge of its change request #1083 (43c8293): the pr-pipeline run

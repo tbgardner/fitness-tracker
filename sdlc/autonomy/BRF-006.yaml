@@ -353,3 +353,17 @@ entries:
   link: sdlc/reviews/gates/FLC-101-v1-r1.yaml
   status: to_confirm
   task: TASK-33
+- id: D-30
+  at: '2026-12-28T16:36:16Z'
+  kind: flc_done
+  subject: FLC-101
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is the one
+    setting and its two comment lines in tests/acceptance/build.gradle.kts; The generated karma.conf.js of the ui tests holds
+    config.browserNoActivityTimeout = 120000; With the browser''s CPU slowed 3 times, the ui run is cut off before the change
+    ("no message in 30000 ms") and reports all 263 tests after it; `./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app`
+    ends with BUILD SUCCESSFUL, and check_cases.py on PLAN-006 (level ui) passes; ktlintCheck of :acceptance and the sdlc
+    validators pass; In this change request''s pr-pipeline, and after the merge in the one on epic/BRF-006, the job "Acceptance
+    tests (compile all levels, helper, ui)" and pr-pipeline pass, with TASK-33''s tests in the run; Q-TASK-33-901 is closed
+    on PLAN-006/TASK-33''s change request (#1083) as resolved by FLC-101'
+  link: '#1088 merged (83e2950)'
+  status: to_confirm
