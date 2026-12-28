@@ -21,6 +21,9 @@ fun mergedOpenApiDocument(): JsonNode =
  */
 fun mergedOpenApiDocumentWithArch005(): JsonNode = mergeOpenApi(mergedOpenApiDocument(), readYaml(requiredFile("fitness.openapi.arch005")))
 
+/** PLAN-006/TASK-1: [mergedOpenApiDocumentWithArch005] with the delta of ARCH-006 §6 merged last. No code reads it yet (fitness.openapi.arch006). */
+fun mergedOpenApiDocumentWithArch006(): JsonNode = mergeOpenApi(mergedOpenApiDocumentWithArch005(), readYaml(requiredFile("fitness.openapi.arch006")))
+
 /** [base] with [delta] merged over it; neither argument is changed. */
 fun mergeOpenApi(base: JsonNode, delta: JsonNode): JsonNode {
     val merged = base.deepCopy<ObjectNode>()

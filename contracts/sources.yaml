@@ -6,3 +6,4 @@ catalogue.yaml: ARCH-005-catalogue.yaml
 theme.yaml: UXD-005-theme.yaml
 ARCH-004.openapi.yaml: ARCH-004.openapi.yaml
 ARCH-005.openapi.yaml: ARCH-005.openapi.yaml
+ARCH-006.openapi.yaml: ARCH-006.openapi.yaml
