@@ -59,6 +59,7 @@ class ProdStandIn(val layout: Layout = Layout.configured) : AutoCloseable {
     private val serverContext: SSLContext
     val clientSslContext: SSLContext
 
+    private val executor = java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r).apply { isDaemon = true } }
     private val http: HttpServer
     private val https: HttpsServer
 
@@ -90,6 +91,10 @@ class ProdStandIn(val layout: Layout = Layout.configured) : AutoCloseable {
         https = HttpsServer.create(InetSocketAddress(loopback, 0), 0)
         https.httpsConfigurator = HttpsConfigurator(serverContext)
         https.createContext("/") { exchange -> exchange.use { serveHttps(it) } }
+        // One thread per connection: a browser opens idle connections next to the busy ones, and with the default single thread one
+        // of them blocks every other request, so a page with several files never finishes loading (the home page, PLAN-007/TASK-21).
+        http.executor = executor
+        https.executor = executor
         http.start()
         https.start()
     }
@@ -180,6 +185,7 @@ class ProdStandIn(val layout: Layout = Layout.configured) : AutoCloseable {
     override fun close() {
         http.stop(0)
         https.stop(0)
+        executor.shutdownNow()
         workDir.deleteRecursively()
     }
 
