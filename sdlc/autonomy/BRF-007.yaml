@@ -310,3 +310,11 @@ entries:
   text: BRF-007 and BRF-006 now change the same lines in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt
   link: null
   status: noted
+- id: D-28
+  at: '2026-12-28T12:39:06Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-2
+  text: 'MS-2 on dev: run 52293858212: no test results to download (no valid artifacts found to download)'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52293858212
+  status: to_confirm
+  risk: failing tests
