@@ -75,8 +75,13 @@ class NotificationRecord internal constructor(context: BrowserContext) {
     }
 }
 
-/** Starts the record of this visitor's notifications. Ask again after [Visitor.restartInTimeZone], which makes a new browser context. */
-fun Visitor.recordNotifications(): NotificationRecord = NotificationRecord(context)
+private val records = java.util.Collections.synchronizedMap(java.util.WeakHashMap<BrowserContext, NotificationRecord>())
+
+/**
+ * The record of this visitor's notifications; the same record each time it is asked for, because one browser context takes the
+ * recording only once. Ask again after [Visitor.restartInTimeZone], which makes a new browser context.
+ */
+fun Visitor.recordNotifications(): NotificationRecord = records.getOrPut(context) { NotificationRecord(context) }
 
 /**
  * Gives the web app the notification permission, as if the user had allowed it. It is given for the origin the web app's tab is on

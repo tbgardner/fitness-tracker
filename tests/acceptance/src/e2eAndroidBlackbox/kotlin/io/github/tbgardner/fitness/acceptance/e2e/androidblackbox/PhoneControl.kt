@@ -55,8 +55,20 @@ class PhoneControl {
         line.trim().startsWith("$permission: granted=true")
     }
 
+    /** Whether [packageName] asks for [permission] in its manifest (`requested permissions:` of `dumpsys package`). */
+    fun requests(packageName: String, permission: String): Boolean {
+        val lines = shell("dumpsys package $packageName").lines()
+        val start = lines.indexOfFirst { it.trim() == "requested permissions:" }
+        if (start < 0) return false
+        val indent = lines[start].takeWhile { it == ' ' }.length
+        return lines.drop(start + 1).takeWhile { line -> line.takeWhile { it == ' ' }.length > indent }
+            .any { it.trim().substringBefore(':') == permission }
+    }
+
+    /** Sets the "Alarms & reminders" operation; false, without an error, when the app does not declare the permission. */
     private fun allowExactAlarms(packageName: String): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        if (!requests(packageName, SCHEDULE_EXACT_ALARM)) return false
         shell("appops set $packageName SCHEDULE_EXACT_ALARM allow")
         return shell("appops get $packageName SCHEDULE_EXACT_ALARM").contains("allow")
     }
@@ -195,6 +207,7 @@ class PhoneControl {
 
     companion object {
         const val POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
+        const val SCHEDULE_EXACT_ALARM = "android.permission.SCHEDULE_EXACT_ALARM"
         const val SETTINGS_PACKAGE = "com.android.settings"
         private const val TIMEOUT = 10_000L
         private const val NETWORK_TIMEOUT = 30_000L

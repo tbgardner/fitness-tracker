@@ -4,4 +4,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- PLAN-006/TASK-8: the test's own notification, which proves the harness that reads and taps notifications. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- PLAN-006/TASK-8: "Alarms & reminders", so that giving it through adb is proven on an app that declares it. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 </manifest>

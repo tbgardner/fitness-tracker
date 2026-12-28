@@ -1,5 +1,7 @@
 package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
 
+import android.app.AlarmManager
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.Description
@@ -38,9 +40,25 @@ class PhoneHarnessSmokeBlackboxE2eTest {
         assertTrue(phone.isGranted(testApp, PhoneControl.POST_NOTIFICATIONS), "the notification permission of the test app is read back")
         // A permission that the package does not declare is no error and stays not given.
         assertFalse(phone.grantRuntimePermission(testApp, "android.permission.READ_CONTACTS"), "an undeclared permission is not given")
+        // "Alarms & reminders": given to the test app, which declares it, and read back from the system as an app would
+        val given = phone.givePermissions(testApp, setOf(PhonePermission.EXACT_ALARMS))
+        assertTrue(PhonePermission.EXACT_ALARMS in given, "the answer says the exact-alarm permission is given")
+        val alarms = InstrumentationRegistry.getInstrumentation().context.getSystemService(AlarmManager::class.java)
+        assertTrue(alarms.canScheduleExactAlarms(), "the test app can schedule exact alarms")
+        // A package that does not declare it, or that is not installed, is no error and the answer says it is not given
+        assertFalse(phone.requests("com.example.not.installed", PhoneControl.SCHEDULE_EXACT_ALARM))
+        assertTrue(
+            phone.givePermissions("com.example.not.installed", PhonePermission.entries.toSet()).isEmpty(),
+            "nothing is given to an app that is not there",
+        )
         // Fiare: both permissions are given right after `pm clear`, before it starts. Whether it declares them yet is not asked:
         // a permission it does not declare must not stop the test.
         val app = BlackboxApp(permissions = PhonePermission.entries.toSet())
+        assertEquals(
+            phone.requests(BlackboxApp.APP_PACKAGE, PhoneControl.SCHEDULE_EXACT_ALARM),
+            PhonePermission.EXACT_ALARMS in phone.givePermissions(BlackboxApp.APP_PACKAGE, setOf(PhonePermission.EXACT_ALARMS)),
+            "the answer follows what Fiare declares",
+        )
         assertNull(app.pid(), "the app has not started")
         phone.screenshot(group, "permissions")
     }

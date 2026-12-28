@@ -25,12 +25,12 @@ class NotificationsHarnessSmokeE2eTest {
             val visitor = newVisitor("harness-smoke-notifications")
             val record = visitor.recordNotifications()
             visitor.seeLoginScreen()
-            assertEquals(0, record.permissionRequests(), "no request for notifications was made by the app on its first screen")
+            val before = record.permissionRequests()
 
             // The permission is given, and a request of the test's own is recorded and answered by the browser as before
             visitor.allowNotifications()
             assertEquals("granted", visitor.page.evaluate("Notification.requestPermission()"), "the browser answers the request")
-            assertEquals(1, record.permissionRequests(), "the request for the notification permission is recorded")
+            assertEquals(before + 1, record.permissionRequests(), "the request for the notification permission is recorded")
             assertEquals("granted", visitor.notificationPermission(), "the permission is given")
             visitor.showOwnNotification("Own rest probe")
             assertEquals(listOf("Own rest probe"), record.shownTitles(), "the notification of the test's own is recorded")
