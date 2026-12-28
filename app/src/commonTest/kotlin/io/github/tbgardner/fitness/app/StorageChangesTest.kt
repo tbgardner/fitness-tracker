@@ -1,6 +1,8 @@
 package io.github.tbgardner.fitness.app
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -27,8 +29,11 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -132,9 +137,11 @@ class StorageChangesTest {
         setContent { App(cognitoClient = client, apiClient = exercisesApi(), draftStore = store, storageChanges = changes) }
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Log workout")).fetchSemanticsNodes().isNotEmpty() }
         onNode(hasText("Log workout") and hasClickAction()).performClick()
+        waitForNode(hasText("Add exercise") and hasClickAction())
         onNode(hasText("Add exercise") and hasClickAction()).performClick()
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Bench Press") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        waitForNode(hasText("Bench Press") and hasClickAction())
         onNode(hasText("Bench Press") and hasClickAction()).performClick()
+        waitForNode(hasText("Add set to Bench Press") and hasClickAction())
         onNode(hasText("Add set to Bench Press") and hasClickAction()).performClick()
         waitForIdle()
         val before = store.writes
@@ -145,6 +152,16 @@ class StorageChangesTest {
         waitForIdle()
 
         assertEquals(before, store.writes)
+    }
+
+    /** As in the other ui tests: other coroutines run in between, since on the web the test and the mock API share a thread. */
+    private suspend fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) {
+        repeat(500) {
+            waitForIdle()
+            if (onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+        onNode(matcher).assertExists()
     }
 
     private class OtherTabStorage : TokenStorage {
