@@ -6,8 +6,8 @@ import java.io.File
  * What the stand-in serves for a page address: the pages of `web/` and the web app, the way CloudFront does (PLAN-007/TASK-2,
  * ARCH-007 §3.1, D-1, D-7). No network, no AWS service.
  *
- * [ROOT_APP] is today's layout (the web app at the root) and the default until PLAN-007/TASK-23; [HOME_PAGE] is the new one (the
- * home page at the top, the web app in `/app/`).
+ * [HOME_PAGE] is the layout of the deployment and the default (the home page at the top, the web app in `/app/`, PLAN-007/TASK-23);
+ * [ROOT_APP] is the earlier one (the web app at the root), kept for runs against an older deployment.
  */
 enum class SiteLayout {
     ROOT_APP,
@@ -15,8 +15,8 @@ enum class SiteLayout {
     ;
 
     companion object {
-        /** STANDIN_LAYOUT: `root-app` (default, also when empty) or `home-page`; null for any other value. */
-        fun parse(value: String?): SiteLayout? = when (value?.trim().orEmpty().ifEmpty { "root-app" }) {
+        /** STANDIN_LAYOUT: `home-page` (default, also when empty) or `root-app`; null for any other value. */
+        fun parse(value: String?): SiteLayout? = when (value?.trim().orEmpty().ifEmpty { "home-page" }) {
             "root-app" -> ROOT_APP
             "home-page" -> HOME_PAGE
             else -> null

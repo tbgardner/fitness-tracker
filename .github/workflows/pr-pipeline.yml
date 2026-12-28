@@ -236,19 +236,12 @@ jobs:
       - name: Acceptance tests (run ui)
         run: ./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app
       # PLAN-007/TASK-21: the whole e2e-prod level against its local stand-in (the prod host names lead to 127.0.0.1, a test
-      # certificate), in the layout with the home page at the root and the app at /app/. No network, no account (CP-003/NFR-6).
-      # TASK-23 makes home-page the stand-in's default and drops the -Pacceptance.standinLayout flag. FLC-153: a branch without
-      # TASK-21's tests can't pass in that layout, so it runs the smoke test only, as before; TASK-23 drops that branch of the step too.
-      - name: Acceptance tests (run e2e-prod against the stand-in, home-page layout)
+      # certificate), in the layout with the home page at the root and the app at /app/ (the default since PLAN-007/TASK-23).
+      # No network, no account (CP-003/NFR-6).
+      - name: Acceptance tests (run e2e-prod against the stand-in)
         run: |
-          if [ -f tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdHomePageE2eProdTest.kt ]; then
-            ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest -Pacceptance.standinLayout=home-page
-            .github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest E2eProdTest
-          else
-            echo "PLAN-007/TASK-21's tests are not on this branch: only the smoke test runs, in today's layout."
-            ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest --tests '*ProdSmokeE2eProdTest*'
-            .github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest ProdSmokeE2eProdTest
-          fi
+          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest
+          .github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest E2eProdTest
       - if: always()
         uses: actions/upload-artifact@v6
         with:

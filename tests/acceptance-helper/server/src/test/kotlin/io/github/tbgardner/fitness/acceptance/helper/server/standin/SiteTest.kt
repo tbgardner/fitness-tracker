@@ -107,10 +107,10 @@ class SiteTest {
     }
 
     @Test
-    fun `layout setting - root-app is the default and anything else stops`() {
-        assertEquals(SiteLayout.ROOT_APP, SiteLayout.parse(null))
-        assertEquals(SiteLayout.ROOT_APP, SiteLayout.parse(""))
-        assertEquals(SiteLayout.HOME_PAGE, SiteLayout.parse("home-page"))
+    fun `layout setting - home-page is the default and anything else stops`() {
+        assertEquals(SiteLayout.HOME_PAGE, SiteLayout.parse(null))
+        assertEquals(SiteLayout.HOME_PAGE, SiteLayout.parse(""))
+        assertEquals(SiteLayout.ROOT_APP, SiteLayout.parse("root-app"))
         assertNull(SiteLayout.parse("nope"))
     }
 }

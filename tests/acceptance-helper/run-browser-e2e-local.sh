@@ -32,8 +32,8 @@ trap cleanup EXIT
   "-Pfitness.apiUrl=http://127.0.0.1:$web_port" "-Pfitness.webUrl=http://127.0.0.1:$web_port" \
   "-Pfitness.authDomain=127.0.0.1:$cognito_port" -Pfitness.testProviders=true
 
-# 2. The stand-in: web app + pages of web/ + API + Cognito + acceptance helper, on 127.0.0.1 only. STANDIN_LAYOUT (root-app, the
-#    default, or home-page) sets where the web app is served (PLAN-007/TASK-2). www.fiare.app, http and https, answers on its own port
+# 2. The stand-in: web app + pages of web/ + API + Cognito + acceptance helper, on 127.0.0.1 only. STANDIN_LAYOUT (home-page, the
+#    default, or root-app) sets where the web app is served (PLAN-007/TASK-2). www.fiare.app, http and https, answers on its own port
 #    with a redirect to the stand-in's web address (FLC-151).
 STANDIN_WWW_REDIRECTS=own-origin STANDIN_WWW_PORT="$www_port" \
   STANDIN_PAGES_DIR="$root/web" STANDIN_WEB_DIR="$root/app/build/dist/wasmJs/productionExecutable" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" \
@@ -79,7 +79,7 @@ done
 #    ACCEPTANCE_DEV_DESTRUCTIVE: the new-user cases, which on dev run only in their own job because each new user costs money, cost
 #    nothing here. ACCEPTANCE_WWW_ADDRESSES: the rows of a case that open www.fiare.app, an address dev doesn't have (FLC-151).
 status=0
-ACCEPTANCE_DEV_DESTRUCTIVE=true ACCEPTANCE_WWW_ADDRESSES=true PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest -Pacceptance.standIn=true "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" "-Pacceptance.appUrl=http://127.0.0.1:$web_port/" \
+ACCEPTANCE_DEV_DESTRUCTIVE=true ACCEPTANCE_WWW_ADDRESSES=true PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest -Pacceptance.standIn=true "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" "-Pacceptance.appUrl=http://127.0.0.1:$web_port/app/" \
   "-Pacceptance.apiUrl=http://127.0.0.1:$web_port" \
   "-Pacceptance.authDomain=127.0.0.1:$cognito_port" -Pacceptance.webAppClientId=standin-web-client "$@" || status=$?
 # What the stand-in printed (its own errors only: an error's class, never an email, a code or a token).

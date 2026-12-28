@@ -41,7 +41,7 @@ private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0,
 /**
  * The local stand-in for the browser e2e level (PLAN-001/TASK-61, README.md). One process, on the loopback address only:
  * - the web app's local build, from STANDIN_WEB_DIR, the pages of `web/` from STANDIN_PAGES_DIR and the layout from STANDIN_LAYOUT
- *   (root-app, today's, the default; or home-page, the app in /app/: Site.kt, ARCH-007 §3.1), and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT. Without
+ *   (home-page, the app in /app/, the default; or root-app, the earlier one: Site.kt, ARCH-007 §3.1), and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT. Without
  *   STANDIN_WEB_DIR there is no web app: every page answers 404 (the Android run needs none);
  * - the Cognito JSON API over https on STANDIN_COGNITO_PORT, with a throwaway self-signed certificate made at start-up (the run
  *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate), and the API again:
@@ -62,7 +62,7 @@ fun main() {
     }
     val pagesDir = System.getenv("STANDIN_PAGES_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
     val layout = SiteLayout.parse(System.getenv("STANDIN_LAYOUT")) ?: run {
-        System.err.println("STANDIN_LAYOUT must be root-app (default) or home-page, or unset")
+        System.err.println("STANDIN_LAYOUT must be home-page (default) or root-app, or unset")
         exitProcess(2)
     }
     val wwwRedirects = parseWwwRedirects(System.getenv("STANDIN_WWW_REDIRECTS")) ?: run {
