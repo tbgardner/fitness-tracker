@@ -21,10 +21,17 @@ import kotlin.time.Instant
 // The contract tests (jvmTest, ContractTest) check every schema against the OpenAPI document (SPEC-001/NFR-9).
 
 /**
- * The JSON configuration of the API: kotlinx.serialization defaults. Unknown properties are rejected
- * and properties holding their default value (optional nulls) are not written.
+ * The strict JSON configuration of the API: kotlinx.serialization defaults. Unknown properties are rejected
+ * and properties holding their default value (optional nulls) are not written. The backend and the contract tests use it
+ * (ARCH-006 D-8).
  */
 val ApiJson: Json = Json
+
+/**
+ * The configuration of the API client (ARCH-006 D-8): as [ApiJson], but properties it does not know are skipped, so a later
+ * optional property does not break an installed app.
+ */
+val ApiClientJson: Json = Json(from = ApiJson) { ignoreUnknownKeys = true }
 
 /** Schema `Profile`. */
 @Serializable
@@ -67,9 +74,18 @@ data class ExerciseDto(
 @Serializable
 data class ExerciseInputDto(val name: String, val mainMuscleGroup: MuscleGroup, val secondaryMuscleGroup: MuscleGroup? = null)
 
-/** Schema `Set`. The position in its list is the set number (SPEC-001/BR-4). [drop] (ARCH-005 D-2) is left out of the JSON when false. */
+/**
+ * Schema `Set`. The position in its list is the set number (SPEC-001/BR-4). [drop] (ARCH-005 D-2) is left out of the JSON when false.
+ * [finishedAt] (ARCH-006 D-7) is the set time, in UTC and whole seconds; left out of the JSON, not written as null, when there is none.
+ */
 @Serializable
-data class SetDto(val reps: Int, val weightKg: Double, val drop: Boolean = false)
+data class SetDto(
+    val reps: Int,
+    val weightKg: Double,
+    val drop: Boolean = false,
+    @Serializable(with = InstantIso8601Serializer::class)
+    val finishedAt: Instant? = null,
+)
 
 /** Schema `WorkoutExerciseInput`. */
 @Serializable
@@ -141,6 +157,29 @@ data class PersonalRecordDto(
     val workoutId: String,
     val performedAt: PerformedAt,
     val setNumber: Int,
+)
+
+/**
+ * Schema `RestSettings` (ARCH-006 §6). [predefined] and [own] are rest times in seconds by exercise id; [predefinedCustom] is the
+ * predefined rest time of a custom exercise.
+ */
+@Serializable
+data class RestSettingsDto(val timerOn: Boolean, val predefined: Map<String, Int>, val predefinedCustom: Int, val own: Map<String, Int>)
+
+/** Schema `RestTimerInput` (ARCH-006 §6): [on] is whether the timer is on; [changedAt] when the user changed it on their device. */
+@Serializable
+data class RestTimerInputDto(
+    val on: Boolean,
+    @Serializable(with = InstantIso8601Serializer::class)
+    val changedAt: Instant,
+)
+
+/** Schema `RestTimeInput` (ARCH-006 §6): [seconds] (15 to 600, in steps of 15) and [changedAt] as in [RestTimerInputDto]. */
+@Serializable
+data class RestTimeInputDto(
+    val seconds: Int,
+    @Serializable(with = InstantIso8601Serializer::class)
+    val changedAt: Instant,
 )
 
 /** Schema `Error`. [field] is the JSON path of the offending field, for [ErrorCode.VALIDATION_ERROR]. */

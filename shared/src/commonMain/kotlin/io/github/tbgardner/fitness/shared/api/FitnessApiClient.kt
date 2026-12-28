@@ -51,7 +51,7 @@ class FitnessApiClient(baseUrl: String, private val tokenProvider: AccessTokenPr
 
     private fun HttpClientConfig<*>.configure() {
         expectSuccess = false
-        install(ContentNegotiation) { json(ApiJson) }
+        install(ContentNegotiation) { json(ApiClientJson) }
         install(CognitoBearerToken) { tokenProvider = this@FitnessApiClient.tokenProvider }
         // Paths below are relative, so a base path in [baseUrl] is kept.
         defaultRequest { url(base) }
@@ -123,6 +123,16 @@ class FitnessApiClient(baseUrl: String, private val tokenProvider: AccessTokenPr
     suspend fun deleteWorkout(workoutId: String) {
         http.delete(workoutPath(workoutId)).successOrThrow()
     }
+
+    /** `getRestSettings` — GET /rest-settings (ARCH-006 §6). */
+    suspend fun getRestSettings(): RestSettingsDto = http.get("rest-settings").bodyOrThrow()
+
+    /** `setRestTimer` — PUT /rest-settings/timer; answers the settings as kept (ARCH-006 D-5). */
+    suspend fun setRestTimer(input: RestTimerInputDto): RestSettingsDto = http.put("rest-settings/timer") { jsonBody(input) }.bodyOrThrow()
+
+    /** `setRestTime` — PUT /rest-settings/exercises/{exerciseId}; answers the settings as kept (ARCH-006 D-5). */
+    suspend fun setRestTime(exerciseId: String, input: RestTimeInputDto): RestSettingsDto =
+        http.put("rest-settings/exercises/${exerciseId.encodeURLParameter()}") { jsonBody(input) }.bodyOrThrow()
 
     /** `listPersonalRecords` — GET /personal-records. */
     suspend fun listPersonalRecords(): List<PersonalRecordDto> = http.get("personal-records").bodyOrThrow()
