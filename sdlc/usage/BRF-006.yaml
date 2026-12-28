@@ -1,0 +1,60 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py BRF-006
+brief: BRF-006
+title: Fiare — timed workouts with a rest timer
+not_measured: []
+entries:
+- kind: agent
+  at: '2026-12-28T05:34:10Z'
+  phase: implementation
+  subject: PLAN-006/TASK-1
+  round: null
+  role: coder@7
+  runtime: Claude Code 2.1.358
+  packet: 9c06a22f50aec82c60bf6b9ac00246ca2a79c7b030f4fb58d1dbdae8ce6541eb
+  duration_s: 50
+  models:
+    claude-sonnet-5-5:
+      input: 19
+      output: 5013
+      cache_read: 463192
+      cache_write: 47390
+  cost: 0.2860472
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-28T05:34:41Z'
+  phase: implementation
+  subject: PLAN-006/TASK-1
+  round: null
+  role: coder@7
+  runtime: Claude Code 2.1.358
+  packet: null
+  duration_s: 18
+  models:
+    claude-sonnet-5-5:
+      input: 8
+      output: 1024
+      cache_read: 249473
+      cache_write: 9655
+  cost: 0.0738233
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-28T05:35:55Z'
+  phase: review
+  subject: PLAN-006/TASK-1
+  round: 1
+  role: reviewer@9
+  runtime: Claude Code 2.1.358
+  packet: ec3aa09179b77e11fd350714b43014e2e3cf0e9321224b549741c703acdc3ac9
+  duration_s: 60
+  models:
+    claude-opus-5-5:
+      input: 12
+      output: 4450
+      cache_read: 310417
+      cache_write: 53824
+  cost: 0.5817233999999999
+  unit: usd_estimate
+  outcome: done

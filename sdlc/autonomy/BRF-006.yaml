@@ -1,0 +1,23 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-006
+type: autonomy_digest
+brief: BRF-006
+entries:
+- id: D-1
+  at: '2026-12-28T05:42:08Z'
+  kind: decision
+  subject: PLAN-006/TASK-1
+  text: '(standing answer) SA-7: I left `ContractTest` on the ARCH-005 merged document. Moving it to the ARCH-006 one would
+    fail its "every schema has a model" check, because the new schemas have no model yet. A later task moves it. role: coder@7
+    subject: PLAN-006/TASK-1 status: done delivered: contracts/ARCH-006.openapi.yaml; contracts/sources.yaml; contracts/README.md;
+    sdlc/scope.yaml; shared/build.gradle.kts; backend/build.gradle.kts; shared/src/jvmTest/.../api/MergedOpenApi.kt; shared/src/jvmTest/.../api/MergedOpenApiTest.kt;
+    backend/src/test/.../api/MergedOpenApi.kt; backend/src/test/.../api/MergedOpenApiTest.kt covers: [] evidence: "MergedOpenApiTest.arch006DeltaIsMergedLastAndKeepsArch004
+    (shared and backend)"; "check-contracts.py: ARCH-006.openapi.yaml equals its source" checks: { name: check-contracts.py,
+    result: pass, output: "all six copies ok" }; { name: "./gradlew :shared:jvmTest :backend:test (MergedOpenApiTest, ContractTest)",
+    result: pass, output: "BUILD SUCCESSFUL; :backend:test was UP-TO-DATE" }; { name: check_change.py, result: pass, output:
+    "change checks passed" }; { name: "pull-request pipeline, lint, other sdlc validators", result: "not run here", output:
+    "run by the pipeline" } open_questions: [] noticed: []'
+  link: https://github.com/tbgardner/fitness-tracker/pull/985
+  status: to_confirm
