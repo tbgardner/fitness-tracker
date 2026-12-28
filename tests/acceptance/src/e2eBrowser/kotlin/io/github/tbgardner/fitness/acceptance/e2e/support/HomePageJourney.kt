@@ -347,15 +347,22 @@ class LoginTrace(private val visitor: Visitor) {
     /** Every page address of the tab, from its first page to the one shown now. */
     private fun addresses(): List<String> = (visitor.tab.pages().map { it.address } + visitor.page.url()).distinct()
 
-    /** No page address and no line of the browser's console holds a token of the login. */
+    /**
+     * No page address and no line of the browser's console holds a token of the login. The `code` in the sign-in domain's
+     * `/oauth2/idpresponse` address is the provider's code to Cognito, not a token of the login (TC-3.2.2): the look of a token (a
+     * JWT) is searched for without its value, everything else in the full address.
+     */
     fun assertNoTokenInAddressesOrLogs() {
         noteTokens()
         assertTrue(tokens.isNotEmpty(), "the login left a token to look for")
         val named = Regex("""[?#&;](access_|id_|refresh_)?token=""", RegexOption.IGNORE_CASE)
         val jwt = Regex("""eyJ[\w-]{8,}\.[\w-]{8,}\.""")
-        for ((what, lines) in listOf("page address" to addresses(), "line of the console" to consoleLines.toList())) {
+        val pageAddress = "page address"
+        for ((what, lines) in listOf(pageAddress to addresses(), "line of the console" to consoleLines.toList())) {
             for (line in lines) {
-                val decoded = runCatching { java.net.URLDecoder.decode(line, Charsets.UTF_8) }.getOrDefault(line)
+                val decoded = urlDecoded(line)
+                val searchedForJwt =
+                    if (what == pageAddress) withoutProviderCode(line).let { listOf(it, urlDecoded(it)) } else listOf(line)
                 assertTrue(
                     tokens.none {
                         line.contains(it) || decoded.contains(it)
@@ -363,11 +370,20 @@ class LoginTrace(private val visitor: Visitor) {
                     "a $what holds a token of the login: ${shorten(line)}",
                 )
                 assertTrue(
-                    !named.containsMatchIn(line) && !jwt.containsMatchIn(line),
+                    !named.containsMatchIn(line) && searchedForJwt.none { jwt.containsMatchIn(it) },
                     "a $what looks like a token of the login: ${shorten(line)}",
                 )
             }
         }
+    }
+
+    private fun urlDecoded(line: String) = runCatching { java.net.URLDecoder.decode(line, Charsets.UTF_8) }.getOrDefault(line)
+
+    /** [address] without the value of its `code` parameter when it is the sign-in domain's `/oauth2/idpresponse`, else unchanged. */
+    private fun withoutProviderCode(address: String): String {
+        val uri = runCatching { URI(address) }.getOrNull() ?: return address
+        val isProviderReturn = uri.host == URI("https://" + DevStack.AUTH_DOMAIN).host && uri.path == "/oauth2/idpresponse"
+        return if (isProviderReturn) address.replaceFirst(Regex("""^([^?#]*\?(?:[^#&]*&)*?code=)[^&#]*"""), "$1") else address
     }
 
     /**
