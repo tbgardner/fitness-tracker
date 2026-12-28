@@ -116,3 +116,18 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1001
   status: to_confirm
   risk: sensitive code
+- id: D-9
+  at: '2026-12-28T07:05:53Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-8
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eAndroidBlackbox/AndroidManifest.xml'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1003
+  status: to_confirm
+  risk: changed tests
+- id: D-10
+  at: '2026-12-28T07:05:53Z'
+  kind: clash
+  subject: BRF-006
+  text: BRF-006 and BRF-007 now change the same lines in tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt
+  link: null
+  status: noted
