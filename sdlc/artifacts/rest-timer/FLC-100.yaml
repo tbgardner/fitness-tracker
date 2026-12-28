@@ -4,7 +4,7 @@ id: FLC-100
 version: 1
 type: maintenance          # two test names only: no behaviour, no artifact, no case and no assertion changes
 title: "Take the dot out of the names of the two TC-1.3.2 tests"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-28: #1054 merged (73c6173)
 resolves_questions: [PLAN-006/Q-TASK-19-3]
 origin: >
   PLAN-006/TASK-19's Q-TASK-19-3 (needs_change_in acceptance_tests), on its change request #1052: the two TC-1.3.2 tests have a dot in
