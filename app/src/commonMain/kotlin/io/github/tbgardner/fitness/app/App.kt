@@ -13,10 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.app.auth.AuthFlow
+import io.github.tbgardner.fitness.app.auth.LocalNoticeRequired
 import io.github.tbgardner.fitness.app.auth.NoticeStep
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.auth.ProviderStart
 import io.github.tbgardner.fitness.app.auth.SigningInScreen
+import io.github.tbgardner.fitness.app.auth.isNoticeRequired
 import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
@@ -24,9 +26,9 @@ import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
 import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.app.workouts.asWorkoutServer
+import io.github.tbgardner.fitness.app.workouts.reporting
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiException
-import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -143,7 +145,7 @@ fun App(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: ApiException) {
-                                if (e.status == FORBIDDEN && e.error?.code == ErrorCode.PRIVACY_NOTICE_REQUIRED) {
+                                if (e.isNoticeRequired()) {
                                     gate = ProviderGate.NoticeRequired
                                 } else {
                                     // On the app's scope: the session ending leaves this effect.
@@ -173,28 +175,36 @@ fun App(
                     else -> {
                         val userId = (session as SessionState.SignedIn).userId
                         // The keeper of the unfinished workout lives above the screens, one per signed-in user (ARCH-005 D-6).
-                        val keeper = remember(userId, draftStore) { WorkoutKeeper(userId, draftStore, apiClient.asWorkoutServer()) }
+                        // Any request of the signed-in screens answered 403 PRIVACY_NOTICE_REQUIRED puts the notice step in their
+                        // place, also after a start with a remembered login (ARCH-007 D-5, CP-007/US-4.AC-6).
+                        val noticeRequired: (Throwable) -> Unit = { if (it.isNoticeRequired()) gate = ProviderGate.NoticeRequired }
+                        val keeper =
+                            remember(userId, draftStore) {
+                                WorkoutKeeper(userId, draftStore, apiClient.asWorkoutServer().reporting { noticeRequired(it) })
+                            }
                         DisposableEffect(keeper) { onDispose { keeper.close() } }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()
                             onDispose {}
                         }
                         // The shell has its own frame, so that its navigation stays outside the scrolling area.
-                        SignedInShell(
-                            apiClient = apiClient,
-                            allowWide = allowWide,
-                            keeper = keeper,
-                            onSignOut = {
-                                sessionEnd.askedByApp()
-                                scope.launch { cognitoClient.signOut() }
-                            },
-                            // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
-                            onAccountDeleted = { appleAccessRemoved ->
-                                sessionEnd.askedByApp()
-                                if (!appleAccessRemoved) sessionEnd.appleNoteDue()
-                                scope.launch { cognitoClient.signOut() }
-                            },
-                        )
+                        CompositionLocalProvider(LocalNoticeRequired provides noticeRequired) {
+                            SignedInShell(
+                                apiClient = apiClient,
+                                allowWide = allowWide,
+                                keeper = keeper,
+                                onSignOut = {
+                                    sessionEnd.askedByApp()
+                                    scope.launch { cognitoClient.signOut() }
+                                },
+                                // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
+                                onAccountDeleted = { appleAccessRemoved ->
+                                    sessionEnd.askedByApp()
+                                    if (!appleAccessRemoved) sessionEnd.appleNoteDue()
+                                    scope.launch { cognitoClient.signOut() }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -210,8 +220,6 @@ private enum class ProviderGate { None, Completing, Checking, NoticeRequired }
  * of the page; [startedFromSignUp] is the screen the sign-in started from, where a failure is shown.
  */
 class ProviderCallback(val startedFromSignUp: Boolean, val complete: suspend () -> AuthResult<AuthSuccess.SignedIn>)
-
-private const val FORBIDDEN = 403
 
 /**
  * getProfile failed for another reason than the notice: nobody is left signed in on a screen with no way on, so the session
