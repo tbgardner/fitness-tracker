@@ -49,6 +49,7 @@ val devStackProperties =
         "WEB_APP_CLIENT_ID" to "acceptance.webAppClientId",
         "API_URL" to "acceptance.apiUrl",
         "WEB_APP_URL" to "acceptance.webAppUrl",
+        "APP_URL" to "acceptance.appUrl",
         "AUTH_DOMAIN" to "acceptance.authDomain",
     )
 val devStackValues = devStackProperties.map { (constant, property) -> constant to providers.gradleProperty(property).orElse("") }

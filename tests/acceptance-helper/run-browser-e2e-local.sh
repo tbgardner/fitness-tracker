@@ -74,7 +74,7 @@ done
 #    ACCEPTANCE_DEV_DESTRUCTIVE: the new-user cases, which on dev run only in their own job because each new user costs money, cost
 #    nothing here.
 status=0
-ACCEPTANCE_DEV_DESTRUCTIVE=true PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest -Pacceptance.standIn=true "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" \
+ACCEPTANCE_DEV_DESTRUCTIVE=true PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest -Pacceptance.standIn=true "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" "-Pacceptance.appUrl=http://127.0.0.1:$web_port/" \
   "-Pacceptance.apiUrl=http://127.0.0.1:$web_port" \
   "-Pacceptance.authDomain=127.0.0.1:$cognito_port" -Pacceptance.webAppClientId=standin-web-client "$@" || status=$?
 # What the stand-in printed (its own errors only: an error's class, never an email, a code or a token).

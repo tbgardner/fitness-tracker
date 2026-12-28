@@ -13,10 +13,10 @@ lacks() { if grep -q -- "$2" "$1"; then fail "$1 has: $2"; fi; }
 
 # What the deploy steps pick out of the CDK outputs for each stack (deploy.yml), sample values.
 cat > "$work/dev-outputs.json" <<'J'
-{"userPoolId": "eu-central-1_dev", "mobileAppClientId": "mobiledev", "webAppClientId": "webdev", "apiUrl": "https://api.dev.example.com/", "webAppUrl": "https://dev.example.com", "authDomain": "auth.dev.example.com", "testProviderUrl": "https://stand-in.example.com/"}
+{"userPoolId": "eu-central-1_dev", "mobileAppClientId": "mobiledev", "webAppClientId": "webdev", "apiUrl": "https://api.dev.example.com/", "webAppUrl": "https://dev.example.com", "appUrl": "https://dev.example.com/", "authDomain": "auth.dev.example.com", "testProviderUrl": "https://stand-in.example.com/"}
 J
 cat > "$work/prod-outputs.json" <<'J'
-{"userPoolId": "eu-central-1_prod", "mobileAppClientId": "mobileprod", "apiUrl": "https://api.example.com/", "webAppUrl": "https://example.com", "authDomain": "auth.example.com"}
+{"userPoolId": "eu-central-1_prod", "mobileAppClientId": "mobileprod", "apiUrl": "https://api.example.com/", "webAppUrl": "https://example.com", "appUrl": "https://example.com/", "authDomain": "auth.example.com"}
 J
 
 # The redirect addresses (ARCH-004 D-7).
@@ -29,14 +29,21 @@ if (cd infra && npx ts-node --prefer-ts-exts bin/app-redirects.ts nowhere) 2> /d
 # The stack files.
 .github/scripts/stack-config.sh dev "$work/dev-outputs.json" "$work/dev-stack.json"
 .github/scripts/stack-config.sh prod "$work/prod-outputs.json" "$work/prod-stack.json"
-jq -e '.authDomain == "auth.dev.example.com" and .testProviderUrl == "https://stand-in.example.com/" and .mobileRedirectUrl == "fiare://auth/callback" and .webRedirectUrl == "https://dev.fiare.app/"' "$work/dev-stack.json" > /dev/null || fail "dev-stack.json"
-jq -e '.authDomain == "auth.example.com" and .mobileRedirectUrl == "fiare://auth/callback" and .webRedirectUrl == "https://fiare.app/" and (has("testProviderUrl") | not)' "$work/prod-stack.json" > /dev/null || fail "prod-stack.json"
+jq -e '.authDomain == "auth.dev.example.com" and .testProviderUrl == "https://stand-in.example.com/" and .mobileRedirectUrl == "fiare://auth/callback" and .webRedirectUrl == "https://dev.fiare.app/" and .appUrl == "https://dev.example.com/" and .webAppUrl == "https://dev.example.com"' "$work/dev-stack.json" > /dev/null || fail "dev-stack.json"
+jq -e '.authDomain == "auth.example.com" and .mobileRedirectUrl == "fiare://auth/callback" and .webRedirectUrl == "https://fiare.app/" and .appUrl == "https://example.com/" and (has("testProviderUrl") | not)' "$work/prod-stack.json" > /dev/null || fail "prod-stack.json"
 
 # The dev apps under test: testProviders on.
 .github/scripts/dev-stack-properties.sh "$work/dev-stack.json" > "$work/dev.properties"
 has "$work/dev.properties" "-Pfitness.authDomain=auth.dev.example.com"
 has "$work/dev.properties" "-Pfitness.redirectUrl=fiare://auth/callback"
 has "$work/dev.properties" "-Pfitness.testProviders=true"
+has "$work/dev.properties" "-Pacceptance.appUrl=https://dev.example.com/"
+has "$work/dev.properties" "-Pfitness.webUrl=https://dev.example.com"
+# An older stack file without appUrl: no appUrl setting (the tests' DevStack.APP_URL is then empty), the rest stays.
+jq 'del(.appUrl)' "$work/dev-stack.json" > "$work/old-dev-stack.json"
+.github/scripts/dev-stack-properties.sh "$work/old-dev-stack.json" > "$work/old-dev.properties"
+lacks "$work/old-dev.properties" "acceptance.appUrl"
+has "$work/old-dev.properties" "-Pfitness.webUrl=https://dev.example.com"
 
 # The deployed dev web app: testProviders on, unless the run sets dev_web_real_providers (ARCH-004 §10). Prod's web build never has it.
 [ "$(REAL_PROVIDERS='' .github/scripts/dev-web-properties.sh)" = "-Pfitness.testProviders=true" ] || fail "dev web build, input unset"
