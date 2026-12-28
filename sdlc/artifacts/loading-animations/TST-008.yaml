@@ -1,0 +1,492 @@
+# TST-008 — acceptance test design for CP-008
+# Part 1 (test_cases) is written from CP-008 v1 only: no case names a screen part or a decision of the Architecture.
+# Part 2 (strategy and levels) comes from ARCH-008 v1. A business rule that a case proves is named in a comment on `verifies`.
+# "The server takes 2 s" means that every answer of a server, the login service included, comes 2 seconds after its request.
+
+id: TST-008
+type: test
+title: "Fiare — animations while the app is working"
+version: 1
+status: in_review        # draft | in_review | approved | superseded
+parents:
+  - id: CP-008
+    version: 1           # cases are written from this
+  - id: ARCH-008
+    version: 1           # strategy and levels are based on this
+owner: "Tiberiu (PM for cases, tech lead for strategy)"
+drafted_by: "AI (Claude, project thread)"
+created: 2026-12-28
+updated: 2026-12-28
+approvals:
+  cases: { by: null, at: null }       # PM
+  strategy: { by: null, at: null }    # tech lead
+
+strategy:
+  levels:
+    unit: >
+      Written with the code (ARCH-008 D-1, D-2): the wait clock at 0, 299, 300 and after the end of a wait, and the place of
+      every plate at the moments of the loop that UXD-008-theme.yaml names. The theme generator's own tests cover the two new
+      blocks and the marked part of the two web pages. No case has this level.
+    contract: >
+      None: no API operation is added or changed (ARCH-008 §6). TST-001's contract tests keep running.
+    integration: >
+      None: nothing changes behind the app's screens.
+    ui: >
+      Compose UI tests on the shared screens in a browser, on every pull request, without AWS. The API and the login client are
+      fakes that answer when the test says so, and count their requests. "Takes 2 s" is the test's own clock, so no test really
+      waits, and "after 0.2 s" is exact (ARCH-008 D-8). Elements are found by the words of ARCH-008 §3.2 and by those of today.
+      "The sign moves" is two pictures of its place, taken 0.3 s apart on the stopped clock, that differ; "stands still" is two
+      that are equal. Reduced motion is set by the test. What a screen reader is given is read from the accessibility tree
+      (live regions). The accessibility scan runs in every ui run.
+    e2e: >
+      The built web app in Playwright, for the two pages that are shown while the app itself isn't running (TC-2.3.1, TC-2.4.1,
+      TC-6.1.2). The browser holds back the app's files or the sign-in address, so the tests need no account, never reach
+      Cognito and send nothing to the API. They run on a developer's machine against the local stand-in, and again in the
+      deploy run that the merge has anyway.
+    manual: >
+      No case. The PM looks at the signs on both phones in the demo.
+  environments:
+    - "pull request: unit and ui, without AWS"
+    - "a developer's machine with the local stand-in: e2e"
+    - "dev: the three e2e cases, inside the usual deploy run started by hand; no round of its own"
+    - "release matrix, by hand before a release: ui and e2e in Chromium, Firefox, WebKit and Edge"
+  paid_services: []      # the new cases use no account and no paid request (ARCH-008 §11.2)
+  test_data: >
+    Everything is made up in the fakes: the user ana.lifter@example.com, her workouts of the cases, and the catalogue's
+    exercises. No case signs up, logs in to or deletes a real account.
+  ownership: >
+    Cases at ui and e2e level are turned into tests by a test agent in `tests/acceptance/`; implementing agents may not change
+    them: a needed change becomes an open question. Every test is named after its Test design and case, for example
+    `TST-008 TC-1.1.1 logging out shows the working sign` (L-041).
+  nfr_approach:
+    CP-008/NFR-1: "TC-5.2.1, TC-5.2.2, TC-2.3.1 and TC-2.4.1 measure at most 0.5 s from the start of the wait. The other cases of US-1 to US-4 check their sign 0.5 s after the start, so each of the 23 places is measured."
+    CP-008/NFR-2: "The size of the web build is recorded before the first task and compared after the last one, at most 101%, with the same build settings. No case."
+    CP-008/NFR-3: "The accessibility scan in every ui run; TC-6.1.1 to TC-6.3.2; a unit test that no part of a sign or shape comes and goes more than 3 times a second; a screen-reader pass by the PM before release."
+    CP-008/NFR-4: "The common code is proven in the browser; the unit tests also run for Android and iOS; the release matrix runs ui and e2e in four browsers; the PM's demo on an Android phone and an iPhone."
+    CP-008/NFR-5: "TC-1.5.1 counts requests; the estimate of ARCH-008 §11; no test uses an account."
+  automation_target: 95
+  automation_exception: null
+  exit_criteria:
+    - "A story is accepted when all its cases pass: ui cases on the pull-request pipeline, e2e cases in the deploy run."
+    - "A milestone is accepted when its stories are accepted, its NFR checks pass and the PM signs off."
+    - "No case is quarantined."
+    - "41 of 41 cases are automated (100%)."
+
+test_cases:
+
+  # US-1: See that a pressed button is working
+  - id: TC-1.1.1
+    verifies: [CP-008/US-1.AC-1]   # BR-3
+    kind: positive
+    level: ui
+    given: "Ana is logged in and on Profile. The server takes 2 s."
+    when: "She presses \"Log out\"."
+    then: "The working sign is shown at \"Log out\" and moves. After 2 s the login screen appears, without a working sign."
+  - id: TC-1.1.2
+    verifies: [CP-008/US-1.AC-1]
+    kind: negative
+    level: ui
+    given: "Ana is on Profile. The request to log out fails after 2 s, because there is no connection."
+    when: "She presses \"Log out\"."
+    then: "The working sign is shown at \"Log out\" until the login screen appears; she is logged out on the device."
+  - id: TC-1.1.3
+    verifies: [CP-008/US-1.AC-1]
+    kind: positive
+    level: ui
+    given: "Ana has a new workout with Back Squat 5 x 100 kg that isn't saved. She pressed \"Log out\" and sees the question about it. The server takes 2 s."
+    when: "She presses \"Log out and discard\"."
+    then: "The working sign is shown at \"Log out and discard\" until the login screen appears."
+  - id: TC-1.2.1
+    verifies: [CP-008/US-1.AC-2]
+    kind: negative
+    level: ui
+    given: "Ana pressed \"Log out\" 1 s ago. The server takes 2 s."
+    when: "She presses <control>."
+    then: "Nothing else opens, Profile stays, the server is asked to log out once, and the login screen appears once."
+    examples:
+      - { control: "\"Log out\"" }
+      - { control: "\"Delete account\"" }
+      - { control: "\"Calendar\"" }
+      - { control: "\"PRs\"" }
+  - id: TC-1.3.1
+    verifies: [CP-008/US-1.AC-3]
+    kind: positive
+    level: ui
+    given: "A visitor on the screen <screen> with valid entries. The server takes 2 s."
+    when: "They press <button>."
+    then: "The working sign is shown at that button and at no other button of the screen. It is gone when <end> is there."
+    examples:
+      - { screen: "Log in", button: "\"Log in\"", end: "the calendar" }
+      - { screen: "Log in", button: "\"Continue with Apple\"", end: "\"Signing you in\"" }
+      - { screen: "Log in", button: "\"Continue with Google\"", end: "\"Signing you in\"" }
+      - { screen: "Sign up", button: "\"Sign up\"", end: "the screen for the code" }
+      - { screen: "the code after signing up", button: "\"Verify\"", end: "the calendar" }
+      - { screen: "the code after signing up", button: "\"Send a new code\"", end: "the message that a code was sent" }
+      - { screen: "Verify your email", button: "\"Verify\"", end: "the next screen or message" }
+      - { screen: "Forgot password", button: "\"Send reset code\"", end: "the fields for the code and the new password" }
+      - { screen: "Forgot password, after the code", button: "\"Change password\"", end: "the next screen or message" }
+      - { screen: "the notice step, box ticked", button: "\"Continue\"", end: "the calendar" }
+  - id: TC-1.3.2
+    verifies: [CP-008/US-1.AC-3]
+    kind: negative
+    level: ui
+    given: "A visitor on Sign up with the email \"ana.lifter\" and a valid password."
+    when: "They press \"Sign up\"."
+    then: "Today's message about the email is shown at once, no working sign appears, and the server is not asked."
+  - id: TC-1.4.1
+    verifies: [CP-008/US-1.AC-4]
+    kind: positive
+    level: ui
+    given: "Ana is logged in and at <place>. The server takes 2 s."
+    when: "She presses <button>."
+    then: "The working sign is shown at that button until <end> is there."
+    examples:
+      - { place: "a new custom exercise \"Zercher Squat\", Legs", button: "\"Save\"", end: "the exercise picker with Zercher Squat" }
+      - { place: "the question whether to delete her workout of 25 December", button: "the button that confirms it", end: "the calendar" }
+  - id: TC-1.4.2
+    verifies: [CP-008/US-1.AC-4]
+    kind: positive
+    level: ui
+    given: "Ana typed DELETE in the confirmation of the account deletion. The deletion takes 2 s, and the log-out after it another 2 s."
+    when: "She confirms."
+    then: "The working sign is shown at the pressed button during all 4 s, until the login screen is there."
+  - id: TC-1.5.1
+    verifies: [CP-008/US-1.AC-5, CP-008/NFR-5]
+    kind: negative
+    level: ui
+    given: "<button> was pressed 1 s ago and shows the working sign. The server takes 2 s."
+    when: "The user presses it again."
+    then: "The server got one request for it, also after the answer."
+    examples:
+      - { button: "\"Log in\"" }
+      - { button: "\"Continue with Google\"" }
+      - { button: "\"Save\" of a new custom exercise" }
+      - { button: "the button that confirms the deletion of a workout" }
+  - id: TC-1.6.1
+    verifies: [CP-008/US-1.AC-6]
+    kind: negative
+    level: ui
+    given: "The request of <button> fails after 2 s: <failure>."
+    when: "The user presses it."
+    then: "After 2 s the working sign is gone, today's message for that failure is shown, and the button can be pressed again."
+    examples:
+      - { button: "\"Log in\"", failure: "wrong password" }
+      - { button: "\"Continue with Apple\"", failure: "the user closed Apple's page" }
+      - { button: "\"Continue\" on the notice step", failure: "no connection" }
+      - { button: "\"Save\" of a new custom exercise", failure: "no connection" }
+      - { button: "the button that confirms the deletion of a workout", failure: "no connection" }
+      - { button: "the button that confirms the deletion of the account", failure: "no connection" }
+  - id: TC-1.6.2
+    verifies: [CP-008/US-1.AC-6]
+    kind: boundary
+    level: ui
+    given: "The login service never answers, and the app gives up after its time limit of today, 30 s."
+    when: "A visitor presses \"Log in\" with valid entries."
+    then: "The working sign is shown, still at 29 s. After the limit it is gone, today's message is shown, and \"Log in\" can be pressed again."
+
+  # US-2: See that the app is signing me in or starting
+  - id: TC-2.1.1
+    verifies: [CP-008/US-2.AC-1]
+    kind: positive
+    level: ui
+    given: "A user has finished Apple's page. The login takes 2 s, and the question whether the notice was accepted another 2 s."
+    when: "The app shows \"Signing you in\"."
+    then: "The working sign is shown on that screen and moves, from 0.5 s after its start until <end> is there, without a break."
+    examples:
+      - { end: "the calendar" }
+      - { end: "the notice step, for a user who hasn't accepted the notice" }
+  - id: TC-2.1.2
+    verifies: [CP-008/US-2.AC-1]
+    kind: negative
+    level: ui
+    given: "A user has finished Google's page. The login fails after 2 s."
+    when: "The app shows \"Signing you in\"."
+    then: "The working sign is shown until the login screen with today's message is there."
+  - id: TC-2.2.1
+    verifies: [CP-008/US-2.AC-2]
+    kind: positive
+    level: ui
+    given: "Ana's login is remembered, and has to be renewed. The server takes 2 s."
+    when: "She opens the app."
+    then: "The working sign is shown until the calendar is there."
+  - id: TC-2.2.2
+    verifies: [CP-008/US-2.AC-2]
+    kind: negative
+    level: ui
+    given: "Ana's login is remembered, but the server refuses it, after 2 s."
+    when: "She opens the app."
+    then: "The working sign is shown until the login screen is there."
+  - id: TC-2.3.1
+    verifies: [CP-008/US-2.AC-3, CP-008/NFR-1]
+    kind: positive
+    level: e2e
+    given: "A visitor on the web app's login screen. The sign-in address answers after 2 s."
+    when: "They press \"Continue with <provider>\"."
+    then: "The page \"Signing you in\" shows the working sign at most 0.5 s after it opened, until the next page appears."
+    examples:
+      - { provider: "Apple" }
+      - { provider: "Google" }
+  - id: TC-2.4.1
+    verifies: [CP-008/US-2.AC-4, CP-008/NFR-1]
+    kind: positive
+    level: e2e
+    given: "A browser with nothing of the web app stored. Every file of the app after the page itself takes 5 s."
+    when: "Someone opens the web app's address."
+    then: "The working sign is shown at most 0.5 s after the page opened, and it moves. It is there until the login screen is drawn, with no empty page in between, and then it is gone."
+
+  # US-3: See that content is loading
+  - id: TC-3.1.1
+    verifies: [CP-008/US-3.AC-1]
+    kind: positive
+    level: ui
+    given: "Ana is logged in, with a workout on 25 December. The server takes 2 s."
+    when: "She <action>."
+    then: "Loading shapes are shown in the place of <place> and move, until it is there."
+    examples:
+      - { action: "opens Calendar", place: "the days of December" }
+      - { action: "changes from December to November, which she hasn't opened before", place: "the days of November" }
+      - { action: "selects 25 December, whose sets she hasn't seen yet", place: "the day's sets" }
+  - id: TC-3.1.2
+    verifies: [CP-008/US-3.AC-1]
+    kind: boundary
+    level: ui
+    given: "Ana selected 25 December before, saw its sets, and then selected 26 December. The server takes 2 s."
+    when: "She selects 25 December again."
+    then: "Its sets are shown at once, without loading shapes."
+  - id: TC-3.1.3
+    verifies: [CP-008/US-3.AC-1]
+    kind: boundary
+    level: ui
+    given: "Ana has no workout in October. The server takes 2 s."
+    when: "She opens October for the first time."
+    then: "Loading shapes are shown for 2 s; then \"No workouts this month\" takes their place."
+  - id: TC-3.2.1
+    verifies: [CP-008/US-3.AC-2]
+    kind: positive
+    level: ui
+    given: "Ana is logged in, with a workout on 25 December. The server takes 2 s."
+    when: "She opens <screen>."
+    then: "Loading shapes are shown in the place of the exercises and move, until these are there."
+    examples:
+      - { screen: "the saved workout of 25 December" }
+      - { screen: "the exercise picker" }
+  - id: TC-3.3.1
+    verifies: [CP-008/US-3.AC-3]
+    kind: positive
+    level: ui
+    given: "Ana did Pull-Up 8 reps on 22 December and has a new workout open. The server takes 2 s for the previous performance."
+    when: "She adds Pull-Up and types 9 reps in the first set within the 2 s."
+    then: "A loading shape is shown in the place of the previous performance. When that arrives, it takes the shape's place, and the 9 reps are still there."
+  - id: TC-3.4.1
+    verifies: [CP-008/US-3.AC-4]
+    kind: positive
+    level: ui
+    given: "Ana has a record for Back Squat, 5 x 100 kg. The server takes 2 s."
+    when: "She opens PRs."
+    then: "Loading shapes are shown in the place of the records and move, until the Back Squat record is there."
+  - id: TC-3.5.1
+    verifies: [CP-008/US-3.AC-5]
+    kind: positive
+    level: ui
+    given: "Ana is logged in. The server takes 2 s."
+    when: "She opens Profile."
+    then: "A loading shape is shown in the place of the email. When ana.lifter@example.com appears, \"Log out\" is at the same place as before."
+  - id: TC-3.5.2
+    verifies: [CP-008/US-3.AC-5]
+    kind: positive
+    level: ui
+    given: "Ana opened Profile 1 s ago, and the email is still loading."
+    when: "She presses \"Log out\"."
+    then: "The log-out starts, and the login screen appears."
+  - id: TC-3.6.1
+    verifies: [CP-008/US-3.AC-6]
+    kind: negative
+    level: ui
+    given: "The content of <screen> can't be loaded: the request fails after 2 s."
+    when: "Ana opens it."
+    then: "After 2 s the loading shapes are gone and today's message is shown."
+    examples:
+      - { screen: "Calendar" }
+      - { screen: "the sets of 25 December" }
+      - { screen: "a saved workout" }
+      - { screen: "the exercise picker" }
+      - { screen: "PRs" }
+      - { screen: "Profile" }
+      - { screen: "the previous performance of an exercise just added" }
+
+  # US-4: See that my workout is being saved
+  - id: TC-4.1.1
+    verifies: [CP-008/US-4.AC-1]
+    kind: positive
+    level: ui
+    given: "Ana has a new workout with Back Squat 5 x 100 kg for today. The server takes 2 s."
+    when: "She presses \"Save workout\"."
+    then: "The calendar shows the card \"Saving workout…\" with the working sign, which moves, and the ring in today's cell. After 2 s both are gone and the workout is listed."
+  - id: TC-4.1.2
+    verifies: [CP-008/US-4.AC-1]
+    kind: negative
+    level: ui
+    given: "The save of Ana's new workout fails after 2 s, because there is no connection."
+    when: "She presses \"Save workout\"."
+    then: "The card shows the working sign for 2 s; then it says \"Not saved\", without the sign."
+  - id: TC-4.1.3
+    verifies: [CP-008/US-4.AC-1]
+    kind: positive
+    level: ui
+    given: "<state>. The server takes 2 s."
+    when: "Ana presses <button>."
+    then: "The card \"Saving workout…\" shows the working sign until the workout is saved."
+    examples:
+      - { state: "A new workout that is \"Not saved\"", button: "\"Try again\"" }
+      - { state: "The saved workout of 25 December is open, with one more set typed in", button: "\"Save workout\"" }
+  - id: TC-4.2.1
+    verifies: [CP-008/US-4.AC-2]
+    kind: positive
+    level: ui
+    given: "Ana's workout has been saving for 0.5 s. The save takes 2 s."
+    when: "She <action>."
+    then: "The app does so at once. After the 2 s the workout is saved, and the server got it once."
+    examples:
+      - { action: "changes the month" }
+      - { action: "opens PRs" }
+      - { action: "selects another day" }
+
+  # US-5: No flicker when the answer is quick
+  - id: TC-5.1.1
+    verifies: [CP-008/US-5.AC-1]   # BR-1
+    kind: negative
+    level: ui
+    given: "The server answers after 0.2 s."
+    when: "The user <action>."
+    then: "No working sign and no loading shape is shown at any moment until the next screen or the content is there."
+    examples:
+      - { action: "logs in" }
+      - { action: "opens Calendar" }
+      - { action: "opens PRs" }
+      - { action: "logs out" }
+  - id: TC-5.1.2
+    verifies: [CP-008/US-5.AC-1]   # BR-1
+    kind: boundary
+    level: ui
+    given: "The server takes 2 s."
+    when: "Ana opens PRs."
+    then: "0.2 s later the place of the records is empty and has the size that it has with loading shapes; nothing else on the screen moves when the shapes appear."
+  - id: TC-5.2.1
+    verifies: [CP-008/US-5.AC-2, CP-008/NFR-1]   # BR-1
+    kind: positive
+    level: ui
+    given: "The server takes 2 s."
+    when: "The user presses <button>."
+    then: "The button is dimmed at once and has no working sign yet at 0.2 s. At 0.5 s the working sign is there."
+    examples:
+      - { button: "\"Log in\"" }
+      - { button: "\"Continue with Apple\"" }
+      - { button: "\"Log out\"" }
+      - { button: "\"Save\" of a new custom exercise" }
+  - id: TC-5.2.2
+    verifies: [CP-008/US-5.AC-2, CP-008/NFR-1]   # BR-1
+    kind: boundary
+    level: ui
+    given: "A button of US-1 was pressed, \"Log in\". The server takes 2 s."
+    when: "0.3 s have passed since the press."
+    then: "The working sign is there with the next drawing of the screen; the button has the same size and place as before the press."
+  - id: TC-5.3.1
+    verifies: [CP-008/US-5.AC-3]   # BR-3
+    kind: boundary
+    level: ui
+    given: "The server answers after 0.4 s, 0.1 s after <sign> appeared."
+    when: "The user <action>."
+    then: "The result is shown at once with the answer, and <sign> is gone."
+    examples:
+      - { action: "logs in", sign: "the working sign" }
+      - { action: "opens PRs", sign: "the loading shapes" }
+
+  # US-6: Learn it without movement
+  - id: TC-6.1.1
+    verifies: [CP-008/US-6.AC-1]
+    kind: positive
+    level: ui
+    given: "Reduced motion is set on the device. The server takes 2 s."
+    when: "The user <action>."
+    then: "The working sign is shown and stands still, and the words <words> are next to it or on the button."
+    examples:
+      - { action: "logs in", words: "\"Logging in…\"" }
+      - { action: "logs out", words: "\"Logging out…\"" }
+      - { action: "saves a workout", words: "\"Saving workout…\"" }
+      - { action: "presses \"Continue with Apple\"", words: "\"Opening Apple…\"" }
+  - id: TC-6.1.2
+    verifies: [CP-008/US-6.AC-1]
+    kind: positive
+    level: e2e
+    given: "A browser with reduced motion set. <wait>."
+    when: "The user <action>."
+    then: "The working sign is shown and stands still, and <words> stands next to it."
+    examples:
+      - { wait: "Every file of the web app takes 5 s", action: "opens the web app's address", words: "\"Loading…\"" }
+      - { wait: "The sign-in address answers after 2 s", action: "presses \"Continue with Google\"", words: "\"Signing you in\"" }
+  - id: TC-6.2.1
+    verifies: [CP-008/US-6.AC-2]
+    kind: positive
+    level: ui
+    given: "Reduced motion is set on the device. The server takes 2 s."
+    when: "Ana opens <screen>."
+    then: "The loading shapes are shown and stand still, and \"Loading…\" is shown with them, once."
+    examples:
+      - { screen: "Calendar" }
+      - { screen: "PRs" }
+      - { screen: "the saved workout of 25 December" }
+      - { screen: "the exercise picker" }
+  - id: TC-6.2.2
+    verifies: [CP-008/US-6.AC-2]
+    kind: boundary
+    level: ui
+    given: "Reduced motion is set on the device. The server takes 2 s."
+    when: "Ana <action>."
+    then: "The loading shape there stands still, and there is no \"Loading…\"."
+    examples:
+      - { action: "adds Pull-Up to a workout, with its previous performance on the way" }
+      - { action: "opens Profile, with the email on the way" }
+  - id: TC-6.3.1
+    verifies: [CP-008/US-6.AC-3, CP-008/NFR-3]
+    kind: positive
+    level: ui
+    given: "A user with a screen reader, without reduced motion. The server takes 2 s."
+    when: "They <action>."
+    then: "The screen reader is given <words> once during the wait, and nothing for the sign or the shapes themselves."
+    examples:
+      - { action: "log in", words: "\"Logging in…\"" }
+      - { action: "log out", words: "\"Logging out…\"" }
+      - { action: "save a workout", words: "\"Saving workout…\"" }
+      - { action: "open PRs", words: "\"Loading…\"" }
+      - { action: "open Calendar", words: "\"Loading…\"" }
+  - id: TC-6.3.2
+    verifies: [CP-008/US-6.AC-3, CP-008/NFR-3]
+    kind: negative
+    level: ui
+    given: "A user with a screen reader. The server <timing>."
+    when: "They <action>."
+    then: "The screen reader is given no words about loading."
+    examples:
+      - { timing: "takes 2 s", action: "open Profile" }
+      - { timing: "takes 2 s for the previous performance", action: "add Pull-Up to a workout" }
+      - { timing: "answers after 0.2 s", action: "open PRs" }
+
+open_questions:
+  - id: Q-1
+    question: >
+      CP-008 names, as an example of content the app already has, "a month that was open before: shown at once, as today". That
+      is wrong: today the app keeps a day's sets, but loads a month again each time it is shown. (1) Keep it as it is: going
+      back to a month loads it again, with loading shapes when it takes longer than 0.3 s. (2) Keep opened months for the session
+      and show them at once. That is more work, and a workout logged on another device appears only after the month is loaded
+      again in the background. Either way CP-008 gets a version 2 with that line corrected. Recommendation: (1), since the Brief
+      leaves the length of the waits alone.
+    raised_by: "Test design agent"
+    affects: [TC-3.1.1, TC-3.1.2]
+    status: open
+    answer: null
+
+changelog:
+  - version: 1
+    date: 2026-12-28
+    author: "AI (Claude, project thread)"
+    change: Initial test design from CP-008 v1 and ARCH-008 v1
