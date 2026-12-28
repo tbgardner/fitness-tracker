@@ -21,7 +21,7 @@ No real personal address or data in the evidence: hide the PM's own Google accou
 2. Open Google's console, the project of Fiare's sign-in, then Google Auth platform, Branding.
 3. Check that the branding is shown as published, with no unpublished change waiting.
 4. Check, character by character, that the application home page is `https://fiare.app/about`. Do not change it.
-5. Take the screenshot and save it in `evidence/` as `TC-6.3.1-google-branding-<date>.png`.
+5. Take the screenshot and save it in `evidence/` as `TST-007-TC-6.3.1-google-branding-<date>.png`.
 
 ## Record
 | Check | Result |
