@@ -1,17 +1,23 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
 import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.acceptance.e2e.support.DotWorkout
+import io.github.tbgardner.fitness.acceptance.e2e.support.FIXED_PASSWORD
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
+import io.github.tbgardner.fitness.acceptance.e2e.support.LoginTrace
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStep
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNoPasswordOrCodeAsked
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
+import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutOn
 import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutSets
 import io.github.tbgardner.fitness.acceptance.e2e.support.openSignUpScreen
+import io.github.tbgardner.fitness.acceptance.e2e.support.openTheDaysWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.prepareReturningAccount
 import io.github.tbgardner.fitness.acceptance.e2e.support.resetNoticeStepAccount
 import io.github.tbgardner.fitness.acceptance.e2e.support.resetReturningAccountData
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeLoginScreenAtAppAddress
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeNoticeStepControls
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeTodaysWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.signInWithProvider
@@ -164,5 +170,59 @@ class ProviderSignUpLoginE2eTest {
             visitor.seeLoginScreen()
             assertEquals(0, visitor.page.getByText(Texts.CALENDAR).count(), "no user data is shown after logout")
             visitor.screenshot("login-screen")
+        }
+
+    @Test
+    fun `tst_007_tc_3_2_2 a login leaves no token in an address or a log and is sent only to the sign-in service and the API over HTTPS`() =
+        e2eTest("TC-3.2.2") { accounts, newVisitor ->
+            // examples: (method, the account that logs in with it). TST-007 e2e: the stand-in's pages are Apple's and Google's.
+            val rows = listOf("an-email-and-a-password", "apple", "google")
+            for (row in rows) {
+                // Given a user on the login screen at https://fiare.app/app, while every page address of the browser and every request
+                // is recorded (the user has a workout of today to open)
+                val visitor = newVisitor("TC-3.2.2-$row")
+                val email = accounts.fixedEmail("ana.lifter@example.com")
+                val apple = ProviderAccounts.returningApple
+                val google = ProviderAccounts.returningGoogle
+                when (row) {
+                    "apple" -> {
+                        resetReturningAccountData(accounts.helper, apple)
+                        newVisitor("TC-3.2.2-$row-given").prepareReturningAccount(apple, "Back Squat", "80")
+                    }
+                    "google" -> {
+                        resetReturningAccountData(accounts.helper, google)
+                        newVisitor("TC-3.2.2-$row-given").prepareReturningAccount(google, "Barbell Bench Press", "60")
+                    }
+                    else -> {
+                        accounts.prepareFixed(email, FIXED_PASSWORD)
+                        accounts.logWorkoutOn(email, FIXED_PASSWORD, visitor.today(), DotWorkout.SQUAT)
+                    }
+                }
+                visitor.seeLoginScreenAtAppAddress()
+                val trace = LoginTrace(visitor)
+                trace.watchSecret(FIXED_PASSWORD)
+
+                // When they log in with <method>, reload the page, open a workout and log out
+                when (row) {
+                    "apple" -> visitor.signInWithProvider(apple)
+                    "google" -> visitor.signInWithProvider(google)
+                    else -> visitor.logIn(email, FIXED_PASSWORD)
+                }
+                visitor.seeSignedIn()
+                trace.noteTokens()
+                visitor.page.reload()
+                visitor.seeSignedIn()
+                trace.noteTokens()
+                val exercise = if (row == "google") "Barbell Bench Press" else "Back Squat"
+                visitor.openTheDaysWorkout(visitor.today(), exercise)
+                visitor.screenshot("workout-opened")
+                visitor.signOut()
+                visitor.seeLoginScreen()
+
+                // Then no page address and no line of the application logs (the browser's console) holds a token of the login. The
+                // login is sent only to the sign-in service and the API, and only over HTTPS
+                trace.assertNoTokenInAddressesOrLogs()
+                trace.assertLoginSentOnlyToSignInServiceAndApi()
+            }
         }
 }
