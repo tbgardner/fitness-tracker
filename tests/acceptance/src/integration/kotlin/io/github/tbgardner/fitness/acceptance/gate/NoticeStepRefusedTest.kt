@@ -11,6 +11,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -58,16 +60,19 @@ class NoticeStepRefusedTest(private val row: Row) {
     }
 
     companion object {
+        /** The case's 2027-01-08 moved to a day in the past on the run day, so a missing gate can't be hidden by a FUTURE_DATE refusal (TST-007 test_data). */
+        private val day: LocalDate = LocalDate.now(ZoneOffset.UTC).minusDays(7)
+
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
         fun rows(): List<Array<Any>> = listOf(
-            arrayOf(Row("read the list of workouts", "/workouts?from=2027-01-01&to=2027-01-31", "GET", null)),
+            arrayOf(Row("read the list of workouts", "/workouts?from=${day.minusDays(7)}&to=${day.plusDays(7)}", "GET", null)),
             arrayOf(
                 Row(
                     "save a workout on 2027-01-08 with Squat 3 x 5 x 80 kg",
                     "/workouts",
                     "POST",
-                    """{"performedAt":"2027-01-08T10:00:00Z","exercises":[""" +
+                    """{"performedAt":"${day}T10:00:00Z","exercises":[""" +
                         """{"exerciseId":"back-squat","sets":[{"reps":5,"weight":80.0},{"reps":5,"weight":80.0},{"reps":5,"weight":80.0}]}]}""",
                 ),
             ),
