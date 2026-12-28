@@ -656,3 +656,34 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1104
   status: to_confirm
   risk: unsettled question
+- id: D-52
+  at: '2026-12-28T21:20:13Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-4
+  text: 'MS-4 on dev: no result: TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1, TC-4.3.2, TC-5.3.1, TC-5.3.2, TC-6.1.2'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
+  status: to_confirm
+  risk: failing tests
+- id: D-53
+  at: '2026-12-28T21:20:13Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
+  status: to_confirm
+- id: D-54
+  at: '2026-12-28T21:20:13Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-2
+  text: 'MS-2 on dev: no result: TC-4.3.2, TC-4.5.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
+  status: to_confirm
+  risk: failing tests
+- id: D-55
+  at: '2026-12-28T21:20:13Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-3
+  text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-4.7.1, TC-4.7.2, TC-6.2.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
+  status: to_confirm
+  risk: failing tests
