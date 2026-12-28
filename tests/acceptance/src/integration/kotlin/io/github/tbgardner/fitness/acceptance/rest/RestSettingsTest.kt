@@ -35,6 +35,7 @@ private val approvedRestTimes: Map<String, Int> by lazy {
 
 /** Rest settings over the HTTP API (CP-006/US-1.AC-2, US-6; ARCH-006 D-5), on dev with the test role. */
 class RestSettingsTest {
+    // TST-006 TC-1.2.4
     @Test
     fun tst_006_tc_1_2_4_aSecondSessionGetsTheRestTimerAsOn() = apiTest {
         // Given an account whose rest timer is off
@@ -48,6 +49,7 @@ class RestSettingsTest {
         assertTrue(second.timerOn, "the second session sees the rest timer as on")
     }
 
+    // TST-006 TC-6.1.2
     @Test
     fun tst_006_tc_6_1_2_allSixtyCatalogueExercisesHaveTheApprovedRestTime() = apiTest {
         // Given an account without own rest times
@@ -61,6 +63,7 @@ class RestSettingsTest {
         assertTrue(settings.predefined.values.all { it in setOf(180, 120, 60) }, "each is 3:00, 2:00 or 1:00")
     }
 
+    // TST-006 TC-6.4.2
     @Test
     fun tst_006_tc_6_4_2_aSecondSessionGetsTheRestTimeTheFirstSet() = apiTest {
         // Given one account with two sessions
@@ -72,6 +75,7 @@ class RestSettingsTest {
         assertEquals(120, second.own[SQUAT], "the second session gets 2:00 for Back Squat")
     }
 
+    // TST-006 TC-6.4.3
     @Test
     fun tst_006_tc_6_4_3_theLastChangeIsTheOneKept() = apiTest {
         // Given one account with two devices. Device A changed Back Squat to 2:00 at 10:00 without a connection;
@@ -86,6 +90,7 @@ class RestSettingsTest {
         assertEquals(240, api.getRestSettings().own[SQUAT], "Back Squat has 4:00")
     }
 
+    // TST-006 TC-6.4.4
     @Test
     fun tst_006_tc_6_4_4_anotherUserNeverSeesOrChangesTheRestSettingsOfAUser() = apiTest("user@example.com") {
         // Given user A with an own rest time of 2:00 for Back Squat, the rest timer on and a custom exercise "Sled Push"
@@ -131,12 +136,15 @@ class RestSettingsTest {
         assertEquals(180, after.predefined[SQUAT], "Back Squat keeps 3:00")
     }
 
+    // TST-006 TC-6.5.2
     @Test
     fun tst_006_tc_6_5_2_0SecondsIsRefusedAsNotValid() = apiTest { refusesAndKeepsThreeMinutes(0) }
 
+    // TST-006 TC-6.5.2
     @Test
     fun tst_006_tc_6_5_2_100Seconds1m40IsRefusedAsNotValid() = apiTest { refusesAndKeepsThreeMinutes(100) }
 
+    // TST-006 TC-6.5.2
     @Test
     fun tst_006_tc_6_5_2_615Seconds10m15IsRefusedAsNotValid() = apiTest { refusesAndKeepsThreeMinutes(615) }
 }
