@@ -1,7 +1,7 @@
 import { Effect, Policy, PolicyStatement, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IKey } from 'aws-cdk-lib/aws-kms';
-import { Fn, SecretValue, Stack } from 'aws-cdk-lib';
+import { Duration, Fn, SecretValue, Stack } from 'aws-cdk-lib';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
   AccountRecovery,
@@ -289,6 +289,9 @@ export class FitnessUserPool extends Construct {
       authFlows: { userSrp: true },
       preventUserExistenceErrors: true,
       enableTokenRevocation: true,
+      // ARCH-007 D-3, CP-007/BR-2: a login ends 30 days after it. Cognito's default, written down so a test can hold it.
+      // Token rotation stays off: a refresh gives no new refresh token, so the end doesn't move.
+      refreshTokenValidity: Duration.days(30),
       ...(callbackUrls
         ? {
             oAuth: {
