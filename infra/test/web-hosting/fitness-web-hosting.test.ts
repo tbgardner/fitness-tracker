@@ -186,16 +186,59 @@ describe('public page at /about', () => {
     }
   });
 
-  test('it can be read without JavaScript and does not send the visitor elsewhere', () => {
-    expect(page).not.toMatch(/<script/i);
+  test('it is complete without JavaScript: one inline script, no other host, no meta redirect', () => {
+    expect([...page.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1].trim())).toEqual(['']);
     expect(page).not.toMatch(/http-equiv/i);
+    expect(page).not.toMatch(/https?:\/\/(?!support\.google\.com\/cloud\/answer\/13807376)/i);
+  });
+
+  // ARCH-007 D-2: the script of the page's head, run with a faked browser.
+  const script = /<script>([\s\S]*?)<\/script>/.exec(page)![1];
+  const run = (pathname: string, storage: 'none' | 'broken' | Record<string, string>, now = 1_800_000_000_000) => {
+    const replaced: string[] = [];
+    const root = { style: { visibility: '' } };
+    const location = { pathname, replace: (address: string) => replaced.push(address) };
+    const localStorage = {
+      getItem: (key: string) => {
+        if (storage === 'broken') throw new Error('storage is blocked');
+        return storage === 'none' ? null : (storage[key] ?? null);
+      },
+    };
+    new Function('location', 'localStorage', 'document', 'Date', script)(
+      location, localStorage, { documentElement: root }, { now: () => now });
+    return { replaced, hidden: root.style.visibility === 'hidden' };
+  };
+
+  test('script: at the root with a login that has not ended, it hides the page and opens the app', () => {
+    expect(run('/', { 'fitness.auth.endsAt': '1800000000001' })).toEqual({ replaced: ['/app/'], hidden: true });
+  });
+
+  test('script: at the root with a login past its end, it does nothing', () => {
+    expect(run('/', { 'fitness.auth.endsAt': '1799999999999' })).toEqual({ replaced: [], hidden: false });
+    expect(run('/', { 'fitness.auth.endsAt': 'soon' })).toEqual({ replaced: [], hidden: false });
+  });
+
+  test('script: at the root without a login or when storage cannot be read, it does nothing', () => {
+    expect(run('/', 'none')).toEqual({ replaced: [], hidden: false });
+    expect(run('/', 'broken')).toEqual({ replaced: [], hidden: false });
+  });
+
+  test('script: at /about with a login, it does nothing', () => {
+    for (const pathname of ['/about', '/about/']) {
+      expect(run(pathname, { 'fitness.auth.endsAt': '1800000000001' })).toEqual({ replaced: [], hidden: false });
+    }
+  });
+
+  test('script: it never reads a token', () => {
+    expect(script).not.toMatch(/refreshToken|accessToken|idToken/);
   });
 
   test('it names Fiare, says what Google data is used for and links the privacy notice', () => {
     expect(page).toContain('<title>Fiare – a workout log for lifters</title>');
     expect(page).toContain('Fiare is a workout log for people who lift weights.');
-    expect(page).toContain('<h2>Signing in with Google</h2>');
+    expect(page).toContain('<h2>Your account</h2>');
     expect(page).toContain('<a href="/privacy">privacy notice</a>');
+    expect(page).toContain('<a class="button" href="/app/">Get started</a>');
   });
 
   test('every file it loads is published with it or with the web app', () => {
