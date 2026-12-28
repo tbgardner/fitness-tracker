@@ -139,3 +139,10 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1013
   status: to_confirm
   risk: sensitive code
+- id: D-12
+  at: '2026-12-28T08:42:55Z'
+  kind: clash
+  subject: BRF-006
+  text: BRF-006 and BRF-007 now change the same lines in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt
+  link: null
+  status: noted

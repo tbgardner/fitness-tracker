@@ -134,3 +134,23 @@
 {"at": "2026-12-28T08:07:43Z", "subject": "TASK-11", "phase": "agent", "name": "reviewer", "seconds": 47.3, "brief": "BRF-006", "task": "PLAN-006/TASK-11", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-28T08:11:26Z", "subject": "TASK-11", "phase": "pipeline_wait", "name": "#1017", "seconds": 222.5, "brief": "BRF-006", "task": "PLAN-006/TASK-11", "result": "pass"}
 {"at": "2026-12-28T08:16:12Z", "subject": "PLAN-006", "phase": "branch_wait", "name": "epic/BRF-006 after 04aaefb", "seconds": 278.2, "brief": "BRF-006", "task": "PLAN-006/TASK-11"}
+{"at": "2026-12-28T08:17:07Z", "subject": "Records: PLAN-006/TASK-11 (#1018)", "phase": "pipeline_wait", "name": "#1018", "seconds": 47.7, "brief": "BRF-006", "task": "PLAN-006/TASK-11", "result": "pass"}
+{"at": "2026-12-28T08:25:19Z", "subject": "TASK-6", "phase": "agent", "name": "implementation-test", "seconds": 479.7, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "work": "implementation", "result": "pass"}
+{"at": "2026-12-28T08:25:20Z", "subject": "TASK-6", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:25:25Z", "subject": "TASK-6", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.4, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:25:29Z", "subject": "TASK-6", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 3.5, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "fail"}
+{"at": "2026-12-28T08:25:53Z", "subject": "TASK-6", "phase": "agent", "name": "implementation-test", "seconds": 23.9, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "work": "fix", "result": "pass"}
+{"at": "2026-12-28T08:25:55Z", "subject": "TASK-6", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:26:00Z", "subject": "TASK-6", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.5, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:26:01Z", "subject": "TASK-6", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.8, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:26:03Z", "subject": "TASK-6", "phase": "push", "name": "git push", "seconds": 2.1, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:27:36Z", "subject": "TASK-6", "phase": "agent", "name": "reviewer", "seconds": 88.5, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-28T08:31:07Z", "subject": "TASK-6", "phase": "pipeline_wait", "name": "#1019", "seconds": 211.4, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:32:55Z", "subject": "TASK-6", "phase": "agent", "name": "implementation-test", "seconds": 104.0, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "work": "fix", "round": 2, "result": "pass"}
+{"at": "2026-12-28T08:32:56Z", "subject": "TASK-6", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:33:02Z", "subject": "TASK-6", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.5, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:33:02Z", "subject": "TASK-6", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.6, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:33:04Z", "subject": "TASK-6", "phase": "push", "name": "git push", "seconds": 1.8, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:33:51Z", "subject": "TASK-6", "phase": "agent", "name": "reviewer", "seconds": 43.3, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "work": "review", "round": 2, "result": "pass"}
+{"at": "2026-12-28T08:37:02Z", "subject": "TASK-6", "phase": "pipeline_wait", "name": "#1019", "seconds": 190.1, "brief": "BRF-006", "task": "PLAN-006/TASK-6", "result": "pass"}
+{"at": "2026-12-28T08:42:51Z", "subject": "PLAN-006", "phase": "branch_wait", "name": "epic/BRF-006 after 81ef89a", "seconds": 341.5, "brief": "BRF-006", "task": "PLAN-006/TASK-6"}

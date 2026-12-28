@@ -1,0 +1,84 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-006/TASK-6
+change_request: "pull request #1019"
+commit: "9550dcc90903755275c818192dd6d017d51e2dee"
+round: 1
+date: 2026-12-28
+packet: "54dae6a1059d64a5cea97a71ea585b98cbe166da2e4299475e275926d372c43c"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-006 §3.1 Rest alert"
+      verdict: met
+      evidence:
+        - "RestHarness.kt FakeRestAlert implements every operation of app/rest/RestAlert.kt:26 (state, ask, schedule replaces, cancel removes shown, openSettings, vibrate)"
+        - "harness smoke test a clock that the test sets and moves, and a faked rest alert: loops over every RestAlertState.entries"
+    - id: "ARCH-006 §3.1 Timer store (tests use an in-memory one)"
+      verdict: met
+      evidence:
+        - "UiHarness.kt AppUnderTest: timerStore ?: remember { InMemoryTimerStore() }"
+        - "RestHarness.kt Device(drafts, timers = InMemoryTimerStore(), alert)"
+    - id: "ARCH-006 §8 How tests reach the clock and the phone"
+      verdict: met
+      evidence:
+        - "RestHarness.kt SetClock and ComposeUiTest.moveClock (moves the set clock and mainClock together)"
+        - "DraftHarness.kt RestartableApp.open passes run.device.timers and run.device.alert to App"
+    - id: "ARCH-006 D-5 last change wins (in the faked API)"
+      verdict: met
+      evidence:
+        - "RestHarness.kt RestSettingsBook.setTimer/setTime: kept when changedAt >= kept; answers the kept settings either way"
+        - "harness smoke test rest settings are kept per account, by changedAt, and a predefined time can change"
+    - id: "ARCH-006 D-6 catalogue rest times (predefined answer)"
+      verdict: met
+      evidence:
+        - "RestHarness.kt PREDEFINED_REST: all 60 ids and rest values equal ARCH-006-catalogue.yaml (checked by script: same keys, no value differs); PREDEFINED_REST_CUSTOM = 60"
+  findings:
+    - id: F-1
+      severity: major
+      about: "DoD 'A scenario without rest settings of its own gets the predefined answer, so existing tests pass unchanged'"
+      text: "Only DraftApi answers GET /rest-settings (DraftHarness.kt, rest.settings(account)). The ui tests' other faked APIs fall through to an empty JSON list for any unknown path: AppScreens.kt:61, WorkoutScreens.kt:145, HistoryScreens.kt:177, ExerciseScreens.kt:114, CardAndDropScreens.kt:147, AccountScreens.kt:92, ProviderScreens.kt:187, plus AuthScreens.kt:64 and ProdBuildScreens.kt:57. ARCH-006 D-5 has getRestSettings run at the app's start, so once the rest keeper task lands (PLAN-006 line 808) every existing test on those fakes gets `[]`. That can't be decoded as a RestSettingsDto. Most existing ui tests use those fakes, not DraftApi. The DoD item is met only for the draft scenarios, and no smoke test proves it for the rest."
+      suggestion: "Give every faked API in support/ the predefined answer for GET /rest-settings, for example one shared helper that answers RestSettingsBook().settings(...), so the keeper's start read succeeds. Add a smoke test that a client of at least one non-draft fake (WorkoutScreens or AppScreens) gets the predefined answer."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "RestHarness.kt RestSettingsBook.setTimer/setTime"
+      text: "ARCH-006 D-5 says 'A moment in the future counts as the server's now.' The fake keeps a future changedAt as it is, so a later change dated between the real now and that future moment loses in the fake. It would win on the server."
+      suggestion: "Give RestSettingsBook an optional clock and cap changedAt at its now, or document that cases must not send future moments."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "RestHarness.kt RestSettingsBook.knows"
+      text: "The contract allows setRestTime on 'one of the caller's custom exercises'. The fake accepts any FakeExercises id for every account. That is enough for this harness, but an isolation case at ui level could not rely on it."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Existing tests unchanged (DoD)"
+      text: "The author ran the full ui suite before the last fix and only the smoke test after it. The later commits change only the smoke test and ktlint formatting (9550dcc9), so the job :acceptance:wasmJsBrowserTest in the pull-request pipeline is the evidence."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
