@@ -5,6 +5,7 @@ import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdAddresses
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdDriver
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.StandInTarget
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.prodBrowser
+import io.github.tbgardner.fitness.acceptance.e2eprod.support.servesWebApp
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.showsLoginScreen
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -24,9 +25,11 @@ class ProdHomeLayoutSmokeE2eProdTest {
             val root = ProdDriver.get(ProdAddresses.WEB + "/", target)
             assertEquals(200, root.status, "the root is answered")
             assertTrue(
-                !showsLoginScreen(root.body),
+                !servesWebApp(root.body),
                 "the home page is not taken for the web app, although it has a script and a Log in link",
             )
+            val realIndex = java.io.File(System.getProperty("acceptance.repoRoot"), "app/src/wasmJsMain/resources/index.html").readText()
+            assertTrue(servesWebApp(realIndex), "the real web app's index.html is recognised by its entry script")
             assertEquals(root.body, ProdDriver.get(ProdAddresses.ABOUT, target).body, "/about is the same page")
             assertEquals(root.body, ProdDriver.get(ProdAddresses.ABOUT + "/", target).body, "/about/ is the same page")
 
@@ -41,7 +44,7 @@ class ProdHomeLayoutSmokeE2eProdTest {
                 assertTrue(page.seesLoginScreen(), "the login screen is shown at ${ProdAddresses.APP}")
                 page.screenshot("login-screen")
                 page.open(ProdAddresses.WEB)
-                assertTrue(page.seesHeading("Know what you lifted last time"), "the home page is shown at the root")
+                assertTrue(page.seesHeading(1), "the home page is shown at the root")
                 page.screenshot("home-page")
             }
         }

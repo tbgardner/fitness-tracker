@@ -6,7 +6,7 @@ import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdResponse
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdTarget
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.StandInTarget
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.prodBrowser
-import io.github.tbgardner.fitness.acceptance.e2eprod.support.showsLoginScreen
+import io.github.tbgardner.fitness.acceptance.e2eprod.support.servesWebApp
 import org.junit.Test
 import java.net.URI
 import kotlin.test.assertEquals
@@ -28,8 +28,8 @@ class ProdAddressesE2eProdTest {
 
     private fun hostOf(url: String) = URI(url).host
 
-    /** True when [body] is the web app, recognised by its login screen's "Log in" button, not by a script (the home page has one too). */
-    private fun isWebApp(body: String) = showsLoginScreen(body)
+    /** True when [body] is the web app, recognised by its login button or its entry script `src=app.js`, not by any script (the home page has an inline one). */
+    private fun isWebApp(body: String) = servesWebApp(body)
 
     /** The hops of [url] for a plain-HTTP or www address: every answer from a host other than the bare address. */
     private fun hopsFrom(url: String): List<ProdResponse> = ProdDriver.follow(url)

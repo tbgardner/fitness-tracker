@@ -3,7 +3,7 @@ package io.github.tbgardner.fitness.acceptance.e2eprod
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdAddresses
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdDriver
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.prodBrowser
-import io.github.tbgardner.fitness.acceptance.e2eprod.support.showsLoginScreen
+import io.github.tbgardner.fitness.acceptance.e2eprod.support.servesWebApp
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -21,7 +21,7 @@ class ProdSmokeE2eProdTest {
         val hops = ProdDriver.follow(ProdAddresses.WEB_HTTP)
         val redirect = hops.first()
         assertTrue(redirect.isRedirect, "the http address answers a redirect, not ${redirect.status}")
-        assertTrue(!showsLoginScreen(redirect.body), "no web app is served over http")
+        assertTrue(!servesWebApp(redirect.body), "no web app is served over http")
         val location = assertNotNull(redirect.location, "the redirect has a Location")
         assertTrue(location.startsWith("https://"), "the redirect leads to https: $location")
         assertEquals(200, hops.last().status, "the redirect's target is answered")
