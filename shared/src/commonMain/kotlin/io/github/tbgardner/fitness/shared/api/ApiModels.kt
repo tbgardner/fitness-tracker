@@ -22,8 +22,8 @@ import kotlin.time.Instant
 
 /**
  * The strict JSON configuration of the API: kotlinx.serialization defaults. Unknown properties are rejected
- * and properties holding their default value (optional nulls) are not written. The backend and the contract tests use it
- * (ARCH-006 D-8).
+ * and properties holding their default value (optional nulls) are not written. The contract tests use it, and the backend's
+ * request readers are built on it (they add their own tolerance; see Q-TASK-3-1) (ARCH-006 D-8).
  */
 val ApiJson: Json = Json
 
@@ -76,7 +76,8 @@ data class ExerciseInputDto(val name: String, val mainMuscleGroup: MuscleGroup, 
 
 /**
  * Schema `Set`. The position in its list is the set number (SPEC-001/BR-4). [drop] (ARCH-005 D-2) is left out of the JSON when false.
- * [finishedAt] (ARCH-006 D-7) is the set time, in UTC and whole seconds; left out of the JSON, not written as null, when there is none.
+ * [finishedAt] (ARCH-006 D-7) is the set time. It is written as the Instant holds it: whoever records it truncates it to whole
+ * seconds (UTC, as in `Z`); left out of the JSON, not written as null, when there is none.
  */
 @Serializable
 data class SetDto(
