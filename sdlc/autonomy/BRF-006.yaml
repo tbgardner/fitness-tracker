@@ -39,3 +39,34 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/988
   status: to_confirm
   risk: sensitive code
+- id: D-4
+  at: '2026-12-28T06:08:59Z'
+  kind: gate_approval
+  subject: ARCH-006 v2
+  text: 'approved by the AI gate in place of the tech_lead: ARCH-006 v2 is a revision of v1, which the tech lead and PM approved
+    on 2026-12-28. The diff from v1 (b8f6752) to v2 (5b47268) touches only the front matter, the D-8 Decision line, a new
+    §14 row Q-TASK-3-1, the unticked checklist and the changelog. The catalogue and the contract are unchanged. The new D-8
+    text applies option A of Q-TASK-3-1, which Tiberiu Gradinariu answered. It matches the code: `ApiJson` in shared/.../api/ApiModels.kt:27
+    is strict, and the backend''s request readers (CreateWorkout.kt:26, CreateExercise.kt:29, and others) already use `ignoreUnknownKeys
+    = true`. So v2 writes down what is already true and changes no behaviour, contract, data, cost or paid service. Every
+    checklist item still holds as approved for v1. Approve.'
+  link: sdlc/reviews/gates/ARCH-006-v2-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-3
+- id: D-5
+  at: '2026-12-28T06:10:06Z'
+  kind: gate_approval
+  subject: PLAN-006 v2
+  text: 'approved by the AI gate in place of the tech_lead: PLAN-006 v2 is a revision from TASK-3''s Q-TASK-3-1, which the
+    tech lead answered with option A. The diff from v1 (c52c64e) changes only the parent ARCH-006 from 1 to 2, the header
+    (version 2, draft, updated today, approval cleared), TASK-3''s description and definition_of_done item 2, one changelog
+    entry, and the regenerated view. The new wording matches ARCH-006 v2 D-8 exactly: the shared ApiJson and the contract
+    tests stay strict, and the backend''s request readers keep their tolerance. TASK-3 is the only task that names D-8 in
+    its decisions or context, and it isn''t merged. Scope, coverage, dependencies and numbering don''t change, so no new behaviour,
+    cost, account, secret or platform setting comes in. The parents ARCH-006 v2 (approved by the AI gate in this run), TST-006
+    v1 and UXD-006 v1 are approved. Approved.'
+  link: sdlc/reviews/gates/PLAN-006-v2-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-3
