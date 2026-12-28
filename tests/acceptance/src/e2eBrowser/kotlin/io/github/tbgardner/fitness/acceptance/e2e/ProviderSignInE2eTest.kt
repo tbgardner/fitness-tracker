@@ -9,7 +9,10 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.UserIdentity
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStep
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStepIfShownAndSeeSignedIn
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertAtAppAddress
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertHomePageNeverShown
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNeverDrew
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertNobodyLoggedIn
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNotLoggedIn
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNothingRetrievable
 import io.github.tbgardner.fitness.acceptance.e2e.support.chooseLogInWithYourEmail
@@ -29,6 +32,7 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.profileField
 import io.github.tbgardner.fitness.acceptance.e2e.support.requireDevDestructive
 import io.github.tbgardner.fitness.acceptance.e2e.support.resetNoticeStepAccount
 import io.github.tbgardner.fitness.acceptance.e2e.support.resetReturningAccountData
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeCalendarAtAppAddress
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeCalendarWithWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeLoginScreenNotSignUp
@@ -292,6 +296,91 @@ class ProviderSignInE2eTest {
                 visitor.assertNeverDrew(HomeTexts.GET_STARTED, "the home page")
                 visitor.assertNeverDrew(Texts.PROFILE, "the calendar")
                 visitor.screenshot("notice-step")
+            }
+        }
+
+    @Test
+    fun `tst_007_tc_5_1_1 a provider sign-in that finishes shows the calendar at the app address and never the home page`() =
+        e2eTest("TC-5.1.1") { _, newVisitor ->
+            // examples: provider. The accounts are the stand-in's returning ones, which accepted the privacy notice
+            for ((row, account) in listOf("google" to ProviderAccounts.returningGoogle, "apple" to ProviderAccounts.returningApple)) {
+                // Given a <provider> account that has accepted the privacy notice, on the login screen at https://fiare.app/app
+                val visitor = newVisitor("TC-5.1.1-$row")
+                visitor.seeLoginScreen()
+                visitor.assertAtAppAddress()
+
+                // When the user chooses <provider> and finishes the provider's page
+                visitor.signInWithProvider(account)
+                visitor.acceptNoticeStepIfShownAndSeeSignedIn() // only when an earlier case reset the account's notice
+
+                // Then the calendar is shown at the app address, and the home page is not shown at any moment on the way
+                visitor.seeCalendarAtAppAddress()
+                visitor.assertHomePageNeverShown()
+                visitor.screenshot("calendar")
+            }
+        }
+
+    @Test
+    fun `tst_007_tc_5_2_1 cancelling on the provider's page leads back to the same screen at the app address with no account`() =
+        e2eTest("TC-5.2.1") { _, newVisitor ->
+            // examples: (provider, screen)
+            val rows = listOf(
+                StandInProvider.GOOGLE to false,
+                StandInProvider.GOOGLE to true,
+                StandInProvider.APPLE to false,
+                StandInProvider.APPLE to true,
+            )
+            for ((provider, fromSignUp) in rows) {
+                val screen = if (fromSignUp) "sign-up" else "login"
+                // Given a visitor without an account who started a sign-in with <provider> on the <screen> screen of the web app
+                val visitor = newVisitor("TC-5.2.1-${provider.label.lowercase()}-$screen")
+                visitor.seeLoginScreen()
+                if (fromSignUp) {
+                    visitor.click(Texts.SIGN_UP)
+                    visitor.seeSignUpScreen()
+                }
+                val providerPage = visitor.chooseProvider(provider)
+
+                // When they cancel it in the provider's page
+                providerPage.cancel()
+
+                // Then they are back on the <screen> screen at the app address, not on the home page. A message says that the
+                // sign-in was cancelled. No account is created (a cancel issues no account id) and nobody is logged in
+                visitor.seeMessage("auth_error_provider_cancelled")
+                if (fromSignUp) visitor.seeSignUpScreen() else visitor.seeLoginScreenNotSignUp()
+                visitor.assertAtAppAddress()
+                visitor.assertHomePageNeverShown()
+                visitor.assertNobodyLoggedIn()
+                visitor.screenshot("cancelled")
+            }
+        }
+
+    @Test
+    fun `tst_007_tc_5_2_2 an error on the provider's page leads back to the same screen at the app address with no account`() =
+        e2eTest("TC-5.2.2") { _, newVisitor ->
+            // examples: screen
+            for (fromSignUp in listOf(false, true)) {
+                val screen = if (fromSignUp) "sign-up" else "login"
+                // Given a visitor without an account who started a sign-in with Google on the <screen> screen of the web app
+                val visitor = newVisitor("TC-5.2.2-$screen")
+                visitor.seeLoginScreen()
+                if (fromSignUp) {
+                    visitor.click(Texts.SIGN_UP)
+                    visitor.seeSignUpScreen()
+                }
+                val providerPage = visitor.chooseProvider(StandInProvider.GOOGLE)
+
+                // When the provider's page finishes with an error
+                providerPage.fail()
+
+                // Then they are back on the <screen> screen at the app address, not on the home page. A message says that the
+                // sign-in failed and to try again or to use email and password. No account is created and nobody is logged in
+                visitor.seeMessage("auth_error_provider_failed")
+                if (fromSignUp) visitor.seeSignUpScreen() else visitor.seeLoginScreenNotSignUp()
+                visitor.assertAtAppAddress()
+                visitor.assertHomePageNeverShown()
+                visitor.assertNobodyLoggedIn()
+                visitor.screenshot("failed")
             }
         }
 
