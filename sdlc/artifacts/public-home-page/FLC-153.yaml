@@ -4,7 +4,7 @@ id: FLC-153
 version: 1
 type: maintenance          # one step of the pull-request pipeline only: no product behaviour, no artifact and no case changes
 title: "Run the whole e2e-prod level against the stand-in on pull requests"
-status: draft                              # draft | in_review | approved | done | rejected
+status: approved                              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-007/Q-TASK-21-1]
 origin: >
   PLAN-007/TASK-21's Q-TASK-21-1: the task's five e2e-prod cases don't run on pull requests, because pr-pipeline.yml:238-244 runs only
@@ -81,7 +81,7 @@ task:
     - "Q-TASK-21-1 is closed on PLAN-007/TASK-21's change request as resolved by FLC-153, with that pipeline run as evidence for \"The pull-request pipeline is green\""
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }   # always
   # pm: not needed for maintenance
 
 links:
