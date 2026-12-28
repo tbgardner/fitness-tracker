@@ -1,0 +1,63 @@
+id: REV-TASK-2-r2
+type: review
+task: PLAN-006/TASK-2
+change_request: "pull request #988"
+commit: "d0661049ac0f5951c1815edf70c324789986cad5"
+round: 2
+date: 2026-12-28
+packet: "2c0af5498235b3674b6b116fd7bc998a107fc648a2c53f175aec1526500ed6db"
+agents:
+  author: "coder@7 (sdlc/run)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: CP-006/NFR-3
+      verdict: met
+      evidence:
+        - "contracts/theme.yaml is byte-identical to sdlc/artifacts/rest-timer/UXD-006-theme.yaml (cmp at d066104, run locally)"
+        - "contracts/sources.yaml:6 theme.yaml: UXD-006-theme.yaml"
+        - "contracts/theme.yaml diff vs epic branch: header and id lines changed, home_page and rest_timer added; no earlier value changed"
+        - "Theme.kt diff vs origin/epic/BRF-006 has 28 added lines and 0 removed lines (Theme.kt:164-191), so no earlier generated value changed"
+        - ".github/scripts/generate-theme.py:57-104 REST_TIMER and rest_timer(); home_page is never read"
+        - "python3 .github/scripts/test-generate-theme.py: 'generate-theme: ok'; generate-theme.py --check exits 0 (local, d066104)"
+  findings:
+    - id: F-4
+      severity: note
+      about: "Q-TASK-2-1 (change request description, Decided by the agent)"
+      text: >-
+        over.size is now generated as `TextUnit = 32.sp` (generate-theme.py:62, Theme.kt:183), the reading round 1
+        suggested. The author lists it as a choice to confirm. The unit is still not written in UXD-006-theme.yaml, so the
+        next UX design version could state it. This is information only.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Security, data and cost (second reviewer)"
+      text: >-
+        The change only touches a build-time generator, its tests, a generated Kotlin constants file and contract
+        copies. It uses no secrets and no paid services, reads no user input, and touches no stored data. No acceptance
+        tests were edited.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1]

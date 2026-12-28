@@ -21,3 +21,21 @@ entries:
     "run by the pipeline" } open_questions: [] noticed: []'
   link: https://github.com/tbgardner/fitness-tracker/pull/985
   status: to_confirm
+- id: D-2
+  at: '2026-12-28T05:57:46Z'
+  kind: decision
+  subject: PLAN-006/TASK-2
+  text: '(agent) Q-TASK-2-1 (status: answered, blocking: no): What unit is rest_timer.over.size (32) in UXD-006-theme.yaml?
+    Options: sp, the text size of "Rest over", like time.size; or dp, the size of the row''s content. Pick: sp (`TextUnit`),
+    because the group''s neighbours are text values and the row shows the words "Rest over". It is easy to change: one line
+    in REST_TIMER and one test line. If wrong, the task that builds the row gets a TextUnit where it needs a Dp.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/988
+  status: to_confirm
+- id: D-3
+  at: '2026-12-28T05:57:46Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-2
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/988
+  status: to_confirm
+  risk: sensitive code
