@@ -462,3 +462,38 @@ entries:
     change request as resolved by FLC-153, with that pipeline run as evidence for "The pull-request pipeline is green"'
   link: '#1085 merged (66d3a2f)'
   status: to_confirm
+- id: D-41
+  at: '2026-12-28T16:11:18Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-21
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdSmokeE2eProdTest.kt,
+    tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/standin/ProdStandIn.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1084
+  status: to_confirm
+  risk: changed tests
+- id: D-42
+  at: '2026-12-28T16:11:18Z'
+  kind: decision
+  subject: PLAN-007/TASK-21
+  text: 'Q-TASK-21-1: - **Q-TASK-21-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): The task says the five
+    cases run on pull requests against the stand-in, but `pr-pipeline.yml:243` runs only `*ProdSmokeE2eProdTest*`. This task
+    can''t edit the workflow: `check_change.py` refuses ("test task changed a non-acceptance path: .github/workflows/pr-pipeline.yml").
+    Options: - **A:** leave the filter. The cases then run only against prod (`deploy.yml:713`, `release-matrix.yml:104`).
+    - **B (recommended):** a fast-lane change to COMP-11. Run `e2eProdTest -Pacceptance.standinLayout=home-page` with `require-passin
+    — decided: Option B, as a fast-lane change to COMP-11. In .github/workflows/pr-pipeline.yml, replace the step "Acceptance
+    tests (run e2e-prod smoke against the stand-in)" (lines 238-244) with a step that runs the whole e2e-prod level on the
+    stand-in in the home-page layout: `./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest -Pacceptance.standinLayout=home-page`,
+    followed by `.github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest E2eProdTest`. Rename the
+    step, for example "Acceptance tests (run e2e-prod against the stand-in, home-page layout)". Rewrite its comment to name
+    PLAN-007/TASK-21, keep the no-network, no-account note (CP-003/NFR-6), and say that TASK-23 drops the -Pacceptance.standinLayout
+    flag when it makes home-page the stand-in''s default. Don''t change any test. Once that change is done, TASK-21 closes
+    Q-TASK-21-1 as "resolved by FLC-NNN" and lists the pipeline run as evidence for "The pull-request pipeline is green"..
+    Why: PLAN-007/TASK-21''s description says the five cases run on pull requests against the stand-in, and today the pipeline
+    runs only *ProdSmokeE2eProdTest*. Option B makes the pipeline do what the approved Plan says. It runs locally, needs no
+    network and no money, and can be undone by changing the one step back. Rejected: Option A (keep the smoke-only filter):
+    the five cases and ProdHomeLayoutSmokeE2eProdTest would never run on a pull request, which goes against the task description
+    (review F-1, F-4). Making the edit inside TASK-21: check_change.py refuses workflow changes in a test task, so it can''t
+    be done there.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1084
+  status: to_confirm
+  risk: unsettled question

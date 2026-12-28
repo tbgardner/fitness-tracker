@@ -1,0 +1,75 @@
+id: REV-TASK-21-r2
+type: review
+task: PLAN-007/TASK-21
+change_request: "pull request #1084"
+commit: "bdac01a4e82f1ba71b2187c3a99392859e5f4d3c"
+round: 2
+date: 2026-12-28
+packet: "a54a800817cd4623d3d858277958c58a8821dd1e8222a33315f537a0fac6ab54"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # TASK-21 covers no AC (type test)
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:52 `tst_007_tc_1_1_1 the bare address shows the home page, not the login screen, with a valid certificate`; unchanged since round 1."
+        - "Pull-request job step 'Acceptance tests (run e2e-prod against the stand-in, home-page layout)' (.github/workflows/pr-pipeline.yml:242-251) now runs it. Local run of the same commands: 13 tests, 0 failed."
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:63 `tst_007_tc_1_1_2 ...`: the case's three example rows exactly (:64); certificate, end address https://fiare.app and home page for each row."
+        - "Runs in the pull-request step at pr-pipeline.yml:242-251; passed locally."
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:76 `tst_007_tc_3_1_1 ...`: login screen at https://fiare.app/app, address stays under /app, none of the home page's pictures (:81). Passed locally."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:87 `tst_007_tc_3_4_1 ...`: the three example rows (:88), certificates, login screen, end address https://fiare.app/app with or without a slash (normal(), :24). Passed locally."
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:103 `tst_007_tc_6_1_2 ...`: /about does not redirect (:111); same text, three pictures (src and alt), links and 'Get started' (:116-122). Passed locally."
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-007-TC-6.3.1.md: given, when and then as the case states, steps, record and result. The evidence file is now `TST-007-TC-6.3.1-google-branding-<date>.png` (step 5)."
+  architecture_conformance:
+    - id: "ARCH-007 §3.1"
+      verdict: met
+      evidence:
+        - "Unchanged since round 1: the tests expect / and /about to show the home page, /app to lead to /app/ with the login screen, and www and http to lead to https://fiare.app."
+        - "ProdSmokeE2eProdTest.kt:48 opens ProdAddresses.APP (/app/) for the login screen (DoD item 2)."
+  findings:
+    - id: F-5
+      severity: note
+      about: ".github/workflows/pr-pipeline.yml:242-251 (from epic/BRF-007, FLC-153)"
+      text: "The pull-request step runs the whole e2e-prod level in the home-page layout when ProdHomePageE2eProdTest.kt is present, which it is on this branch. require-passing.sh needs every E2eProdTest result to pass. So the five cases, the smoke test and ProdHomeLayoutSmokeE2eProdTest all run on this change request. That answers round 1's F-4. The step came in by merge (bdac01a), not by a rebase, as _shared.md §7a asks."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
