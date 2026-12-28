@@ -170,8 +170,8 @@ No operation is added, changed or removed (`ARCH-008.openapi.yaml` is empty on p
 |---|---|---|
 | [CP-008/NFR-1](CP-008.md#nfr-1) | 300 ms of delay, then the next frame ([D-1](#d-1)) | ui tests on a set clock for every app wait: not there at 200 ms, there at 500 ms; browser tests for the two pages; the start of the apps once by hand on both phones |
 | [CP-008/NFR-2](CP-008.md#nfr-2) | No library, no file; drawn shapes ([D-2](#d-2), [D-6](#d-6)) | The size of the web build before the first task and after the last one, with the same build settings; the existing size check stays |
-| [CP-008/NFR-3](CP-008.md#nfr-3) | Words and announcements ([D-5](#d-5)), contrast of UXD-008 §7, one loop in 2.4 s. This also keeps [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7), which `check_architecture.py` reads as [CP-008/NFR-7](CP-008.md#nfr-7) | The accessibility scan in every ui run; a screen-reader pass before release |
-| [CP-008/NFR-4](CP-008.md#nfr-4) | Common code on all three platforms; SVG and CSS that every browser of the matrix has. This also keeps [CP-001/NFR-6](../../archive/fitness-tracker/CP-001.md#nfr-6), read as [CP-008/NFR-6](CP-008.md#nfr-6) | The ui tests on every target; the device and browser matrix |
+| [CP-008/NFR-3](CP-008.md#nfr-3) | Words and announcements ([D-5](#d-5)), contrast of UXD-008 §7, one loop in 2.4 s. This also keeps [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7), which `check_architecture.py` reads as `CP-008/NFR-7` | The accessibility scan in every ui run; a screen-reader pass before release |
+| [CP-008/NFR-4](CP-008.md#nfr-4) | Common code on all three platforms; SVG and CSS that every browser of the matrix has. This also keeps [CP-001/NFR-6](../../archive/fitness-tracker/CP-001.md#nfr-6), read as `CP-008/NFR-6` | The ui tests on every target; the device and browser matrix |
 | [CP-008/NFR-5](CP-008.md#nfr-5) | No AWS resource, no extra request (§11) | §11; a ui test that a second press sends no second request |
 
 ## 9. Security
@@ -242,4 +242,4 @@ None.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-28 | AI (Claude, project thread) | Initial draft from CP-008 v1 and UXD-008 v1. Approved on a decision card in the project thread on 2026-12-28 |
-| 2 | 2026-12-28 | AI (Claude, project thread) | Parent CP-008 v1 → v2: a month is loaded again (D-1). D-8 and §11.2: the three e2e cases also run in the usual deploy run, as the strategy of TST-008 says. No other decision, component or text changed. Both follow from the approval of TST-008 on a decision card in the project thread on 2026-12-28; v1 was approved the same day |
+| 2 | 2026-12-28 | AI (Claude, project thread) | Parent CP-008 v1 → v2: a month is loaded again (D-1). D-8 and §11.2: the three e2e cases also run in the usual deploy run, as the strategy of TST-008 says. Two links in §8 that led nowhere are plain text. No other decision, component or text changed. Both follow from the approval of TST-008 on a decision card in the project thread on 2026-12-28; v1 was approved the same day |
