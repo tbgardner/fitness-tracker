@@ -58,20 +58,19 @@ class RestAlertBlackboxE2eTest {
         assertEquals(1, notifications.count(pkg), "exactly one rest alert")
     }
 
-    private fun alertCase(testKey: String, name: String, leave: (BlackboxApp) -> Unit) =
-        afterSet2Rest(testKey) { app, start ->
-            // Given a rest of 0:15 running after set 2 of Back Squat, in the state shown
-            leave(app)
+    private fun alertCase(testKey: String, name: String, leave: (BlackboxApp) -> Unit) = afterSet2Rest(testKey) { app, start ->
+        // Given a rest of 0:15 running after set 2 of Back Squat, in the state shown
+        leave(app)
 
-            // When the rest ends
-            assertOneRestAlert(start)
+        // When the rest ends
+        assertOneRestAlert(start)
 
-            // Then the phone shows one rest alert that says "Rest over" and "Back Squat"
-            notifications.find("Rest over")
-            notifications.find(exercise)
-            app.screenshot("TC-5.1.2", name)
-            notifications.closeShade()
-        }
+        // Then the phone shows one rest alert that says "Rest over" and "Back Squat"
+        notifications.find("Rest over")
+        notifications.find(exercise)
+        app.screenshot("TC-5.1.2", name)
+        notifications.closeShade()
+    }
 
     @Test
     fun tst_006_tc_5_1_2_thePhoneIsLockedAndAfterTheRestEndsShowsOneRestAlertThatSaysRestOverAndBackSquat() =
@@ -87,11 +86,11 @@ class RestAlertBlackboxE2eTest {
 
     @Test
     fun tst_006_tc_5_1_2_lockedWithoutAConnectionAndAfterTheRestEndsThePhoneShowsOneRestAlertThatSaysRestOverAndBackSquat() =
-        alertCase(
-            "RestAlertBlackboxE2eTest.tc_5_1_2.offline",
-            "android-locked-offline",
-            { phone.setAirplaneMode(true) /* set after the rest started */; phone.lock() },
-        )
+        alertCase("RestAlertBlackboxE2eTest.tc_5_1_2.offline", "android-locked-offline") {
+            // airplane mode is set after the rest started
+            phone.setAirplaneMode(true)
+            phone.lock()
+        }
 
     @Test
     fun tst_006_tc_5_2_1_tappingTheRestAlertOpensTheWorkoutWithBackSquatAndTheRestAlertIsGone() =
