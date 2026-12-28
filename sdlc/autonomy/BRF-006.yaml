@@ -338,3 +338,18 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1072
   status: to_confirm
   risk: unsettled question
+- id: D-29
+  at: '2026-12-28T16:27:53Z'
+  kind: gate_approval
+  subject: FLC-101 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked FLC-101 v1 against the Fast lane rules 1-7 (conventions
+    §6), the fast-lane card''s Musts and the template, and checked its change (git diff origin/epic/BRF-006...HEAD) against
+    the record line by line. The record is `maintenance`: one Karma setting of the ui tests'' runner. It changes no behaviour,
+    artifact, case or assertion, and adds no cost, account, secret or platform setting. The diff is three added lines in tests/acceptance/build.gradle.kts,
+    which COMP-11 owns. They go directly after `config.pingTimeout = 60000;` in the generated compose-resources.js: two comment
+    lines and `config.browserNoActivityTimeout = 120000;`. That is exactly what `change` says. The origin gives a measured
+    cause (Karma''s 30 s no-activity limit and TC-7.1.1''s long silent clock advance) with a before/after reproduction, and
+    the definition of done can be checked. Verdict: approve.'
+  link: sdlc/reviews/gates/FLC-101-v1-r1.yaml
+  status: to_confirm
+  task: TASK-33

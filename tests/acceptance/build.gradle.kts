@@ -239,6 +239,9 @@ val generateKarmaConfig by tasks.registering {
             |// Karma drops a browser that doesn't answer its ping. The tests that enter 40 to 50 sets keep the page busy for about 5 s
             |// on the pipeline's machines, which is Karma's default limit, so the browser gets 60 s to answer.
             |config.pingTimeout = 60000;
+            |// Karma also drops a browser that reports nothing for 30 s, its default. A ui test reports only when it ends, and TC-7.1.1 of
+            |// TST-006 keeps the page busy for about 17 s on a fast machine, longer on the pipeline's, so the limit is 120 s (FLC-101).
+            |config.browserNoActivityTimeout = 120000;
             |config.browserConsoleLogOptions = { terminal: false };
             |
             """.trimMargin(),
