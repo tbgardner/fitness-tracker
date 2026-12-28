@@ -12,7 +12,7 @@ to change the priorities; remove an item once its Brief is approved.
 | 4 | [Link to the apps in the stores from the home page](#4-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
 | 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
 | 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
-| 7 | [Translate the app](#7-translate-the-app) | Idea |
+| 7 | [Translate the app into Romanian](#7-translate-the-app-into-romanian) | Idea |
 | 8 | [Push notifications](#8-push-notifications) | Idea |
 | 9 | [Schedule workouts and get reminders](#9-schedule-workouts-and-get-reminders) | Idea |
 | 10 | [Weekly and monthly recap](#10-weekly-and-monthly-recap) | Idea |
@@ -93,11 +93,12 @@ the app.
   what happens on a device without an email app, and whether the message is filled in with the app version and platform,
   which the user should see before sending.
 
-## 7. Translate the app
+## 7. Translate the app into Romanian
 
-Show the app in other languages than English (Tibi, 2026-12-28). Ranked here because the features after it add many new
-texts, which are easier to write for several languages from the start.
+Show the app in Romanian as well as English (Tibi, 2026-12-28). Ranked here because the features after it add many new
+texts, which are easier to write in both languages from the start.
 
+- Decided by Tibi: Romanian and English for now, so other languages may follow.
 - Changes an approved requirement: the UI is in English (CP-001/NFR-10).
 - Today only the longer messages are in a text file that can be translated. The labels of buttons and fields and the
   names of the months are written in the code, and the UI tests find the controls by these labels.
@@ -105,10 +106,10 @@ texts, which are easier to write for several languages from the start.
   or use them. Custom exercises stay as the user typed them.
 - Outside the app's screens: the home page, the privacy notice, the emails with codes, and the texts and screenshots in the
   stores.
-- Questions for the Brief: which languages, and which comes first; whether the exercise names are translated, and whether
-  the search then finds the English names too; whether the app follows the device's language or also has a setting; which
-  of the texts outside the app are included, the privacy notice above all; whether deleting an account still asks for the
-  word "DELETE"; and who checks the translations.
+- Questions for the Brief: whether the exercise names are translated, and whether the search then finds the English names
+  too; whether the app follows the device's language or also has a setting; which of the texts outside the app are
+  included, the privacy notice above all; whether deleting an account still asks for the word "DELETE"; and who checks the
+  translations.
 
 ## 8. Push notifications
 
