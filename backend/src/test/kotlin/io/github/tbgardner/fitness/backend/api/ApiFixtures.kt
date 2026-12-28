@@ -34,6 +34,8 @@ import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
 import io.github.tbgardner.fitness.backend.workout.ListPersonalRecords
 import io.github.tbgardner.fitness.backend.workout.ListWorkouts
+import io.github.tbgardner.fitness.backend.workout.SetTimes
+import io.github.tbgardner.fitness.backend.workout.TimedWorkout
 import io.github.tbgardner.fitness.backend.workout.UpdateWorkout
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import io.github.tbgardner.fitness.backend.workout.WorkoutStore
@@ -179,21 +181,29 @@ class InMemoryRestStore(private val profiles: ProfileStore) : RestStore {
 class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
     val items = mutableMapOf<Pair<String, String>, Workout>()
 
+    /** The set times of the workouts (ARCH-006 D-7), as stored with the workout item. */
+    val setTimes = mutableMapOf<Pair<String, String>, SetTimes>()
+
     override fun find(userId: String, workoutId: String) = items[userId to workoutId]
+
+    override fun findTimed(userId: String, workoutId: String) =
+        items[userId to workoutId]?.let { TimedWorkout(it, setTimes[userId to workoutId].orEmpty()) }
 
     override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate) =
         items.filterKeys { it.first == userId }.values.filter { it.localDate in from..to }
 
-    override fun create(userId: String, workout: Workout): Boolean {
+    override fun create(userId: String, workout: Workout, setTimes: SetTimes): Boolean {
         if (profiles.find(userId) == null) return false
         items[userId to workout.id] = workout
+        this.setTimes[userId to workout.id] = setTimes
         return true
     }
 
-    override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult {
+    override fun update(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
         if (profiles.find(userId) == null) return ChangeResult.NO_PROFILE
         if (items[userId to previous.id] != previous) return ChangeResult.CHANGED
         items[userId to previous.id] = updated
+        this.setTimes[userId to previous.id] = setTimes
         return ChangeResult.DONE
     }
 

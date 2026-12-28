@@ -8,6 +8,7 @@ import io.github.tbgardner.fitness.shared.calculation.mainMuscleGroups
 import io.github.tbgardner.fitness.shared.model.Workout
 import io.github.tbgardner.fitness.shared.model.WorkoutExercise
 import io.github.tbgardner.fitness.shared.model.WorkoutSet
+import io.github.tbgardner.fitness.shared.rest.keepSetTimes
 import io.github.tbgardner.fitness.shared.validation.SERVER_CLOCK_TOLERANCE
 import io.github.tbgardner.fitness.shared.validation.validateWorkout
 import kotlin.time.Clock
@@ -31,7 +32,8 @@ class UpdateWorkout(
         val caller = request.caller
         val id = workoutIdOf(request)
         workouts.find(caller.userId, id) ?: throw ApiError.notFound()
-        val input = workoutInputOf(request.body)
+        // The rule for keeping set times is applied before anything is stored (ARCH-006 D-7).
+        val input = keepSetTimes(workoutInputOf(request.body))
         val now = clock.now()
         validateWorkout(input, now, SERVER_CLOCK_TOLERANCE, visibleExercises.bodyweightIdsOf(input)).firstOrNull()?.let {
             throw ApiError(422, it.code, it.message ?: INVALID_INPUT_MESSAGE, it.field)
@@ -43,9 +45,12 @@ class UpdateWorkout(
         val muscleGroups = mainMuscleGroups(logged.map { exercises.getValue(it.exerciseId) })
         val updated =
             replaceWorkout(workouts, ensureProfile, caller, id) { previous ->
-                previous.copy(performedAt = input.performedAt, exercises = logged, mainMuscleGroups = muscleGroups, updatedAt = now)
+                TimedWorkout(
+                    previous.copy(performedAt = input.performedAt, exercises = logged, mainMuscleGroups = muscleGroups, updatedAt = now),
+                    setTimesOf(input),
+                )
             }
-        workoutResponse(200, updated, exercises)
+        workoutResponse(200, updated.workout, exercises, updated.setTimes)
     }
 }
 
@@ -58,14 +63,14 @@ internal fun replaceWorkout(
     ensureProfile: EnsureProfile,
     caller: Caller,
     id: String,
-    change: (Workout) -> Workout,
-): Workout {
+    change: (Workout) -> TimedWorkout,
+): TimedWorkout {
     var profileEnsured = false
     repeat(ATTEMPTS) {
         // 404 if it was deleted since.
         val previous = workouts.find(caller.userId, id) ?: throw ApiError.notFound()
         val updated = change(previous)
-        when (workouts.update(caller.userId, previous, updated)) {
+        when (workouts.update(caller.userId, previous, updated.workout, updated.setTimes)) {
             ChangeResult.DONE -> return updated
             ChangeResult.CHANGED -> Unit
             ChangeResult.NO_PROFILE -> {

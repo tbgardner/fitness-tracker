@@ -4,6 +4,20 @@ import io.github.tbgardner.fitness.shared.model.PerformanceItem
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Workout
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
+
+/**
+ * The set times (ARCH-006 D-7) of a workout: `[exercise][set]`, in the order of the workout. Shorter lists, or null entries, mean no
+ * time. Kept next to the shared `Workout` (whose sets have no such field) and only in the workout item, never in a performance item.
+ * ARCH-006 puts the field in the shared model (COMP-1); that is outside this task's paths (PLAN-006/TASK-13 open question Q-TASK-13-1).
+ */
+typealias SetTimes = List<List<Instant?>>
+
+/** A workout with its set times. */
+data class TimedWorkout(val workout: Workout, val setTimes: SetTimes = emptyList())
+
+/** The time of set [set] (0-based) of exercise [exercise] (0-based), or null. */
+internal fun SetTimes.timeOf(exercise: Int, set: Int): Instant? = getOrNull(exercise)?.getOrNull(set)
 
 /** The outcome of a transaction that changes an existing workout. */
 enum class ChangeResult {
@@ -31,6 +45,9 @@ interface WorkoutStore {
     /** The workout [workoutId] of [userId] (DES-001 AP-2), or null if that user has none with this id. */
     fun find(userId: String, workoutId: String): Workout?
 
+    /** Like [find], with the workout's set times. */
+    fun findTimed(userId: String, workoutId: String): TimedWorkout? = find(userId, workoutId)?.let { TimedWorkout(it) }
+
     /** The workouts of [userId] whose local date is in [from]..[to], both inclusive (DES-001 AP-1), in no particular order. */
     fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate): List<Workout>
 
@@ -39,15 +56,15 @@ interface WorkoutStore {
      * user's profile exists (§9 "Deleted accounts"). False when nothing is stored: there is no profile (or, for a store that checks
      * it, the id exists).
      */
-    fun create(userId: String, workout: Workout): Boolean
+    fun create(userId: String, workout: Workout, setTimes: SetTimes = emptyList()): Boolean
 
     /**
      * Like [create], but only when the user has no workout with this id (ARCH-005 D-1, AP-1); [WorkoutCreateResult.EXISTS] otherwise.
      * The default looks first and then creates; a store that can do it in one transaction overrides it.
      */
-    fun createOnce(userId: String, workout: Workout): WorkoutCreateResult = when {
+    fun createOnce(userId: String, workout: Workout, setTimes: SetTimes = emptyList()): WorkoutCreateResult = when {
         find(userId, workout.id) != null -> WorkoutCreateResult.EXISTS
-        create(userId, workout) -> WorkoutCreateResult.DONE
+        create(userId, workout, setTimes) -> WorkoutCreateResult.DONE
         else -> WorkoutCreateResult.NO_PROFILE
     }
 
@@ -56,7 +73,7 @@ interface WorkoutStore {
      * [previous] that [updated] does not overwrite are deleted, and those of [updated] are put. Also checks that the user's
      * profile exists (§9 "Deleted accounts") and that the stored workout is still [previous].
      */
-    fun update(userId: String, previous: Workout, updated: Workout): ChangeResult
+    fun update(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes = emptyList()): ChangeResult
 
     /**
      * Deletes [previous] and its performance items in one transaction (DES-001 D-6, AP-3), if the stored workout is still

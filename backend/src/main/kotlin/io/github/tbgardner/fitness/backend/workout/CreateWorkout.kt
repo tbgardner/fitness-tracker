@@ -13,6 +13,7 @@ import io.github.tbgardner.fitness.shared.model.Exercise
 import io.github.tbgardner.fitness.shared.model.Workout
 import io.github.tbgardner.fitness.shared.model.WorkoutExercise
 import io.github.tbgardner.fitness.shared.model.WorkoutSet
+import io.github.tbgardner.fitness.shared.rest.keepSetTimes
 import io.github.tbgardner.fitness.shared.validation.SERVER_CLOCK_TOLERANCE
 import io.github.tbgardner.fitness.shared.validation.validateWorkout
 import kotlinx.serialization.json.Json
@@ -39,6 +40,9 @@ private fun createWorkoutInputOf(body: String?): CreateWorkoutInputDto = try {
 } catch (e: IllegalArgumentException) {
     throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE)
 }
+
+/** The set times of [input] (ARCH-006 D-7), in the order of its exercises and sets; apply `keepSetTimes` to it first. */
+internal fun setTimesOf(input: WorkoutInputDto): SetTimes = input.exercises.map { e -> e.sets.map { it.finishedAt } }
 
 /** The form of a UUID, in either case. */
 private val UUID_FORM = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -82,7 +86,7 @@ class CreateWorkout(
         val sent = createWorkoutInputOf(request.body)
         // An id that is no UUID is 422 on that field (ARCH-005 D-1). Lower case is the form every path accepts.
         val id = sent.id?.let { if (UUID_FORM.matches(it)) it.lowercase() else throw invalidId() } ?: newId()
-        create(request.caller, id, WorkoutInputDto(sent.performedAt, sent.exercises))
+        create(request.caller, id, keepSetTimes(WorkoutInputDto(sent.performedAt, sent.exercises)))
     }
 
     private fun invalidId() = ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE, "$.id")
@@ -97,26 +101,30 @@ class CreateWorkout(
         }
         val muscleGroups = mainMuscleGroups(logged.map { exercises.getValue(it.exerciseId) })
         val workout = Workout(id, input.performedAt, logged, muscleGroups, createdAt = now, updatedAt = now)
-        workoutResponse(201, store(caller, workout), exercises)
+        val stored = store(caller, workout, setTimesOf(input))
+        workoutResponse(201, stored.workout, exercises, stored.setTimes)
     }
 
     /** Creates [workout]; if the caller has one with its id, replaces that one through the path of updateWorkout (ARCH-005 D-1). */
-    private fun store(caller: Caller, workout: Workout): Workout {
-        var result = workouts.createOnce(caller.userId, workout)
+    private fun store(caller: Caller, workout: Workout, setTimes: SetTimes): TimedWorkout {
+        var result = workouts.createOnce(caller.userId, workout, setTimes)
         if (result == WorkoutCreateResult.NO_PROFILE) {
             ensureProfile(caller)
-            result = workouts.createOnce(caller.userId, workout)
+            result = workouts.createOnce(caller.userId, workout, setTimes)
         }
         return when (result) {
-            WorkoutCreateResult.DONE -> workout
+            WorkoutCreateResult.DONE -> TimedWorkout(workout, setTimes)
             // The profile is gone again: account deletion removed it in the meantime.
             WorkoutCreateResult.NO_PROFILE -> throw ApiError.notFound()
             WorkoutCreateResult.EXISTS -> replaceWorkout(workouts, ensureProfile, caller, workout.id) { previous ->
-                previous.copy(
-                    performedAt = workout.performedAt,
-                    exercises = workout.exercises,
-                    mainMuscleGroups = workout.mainMuscleGroups,
-                    updatedAt = workout.updatedAt,
+                TimedWorkout(
+                    previous.copy(
+                        performedAt = workout.performedAt,
+                        exercises = workout.exercises,
+                        mainMuscleGroups = workout.mainMuscleGroups,
+                        updatedAt = workout.updatedAt,
+                    ),
+                    setTimes,
                 )
             }
         }

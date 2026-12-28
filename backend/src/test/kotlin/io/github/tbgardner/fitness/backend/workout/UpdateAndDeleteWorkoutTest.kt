@@ -216,12 +216,13 @@ class UpdateAndDeleteWorkoutTest {
                     userId: String,
                     previous: io.github.tbgardner.fitness.shared.model.Workout,
                     updated: io.github.tbgardner.fitness.shared.model.Workout,
+                    setTimes: SetTimes,
                 ): ChangeResult {
                     if (!raced) {
                         raced = true
                         workouts.items[userId to id] = previous.copy(updatedAt = previous.updatedAt + kotlin.time.Duration.parse("1s"))
                     }
-                    return workouts.update(userId, previous, updated)
+                    return workouts.update(userId, previous, updated, setTimes)
                 }
             }
 
