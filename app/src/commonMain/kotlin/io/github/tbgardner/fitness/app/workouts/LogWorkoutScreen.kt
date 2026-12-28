@@ -680,7 +680,8 @@ private fun ExerciseEntry(
             addSet.bringIntoView()
         }
     }
-    var changingRest by remember { mutableStateOf(false) }
+    // Closed again when the rest time goes away, as when the rest timer is turned off.
+    var changingRest by remember(restTime == null) { mutableStateOf(false) }
     Card {
         if (restTime == null) {
             CardTitle(name)

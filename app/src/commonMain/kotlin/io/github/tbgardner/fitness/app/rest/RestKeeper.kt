@@ -116,8 +116,21 @@ internal class RestKeeper(
     /** The user's own rest times by exercise id: the copy's, with the pending ones over them. */
     val ownTimes: Map<String, Int> get() = copy?.own.orEmpty() + pending.times.mapValues { it.value.seconds }
 
-    /** The rest time of [exerciseId] in seconds (CP-006/BR-4): the own one, else the predefined one, else the built-in 60 (ARCH-006 D-6). */
-    fun restTimeOf(exerciseId: String): Int = restTimeOf(exerciseId, ownTimes, copy?.predefined.orEmpty())
+    /** The rest time of [exerciseId] in seconds (CP-006/BR-4): the own one, else the predefined one, else the server's one for custom exercises, and 60 when the device has no copy (ARCH-006 D-6). */
+    fun restTimeOf(exerciseId: String): Int {
+        val answer = copy
+        // An id the server has no predefined time for is a custom exercise: it gets the server's time for them (ARCH-006 D-6).
+        val predefined = answer?.predefined.orEmpty().let {
+            if (answer != null &&
+                exerciseId !in it
+            ) {
+                it + (exerciseId to answer.predefinedCustom)
+            } else {
+                it
+            }
+        }
+        return restTimeOf(exerciseId, ownTimes, predefined)
+    }
 
     /** The copy of the last answer of the server, or null on a device that has none. */
     val lastAnswer: RestSettingsDto? get() = copy

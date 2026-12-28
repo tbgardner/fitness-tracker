@@ -128,7 +128,7 @@ private fun StepButton(drawn: String, label: String, enabled: Boolean, onTap: ()
     Box(
         Modifier
             .size(AppTheme.restTimerButtonSize)
-            .background(AppTheme.restTimerButtonFill, CircleShape)
+            .background(AppTheme.surfaceRaised, CircleShape) // the row stands on a card of `surface`, so the button needs the raised fill
             .onKeyEvent { event ->
                 val taps = event.key == Key.Enter || event.key == Key.Spacebar
                 if (enabled && taps && event.type == KeyEventType.KeyUp) latest()

@@ -84,6 +84,17 @@ class RestKeeperTest {
     }
 
     @Test
+    fun `a custom exercise gets the predefined time for custom exercises from the server, and 60 without a copy`() = runTest {
+        val f = fixture()
+        assertEquals(60, f.keeper.restTimeOf("custom-1"))
+        f.server.readAnswer = { f.server.kept().copy(predefinedCustom = 90) }
+        f.keeper.load()
+        runCurrent()
+        assertEquals(90, f.keeper.restTimeOf("custom-1"))
+        assertEquals(180, f.keeper.restTimeOf("back-squat"))
+    }
+
+    @Test
     fun `an answer never overwrites a pending change`() = runTest {
         val f = fixture()
         val answer = CompletableDeferred<RestSettingsDto>()
