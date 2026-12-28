@@ -64,3 +64,22 @@ dependencies {
     implementation(libs.androidx.test.ext.junit)
     implementation(libs.androidx.test.uiautomator)
 }
+
+// PLAN-007/TASK-19 (ARCH-007 D-6): installs the earlier app (built from the commit in .github/earlier-app-commit.txt with the dev
+// settings by .github/scripts/earlier-app.sh, cached by the workflow) on the running emulator, replacing the current app. The tests
+// of TC-5.3.1 and TC-5.3.2 run it first. Run: ./gradlew :acceptance-android-blackbox:installEarlierApp
+// -PearlierApp=<path> overrides the default build/earlier-app/earlier-app-debug.apk.
+val earlierApp = providers.gradleProperty("earlierApp")
+    .orElse(layout.buildDirectory.file("earlier-app/earlier-app-debug.apk").map { it.asFile.absolutePath })
+val adbExecutable = androidComponents.sdkComponents.adb
+tasks.register<Exec>("installEarlierApp") {
+    description = "Installs the earlier Android app (PLAN-007/TASK-19) on the running emulator."
+    group = "verification"
+    // Set at execution time: the SDK is looked up only when the task runs.
+    doFirst {
+        val apk = file(earlierApp.get())
+        check(apk.isFile) { "No earlier app at $apk: run .github/scripts/earlier-app.sh build first." }
+        // -r replaces the app of the same id, -t allows a debug build, -d allows the older version number of an earlier build.
+        commandLine(adbExecutable.get().asFile.absolutePath, "install", "-r", "-t", "-d", apk.absolutePath)
+    }
+}

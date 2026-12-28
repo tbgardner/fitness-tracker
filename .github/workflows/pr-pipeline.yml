@@ -407,7 +407,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/dev-turn.sh .github/scripts/test-dev-turn.sh .github/scripts/epic-contains-main.sh .github/scripts/check-stored-data.sh .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh
+        run: shellcheck .github/scripts/dev-turn.sh .github/scripts/test-dev-turn.sh .github/scripts/epic-contains-main.sh .github/scripts/check-stored-data.sh .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh .github/scripts/earlier-app.sh .github/scripts/test-earlier-app.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       # PLAN-004/TASK-14: the configuration the deploy passes to the app builds, run on sample stack outputs.
@@ -438,6 +438,9 @@ jobs:
         run: .github/scripts/test-check-secrets.sh
       - name: Dev stack properties (fixtures)
         run: .github/scripts/test-dev-stack-properties.sh
+      # PLAN-007/TASK-19: the earlier Android app's commit comes from one file; an app from the cache is not built again.
+      - name: Earlier Android app (script test)
+        run: .github/scripts/test-earlier-app.sh
       # FLC-078: a run waits for an earlier one that uses the shared dev accounts, never for a later one, and gives up in the end.
       - name: Wait for the shared dev accounts (faked gh)
         run: .github/scripts/test-wait-for-dev-accounts.sh
