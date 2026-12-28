@@ -13,6 +13,8 @@ import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
+import io.github.tbgardner.fitness.shared.api.ExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
@@ -27,6 +29,7 @@ import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.rest.TimerStore
 import io.ktor.client.engine.mock.MockEngine
@@ -219,6 +222,14 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     /** With it, getPreviousPerformance answers from [workouts] as the API does: the latest earlier workout with the exercise. */
     var derivePrevious = false
 
+    /**
+     * Exercises that the API lists besides [FakeExercises] (PLAN-006/TASK-15): catalogue exercises a case needs, and the custom
+     * exercises of the user, also one made through createExercise. A case that adds none sees the list as before.
+     */
+    val extraExercises = mutableListOf<ExerciseDto>()
+
+    private fun allExercises(): List<ExerciseDto> = FakeExercises.all + extraExercises
+
     /** The rest settings per account (PLAN-006/TASK-6): a case that sets none gets the predefined answer. */
     val rest = RestSettingsBook { serverClock.now() }
 
@@ -324,7 +335,7 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                 val exerciseId = path.removePrefix("/rest-settings/exercises/")
                 val sent = ApiJson.decodeFromString<RestTimeInputDto>(body)
                 when {
-                    !rest.knows(exerciseId) ->
+                    !rest.knows(exerciseId) && extraExercises.none { it.id == exerciseId } ->
                         respond("""{"code":"NOT_FOUND","message":"no such exercise"}""", HttpStatusCode.NotFound, json)
                     sent.seconds !in 15..600 || sent.seconds % 15 != 0 ->
                         respond(
@@ -335,7 +346,19 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                     else -> respond(ApiJson.encodeToString(rest.setTime(account, exerciseId, sent.seconds, sent.changedAt)), headers = json)
                 }
             }
-            path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
+            path == "/exercises" && method == HttpMethod.Post -> {
+                val sent = ApiJson.decodeFromString<ExerciseInputDto>(body)
+                val created = ExerciseDto(
+                    id = "custom-" + sent.name.trim().lowercase().replace(' ', '-'),
+                    name = sent.name.trim(),
+                    mainMuscleGroup = sent.mainMuscleGroup,
+                    secondaryMuscleGroup = sent.secondaryMuscleGroup,
+                    source = ExerciseSource.CUSTOM,
+                )
+                extraExercises += created
+                respond(ApiJson.encodeToString(created), HttpStatusCode.Created, json)
+            }
+            path == "/exercises" -> respond(ApiJson.encodeToString(allExercises()), headers = json)
             path.endsWith("/previous-performance") -> respond(
                 ApiJson.encodeToString(
                     PreviousPerformanceResultDto.serializer(),
@@ -414,7 +437,7 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
         performedAt = input.performedAt,
         localDate = input.performedAt.localDate,
         exercises = input.exercises.map { entry ->
-            val exercise = FakeExercises.all.first { it.id == entry.exerciseId }
+            val exercise = allExercises().first { it.id == entry.exerciseId }
             WorkoutExerciseDto(entry.exerciseId, entry.sets, exercise.name, exercise.mainMuscleGroup)
         },
         createdAt = input.performedAt.instant,
