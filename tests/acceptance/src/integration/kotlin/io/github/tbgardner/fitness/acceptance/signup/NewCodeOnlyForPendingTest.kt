@@ -30,7 +30,7 @@ class NewCodeOnlyForPendingTest(private val row: Row) {
         // Given the email in the table
         val given = rowAccount(row.email, row.account)
         // (the pending account whose new code marks when the row's code would have been stored)
-        val marker = pendingAccount("pending.user@example.com")
+        val marker = fixedPendingAccount("pending.user@example.com", label = "marker of ${row.account}")
         val app = App()
         assertStatus(given.status, given.email, "before: the row's account")
 

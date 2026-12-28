@@ -26,7 +26,8 @@ class WrongCodeSameErrorTest(private val row: Row) {
     @Test
     fun tc_1_9_1_wrongCodeInVerifyYourEmailGivesTheSameErrorForEveryEmail() = signUpTest {
         // Given the account in the table
-        val given = rowAccount(row.email, row.account)
+        val given =
+            if (row.code == RowCode.CodeThatVerifiedIt) newVerifiedRowAccount(row.email) else rowAccount(row.email, row.account)
         val code = row.code.resolve(given)
         if (row.account == Account.PENDING) requireNotSent(code, given.newestCode)
         val app = App()

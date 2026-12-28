@@ -27,7 +27,7 @@ class CodeEntryAfterSignUpTest {
     @Test
     fun tc_1_3_2_wrongVerificationCodeLeavesTheAccountUnverified() = signUpTest {
         // Given a pending account for wrong.code@example.com with password Lift2026, with no app restart since sign-up
-        val account = pendingAccount("wrong.code@example.com", "Lift2026")
+        val account = fixedPendingAccount("wrong.code@example.com", "Lift2026")
         requireNotSent(CODE_NOT_SENT, CodeCatcher.newestVerifyCode(account.email))
         assertStatus(AccountStatus.PENDING, account.email, "before: the account is pending")
 
@@ -44,7 +44,7 @@ class CodeEntryAfterSignUpTest {
     fun tc_1_11_1_correctCodeAfterTooManyAttemptsOnTheCodeEntryAfterSignUp() = signUpTest {
         // Given a pending account for busy.user@example.com with password Lift2026, no app restart since sign-up,
         // and wrong codes entered on the code entry shown after sign-up until too many attempts
-        val account = pendingAccount("busy.user@example.com", "Lift2026")
+        val account = fixedPendingAccount("busy.user@example.com", "Lift2026")
         val client = account.app.client
         val newest = account.signUpCode
         repeatUntilTooManyAttempts("wrong codes on the code entry after sign-up") {
@@ -65,7 +65,7 @@ class CodeEntryAfterSignUpTest {
     fun tc_1_12_1_newCodeOnTheCodeEntryAfterSignUpIsEmailed() = signUpTest {
         // Given a pending account for again.user@example.com with password Lift2026, on the code entry shown after sign-up
         // (no app restart)
-        val account = pendingAccount("again.user@example.com", "Lift2026")
+        val account = fixedPendingAccount("again.user@example.com", "Lift2026")
 
         // When the user asks for a new code
         val result = account.app.client.resendCode(account.email)

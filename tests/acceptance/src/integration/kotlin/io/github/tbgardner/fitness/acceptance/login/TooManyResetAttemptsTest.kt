@@ -81,7 +81,8 @@ class TooManyResetCodeAttemptsTest(private val row: Row) {
     fun tc_2_8_2_resetCodeAfterTooManyAttemptsGivesTheSameErrorForEveryEmail() = signUpTest {
         // Given the account in the table, a reset code asked for its email, and wrong reset codes entered with the new
         // password Squat2027 until too many attempts
-        val given = rowAccount(row.email, row.account)
+        // (a brand-new one when a reset code must reach it: Cognito sends no more for a while after an earlier run's attempts)
+        val given = if (row.account == Account.VERIFIED) newVerifiedRowAccount(row.email) else rowAccount(row.email, row.account)
         val app = App()
         val asked = app.client.startPasswordReset(given.email)
         val sent = if (row.account == Account.VERIFIED) {
