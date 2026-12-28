@@ -1,0 +1,85 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-006/TASK-19's Q-TASK-19-3.
+
+id: FLC-100
+version: 1
+type: maintenance          # two test names only: no behaviour, no artifact, no case and no assertion changes
+title: "Take the dot out of the names of the two TC-1.3.2 tests"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-006/Q-TASK-19-3]
+origin: >
+  PLAN-006/TASK-19's Q-TASK-19-3 (needs_change_in acceptance_tests), on its change request #1052: the two TC-1.3.2 tests have a dot in
+  their names ("06.00", "05.59"), so the gate, check_cases.py, finds no test named after TC-1.3.2. The human's answer: rename the two
+  tests so that the times have no dot ("06-00", "05-59"). The bodies stay exactly as they are, no assertion, data or other test changes,
+  and sdlc/tools/check_cases.py is not changed.
+
+  The cause, seen in the JUnit results: the browser test run splits a test's full name at its last dot. The two tests were reported as
+  "00, 12 hours are allowed" and "59", and the part with the case id ended up in the class name, where the gate doesn't look. The cases
+  must be found by name (conventions: Test design rule 8). The tests follow TST-006/TC-1.3.2, whose examples 06:00 (offered) and
+  05:59 (not offered) stay in the bodies. No other test name under tests/acceptance/src has a dot.
+
+  Measured with `./gradlew :acceptance:wasmJsBrowserTest --tests '*RestTimerSwitchUiTest*'` (13 tests, Playwright's headless Chromium
+  159), then check_cases.py on PLAN-006 with --current TASK-19 --levels ui. (1) epic/BRF-006 at 7949932c, before the change: "TC-1.3.2:
+  required (implemented by TASK-19) but no test is named after it". (2) The same commit with this change: both tests are reported under
+  their full names and matched to TC-1.3.2. They fail, before and after the change, because TASK-19 builds the switch; without --current
+  TASK-19 the case is pending, so this change can merge first. The same 11 of the 13 tests fail before and after. (3) TASK-19's commit
+  c72e0e6e with this change, in a local copy that was not pushed: both tests pass, and the gate reports nothing for TC-1.3.2.
+created: 2026-12-28
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []           # CP-006/US-1.AC-3, which the case verifies, doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-006/TC-1.3.2]    # only the names of its two tests
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: two lines
+
+artifact_changes: []
+
+task:
+  id: FLC-100/TASK-1
+  title: "Take the dot out of the names of the two TC-1.3.2 tests"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-006/TC-1.3.2]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "TST-006 TC-1.3.2"
+    - "PLAN-006/TASK-19"
+  change: >
+    In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestTimerSwitchUiTest.kt, two function names:
+
+    1. Line 254: `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28 at 06.00, 12 hours are allowed` becomes
+    `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28 at 06-00, 12 hours are allowed`.
+
+    2. Line 258: `tst_006_tc_1_3_2 the rest timer is not offered for a workout dated 2026-12-28 at 05.59` becomes
+    `tst_006_tc_1_3_2 the rest timer is not offered for a workout dated 2026-12-28 at 05-59`.
+
+    Unchanged: the bodies, offeredFor("2026-12-28 06:00", offered = true) and offeredFor("2026-12-28 05:59", offered = false), every
+    other test, and sdlc/tools/check_cases.py.
+  definition_of_done:
+    - "The diff outside this record is the two function names; no body, assertion, data or other test changes"
+    - "The JUnit results name both tests in full, starting with tst_006_tc_1_3_2; before the change they named them \"00, 12 hours are allowed\" and \"59\""
+    - "On epic/BRF-006 without TASK-19's work, TC-1.3.2 is pending in check_cases.py, not an error"
+    - "ktlintCheck and the sdlc validators pass"
+    - "With this change merged into TASK-19's branch, its agent reruns check_cases.py with --current TASK-19: TC-1.3.2 matches both tests, and they pass"
+    - "Q-TASK-19-3 is closed on PLAN-006/TASK-19's change request (#1052) as resolved by FLC-100"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
