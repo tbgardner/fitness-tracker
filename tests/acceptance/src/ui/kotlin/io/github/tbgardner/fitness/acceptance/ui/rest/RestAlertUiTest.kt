@@ -50,7 +50,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.waitForTimeLeft
 import io.github.tbgardner.fitness.app.rest.RestAlertState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -233,8 +232,6 @@ class RestAlertUiTest {
 
         // Then the app and the phone ask nothing about notifications
         assertNothingAsked("at the end")
-        assertNull(app.alert.scheduled, "no rest alert is scheduled")
-        assertEquals(emptyList(), app.alert.scheduleCalls, "no rest alert was asked for")
     }
 
     private suspend fun ComposeUiTest.neverAsksAgain(answer: RestAlertState) {

@@ -2,8 +2,10 @@
 
 package io.github.tbgardner.fitness.acceptance.ui.support
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import kotlin.test.assertEquals
@@ -64,7 +67,20 @@ fun ComposeUiTest.chooseRestOver() {
 }
 
 /** What [sampleRest] drew: the frames of the node that flashes, and the frames of each node that must stay as it is. */
-class Sampled(val flashing: List<Frame>, val still: List<List<Frame>>)
+class Sampled(val flashing: List<Frame>, val still: List<List<Frame>>, val outside: List<List<Int>> = emptyList())
+
+private fun SemanticsNode.holdsLabel(label: String): Boolean =
+    config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == label } || children.any { it.holdsLabel(label) }
+
+/** The row that flashes: the nearest group around [node] that holds the button "Restart" too, else the node itself. */
+private fun rowAround(node: SemanticsNode): Rect {
+    var up: SemanticsNode? = node
+    while (up != null) {
+        if (up.holdsLabel(RestRowTexts.RESTART)) return up.boundsInRoot
+        up = up.parent
+    }
+    return node.boundsInRoot
+}
 
 /**
  * Draws [flashing] and each of [still] at steps of the set [clock]: the first frames at the clock's time now, then [steps] more, each
@@ -76,6 +92,7 @@ fun ComposeUiTest.sampleRest(
     still: List<SemanticsNodeInteraction> = emptyList(),
     step: Duration = 100.milliseconds,
     steps: Int = 50,
+    outsideRow: Boolean = false,
 ): Sampled {
     fun colourOf(node: SemanticsNodeInteraction): Int {
         val image = node.captureToImage().toPixelMap()
@@ -83,12 +100,27 @@ fun ComposeUiTest.sampleRest(
     }
     val flash = mutableListOf<Frame>()
     val others = still.map { mutableListOf<Frame>() }
+    val outside = mutableListOf<List<Int>>()
+    val grid = 12
     repeat(steps + 1) { i ->
         if (i > 0) moveClock(clock, step)
         flash += Frame(clock.now(), colourOf(flashing()))
         still.forEachIndexed { n, node -> others[n] += Frame(clock.now(), colourOf(node)) }
+        if (outsideRow) {
+            // A grid of points of the whole screen that lie outside the flashing row (the row's own pixels may change).
+            val row = rowAround(flashing().fetchSemanticsNode())
+            val image = onRoot().captureToImage().toPixelMap()
+            outside += (0 until grid).flatMap { gx ->
+                (0 until grid).map { gy ->
+                    val x = (image.width * (gx + 0.5f) / grid).toInt()
+                    val y = (image.height * (gy + 0.5f) / grid).toInt()
+                    val inRow = x >= row.left - 2 && x <= row.right + 2 && y >= row.top - 2 && y <= row.bottom + 2
+                    if (inRow) 0 else image[x, y].toArgb()
+                }
+            }
+        }
     }
-    return Sampled(flash, others)
+    return Sampled(flash, others, outside)
 }
 
 /** The moments at which the colour of the node changed. */
@@ -115,8 +147,16 @@ fun assertNoFlash(frames: List<Frame>) {
     assertEquals(0, frames.changes(), "nothing flashes: the colour of the row stays the same")
 }
 
-/** The rest of the screen stays as it is: each of the nodes drawn in [still] never changes its colour. */
+/**
+ * The rest of the screen stays as it is: each of the nodes drawn in [still] never changes its colour, and the points of the whole
+ * screen outside the row stay the same in every frame (when they were sampled).
+ */
 fun assertRestOfScreenStill(sampled: Sampled) {
+    sampled.outside.drop(1).forEachIndexed { i, points ->
+        val first = sampled.outside.first()
+        val changed = points.indices.filter { points[it] != first[it] && first[it] != 0 && points[it] != 0 }
+        assertTrue(changed.isEmpty(), "the screen outside the row stays as it is: frame ${i + 1} differs at points $changed")
+    }
     sampled.still.forEachIndexed { n, frames -> assertEquals(0, frames.changes(), "the rest of the screen stays as it is (part ${n + 1})") }
 }
 

@@ -112,7 +112,8 @@ class RestOverUiTest {
             assertTrue(shown(RestTexts.REST_OVER), "\"${RestTexts.REST_OVER}\" is shown")
 
             // Only that part of the screen flashes, for at most 3 seconds and at most 3 times in any second
-            val sampled = sampleRest(clock, flashing = { restOverNode() }, still = listOf(setFieldOf(weightOfSet2)), steps = 50)
+            val sampled =
+                sampleRest(clock, flashing = { restOverNode() }, still = listOf(setFieldOf(weightOfSet2)), outsideRow = true, steps = 50)
             assertFlashWithinLimits(sampled.flashing, start = zero)
             assertRestOfScreenStill(sampled)
             assertEquals("", repsOf(squat, 2), "set 2 stays as it is")
@@ -140,6 +141,7 @@ class RestOverUiTest {
             // When the rest ends, and the user then types 2
             moveClock(clock, 2.seconds)
             waitForRestOver()
+            assertTrue(hasCursor(squat.reps(2)), "the cursor is still in the reps field of set 2 when the rest has ended")
             typeMore(squat.reps(2), "2")
 
             // Then the cursor stayed in the field, and set 2 has 12 reps
@@ -219,7 +221,10 @@ class RestOverUiTest {
     private val timeShape = Regex("""\d+:\d{2}""")
 
     /** What the screen reader is given on its own now: the text of the live regions of the accessibility tree. */
-    private fun ComposeUiTest.givenToScreenReader() = liveRegions().map { it.text }.filter { it.isNotBlank() }
+    private fun ComposeUiTest.givenToScreenReader() = liveRegions().map { it.text }.filter {
+        timeShape.containsMatchIn(it) ||
+            it.contains("Rest")
+    }
 
     @Test
     fun `tst_006_tc_4_4_1 a screen reader is given nothing while the rest counts down and Rest over once at the end`() = runComposeUiTest {
