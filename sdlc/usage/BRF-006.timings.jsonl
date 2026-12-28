@@ -79,3 +79,12 @@
 {"at": "2026-12-28T06:57:32Z", "subject": "TASK-8", "phase": "agent", "name": "reviewer", "seconds": 56.2, "brief": "BRF-006", "task": "PLAN-006/TASK-8", "work": "review", "round": 2, "result": "pass"}
 {"at": "2026-12-28T07:00:21Z", "subject": "TASK-8", "phase": "pipeline_wait", "name": "#1003", "seconds": 168.9, "brief": "BRF-006", "task": "PLAN-006/TASK-8", "result": "pass"}
 {"at": "2026-12-28T07:05:49Z", "subject": "PLAN-006", "phase": "branch_wait", "name": "epic/BRF-006 after ce8c9f4", "seconds": 319.5, "brief": "BRF-006", "task": "PLAN-006/TASK-8"}
+{"at": "2026-12-28T07:06:49Z", "subject": "Records: PLAN-006/TASK-8 (#1004)", "phase": "pipeline_wait", "name": "#1004", "seconds": 53.3, "brief": "BRF-006", "task": "PLAN-006/TASK-8", "result": "pass"}
+{"at": "2026-12-28T07:08:42Z", "subject": "TASK-4", "phase": "agent", "name": "coder", "seconds": 104.3, "brief": "BRF-006", "task": "PLAN-006/TASK-4", "work": "implementation", "result": "pass"}
+{"at": "2026-12-28T07:08:44Z", "subject": "TASK-4", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-006", "task": "PLAN-006/TASK-4", "result": "pass"}
+{"at": "2026-12-28T07:08:49Z", "subject": "TASK-4", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.5, "brief": "BRF-006", "task": "PLAN-006/TASK-4", "result": "pass"}
+{"at": "2026-12-28T07:08:56Z", "subject": "TASK-4", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 7.0, "brief": "BRF-006", "task": "PLAN-006/TASK-4", "result": "pass"}
+{"at": "2026-12-28T07:08:58Z", "subject": "TASK-4", "phase": "push", "name": "git push", "seconds": 1.9, "brief": "BRF-006", "task": "PLAN-006/TASK-4", "result": "pass"}
+{"at": "2026-12-28T07:10:09Z", "subject": "TASK-4", "phase": "agent", "name": "reviewer", "seconds": 67.6, "brief": "BRF-006", "task": "PLAN-006/TASK-4", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-28T07:13:31Z", "subject": "TASK-4", "phase": "pipeline_wait", "name": "#1005", "seconds": 201.0, "brief": "BRF-006", "task": "PLAN-006/TASK-4", "result": "pass"}
+{"at": "2026-12-28T07:19:00Z", "subject": "PLAN-006", "phase": "branch_wait", "name": "epic/BRF-006 after 76199b7", "seconds": 320.1, "brief": "BRF-006", "task": "PLAN-006/TASK-4"}
