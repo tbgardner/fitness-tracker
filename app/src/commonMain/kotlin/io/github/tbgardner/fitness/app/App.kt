@@ -20,6 +20,11 @@ import io.github.tbgardner.fitness.app.auth.SigningInScreen
 import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
+import io.github.tbgardner.fitness.app.rest.LocalRestAlert
+import io.github.tbgardner.fitness.app.rest.LocalTimerStore
+import io.github.tbgardner.fitness.app.rest.RestAlert
+import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
+import io.github.tbgardner.fitness.app.rest.rememberDeviceTimerStore
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
 import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
@@ -35,6 +40,7 @@ import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
 import io.github.tbgardner.fitness.shared.draft.DraftStore
+import io.github.tbgardner.fitness.shared.rest.TimerStore
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
@@ -58,6 +64,9 @@ import kotlin.time.ExperimentalTime
  * goes on as after any provider sign-in. [onProviderStart] tells the platform which screen a provider sign-in starts from, so
  * that a page that leaves can be brought back to it. [draftStore] keeps the drafts of workouts (ARCH-005 D-5), the platform's by
  * default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29).
+ * [timerStore] keeps the rest timer's data beside the drafts (ARCH-006 §3.1) and [restAlert] alerts when a rest ends while the app
+ * is closed; the defaults are the platform's store and an alert that is not available. They are provided as [LocalTimerStore] and
+ * [LocalRestAlert]; no screen uses them yet.
  */
 @Composable
 fun App(
@@ -70,8 +79,10 @@ fun App(
     providerCallback: ProviderCallback? = null,
     onProviderStart: (fromSignUp: Boolean) -> Unit = {},
     draftStore: DraftStore = rememberDeviceDraftStore(),
+    timerStore: TimerStore = rememberDeviceTimerStore(),
+    restAlert: RestAlert = UnavailableRestAlert,
 ) {
-    CompositionLocalProvider(LocalDraftStore provides draftStore) {
+    CompositionLocalProvider(LocalDraftStore provides draftStore, LocalTimerStore provides timerStore, LocalRestAlert provides restAlert) {
         ProvideAppTheme {
             ProvideAppTime(clock, timeZone) {
                 val session by cognitoClient.session.collectAsState()
