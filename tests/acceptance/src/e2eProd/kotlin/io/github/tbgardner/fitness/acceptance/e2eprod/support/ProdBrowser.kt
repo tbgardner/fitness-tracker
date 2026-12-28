@@ -73,4 +73,5 @@ fun <T> prodBrowser(caseId: String, target: ProdTarget = ProdTarget.current, blo
  * script in the page, because the home page has a script and a "Log in" link too (PLAN-007/TASK-5, ARCH-007 §13). CloudFront's own
  * redirect page and the home page have no such button.
  */
-fun showsLoginScreen(body: String): Boolean = Regex("<button\\b[^>]*>\\s*Log in\\s*</button>", RegexOption.IGNORE_CASE).containsMatchIn(body)
+fun showsLoginScreen(body: String): Boolean =
+    Regex("<button\\b[^>]*>\\s*Log in\\s*</button>", RegexOption.IGNORE_CASE).containsMatchIn(body)

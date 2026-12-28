@@ -19,8 +19,11 @@ class WebLoginCopy private constructor(private val refreshToken: String, val use
      * A new app (a COMP-1 client with its own in-memory storage) that holds only the copy, as the web does after a reload: no access
      * token yet, so its first request refreshes it with Cognito.
      */
-    fun restoredApp(): App =
-        App(InMemoryTokenStorage().also { it.seed(StoredTokens(accessToken = "", idToken = "", refreshToken = refreshToken, userId = userId, email = email)) })
+    fun restoredApp(): App = App(
+        InMemoryTokenStorage().also {
+            it.seed(StoredTokens(accessToken = "", idToken = "", refreshToken = refreshToken, userId = userId, email = email))
+        },
+    )
 
     /** A client of the HTTP API that gets its access token from [app], through its refresh. Close it when done. */
     fun apiClient(app: App = restoredApp()): FitnessApiClient =

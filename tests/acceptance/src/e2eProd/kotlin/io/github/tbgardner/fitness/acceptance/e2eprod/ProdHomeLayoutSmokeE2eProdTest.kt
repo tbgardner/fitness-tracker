@@ -23,7 +23,10 @@ class ProdHomeLayoutSmokeE2eProdTest {
             val target = StandInTarget(standIn)
             val root = ProdDriver.get(ProdAddresses.WEB + "/", target)
             assertEquals(200, root.status, "the root is answered")
-            assertTrue(!showsLoginScreen(root.body), "the home page is not taken for the web app, although it has a script and a Log in link")
+            assertTrue(
+                !showsLoginScreen(root.body),
+                "the home page is not taken for the web app, although it has a script and a Log in link",
+            )
             assertEquals(root.body, ProdDriver.get(ProdAddresses.ABOUT, target).body, "/about is the same page")
             assertEquals(root.body, ProdDriver.get(ProdAddresses.ABOUT + "/", target).body, "/about/ is the same page")
 
