@@ -19,6 +19,7 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.seeCalendarWithWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeHomePage
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeLoginScreenAtAppAddress
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeNoDotInside
+import io.github.tbgardner.fitness.acceptance.e2e.support.signOutAndNoteTime
 import io.github.tbgardner.fitness.acceptance.e2e.support.storedLoginEnd
 import io.github.tbgardner.fitness.acceptance.e2e.support.useTheAppEveryDayUntil
 import io.github.tbgardner.fitness.acceptance.e2e.support.workoutDaysShown
@@ -80,9 +81,9 @@ class RememberedLoginE2eTest {
     fun `tst_007_tc_4_1_2 a remembered login opens the calendar from every address of the site`() =
         e2eTest("TC-4.1.2") { accounts, newVisitor ->
             // The case's addresses are read as the address of the stack under test (TST-007 strategy): dev has no www address, so dev
-            // runs the http:// row; the www rows run on the local stand-in and on prod, where the address rules are the real ones.
-            val host = URI(DevStack.WEB_APP_URL).host
-            val wwwExists = !host.startsWith("dev.")
+            // runs the http:// row. The www rows run where the real www address leads to the site under test: the local stand-in once
+            // its harness serves those hosts (ACCEPTANCE_WWW_ADDRESSES=true, Q-TASK-9-1), and prod.
+            val wwwExists = System.getenv("ACCEPTANCE_WWW_ADDRESSES") == "true"
             val rows =
                 buildList {
                     add("http-fiare-app" to "http://" + URI(DevStack.WEB_APP_URL).authority)
@@ -162,9 +163,16 @@ class RememberedLoginE2eTest {
             // Given Ana logged in at 08:00 on day 0, has used the app every day since, the last time at 07:55 on day 30, and did
             // not log out
             val visitor = newVisitor("TC-4.2.1")
+            val beforeLogin = visitor.clockNow()
             visitor.logInAna(accounts, ana(accounts), visitor.daysAgo(1), DotWorkout.SQUAT)
-            // The end of the login is what the web keeps (ARCH-007 §3.1): exactly 30 days after the login.
+            val afterLogin = visitor.clockNow()
+            // The end of the login is what the web keeps (ARCH-007 §3.1). It is 30 days after the login, not more and not less:
+            // the login happened between the two readings of the page's clock.
             val end = visitor.storedLoginEnd()
+            assertTrue(
+                end >= beforeLogin.plus(Duration.ofDays(30)) && end <= afterLogin.plus(Duration.ofDays(30)),
+                "the login ends 30 days after it, but ends at $end (login between $beforeLogin and $afterLogin)",
+            )
             visitor.useTheAppEveryDayUntil(end.minus(Duration.ofMinutes(5)))
 
             // When she opens https://fiare.app at 08:00 on day 30, exactly 30 days after she logged in, and then https://fiare.app/app
@@ -213,12 +221,13 @@ class RememberedLoginE2eTest {
         visitor.useTab(tab1)
 
         // When she logs out in tab 1, and nobody touches tab 2
-        visitor.signOut()
+        val loggedOutAt = visitor.signOutAndNoteTime()
         visitor.seeLoginScreen()
 
-        // Then within 5 seconds tab 2 shows the login screen and no workout data
+        // Then within 5 seconds of the log-out tap tab 2 shows the login screen and no workout data
+        val left = WITHIN_MS - (System.nanoTime() - loggedOutAt) / 1_000_000.0
         tab2.page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN).setExact(true)).first()
-            .waitFor(Locator.WaitForOptions().setTimeout(WITHIN_MS))
+            .waitFor(Locator.WaitForOptions().setTimeout(maxOf(left, 1.0)))
         assertEquals(0, workoutDaysShown(tab2.page), "tab 2 shows no workout data")
         visitor.useTab(tab2)
         visitor.screenshot("tab-2-after")

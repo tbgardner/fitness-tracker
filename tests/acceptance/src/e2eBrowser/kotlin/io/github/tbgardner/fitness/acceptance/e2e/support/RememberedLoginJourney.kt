@@ -176,3 +176,13 @@ suspend fun Visitor.logInAna(accounts: Accounts, email: String, isoDate: String,
     logIn(email, FIXED_PASSWORD)
     seeSignedIn()
 }
+
+/** [Visitor.signOut], but returns [System.nanoTime] at the tap on "Log out", where "within 5 seconds" starts (CP-007/US-4.AC-4). */
+fun Visitor.signOutAndNoteTime(): Long {
+    seeSignedIn()
+    click(Texts.PROFILE)
+    page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(AccountTexts.DELETE_ACCOUNT)).first().waitFor()
+    val tapped = System.nanoTime()
+    click("Log out")
+    return tapped
+}
