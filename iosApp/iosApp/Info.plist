@@ -37,6 +37,10 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Export compliance: the app encrypts only with what iOS provides (HTTPS, Keychain); its own SHA-256 and HMAC only serve
+	     the sign-in and encrypt nothing. App Store Connect then doesn't ask at each build. Check again when a library that encrypts is added. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<!-- DES-002 D-3: dark only. The system draws the window, the launch screen and the status bar icons as in dark mode. -->
