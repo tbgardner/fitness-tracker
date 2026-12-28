@@ -21,8 +21,13 @@ export interface PrivacyPage {
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
+/** The privacy page of this checkout, read from `web/privacy/privacy.html`: its text and its version (TST-006 infra). */
 export function privacyPage(): PrivacyPage {
-  const html = readRepoFile(...PRIVACY_PAGE);
+  return parsePrivacyPage(readRepoFile(...PRIVACY_PAGE));
+}
+
+/** The text and the version of a privacy page given as HTML: the file's, or any other copy of it. */
+export function parsePrivacyPage(html: string): PrivacyPage {
   const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
   const version = /<meta\s+name\s*=\s*"privacy-notice-version"\s+content\s*=\s*"([^"]*)"/.exec(withoutComments)?.[1];
   const text = withoutComments
