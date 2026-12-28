@@ -5,6 +5,7 @@ import * as path from 'path';
 import { App, Stack } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { ENVIRONMENTS, REGION } from '../../lib/config';
+import { buildApp } from '../../bin/fitness';
 import { FitnessStack } from '../../lib/fitness-stack';
 import { FitnessWebHosting, INLINE_SCRIPT_FILES } from '../../lib/web-hosting/fitness-web-hosting';
 import { inlineScriptHashes, inlineScripts, scriptHash } from '../../lib/web-hosting/security-headers';
@@ -119,15 +120,30 @@ describe('inline script hashes follow the files', () => {
   });
 });
 
-describe.each(ENVIRONMENTS)('%s stack', (environmentName) => {
-  test('connects only to its own API, Cognito and sign-in hosts', () => {
+describe.each([
+  ['dev', 'api.dev.fiare.app', 'auth.dev.fiare.app'],
+  ['prod', 'api.fiare.app', 'auth.fiare.app'],
+])('%s stack as deployed (with its certificates)', (name, apiHost, authHost) => {
+  test('connects only to its own address, API, Cognito and sign-in host', () => {
+    const stack = buildApp(new App()).node.findChild(`fitness-${name}`) as FitnessStack;
+    const csp = directives(policyOf(Template.fromStack(stack)).ContentSecurityPolicy.ContentSecurityPolicy);
+    expect(csp['connect-src']).toEqual([
+      "'self'",
+      `https://${apiHost}`,
+      `https://cognito-idp.${REGION}.amazonaws.com`,
+      `https://${authHost}`,
+    ]);
+  });
+});
+
+describe.each(ENVIRONMENTS)('%s stack without certificates', (environmentName) => {
+  test('has no API origin, and no generated address', () => {
     const stack = new FitnessStack(new App(), `fitness-${environmentName}`, {
       environmentName,
       env: { account: '123456789012', region: REGION },
     });
     const csp = directives(policyOf(Template.fromStack(stack)).ContentSecurityPolicy.ContentSecurityPolicy);
-    expect(csp['connect-src'][0]).toBe("'self'");
+    expect(csp['connect-src']).toHaveLength(3);
     expect(csp['connect-src']).toContain(`https://cognito-idp.${REGION}.amazonaws.com`);
-    expect(csp['connect-src']).toHaveLength(4);
   });
 });

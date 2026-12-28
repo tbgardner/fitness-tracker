@@ -94,10 +94,9 @@ export class FitnessStack extends Stack {
     this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
       webAppDir: this.node.tryGetContext(webAppDirContextKey(props.environmentName)),
       // ARCH-007 D-8: the API, Cognito and the sign-in address are the only other places a page connects to.
+      // The API has no address of its own without the domain (a stack without a certificate is a test of one part).
       connectOrigins: [
-        props.webCertificate
-          ? `https://${ADDRESSES[props.environmentName].apiHost}`
-          : `https://*.execute-api.${REGION}.amazonaws.com`,
+        ...(props.webCertificate ? [`https://${ADDRESSES[props.environmentName].apiHost}`] : []),
         `https://cognito-idp.${REGION}.amazonaws.com`,
         `https://${ADDRESSES[props.environmentName].authHost}`,
       ],
