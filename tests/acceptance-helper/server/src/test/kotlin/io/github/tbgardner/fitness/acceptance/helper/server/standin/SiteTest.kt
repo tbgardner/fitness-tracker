@@ -79,6 +79,24 @@ class SiteTest {
     }
 
     @Test
+    fun `www leads to the stand-in's own address with path and query when it is given one`() {
+        for (layout in SiteLayout.entries) {
+            val own = Site(layout, app, pages, wwwOrigin = "http://127.0.0.1:47620")
+            assertEquals(SiteAnswer(301, location = "http://127.0.0.1:47620/app?x=1"), own.answer("www.fiare.app", "/app", "x=1"))
+            assertEquals(SiteAnswer(301, location = "http://127.0.0.1:47620/"), own.answer("www.fiare.app:80", "/", null))
+            assertEquals("privacy", own.body("/privacy", host = "127.0.0.1:47620"))
+        }
+    }
+
+    @Test
+    fun `www setting - off by default, own-origin turns it on and anything else stops`() {
+        assertEquals(false, parseWwwRedirects(null))
+        assertEquals(false, parseWwwRedirects(""))
+        assertEquals(true, parseWwwRedirects("own-origin"))
+        assertNull(parseWwwRedirects("true"))
+    }
+
+    @Test
     fun `today's layout - the root is the web app, and the pages stay`() {
         assertEquals("app", today.body("/"))
         assertEquals("js", today.body("/app.js"))

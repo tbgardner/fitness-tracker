@@ -24,14 +24,22 @@ enum class SiteLayout {
     }
 }
 
+/** STANDIN_WWW_REDIRECTS: `own-origin` is true, unset or empty is false; null for any other value (FLC-151). */
+internal fun parseWwwRedirects(value: String?): Boolean? = when (value?.trim().orEmpty()) {
+    "" -> false
+    "own-origin" -> true
+    else -> null
+}
+
 /** An answer for a page address: [file] is sent with status 200, [location] makes it a 301, neither is a 404. */
 data class SiteAnswer(val status: Int, val file: File? = null, val location: String? = null)
 
 /**
  * [appDir] is the web app's build folder (null: no web app). [pagesDir] is the repository's `web/` folder (null: no pages); the files
- * of its sub-folders are published at the top, as the CDK's one upload does.
+ * of its sub-folders are published at the top, as the CDK's one upload does. [wwwOrigin] is where a `www.` host leads (FLC-151: the
+ * stand-in's own web address, so a local run can follow it); null: to the same host without `www.`, over https, as deployed.
  */
-class Site(private val layout: SiteLayout, private val appDir: File?, pagesDir: File?) {
+class Site(private val layout: SiteLayout, private val appDir: File?, pagesDir: File?, private val wwwOrigin: String? = null) {
     private val pages: Map<String, File> =
         pagesDir?.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }
             .flatMap { dir -> dir.listFiles { f -> f.isFile }.orEmpty().toList() }
@@ -42,7 +50,8 @@ class Site(private val layout: SiteLayout, private val appDir: File?, pagesDir: 
         val query = rawQuery?.takeIf { it.isNotEmpty() }?.let { "?$it" }.orEmpty()
         // The redirect host leads to the web host with the same path and query, then the rules below (ARCH-003 D-3).
         if (host.substringBefore(':').lowercase().startsWith("www.")) {
-            return SiteAnswer(301, location = "https://${host.substringBefore(':').substring(4)}$path$query")
+            val origin = wwwOrigin ?: "https://${host.substringBefore(':').substring(4)}"
+            return SiteAnswer(301, location = "$origin$path$query")
         }
         when (path) {
             "/privacy", "/privacy/" -> return page("privacy.html")
