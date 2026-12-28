@@ -405,7 +405,15 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
      * same browser, so local storage stays and the session, which ends with the tab, does not. The login screen shows.
      */
     fun closeTabAndOpenAgain() {
-        page.close()
+        closeTab()
+        openAppInNewTab()
+    }
+
+    /** The first half of [closeTabAndOpenAgain]: the tab is closed, and the visitor has none until [openAppInNewTab]. */
+    fun closeTab() = page.close()
+
+    /** The second half of [closeTabAndOpenAgain]: a new tab opens the web app; the login screen shows (the session ended with the tab). */
+    fun openAppInNewTab() {
         page = openFirstScreen()
         seeLoginScreen()
     }
