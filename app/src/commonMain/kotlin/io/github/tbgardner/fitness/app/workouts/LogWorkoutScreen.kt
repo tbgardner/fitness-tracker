@@ -158,6 +158,8 @@ internal fun LogWorkoutScreen(
     // While the date is not a date and time, as when it is being typed, the card stays as it was.
     var restOffered by remember { mutableStateOf(true) }
     draft.performedAt()?.let { restOffered = isCurrent(it.instant, clock.now()) }
+    // The workout is no longer current: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-1.AC-6).
+    if (restKeeper != null) LaunchedEffect(restKeeper, restOffered) { if (!restOffered) restKeeper.dateMovedOut() }
     // A saved workout opened while its own changes are being saved can be read, not changed (ARCH-005 Q-1): it keeps nothing.
     val viewOnly = remember {
         existing != null &&
@@ -289,6 +291,7 @@ internal fun LogWorkoutScreen(
                     gone.value = true
                     kept.discard()
                 }
+                restKeeper?.workoutEnded()
                 onSaved()
             } catch (e: CancellationException) {
                 throw e
@@ -316,6 +319,8 @@ internal fun LogWorkoutScreen(
             val moment = draft.performedAt()
             if (kept != null && moment != null && kept.save(draft)) {
                 // The calendar comes first; the request runs in the keeper, which leaving this screen can't cancel (D-6).
+                // The workout is saved: its rest ends now, not when the keeper's request ends (CP-006/US-2.AC-8).
+                restKeeper?.workoutEnded()
                 gone.value = true
                 onSaving(moment.localDate)
             } else if (edit != null && existing != null && original != null) {
@@ -399,6 +404,7 @@ internal fun LogWorkoutScreen(
             onDiscard = {
                 gone.value = true
                 kept.discard()
+                restKeeper?.workoutEnded()
                 onDiscarded()
             },
             onCancel = { confirmingDiscard = false },
@@ -466,6 +472,8 @@ internal fun LogWorkoutScreen(
                 null
             },
             onChange = ::changed,
+            // A set marked as a drop while it is empty: the rest ends (ARCH-006 D-1, CP-006/US-2.AC-7).
+            onDropMarked = { number -> restKeeper?.dropMarked(draft.id, entry.exercise.id, number) },
             enabled = !saving && !locked,
             onRemoveSet = { set ->
                 changed()
@@ -684,6 +692,7 @@ private fun ExerciseEntry(
     onRestTime: (Int) -> Unit,
     restSlot: (@Composable (Int) -> Unit)?,
     onChange: () -> Unit,
+    onDropMarked: (Int) -> Unit,
     onRemove: (() -> Unit)?,
     enabled: Boolean,
     onRemoveSet: ((SetDraft) -> Unit)?,
@@ -743,6 +752,7 @@ private fun ExerciseEntry(
                     set,
                     previousSets.getOrNull(index),
                     onChange,
+                    onDropMarked,
                     { onLeaveSet(set) },
                     enabled,
                     onRemoveSet?.takeIf {
@@ -853,6 +863,7 @@ private fun SetRow(
     set: SetDraft,
     previous: SetDto?,
     onChange: () -> Unit,
+    onDropMarked: (Int) -> Unit,
     onLeave: () -> Unit,
     enabled: Boolean,
     onRemove: (() -> Unit)?,
@@ -914,6 +925,8 @@ private fun SetRow(
             if (number >= 2) {
                 DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop, enabled) {
                     set.drop = !set.drop
+                    // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
+                    if (set.drop && set.isEmpty) onDropMarked(number)
                     onChange()
                 }
             } else {

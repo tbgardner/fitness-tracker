@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import io.github.tbgardner.fitness.app.auth.AuthFlow
 import io.github.tbgardner.fitness.app.auth.NoticeStep
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
@@ -46,6 +47,7 @@ import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.rest.TimerStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
@@ -197,7 +199,19 @@ fun App(
                                 RestKeeper(userId, timerStore, apiClient.asRestServer(), clock, scope, restAlert)
                             }
                         LaunchedEffect(restKeeper) { restKeeper.load() }
-                        DisposableEffect(restKeeper) { onDispose { restKeeper.close() } }
+                        DisposableEffect(restKeeper) {
+                            onDispose {
+                                restKeeper.close()
+                                // The session ended by itself (it expired): the rest ends without a flash, its alert with it
+                                // (ARCH-006 D-1). Closing the app keeps the session, so a rest then goes on.
+                                if (cognitoClient.session.value !is SessionState.SignedIn) restKeeper.sessionEnded()
+                            }
+                        }
+                        // A rest of a workout that the device no longer keeps is dropped, once both keepers have read the device.
+                        LaunchedEffect(restKeeper, keeper) {
+                            snapshotFlow { restKeeper.ready && keeper.ready }.first { it }
+                            restKeeper.dropIfNotKept(setOfNotNull(keeper.keptWorkoutId))
+                        }
                         OnAppResume { restKeeper.returned() }
                         OnAppBackground { restKeeper.flush() }
                         DisposableEffect(sessionEnd) {

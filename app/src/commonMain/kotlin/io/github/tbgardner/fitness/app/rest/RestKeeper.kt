@@ -189,6 +189,24 @@ internal class RestKeeper(
         scope.launch { alertOrder.withLock { alert.cancel() } }
     }
 
+    /** The workout is saved or discarded: its rest ends without a flash (ARCH-006 D-1, CP-006/US-2.AC-8). */
+    fun workoutEnded() = skip()
+
+    /** The workout's date was moved out of the 12 hours: the rest ends (ARCH-006 D-1, CP-006/US-1.AC-6). */
+    fun dateMovedOut() = skip()
+
+    /**
+     * An empty set [number] of [exerciseId] in [workoutId] was marked as a drop (the screen calls this only for an empty set). The
+     * rest ends only when that is the set after the one that started it (ARCH-006 D-1, CP-006/US-2.AC-7); any other set changes no rest.
+     */
+    fun dropMarked(workoutId: String, exerciseId: String, number: Int) {
+        val rest = current ?: return
+        if (rest.workoutId == workoutId && rest.exerciseId == exerciseId && number == rest.setNumber + 1) skip()
+    }
+
+    /** The session ended by itself: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-2.AC-8). */
+    fun sessionEnded() = skip()
+
     /**
      * Set [number] of [exerciseId] in [workoutId] was removed (UXD-006 §5): the rest after a set below it moves up with it, so
      * that the row stays under the same set. The rest after the removed set itself stays in its place.
@@ -204,6 +222,15 @@ internal class RestKeeper(
         current = rest
         persist()
         scope.launch { alertOrder.withLock { alert.schedule(rest.endsAt, rest.exerciseName) } }
+    }
+
+    /**
+     * A rest of a workout that the device no longer keeps is dropped, without a flash (ARCH-006 D-1, Consequences).
+     * [keptWorkoutIds] are the ids of the workouts the device keeps.
+     */
+    fun dropIfNotKept(keptWorkoutIds: Set<String>) {
+        val rest = current ?: return
+        if (rest.workoutId !in keptWorkoutIds) skip()
     }
 
     /** The copy of the last answer of the server, or null on a device that has none. */
@@ -229,6 +256,8 @@ internal class RestKeeper(
     fun setTimer(on: Boolean) {
         if (cleared) return
         pending = pending.copy(timer = PendingTimer(on, clock.now()))
+        // Turned off: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-1.AC-4).
+        if (!on) skip()
         changed()
     }
 

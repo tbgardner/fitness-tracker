@@ -172,4 +172,111 @@ class RestKeeperRestTest {
         keeper.setRemoved("w1", "back-squat", 1)
         assertEquals(1, keeper.rest?.setNumber)
     }
+
+    /** A keeper with a rest running after set 1 of Back Squat; the store and alert are returned for the checks. */
+    private suspend fun kotlinx.coroutines.test.TestScope.running(): Triple<RestKeeper, InMemoryTimerStore, Alert> {
+        val store = InMemoryTimerStore()
+        val alert = Alert()
+        val keeper = RestKeeper("u1", store, server, Clk(start), backgroundScope, alert)
+        keeper.load()
+        runCurrent()
+        keeper.start("w1", "back-squat", "Back Squat", 1, start)
+        runCurrent()
+        return Triple(keeper, store, alert)
+    }
+
+    @Test
+    fun `turning the timer off ends the rest and cancels its alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.setTimer(false)
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `turning the timer on leaves a running rest alone`() = runTest {
+        val (keeper, _, alert) = running()
+        keeper.setTimer(true)
+        runCurrent()
+        assertEquals(180, keeper.rest?.remainingSeconds(start))
+        assertEquals(0, alert.cancels)
+    }
+
+    @Test
+    fun `a rest of a workout the device does not keep is dropped, one of the kept workout stays`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.dropIfNotKept(setOf("w1"))
+        runCurrent()
+        assertEquals(180, keeper.rest?.remainingSeconds(start))
+        keeper.dropIfNotKept(emptySet())
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `logging out ends the rest and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.clearAll()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `workoutEnded ends the rest, empties the store and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.workoutEnded()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `dateMovedOut ends the rest, empties the store and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.dateMovedOut()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `marking the next set as a drop ends the rest, empties the store and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.dropMarked("w1", "back-squat", 2)
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `marking a set that is not the next one, or of another exercise or workout, as a drop leaves the rest`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.dropMarked("w1", "back-squat", 3)
+        keeper.dropMarked("w1", "back-squat", 1)
+        keeper.dropMarked("w1", "fly", 2)
+        keeper.dropMarked("w2", "back-squat", 2)
+        runCurrent()
+        assertEquals(180, keeper.rest?.remainingSeconds(start))
+        assertEquals(keeper.rest, store.read("u1").rest)
+        assertEquals(0, alert.cancels)
+    }
+
+    @Test
+    fun `sessionEnded ends the rest, empties the store and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.sessionEnded()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
 }
