@@ -488,3 +488,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1122
   status: to_confirm
   risk: sensitive code
+- id: D-39
+  at: '2026-12-29T12:51:24Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-25
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestRowScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1126
+  status: to_confirm
+  risk: sensitive code
+- id: D-40
+  at: '2026-12-29T12:51:24Z'
+  kind: clash
+  subject: BRF-006
+  text: BRF-006 and main now change the same lines in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt
+  link: null
+  status: noted

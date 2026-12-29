@@ -1,0 +1,92 @@
+id: REV-TASK-25-r1
+type: review
+task: PLAN-006/TASK-25
+change_request: "pull request #1126"
+commit: "7f4d8885bbac4bf43d2d19ecc0f9b8dcb49a7962"
+round: 1
+date: 2026-12-29
+packet: "8206a83190d5ecb2e05d92fed88d20b882d1fab6ac9f0009bd94c69de4be6ee8"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria:
+    - id: CP-006/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestRow.kt:93-118 RestRowSlot: the row is measured with onGloballyPositioned; while it is out of sight only a Spacer of the row's height stands in its place"
+        - "RestRow.kt:124-145 RestSight and visibleShare: out of sight means visible share < 0.5 of the row's height (boundsInWindow, clipped by the scroll area and the IME-padded frame), or there is no row"
+        - "RestRow.kt:150-153 RestBar: the same RestRow (time, −15, +15, Restart, Skip), composed only while out of sight"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:150-167 BottomBar(above): the bar stands above the 'Save workout' bar; ScreenFrame uses safeDrawingPadding, so it sits directly above the keyboard"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:576-581 wide layout: at the bottom right, widthIn(max = 440 dp) (UXD-006-theme rest_timer.row.wide_bar_width), above 'Discard workout' and 'Save workout'"
+        - "LogWorkoutScreen.kt:427-431 rowExists: a removed exercise puts the rest in the bar (UXD-006 §5)"
+        - "RunningRestUiTest `tst_006_tc_3_1_1 …` (both windows), `tst_006_tc_3_1_2 …` (pipeline job :acceptance:uiTest)"
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RunningRestUiTest.kt:140 `tst_006_tc_3_1_1 the time left and the four buttons stay visible at every scroll position in a window of 360 x 640 dp`"
+        - "RunningRestUiTest.kt:144 `tst_006_tc_3_1_1 … in a window of 1280 x 800 dp`"
+        - "The data matches the case: five finished sets of Back Squat, a rest of 2:00, top, middle and end one second apart. Each position asserts the time is inside the window and one second lower, the four buttons are inside the window, and the set columns are visible. Level ui. Written by TASK-17; this change does not edit the test, only the support helper (see F-1). The result comes from the :acceptance:uiTest job."
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:148 `tst_006_tc_3_1_2 entering 5 x 105 in set 2 while the rest runs keeps the time left visible`"
+        - "The data matches the case: a rest with 2:00 left, then 5 × 105 typed in set 2. It asserts that set 2 holds 5 and 105 and that the time left is visible after each field. Level ui. The result comes from the :acceptance:uiTest job."
+  architecture_conformance:
+    - id: "ARCH-006 §3.2 (Workout, rest row out of sight: bar with the same words; the row not in the accessibility tree while the bar is shown)"
+      verdict: met
+      evidence:
+        - "RestRow.kt:113-117: while rowOutOfSight only a Spacer is composed, so no semantics"
+        - "RestRow.kt:152: RestBar composes only when outOfSight(rowExists), and both read the same RestSight state"
+        - "RestRow.kt:190: the bar reuses RestRow, so it has the same labels and 48 dp buttons (CP-006/NFR-3)"
+    - id: "UXD-006 §3 / UXD-006-theme rest_timer.row (height 68, wide_bar_width 440)"
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:622 WideRestBarWidth = AppTheme.restTimerRowWideBarWidth"
+        - "RestRow.kt:116 Spacer height = AppTheme.restTimerRowHeight"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestRowScreens.kt:147 (harness fix, assertSetColumnsVisible)"
+      text: "The fix is real and it is support code only (acceptance_support: tests/acceptance/src/**/support/**). No test, case data or assertion changed. Before the fix, a reps field scrolled fully out of its list had boundsInRoot Rect(0,0,0,0). That passed the window-edge filter, was counted as 'in view' and then failed insideWindow, so the helper could not pass for any workout taller than the window. Its own docstring counts only rows whose reps field is inside the window, and 'at least one set row in view' still holds, so the check is no looser than TC-3.1.1 states. One small gap: only reps.isEmpty is tested. A row whose reps field alone was clipped away sideways (with the weight still shown) would now be skipped instead of failing. That cannot happen in today's layout, where reps is the first column."
+      suggestion: "In a later harness touch, skip a row only when both reps and weight are empty (reps.isEmpty && weight.isEmpty), so that a column clipped sideways still fails."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD: the bar covers neither the field with the cursor nor 'Save workout'"
+      text: "The bar is part of the layout, not an overlay: it stands in the BottomBar column above the save bar (Controls.kt:156-166) and in the wide column above the buttons (LogWorkoutScreen.kt:576-581). It cannot draw over the field with the cursor or 'Save workout'. When the bar appears, it takes 68 dp from the scroll area. Compose's scroll container keeps a focused field in view when its viewport shrinks, but no test checks this with the keyboard open, as the author also says."
+      suggestion: "None needed for this task. A device check with the keyboard open belongs to the manual review before release."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "RestRow.kt:113-117 / RestOverRow liveRegion (US-4, later tasks)"
+      text: "Moving between row and bar composes a new RestRow. Once the rest is over, each move composes a new RestOverRow with an assertive live region, so 'Rest over' may be announced again ('announced once as an alert', ARCH-006 §3.2). The flash and the rest-over behaviour belong to TASK-26 and later, which are not in this task's covers."
+      suggestion: "Have the task that builds the rest-over flash check this."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "LogWorkoutScreen.kt:427-431 rowExists"
+      text: "rowExists also returns false when rest.workoutId != draft.id, which would show the bar for a rest of another workout. RestKeeper.kt:233 skips rests of workouts that are no longer kept, so this should not happen in practice."
+      suggestion: "None."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
