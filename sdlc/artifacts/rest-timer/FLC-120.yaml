@@ -1,0 +1,69 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) while BRF-006's run goes on; the number
+# leaves room for the run's own records.
+
+id: FLC-120
+version: 1
+type: maintenance          # two acceptance tests and their support code; no product, artifact or case changes
+title: "Open the exercise search when its button moved, and give the rest fixture's account a profile"
+status: in_review             # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  Dev test run 52599475373 (2026-12-29, epic/BRF-006) failed two tests that belong to no case of the milestone, so the run did not
+  follow them up.
+
+  TST-005/TC-7.1.1 on the web, 400 px wide: "waiting for getByLabel("Search exercises")". A workout dated more than 12 hours ago has no
+  rest timer (CP-006/BR-1), so the "Rest timer" card goes when the old date is complete and "Add exercise" moves up by 92 px. The test
+  clicked where the button was a moment earlier. Measured with the local stand-in: 7 of 8 failed on epic/BRF-006, 0 of 8 on main. One
+  second after the date, or with a recent date, the first click opened the search 8 of 8 times: a user does not have to tap twice.
+
+  RestHarnessSmokeTest: "the fixture kept the profile". The API creates a profile on a user's first request that needs one, and the
+  test writes past the API, so its account had no profile to keep. It failed the same way in milestone 1's dev round.
+created: 2026-12-29
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-005/TC-7.1.1]   # a step of its harness; given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: two tests and their support code
+
+artifact_changes: []
+
+task:
+  id: FLC-120/TASK-1
+  title: "Open the exercise search when its button moved, and give the rest fixture's account a profile"
+  type: test
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: [TST-005/TC-7.1.1]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-006/BR-1"
+    - "TST-005/TC-7.1.1"
+  change: >
+    tests/acceptance/src/e2eBrowser/.../e2e/support/Journey.kt, openExerciseSearch: when a click opened nothing within 5 seconds and the
+    button has moved since the click, it is clicked again, three times at most. A click on a button that stayed and opened nothing fails
+    the test. tests/acceptance/src/integration/.../harness/RestHarnessSmokeTest.kt: the account reads its profile through the API first,
+    and the test checks that the profile is there before the fixture runs.
+  definition_of_done:
+    - "The pull request's pipeline passes"
+    - "After the merge: both tests pass in a dev test run of epic/BRF-006"
+
+approvals:
+  tech_lead: null            # always
+
+links:
+  reviews: []
+  release: null
