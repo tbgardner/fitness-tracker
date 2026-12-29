@@ -547,3 +547,16 @@ entries:
   link: sdlc/reviews/gates/FLC-105-v1-r1.yaml
   status: to_confirm
   task: TASK-23
+- id: D-44
+  at: '2026-12-29T19:14:20Z'
+  kind: flc_done
+  subject: FLC-105
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is Controls.kt,
+    KeyboardClosing.kt and KeyboardClosingTest.kt; no acceptance test changes; The Android test of TC-3.6.2 in RestComeBackBlackboxE2eTest
+    failed before the change and passes after it, on the local emulator against the local stand-in; both TC-2.2.2 tests still
+    pass; KeyboardClosingTest and the app''s other tests pass; the ui level has no failure that it doesn''t have without the
+    change; ktlintCheck and the sdlc validators pass; On epic/BRF-006 with this change, the local tests that sdlc/run starts
+    for TASK-23 report no failure of TC-3.6.2, or one for another reason than a rest that didn''t start; Q-TASK-23-901 is
+    closed on PLAN-006/TASK-23''s change request (#1122) as resolved by FLC-105'
+  link: '#1135 merged (65f184c)'
+  status: to_confirm
