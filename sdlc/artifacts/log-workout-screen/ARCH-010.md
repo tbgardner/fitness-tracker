@@ -3,7 +3,7 @@ id: ARCH-010
 type: architecture
 title: "Fiare — a better Log workout screen"
 version: 1
-status: in_review        # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-010
     version: 2           # must be an approved version
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-29
 updated: 2026-12-29
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu"
+approved_at: 2026-12-29
 ---
 
 # Fiare — a better Log workout screen — Architecture
@@ -290,14 +290,14 @@ None.
 |---|---|---|---|---|---|
 
 ## 15. Approval checklist
-- [ ] Decisions accepted (tech lead)
-- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Change proposal's cost NFR
-- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [ ] Data files approved by their owner: none
-- [ ] No open questions remain
+- [x] Decisions accepted (tech lead)
+- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [x] Every business rule and NFR has an implementation and verification (§7, §8)
+- [x] Cost estimate within the Change proposal's cost NFR
+- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [x] Data files approved by their owner: none
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
