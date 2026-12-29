@@ -16,7 +16,9 @@ entries:
     until the move''s task rewrites them. **Pick:** A. It keeps every existing test passing, as the Definition of Done requires.
     The move''s task flips the default in `ProdStandIn.Layout.configured` and rewrites those two tests to open `ProdAddresses.APP`.'
   link: https://github.com/tbgardner/fitness-tracker/pull/981
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-2
   at: '2026-12-28T05:31:28Z'
   kind: review_mode
@@ -24,16 +26,20 @@ entries:
   text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdAddressesE2eProdTest.kt,
     tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdSmokeE2eProdTest.kt, tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/standin/ProdStandIn.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/981
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-3
   at: '2026-12-28T05:43:36Z'
   kind: review_mode
   subject: PLAN-007/TASK-1
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/984
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-4
   at: '2026-12-28T06:22:58Z'
   kind: review_mode
@@ -42,8 +48,10 @@ entries:
     tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/CustomDomainE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LoginE2eTest.kt,
     tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderPageSmokeE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignUpLoginE2eTest.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/995
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-5
   at: '2026-12-28T06:33:44Z'
   kind: review_mode
@@ -51,23 +59,29 @@ entries:
   text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/CustomDomainE2eTest.kt,
     tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdAddressesE2eProdTest.kt, tests/acceptance/src/infra/domain-addresses.test.ts'
   link: https://github.com/tbgardner/fitness-tracker/pull/998
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-6
   at: '2026-12-28T07:34:03Z'
   kind: review_mode
   subject: PLAN-007/TASK-10
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/1009
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-7
   at: '2026-12-28T07:34:03Z'
   kind: dev_tests
   subject: PLAN-007/MS-1
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52242522864
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-8
   at: '2026-12-28T07:34:03Z'
   kind: clash
@@ -94,8 +108,10 @@ entries:
     without the line. I also ran test-dev-tests-part.sh with its fixtures unchanged. Every result matched the definition of
     done. Approve.'
   link: sdlc/reviews/gates/FLC-150-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-8
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-11
   at: '2026-12-28T09:37:54Z'
   kind: flc_done
@@ -107,7 +123,9 @@ entries:
     the protected branch into its branch and check-provider-tests.py passes there; Q-TASK-8-1 is closed on PLAN-007/TASK-8''s
     change request as resolved by FLC-150'
   link: '#1027 merged (3b4f0db)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-12
   at: '2026-12-28T09:52:37Z'
   kind: decision
@@ -129,16 +147,20 @@ entries:
     checker behind helpers would get past the check rather than meet it, so it is not allowed. Making the file an acceptance
     path is forbidden by check_change.py rule 5.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1029
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-13
   at: '2026-12-28T10:10:15Z'
   kind: review_mode
   subject: PLAN-007/TASK-13
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/1031
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-14
   at: '2026-12-28T10:46:29Z'
   kind: gate_approval
@@ -151,8 +173,10 @@ entries:
     setting or identity/permission change, and COMP-11 is not a review: human component. I ran :acceptance-helper-server:test
     and ktlintCheck: SiteTest 11/11 and WwwPortTest 3/3 pass, ktlint clean. Approve.'
   link: sdlc/reviews/gates/FLC-151-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-9
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-15
   at: '2026-12-28T10:50:24Z'
   kind: flc_done
@@ -167,7 +191,9 @@ entries:
     a local run passes TC-4.1.2 with its www rows; until then the case stays not proven; Q-TASK-9-1 is closed on PLAN-007/TASK-9''s
     change request as resolved by FLC-151'
   link: '#1038 merged (f9190fb)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-16
   at: '2026-12-28T10:53:30Z'
   kind: gate_approval
@@ -183,9 +209,11 @@ entries:
     setting or human-review component (COMP-11 is not review: human). check_test.py passes (46 cases, 28/28 ACs, 97% automated).
     Approved.'
   link: sdlc/reviews/gates/TST-007-v2-strategy-r1.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed planning documents
   task: TASK-9
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-17
   at: '2026-12-28T10:54:51Z'
   kind: gate_approval
@@ -200,9 +228,11 @@ entries:
     changed, and who approved v1. There is no new paid service, account, secret, platform setting or human-review component,
     and the validators passed. Approved.'
   link: sdlc/reviews/gates/PLAN-007-v2-r1.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed planning documents
   task: TASK-9
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-18
   at: '2026-12-28T11:06:21Z'
   kind: decision
@@ -212,7 +242,9 @@ entries:
     F-1). Options: read the key, or freeze the page clock. Pick: read the key, since it is a public interface and a frozen
     clock needs new harness code.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1035
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-19
   at: '2026-12-28T11:06:21Z'
   kind: decision
@@ -221,15 +253,19 @@ entries:
     the run; "home page shown" means a "Get started" link or button at the web address with no signed-in screen; TC-1.1.5
     deletes the site''s data on the privacy page of the same site.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1035
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-20
   at: '2026-12-28T11:06:21Z'
   kind: review_mode
   subject: PLAN-007/TASK-9
   text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1035
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-21
   at: '2026-12-28T11:06:21Z'
   kind: decision
@@ -263,8 +299,10 @@ entries:
     that port has no TLS. Mapping fiare.app is also not needed once the redirect goes to the stand-in''s own address, and
     keeping it on ~NOTFOUND keeps local runs away from prod.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1035
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-22
   at: '2026-12-28T11:35:26Z'
   kind: decision
@@ -272,37 +310,47 @@ entries:
   text: '(standing answer) SA-7: when `update` keeps nothing but another login now stands in the storage, the client adopts
     that login and answers `Unexpected` for that one call. If nothing stands, it answers `SessionExpired`.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1044
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-23
   at: '2026-12-28T11:35:26Z'
   kind: decision
   subject: PLAN-007/TASK-11
   text: '(standing answer) SA-7: a `write` that throws clears the half-written login and rethrows.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1044
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-24
   at: '2026-12-28T11:35:26Z'
   kind: decision
   subject: PLAN-007/TASK-11
   text: '(standing answer) SA-7: the screen shown while a remembered login is checked is the existing "Signing you in" screen.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1044
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-25
   at: '2026-12-28T11:35:26Z'
   kind: review_mode
   subject: PLAN-007/TASK-11
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/1044
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-26
   at: '2026-12-28T12:04:10Z'
   kind: review_mode
   subject: PLAN-007/TASK-12
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/1048
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-27
   at: '2026-12-28T12:04:10Z'
   kind: clash
@@ -316,32 +364,40 @@ entries:
   subject: PLAN-007/MS-2
   text: 'MS-2 on dev: run 52293858212: no test results to download (no valid artifacts found to download)'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52293858212
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-29
   at: '2026-12-28T13:20:07Z'
   kind: review_mode
   subject: PLAN-007/TASK-17
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/1061
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-30
   at: '2026-12-28T14:32:02Z'
   kind: review_mode
   subject: PLAN-007/TASK-19
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/1071
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-31
   at: '2026-12-28T14:32:02Z'
   kind: dev_tests
   subject: PLAN-007/MS-3
   text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-4.7.1, TC-4.7.2, TC-6.2.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52306561320
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-32
   at: '2026-12-28T14:56:27Z'
   kind: decision
@@ -352,15 +408,19 @@ entries:
     (COMP-11, outside this task''s paths), and the vendored file is then deleted. Why A: it works now and needs no change
     outside the task. The human may prefer B in review.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1075
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-33
   at: '2026-12-28T14:56:27Z'
   kind: review_mode
   subject: PLAN-007/TASK-18
   text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignUpLoginE2eTest.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1075
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-34
   at: '2026-12-28T15:07:00Z'
   kind: gate_approval
@@ -373,8 +433,10 @@ entries:
     with a fake adb and a fake Gradle. All four local definition-of-done items held. It adds no cost, account, secret, platform
     setting or data change, and no review: human component is touched. Approved.'
   link: sdlc/reviews/gates/FLC-152-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-20
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-35
   at: '2026-12-28T15:11:39Z'
   kind: flc_done
@@ -388,7 +450,9 @@ entries:
     branch, and in a deploy run with its tests TC-5.3.1 and TC-5.3.2 pass on Android, or fail for another reason than the
     missing earlier app; Q-TASK-20-1 is closed on PLAN-007/TASK-20''s change request as resolved by FLC-152'
   link: '#1080 merged (cacb772)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-36
   at: '2026-12-28T15:22:42Z'
   kind: decision
@@ -396,15 +460,19 @@ entries:
   text: '(standing answer) **Q-TASK-20-2** (status: answered, blocking: no): the web cases go into `ProviderSignInE2eTest`.
     SA-7: `provider-tests.txt` is outside this task''s paths. The review agrees.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1078
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-37
   at: '2026-12-28T15:22:42Z'
   kind: review_mode
   subject: PLAN-007/TASK-20
   text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1078
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-38
   at: '2026-12-28T15:22:42Z'
   kind: decision
@@ -435,8 +503,10 @@ entries:
     the tests depend on, with EarlierAppRule changed to match) is a bigger change in two places with the same effect. It also
     changes the acceptance-test support code with no gain.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1078
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-39
   at: '2026-12-28T15:55:31Z'
   kind: gate_approval
@@ -448,8 +518,10 @@ entries:
     was measured. It changes no test, artifact, cost, account, secret or platform setting. The definition of done can be met.
     Approve.'
   link: sdlc/reviews/gates/FLC-153-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-21
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-40
   at: '2026-12-28T16:00:21Z'
   kind: flc_done
@@ -461,7 +533,9 @@ entries:
     step and passes, or fails for another reason than the cases not running; Q-TASK-21-1 is closed on PLAN-007/TASK-21''s
     change request as resolved by FLC-153, with that pipeline run as evidence for "The pull-request pipeline is green"'
   link: '#1085 merged (66d3a2f)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-41
   at: '2026-12-28T16:11:18Z'
   kind: review_mode
@@ -469,8 +543,10 @@ entries:
   text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdSmokeE2eProdTest.kt,
     tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/standin/ProdStandIn.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1084
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-42
   at: '2026-12-28T16:11:18Z'
   kind: decision
@@ -495,8 +571,10 @@ entries:
     (review F-1, F-4). Making the edit inside TASK-21: check_change.py refuses workflow changes in a test task, so it can''t
     be done there.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1084
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-43
   at: '2026-12-28T17:21:03Z'
   kind: gate_approval
@@ -509,17 +587,21 @@ entries:
     matches ARCH-007 D-8 (Consequences), the §13 risk row and TST-007''s release matrix. No test case checks less than before.
     There is no new cost, account, secret or production step.'
   link: sdlc/reviews/gates/PLAN-007-v3-r1.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed planning documents
   task: TASK-22
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-44
   at: '2026-12-28T18:56:29Z'
   kind: review_mode
   subject: PLAN-007/TASK-22
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/1100
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-45
   at: '2026-12-28T18:56:29Z'
   kind: decision
@@ -551,8 +633,10 @@ entries:
     no approved artifact asks for. (run-browser-e2e-local.sh is in COMP-11, so it is within this task''s paths, not outside
     them as the question says.)'
   link: https://github.com/tbgardner/fitness-tracker/pull/1100
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-46
   at: '2026-12-28T19:57:54Z'
   kind: gate_approval
@@ -565,9 +649,11 @@ entries:
     no new cost, account, secret, platform setting or stored data. Here, :acceptance:compileE2eBrowserKotlinJvm and :acceptance:ktlintCheck
     pass. Approve, with one minor finding (a stale line in the TST-005 strategy) for the next TST-005 version.'
   link: sdlc/reviews/gates/FLC-154-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-23
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-47
   at: '2026-12-28T20:02:01Z'
   kind: flc_done
@@ -579,15 +665,19 @@ entries:
     merge: TASK-23 merges the protected branch into its branch, and its rerun of these tests passes, or fails for another
     reason; Q-TASK-23-1, Q-TASK-23-2 and Q-TASK-23-3 are closed on PLAN-007/TASK-23''s change request as resolved by FLC-154'
   link: '#1102 merged (affc2c1)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-48
   at: '2026-12-28T20:23:13Z'
   kind: review_mode
   subject: PLAN-007/TASK-23
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/1104
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-49
   at: '2026-12-28T20:23:13Z'
   kind: decision
@@ -609,8 +699,10 @@ entries:
     changes a component outside this task to satisfy a test heuristic. It touches a signed format other tests and the dev
     stand-in rely on, and it is the bigger change.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1104
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-50
   at: '2026-12-28T20:23:13Z'
   kind: decision
@@ -632,8 +724,10 @@ entries:
     and rejected this (one more request at every start, and a lost connection would end the session). It would also need a
     new ARCH-007 and app code beyond this move task.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1104
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-51
   at: '2026-12-28T20:23:13Z'
   kind: decision
@@ -654,67 +748,85 @@ entries:
     case would no longer match the row''s path (''opens the web app again'') under the current behaviour, and it adds a log-out
     step the case doesn''t have. Leaving the tests failing breaks the definition-of-done item ''existing tests pass''.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1104
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-52
   at: '2026-12-28T21:20:13Z'
   kind: dev_tests
   subject: PLAN-007/MS-4
   text: 'MS-4 on dev: no result: TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1, TC-4.3.2, TC-5.3.1, TC-5.3.2, TC-6.1.2'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-53
   at: '2026-12-28T21:20:13Z'
   kind: dev_tests
   subject: PLAN-007/MS-1
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-54
   at: '2026-12-28T21:20:13Z'
   kind: dev_tests
   subject: PLAN-007/MS-2
   text: 'MS-2 on dev: no result: TC-4.3.2, TC-4.5.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-55
   at: '2026-12-28T21:20:13Z'
   kind: dev_tests
   subject: PLAN-007/MS-3
   text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-4.7.1, TC-4.7.2, TC-6.2.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-56
   at: '2026-12-29T12:15:36Z'
   kind: dev_tests
   subject: PLAN-007/MS-1
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52512122089
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-57
   at: '2026-12-29T12:15:36Z'
   kind: dev_tests
   subject: PLAN-007/MS-2
   text: 'MS-2 on dev: no result: TC-4.3.2, TC-4.5.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52512122089
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-58
   at: '2026-12-29T12:15:36Z'
   kind: dev_tests
   subject: PLAN-007/MS-3
   text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-4.7.1, TC-4.7.2, TC-6.2.1'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52512122089
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
 - id: D-59
   at: '2026-12-29T12:15:36Z'
   kind: dev_tests
   subject: PLAN-007/MS-4
   text: 'MS-4 on dev: no result: TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1, TC-4.3.2, TC-6.1.2'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52512122089
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
