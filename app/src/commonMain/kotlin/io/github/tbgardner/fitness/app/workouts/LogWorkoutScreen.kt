@@ -80,12 +80,14 @@ import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.app.resources.workout_first_time
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.rest.RestBar
+import io.github.tbgardner.fitness.app.rest.RestOverBar
 import io.github.tbgardner.fitness.app.rest.RestRowSlot
 import io.github.tbgardner.fitness.app.rest.RestSight
 import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
 import io.github.tbgardner.fitness.app.rest.RestTimeChip
 import io.github.tbgardner.fitness.app.rest.RestTimerCard
 import io.github.tbgardner.fitness.app.ui.BottomBar
+import io.github.tbgardner.fitness.app.ui.BottomStrip
 import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ColumnHeading
@@ -419,14 +421,16 @@ internal fun LogWorkoutScreen(
         return
     }
 
+    val restShown = restKeeper != null && restOffered && restKeeper.timerOn
     if (picking && !wide) {
+        // The bar of an over rest stands at the bottom of the picker; choosing it returns to the workout (UXD-006 §3, §4).
         ExercisePicker(apiClient, onChoose = { chosen -> chooseExercise(chosen) }, onClose = { picking = false })
+        if (restKeeper != null && restShown) BottomStrip { RestOverBar(restKeeper, onOpen = { picking = false }) }
         return
     }
 
     // Whether the rest row is in sight; when it is not, the bar at the bottom stands in for it (UXD-006 §3).
     val restSight = remember { RestSight() }
-    val restShown = restKeeper != null && restOffered && restKeeper.timerOn
 
     // The row stands under a set of an exercise of this workout; without one (its exercise was removed) the bar stands in for it.
     fun rowExists(): Boolean {
