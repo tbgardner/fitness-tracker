@@ -1,0 +1,66 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-007/TASK-6
+change_request: "pull request #998"
+commit: "9100dc8dc7bc6692d78fa66a065ef41d9f21458a"
+round: 1
+date: 2026-12-28
+packet: "d36c91bd701ca8af45d78149db6a454ff505826b61199083b2b3c3edd53d1261"
+agents:
+  author: "implementation-test@7 (runtime and model not stated in the change request)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []      # the task covers no AC
+  test_cases: []               # the task has no tests and no writes_tests; the retired cases are checked in the notes F-2 to F-4
+  architecture_conformance: [] # the task implements no decision, rule, access pattern or operation
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance-helper/dev-only-cases.txt:5-8"
+      text: "The local run's dev-only list still names TST-003/TC-1.3.1, TC-6.1.1, TC-6.1.2 and TC-6.2.1, whose tests this change removes. local_results.py:25-38 only uses the list to drop matching results, so stale lines are harmless: no test is excluded by mistake, and TST-007's new tests (tst_007_...) can't match them. The hand-over says the file is outside the task's paths, but sdlc/scope.yaml:62 puts tests/acceptance-helper/** in COMP-11, which is this task's component."
+      suggestion: "Remove the four lines in this task, or in TASK-18/TASK-21 when their tests are added. This is not required for the definition of done."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD: No test names one of the retired cases"
+      text: "Searching tests/ and infra/test/ finds no test left for TST-003 TC-1.1.1, TC-1.3.1, TC-6.1.1, TC-6.1.2, TC-6.2.1 or TC-6.2.2. Removed: tst_003_tc_1_1_1 (ProdAddressesE2eProdTest.kt), tst_003_tc_1_3_1, tc_6_1_1, tc_6_1_2 and tc_6_2_1 (CustomDomainE2eTest.kt), and the describe 'TST-003 TC-6.2.2' (domain-addresses.test.ts). Other files still match the IDs, but they are other designs' cases (TST-001/002/004/005 tc_1_1_1 and so on, in other classes) or comments: domain.ts:3 and ProdBrowser.kt:15 mention TC-6.2.2 and TC-1.1.1 in support comments."
+      suggestion: "Optional: update those two support comments when TASK-18/TASK-21 touch these files."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DoD: No test of a case that is not retired was removed or weakened"
+      text: "The diff deletes 160 lines and adds 1, all in the six retired tests, their two private helpers (benchWorkout, assertAtDevWebAddress), five imports that only those used, and the class comments. tst_003_tc_7_2_1, tc_7_2_2, the ProdAddresses tests from tc_1_2_1 on, and the infra describes TC-5.2.1, 5.3.1, 7.1.1 and 7.3.1 are unchanged. The helpers that are still used (assertResolves, assertNotServed, URI, assertEquals, flatten, outputValue, workflowStepText, resourcesOf, synthesisedStacks) are still imported and used, so nothing is left dangling."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Scope"
+      text: "One commit. Only tests/acceptance/src/** changes, which is acceptance_tests, the right place for a test task. No implementation code or support code changes. No paid service is used. The removal matches TST-007's e2e-prod strategy: TC-1.1.1, TC-3.1.1 and TC-3.4.1 take the place of TST-003's login-screen-at-the-root checks."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdAddressesE2eProdTest.kt:20"
+      text: "The KDoc now ends with an empty ' *' line before ' */'. This is cosmetic. The hand-over says ktlint and detekt were not run; the pipeline's lint job settles that."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,832 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-007
+type: autonomy_digest
+brief: BRF-007
+entries:
+- id: D-1
+  at: '2026-12-28T05:31:28Z'
+  kind: decision
+  subject: PLAN-007/TASK-5
+  text: '(agent) **Q-TASK-5-1** (status: answered, blocking: no): ARCH-007 D-7 says the stand-in serves the home page at `/`
+    and the app at `/app/`. Existing TC-1.1.1 and the existing e2e-prod smoke test open the root and expect the login screen,
+    and this task may not change their assertions. **Option A:** the stand-in has a layout switch (`acceptance.standinLayout`),
+    and `root-app` stays the default for now. **Option B:** serve the new layout by default now; this breaks those two tests
+    until the move''s task rewrites them. **Pick:** A. It keeps every existing test passing, as the Definition of Done requires.
+    The move''s task flips the default in `ProdStandIn.Layout.configured` and rewrites those two tests to open `ProdAddresses.APP`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/981
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-2
+  at: '2026-12-28T05:31:28Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-5
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdAddressesE2eProdTest.kt,
+    tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdSmokeE2eProdTest.kt, tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/standin/ProdStandIn.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/981
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-3
+  at: '2026-12-28T05:43:36Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-1
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/984
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-4
+  at: '2026-12-28T06:22:58Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-3
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/AddressesSmokeE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/CustomDomainE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LoginE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderPageSmokeE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignUpLoginE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/995
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-5
+  at: '2026-12-28T06:33:44Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-6
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/CustomDomainE2eTest.kt,
+    tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdAddressesE2eProdTest.kt, tests/acceptance/src/infra/domain-addresses.test.ts'
+  link: https://github.com/tbgardner/fitness-tracker/pull/998
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-6
+  at: '2026-12-28T07:34:03Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-10
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1009
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-7
+  at: '2026-12-28T07:34:03Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52242522864
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-8
+  at: '2026-12-28T07:34:03Z'
+  kind: clash
+  subject: BRF-007
+  text: BRF-007 and BRF-006 now change the same lines in tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt
+  link: null
+  status: noted
+- id: D-9
+  at: '2026-12-28T09:28:16Z'
+  kind: clash
+  subject: BRF-007
+  text: BRF-007 and BRF-006 now change the same lines in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt
+  link: null
+  status: noted
+- id: D-10
+  at: '2026-12-28T09:33:16Z'
+  kind: gate_approval
+  subject: FLC-150 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against Fast lane rules 1-5, the fast-lane
+    card and the diff from origin/epic/BRF-007. It is maintenance with no artifact changes and pm left out, as the card asks.
+    Eligibility holds: one line in a list and one exemption in its check, size S, COMP-11 plus the unowned provider-tests.txt.
+    The diff matches `change` line by line and touches neither a human-review path (check-cdk-diff.py is the only .github
+    script listed there) nor identity, cost or data. I ran the check here, on a copy with 868d868c''s class, and on that copy
+    without the line. I also ran test-dev-tests-part.sh with its fixtures unchanged. Every result matched the definition of
+    done. Approve.'
+  link: sdlc/reviews/gates/FLC-150-v1-r1.yaml
+  status: confirmed
+  task: TASK-8
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-11
+  at: '2026-12-28T09:37:54Z'
+  kind: flc_done
+  subject: FLC-150
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: check-provider-tests.py passes on this
+    branch, without TASK-8''s class, and on a copy with the class of 868d868c; On a copy with that class but without the new
+    line, check-provider-tests.py still fails; test-dev-tests-part.sh passes with its fixtures unchanged, the one for a listed
+    class that doesn''t exist included; The sdlc validators and the pull-request pipeline pass; After the merge: TASK-8 merges
+    the protected branch into its branch and check-provider-tests.py passes there; Q-TASK-8-1 is closed on PLAN-007/TASK-8''s
+    change request as resolved by FLC-150'
+  link: '#1027 merged (3b4f0db)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-12
+  at: '2026-12-28T09:52:37Z'
+  kind: decision
+  subject: PLAN-007/TASK-8
+  text: 'Q-TASK-8-1: - **Q-TASK-8-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): `NoticeStepRefusedTest` uses
+    the fixed Google account, so it must be listed in `tests/acceptance/provider-tests.txt`. That file is outside the task''s
+    paths. - Option A (recommended): a fast-lane change adds the line `NoticeStepRefusedTest`. - Option B: move the case into
+    a class that is already listed, which means editing another task''s test file. - Check output: `NoticeStepRefusedTest.kt:
+    NoticeStepRefusedTest uses the provider accounts but is not in provider-tests.txt`. — decided: Option A. A fast-lane change
+    (COMP-11) adds the line `NoticeStepRefusedTest` to `tests/acceptance/provider-tests.txt`, under the `# integration` heading,
+    in alphabetical order: after `JoinAccountsTest` and before `PrivacyNoticeAcceptTest`. Nothing else changes in that file,
+    and `sdlc/scope.yaml` stays as it is. TASK-8 keeps its test class and commit 868d868c unchanged. Once the fast-lane change
+    is merged, TASK-8 merges `origin/<protected branch>` into its branch, re-runs `.github/scripts/check-provider-tests.py`
+    (it must pass) and closes the question as ''resolved by FLC-NNN''.. Why: The file is unowned and outside every test task''s
+    allowed paths, and COMP-11''s pipeline reads it and COMP-11''s script checks it. Adding one line is the smallest change
+    and is easy to undo. It keeps the fixed provider accounts in the one-after-another job, as the file''s header requires.
+    Rejected: Option B (move the case into PrivacyNoticeGateTest.kt or another listed class) edits another task''s test file
+    and blurs which task wrote which case; that is a bigger change, not a smaller one. Hiding the provider names from the
+    checker behind helpers would get past the check rather than meet it, so it is not allowed. Making the file an acceptance
+    path is forbidden by check_change.py rule 5.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1029
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-13
+  at: '2026-12-28T10:10:15Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-13
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1031
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-14
+  at: '2026-12-28T10:46:29Z'
+  kind: gate_approval
+  subject: FLC-151 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the Fast lane rules (conventions: Fast
+    lane 1-7), the template''s fields and eligibility, and its change (git diff origin/epic/BRF-007...HEAD) as the review
+    agent would. Type maintenance holds: only the local stand-in and its run script change (COMP-11, tests/acceptance-helper/**),
+    no acceptance test, case, pipeline, artifact or product code. The diff does what the record''s change items 1-5 say and
+    nothing else; with STANDIN_WWW_REDIRECTS unset the stand-in behaves as before. It adds no cost, account, secret, platform
+    setting or identity/permission change, and COMP-11 is not a review: human component. I ran :acceptance-helper-server:test
+    and ktlintCheck: SiteTest 11/11 and WwwPortTest 3/3 pass, ktlint clean. Approve.'
+  link: sdlc/reviews/gates/FLC-151-v1-r1.yaml
+  status: confirmed
+  task: TASK-9
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-15
+  at: '2026-12-28T10:50:24Z'
+  kind: flc_done
+  subject: FLC-151
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The stand-in''s unit tests pass (:acceptance-helper-server:test),
+    the existing www test of SiteTest unchanged; With the setting on, http:// and https:// requests for www.fiare.app on the
+    www port both answer 301 to http://127.0.0.1:<web_port> with the same path and query; ktlintCheck, the sdlc validators
+    and the pull-request pipeline pass; run-browser-e2e-local.sh still starts and runs the browser level on this branch, without
+    TASK-9''s tests; On a copy with TASK-9''s tests, the local run''s browser reaches the stand-in''s web address from https://www.fiare.app
+    and http://www.fiare.app, and finds no address for fiare.app and dev.fiare.app; After the merge: TASK-9 merges the protected
+    branch into its branch, and a local run there no longer fails TC-4.1.2 because of the www address; After PLAN-007/TASK-11:
+    a local run passes TC-4.1.2 with its www rows; until then the case stays not proven; Q-TASK-9-1 is closed on PLAN-007/TASK-9''s
+    change request as resolved by FLC-151'
+  link: '#1038 merged (f9190fb)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-16
+  at: '2026-12-28T10:53:30Z'
+  kind: gate_approval
+  subject: TST-007 v2 (strategy)
+  text: 'approved by the AI gate in place of the tech_lead: v2 is a strategy-only revision from PLAN-007/TASK-9''s Q-TASK-9-1,
+    answered by FLC-151 (done, #1038 merged). The diff against v1 changes only the header (version 2, status draft, approvals.strategy
+    reset, approvals.cases kept), the e2e level text for TC-4.1.2''s `www` rows, and one changelog entry that says the cases
+    are unchanged. The new text matches what FLC-151 built: the STANDIN_WWW_REDIRECTS=own-origin setting, one www port taking
+    TLS and plain HTTP, the www.fiare.app host rule before the `*.fiare.app` ~NOTFOUND rule, and ACCEPTANCE_WWW_ADDRESSES=true
+    set only in the local run. No case''s given/when/then, verifies, examples or level changed. TC-4.1.2 still checks all
+    three rows, and they run in the same places as in v1: the http:// row on dev, the www rows on the local stand-in, and
+    TC-1.1.2 checks the same redirects on prod. The case checks no less. There is no new paid service, account, secret, platform
+    setting or human-review component (COMP-11 is not review: human). check_test.py passes (46 cases, 28/28 ACs, 97% automated).
+    Approved.'
+  link: sdlc/reviews/gates/TST-007-v2-strategy-r1.yaml
+  status: confirmed
+  risk: changed planning documents
+  task: TASK-9
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-17
+  at: '2026-12-28T10:54:51Z'
+  kind: gate_approval
+  subject: PLAN-007 v2
+  text: 'approved by the AI gate in place of the tech_lead: v2 is a parents-only revision from PLAN-007/TASK-9''s Q-TASK-9-1.
+    That question was answered by FLC-151 (done, #1038 merged) and by TST-007 v2, whose strategy the AI gate approved (GATE-TST-007-v2-strategy-r1).
+    The diff against v1 changes only the TST-007 parent (1 -> 2), the header (version 2, status draft, approved_by and approved_at
+    null, updated today), one changelog entry and the regenerated view. This is what the planning card''s "Parents first"
+    rule asks for when nothing else changes. No task needs a change. TASK-9 still writes TC-4.1.2, and its definition of done
+    ("as far as the app allows") fits FLC-151''s finding that the www rows can pass only after TASK-11. TASK-23 implements
+    TC-4.1.2 and already depends on TASK-11 through TASK-12. The changelog says which question and answer, that nothing else
+    changed, and who approved v1. There is no new paid service, account, secret, platform setting or human-review component,
+    and the validators passed. Approved.'
+  link: sdlc/reviews/gates/PLAN-007-v2-r1.yaml
+  status: confirmed
+  risk: changed planning documents
+  task: TASK-9
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-18
+  at: '2026-12-28T11:06:21Z'
+  kind: decision
+  subject: PLAN-007/TASK-9
+  text: '(agent) **Q-TASK-9-2** (status: answered, blocking: no): TC-4.2.1 reads `fitness.auth.endsAt` (ARCH-007 §3.1) for
+    the exact moment, and asserts it lies between the login time + 30 days and the time after the login + 30 days (review
+    F-1). Options: read the key, or freeze the page clock. Pick: read the key, since it is a public interface and a frozen
+    clock needs new harness code.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1035
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-19
+  at: '2026-12-28T11:06:21Z'
+  kind: decision
+  subject: PLAN-007/TASK-9
+  text: '(standing answer) SA-7: fixed accounts Ana and Ben with the password `Lift2026`; workout dates 1 or 2 days before
+    the run; "home page shown" means a "Get started" link or button at the web address with no signed-in screen; TC-1.1.5
+    deletes the site''s data on the privacy page of the same site.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1035
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-20
+  at: '2026-12-28T11:06:21Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-9
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1035
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-21
+  at: '2026-12-28T11:06:21Z'
+  kind: decision
+  subject: PLAN-007/TASK-9
+  text: 'Q-TASK-9-1: - **Q-TASK-9-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): the `www` rows of TC-4.1.2
+    can''t pass on the local stand-in. The wrapper maps `www.fiare.app` to nothing. The real address rules also redirect to
+    `https://fiare.app`, which is a different site from the stand-in''s `127.0.0.1` and holds none of its stored login. Mapping
+    the host alone is not enough. I withdraw my earlier self-answer. The fix is in `tests/acceptance-helper/**`, outside this
+    task''s paths. - **Option A (recommended):** a fast-lane change for the stand-in and the wrapper. - `Site.kt` gets a setting,
+    for exam — decided: Make a fast-lane change in COMP-11 (tests/acceptance-helper/**) so the www rows of TC-4.1.2 run on
+    the local stand-in. Change no acceptance test. (1) Site.kt: add the setting STANDIN_WWW_REDIRECTS=own-origin. When it
+    is set, a request whose host starts with "www." gets a 301 to the stand-in''s own web address (http://127.0.0.1:<web_port>)
+    with the same path and query. That replaces https://<host without www>. When the setting is not set, the redirect stays
+    as it is today. After the redirect the ARCH-007 §3.1 rules apply as usual (the root opens the app when a login is remembered).
+    (2) The stand-in''s start code (StandInMain.kt): when the setting is on, open one more port, the www port. It takes both
+    TLS and plain HTTP on that one port: read the first byte, and 0x16 means a TLS handshake. For TLS, use the throwaway certificate
+    the Cognito stand-in already uses. Both kinds of request get the answer from (1). One port is needed because Chromium''s
+    --host-resolver-rules sends a host to one port whatever the scheme. (3) run-browser-e2e-local.sh (line 61): before the
+    "MAP *.fiare.app ~NOTFOUND" rule, add "MAP www.fiare.app 127.0.0.1:<www_port>". Chromium uses the first rule that matches,
+    so this one must come before the wildcard. Keep fiare.app and every other *.fiare.app host mapped to ~NOTFOUND, so a local
+    run still can''t reach dev or prod. Start the stand-in with STANDIN_WWW_REDIRECTS=own-origin, and add ACCEPTANCE_WWW_ADDRESSES=true
+    to the e2eBrowserTest command in step 4. The pipeline and the dev post-deployment job don''t set ACCEPTANCE_WWW_ADDRESSES,
+    so dev still runs only the http:// row. TASK-9 needs no change of its own for this question. It keeps the ACCEPTANCE_WWW_ADDRESSES
+    gate it already has. TC-4.1.2 stays not proven until this fast-lane change is merged and a local run passes the www rows..
+    Why: TST-007''s e2e strategy says the www rows run on the local stand-in with the real address rules. This follows it
+    without a new artifact version: the same www → web-address redirect, aimed at the stand-in''s own address, just as the
+    strategy already reads the cases'' prod addresses as those of the stack under test. It touches only test support code,
+    costs nothing, and is easy to undo. Rejected: Option B (run the www rows only on prod or in e2e-prod) needs a new TST-007,
+    and it doesn''t work anyway: e2e-prod is read-only, with no account and no login, so it can''t hold a remembered login.
+    Option A as written, mapping www.fiare.app and fiare.app to the stand-in''s web port, fails the https:// row, because
+    that port has no TLS. Mapping fiare.app is also not needed once the redirect goes to the stand-in''s own address, and
+    keeping it on ~NOTFOUND keeps local runs away from prod.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1035
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-22
+  at: '2026-12-28T11:35:26Z'
+  kind: decision
+  subject: PLAN-007/TASK-11
+  text: '(standing answer) SA-7: when `update` keeps nothing but another login now stands in the storage, the client adopts
+    that login and answers `Unexpected` for that one call. If nothing stands, it answers `SessionExpired`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1044
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-23
+  at: '2026-12-28T11:35:26Z'
+  kind: decision
+  subject: PLAN-007/TASK-11
+  text: '(standing answer) SA-7: a `write` that throws clears the half-written login and rethrows.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1044
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-24
+  at: '2026-12-28T11:35:26Z'
+  kind: decision
+  subject: PLAN-007/TASK-11
+  text: '(standing answer) SA-7: the screen shown while a remembered login is checked is the existing "Signing you in" screen.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1044
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-25
+  at: '2026-12-28T11:35:26Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-11
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1044
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-26
+  at: '2026-12-28T12:04:10Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-12
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1048
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-27
+  at: '2026-12-28T12:04:10Z'
+  kind: clash
+  subject: BRF-007
+  text: BRF-007 and BRF-006 now change the same lines in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt
+  link: null
+  status: noted
+- id: D-28
+  at: '2026-12-28T12:39:06Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-2
+  text: 'MS-2 on dev: run 52293858212: no test results to download (no valid artifacts found to download)'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52293858212
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-29
+  at: '2026-12-28T13:20:07Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-17
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1061
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-30
+  at: '2026-12-28T14:32:02Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-19
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1071
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-31
+  at: '2026-12-28T14:32:02Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-3
+  text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-4.7.1, TC-4.7.2, TC-6.2.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52306561320
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-32
+  at: '2026-12-28T14:56:27Z'
+  kind: decision
+  subject: PLAN-007/TASK-18
+  text: '(agent) **Q-TASK-18-1** (status: answered, blocking: no): TC-1.6.2 needs an accessibility engine and the build has
+    none. Option A: vendor axe-core 4.10.3 as a test resource inside the task''s paths. This is the pick. Option B: a fast-lane
+    change adds `com.deque.html.axe-core:playwright` to `tests/acceptance/build.gradle.kts` and `gradle/libs.versions.toml`
+    (COMP-11, outside this task''s paths), and the vendored file is then deleted. Why A: it works now and needs no change
+    outside the task. The human may prefer B in review.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1075
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-33
+  at: '2026-12-28T14:56:27Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-18
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignUpLoginE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1075
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-34
+  at: '2026-12-28T15:07:00Z'
+  kind: gate_approval
+  subject: FLC-152 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1-7 and the template.
+    It is type maintenance, every eligibility check holds, it has no artifact_changes and no feature_changes, and it resolves
+    PLAN-007/Q-TASK-20-1 with the answer given (option A). The diff (origin/epic/BRF-007...HEAD) changes only .github/scripts/run-android-e2e.sh
+    and .github/workflows/deploy.yml, both COMP-11, plus the record itself. It does exactly what task.change says. The APK
+    path matches what earlier-app.sh build and the provider-part cache write (deploy.yml lines 375-392). I ran the script
+    with a fake adb and a fake Gradle. All four local definition-of-done items held. It adds no cost, account, secret, platform
+    setting or data change, and no review: human component is touched. Approved.'
+  link: sdlc/reviews/gates/FLC-152-v1-r1.yaml
+  status: confirmed
+  task: TASK-20
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-35
+  at: '2026-12-28T15:11:39Z'
+  kind: flc_done
+  subject: FLC-152
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: With a fake adb and a fake Gradle, the
+    blackbox module and an existing file: one push to /data/local/tmp/earlier-app-debug.apk, after the wait and before Gradle;
+    no push output on the console; exit 0; The same with EARLIER_APP_APK empty or not set: no push, exit 0; The same with
+    a missing file, or a push that fails: the message is printed, Gradle still runs, exit 1; MODULES=acceptance-android with
+    the variable set: no push; deploy.yml passes check-deploy-gate.py structure, and actionlint in the pull-request pipeline;
+    The sdlc validators and the pull-request pipeline pass; After the merge: TASK-20 merges the protected branch into its
+    branch, and in a deploy run with its tests TC-5.3.1 and TC-5.3.2 pass on Android, or fail for another reason than the
+    missing earlier app; Q-TASK-20-1 is closed on PLAN-007/TASK-20''s change request as resolved by FLC-152'
+  link: '#1080 merged (cacb772)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-36
+  at: '2026-12-28T15:22:42Z'
+  kind: decision
+  subject: PLAN-007/TASK-20
+  text: '(standing answer) **Q-TASK-20-2** (status: answered, blocking: no): the web cases go into `ProviderSignInE2eTest`.
+    SA-7: `provider-tests.txt` is outside this task''s paths. The review agrees.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1078
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-37
+  at: '2026-12-28T15:22:42Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-20
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1078
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-38
+  at: '2026-12-28T15:22:42Z'
+  kind: decision
+  subject: PLAN-007/TASK-20
+  text: 'Q-TASK-20-1: - "**Q-TASK-20-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): No step puts the earlier
+    Android app on the emulator for TC-5.3.1 and TC-5.3.2. deploy.yml:367-392 only builds and caches it on the runner. Option
+    A (proposed): add `adb push tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk /data/local/tmp/earlier-app-debug.apk`
+    in deploy.yml''s provider part, inside the android-emulator-runner script before run-android-e2e.sh, or at the top of
+    run-android-e2e.sh when MODULES is acceptance-android-blackbox. The tests then need no change. Option B: another mech
+    — decided: Option A, as a fast-lane change in COMP-11 (.github/**). The acceptance tests and EarlierAppRule stay unchanged.
+    (1) In .github/scripts/run-android-e2e.sh, read a new optional environment variable EARLIER_APP_APK. Document it in the
+    header''s "Environment:" line. Inside the module loop, only when project is acceptance-android-blackbox, EARLIER_APP_APK
+    is not empty and the module has test sources, run `"$adb" push "$EARLIER_APP_APK" /data/local/tmp/earlier-app-debug.apk`
+    before the Gradle run (after wait_for_emulator). Send its output to /dev/null. If EARLIER_APP_APK is set but the file
+    is missing, or the push fails, print ":acceptance-android-blackbox: the earlier app could not be put on the device" and
+    set status=1. Then go on with the tests, so the results still show the failing cases. When EARLIER_APP_APK is empty, nothing
+    changes, so release-matrix.yml behaves as it does today. (2) In .github/workflows/deploy.yml, in the env of the android-emulator-runner
+    step that sets MODULES (around line 481), add `EARLIER_APP_APK: ${{ matrix.part == ''provider'' && ''tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk''
+    || '''' }}`. Add a comment there citing PLAN-007/TASK-20 and ARCH-007 D-6. (3) If the script has a test suite under .github/scripts,
+    add a case where the fake adb records the push when EARLIER_APP_APK is set, and records no push when it is empty. TASK-20
+    keeps its tests as committed and waits for this fast-lane change. The question stays blocking: yes until the fast-lane
+    change is merged, then closes as "resolved by FLC-NNN".. Why: Only COMP-11''s workflow or scripts can put the file on
+    the emulator. Option A leaves the approved test code as it is and is the smallest change that can be undone. The guard
+    on the variable keeps the release matrix''s blackbox run from failing, because the release matrix never builds the earlier
+    app. Rejected: An unconditional push in run-android-e2e.sh would make the release matrix fail. It runs the same script
+    for the blackbox module without the APK (release-matrix.yml:300). A push placed only in the inline emulator-runner script
+    of deploy.yml would also work. It is harder to test, and it splits the step across two places. Option B (a Gradle task
+    the tests depend on, with EarlierAppRule changed to match) is a bigger change in two places with the same effect. It also
+    changes the acceptance-test support code with no gain.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1078
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-39
+  at: '2026-12-28T15:55:31Z'
+  kind: gate_approval
+  subject: FLC-153 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against conventions (Fast lane) and the fastlane@3
+    card, and its diff (origin/epic/BRF-007...HEAD). The diff changes only .github/workflows/pr-pipeline.yml (COMP-11), one
+    step of job kotlin-acceptance, exactly as `change` items 1–3 say. It applies the answer to Q-TASK-21-1 (option B). Because
+    this record merges before TASK-21, the step accepts both states, as the card requires and `origin` explains with what
+    was measured. It changes no test, artifact, cost, account, secret or platform setting. The definition of done can be met.
+    Approve.'
+  link: sdlc/reviews/gates/FLC-153-v1-r1.yaml
+  status: confirmed
+  task: TASK-21
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-40
+  at: '2026-12-28T16:00:21Z'
+  kind: flc_done
+  subject: FLC-153
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: Without TASK-21''s test file, the step''s
+    script runs the smoke test only and exits 0; With TASK-21''s commit, the step''s script runs the whole level in the home-page
+    layout (13 tests, 0 failed) and exits 0; actionlint and the pull-request pipeline pass; The sdlc validators pass; After
+    the merge: TASK-21 merges the protected branch into its branch, and its pull-request pipeline runs its five cases in this
+    step and passes, or fails for another reason than the cases not running; Q-TASK-21-1 is closed on PLAN-007/TASK-21''s
+    change request as resolved by FLC-153, with that pipeline run as evidence for "The pull-request pipeline is green"'
+  link: '#1085 merged (66d3a2f)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-41
+  at: '2026-12-28T16:11:18Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-21
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdSmokeE2eProdTest.kt,
+    tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/standin/ProdStandIn.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1084
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-42
+  at: '2026-12-28T16:11:18Z'
+  kind: decision
+  subject: PLAN-007/TASK-21
+  text: 'Q-TASK-21-1: - **Q-TASK-21-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): The task says the five
+    cases run on pull requests against the stand-in, but `pr-pipeline.yml:243` runs only `*ProdSmokeE2eProdTest*`. This task
+    can''t edit the workflow: `check_change.py` refuses ("test task changed a non-acceptance path: .github/workflows/pr-pipeline.yml").
+    Options: - **A:** leave the filter. The cases then run only against prod (`deploy.yml:713`, `release-matrix.yml:104`).
+    - **B (recommended):** a fast-lane change to COMP-11. Run `e2eProdTest -Pacceptance.standinLayout=home-page` with `require-passin
+    — decided: Option B, as a fast-lane change to COMP-11. In .github/workflows/pr-pipeline.yml, replace the step "Acceptance
+    tests (run e2e-prod smoke against the stand-in)" (lines 238-244) with a step that runs the whole e2e-prod level on the
+    stand-in in the home-page layout: `./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest -Pacceptance.standinLayout=home-page`,
+    followed by `.github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest E2eProdTest`. Rename the
+    step, for example "Acceptance tests (run e2e-prod against the stand-in, home-page layout)". Rewrite its comment to name
+    PLAN-007/TASK-21, keep the no-network, no-account note (CP-003/NFR-6), and say that TASK-23 drops the -Pacceptance.standinLayout
+    flag when it makes home-page the stand-in''s default. Don''t change any test. Once that change is done, TASK-21 closes
+    Q-TASK-21-1 as "resolved by FLC-NNN" and lists the pipeline run as evidence for "The pull-request pipeline is green"..
+    Why: PLAN-007/TASK-21''s description says the five cases run on pull requests against the stand-in, and today the pipeline
+    runs only *ProdSmokeE2eProdTest*. Option B makes the pipeline do what the approved Plan says. It runs locally, needs no
+    network and no money, and can be undone by changing the one step back. Rejected: Option A (keep the smoke-only filter):
+    the five cases and ProdHomeLayoutSmokeE2eProdTest would never run on a pull request, which goes against the task description
+    (review F-1, F-4). Making the edit inside TASK-21: check_change.py refuses workflow changes in a test task, so it can''t
+    be done there.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1084
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-43
+  at: '2026-12-28T17:21:03Z'
+  kind: gate_approval
+  subject: PLAN-007 v3
+  text: 'approved by the AI gate in place of the tech_lead: v3 is a revision from TASK-22''s Q-TASK-22-1, and it is the smallest
+    change that answers it. Only TASK-22''s definition_of_done item 2, TASK-24''s definition_of_done, the header and the changelog
+    change. Parents, scope, coverage, tests, dependencies and numbering stay the same as in v2. The three-browser proof that
+    D-8 needs still runs before prod. TASK-22 now checks Chromium plus a header probe in three browsers against the stand-in,
+    and the full Firefox and WebKit run is TASK-24''s release matrix against dev, which runs before the production step. That
+    matches ARCH-007 D-8 (Consequences), the §13 risk row and TST-007''s release matrix. No test case checks less than before.
+    There is no new cost, account, secret or production step.'
+  link: sdlc/reviews/gates/PLAN-007-v3-r1.yaml
+  status: confirmed
+  risk: changed planning documents
+  task: TASK-22
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-44
+  at: '2026-12-28T18:56:29Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-22
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1100
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-45
+  at: '2026-12-28T18:56:29Z'
+  kind: decision
+  subject: PLAN-007/TASK-22
+  text: 'Q-TASK-22-1: - **Q-TASK-22-1** (status: open, blocking: yes, changes_artifact: [PLAN-007]): The DoD item asks for
+    the local browser tests in Chromium, Firefox and WebKit. The harness can''t run Firefox or WebKit against the stand-in,
+    with or without the headers. Options: - (a) **Recommended.** Accept the Chromium e2e-prod run plus the three-browser probe.
+    Move the full three-browser proof to the dev run D-8 names (`deploy.yml` `e2eBrowserTest`, with `acceptance.browser`)
+    or to TASK-23. Follow-up: PLAN-007 gets a new version that rewords TASK-22''s DoD item to this evidence and names where
+    the full three-brow — decided: Option (a), with the three-browser proof placed in TASK-24''s release matrix. Not the dev
+    deploy run: that run starts e2eBrowserTest without acceptance.browser, so it runs Chromium only (deploy.yml, "e2e level
+    in a browser"). PLAN-007 gets a new version with these edits: (1) TASK-22, definition_of_done item 2 becomes: "With the
+    headers, the local browser tests in Chromium pass: e2e-prod against the stand-in, and in the browser e2e level no case
+    fails that passes without the headers. A probe of /, /about and /app/ in Chromium, Firefox and WebKit against the stand-in
+    shows every D-8 header and no policy message in the browser''s console. The full run in Firefox and WebKit with the headers
+    is TASK-24''s release matrix against dev." (2) TASK-24''s description or definition_of_done adds: "The release matrix
+    runs against dev with the D-8 headers deployed, and no browser shows a policy message in its console." The task''s agent
+    changes no code for this. In its change request it keeps the evidence it already has: e2e-prod 13 of 13 in Chromium, the
+    three-browser probe, and the 8 HomePageE2eTest failures that happen with and without the headers. It ticks the DoD item
+    once the new Plan version is approved. The reviewer should check that those 8 failures are TASK-23''s layout cases and
+    not caused by the headers.. Why: The approved rules ask for the multi-browser check before production, not on the local
+    stand-in. D-8 says the policy goes to dev in a task of its own and the browser tests run against it there before prod,
+    and TST-007 places Chromium, Firefox, WebKit and Edge in the release matrix. TASK-24 runs that matrix before the prod
+    deployment, so nothing is checked less than an approved artifact says. Only the Plan''s wording changes, which is the
+    smaller change and easy to undo. Rejected: Moving the proof to the dev deploy run alone: that run is Chromium only, so
+    Firefox and WebKit would never be proven. Option (b), extending the stand-in harness: Firefox and WebKit can''t lead the
+    prod host names to the stand-in the way Chromium does, so this means routing their traffic through the stand-in (a proxy)
+    plus changes to the shared test code in tests/acceptance/src/e2eProd/**/support/ProdBrowser.kt. That is new test machinery
+    no approved artifact asks for. (run-browser-e2e-local.sh is in COMP-11, so it is within this task''s paths, not outside
+    them as the question says.)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1100
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-46
+  at: '2026-12-28T19:57:54Z'
+  kind: gate_approval
+  subject: FLC-154 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: I am the second reviewer. I judged the maintenance record
+    and its diff (git diff origin/epic/BRF-007...HEAD) on my own, and looked hardest at the existing tests it changes. I compared
+    each with its approved case (TST-007/TC-3.2.2, TC-4.6.1, TST-005/TC-1.1.1) and with what it checked before. The diff stays
+    in the five files named in the record, all under acceptance_tests, and does what the human''s answers to Q-TASK-23-1 to
+    -3 say. No given, when or then changes, no "then" assertion is removed, and no test checks less than its case. There is
+    no new cost, account, secret, platform setting or stored data. Here, :acceptance:compileE2eBrowserKotlinJvm and :acceptance:ktlintCheck
+    pass. Approve, with one minor finding (a stale line in the TST-005 strategy) for the next TST-005 version.'
+  link: sdlc/reviews/gates/FLC-154-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-23
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-47
+  at: '2026-12-28T20:02:01Z'
+  kind: flc_done
+  subject: FLC-154
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: tst_007_tc_3_2_2, tst_007_tc_4_6_1, the
+    tab row of tst_005_tc_1_1_1 and the harness smoke test failed on epic/BRF-007 before the change and pass after it, without
+    TASK-23''s work; The same tests pass with TASK-23''s work and this change; No given, when or then of a case changes, and
+    every "then" assertion of tst_005_tc_1_1_1 and the smoke test is as before; Lint and the sdlc validators pass; After the
+    merge: TASK-23 merges the protected branch into its branch, and its rerun of these tests passes, or fails for another
+    reason; Q-TASK-23-1, Q-TASK-23-2 and Q-TASK-23-3 are closed on PLAN-007/TASK-23''s change request as resolved by FLC-154'
+  link: '#1102 merged (affc2c1)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-48
+  at: '2026-12-28T20:23:13Z'
+  kind: review_mode
+  subject: PLAN-007/TASK-23
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1104
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-49
+  at: '2026-12-28T20:23:13Z'
+  kind: decision
+  subject: PLAN-007/TASK-23
+  text: 'Q-TASK-23-1: - **Q-TASK-23-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]) — TC-3.2.2, Apple
+    and Google rows. `HomePageJourney.kt:367` rejects any page address containing `eyJ…`. The test provider''s `/oauth2/idpresponse?code=…`
+    returns a signed, JWT-shaped code (`backend/.../TestProvider.kt:192`). Real Apple and Google codes are opaque, so the
+    dev stand-in provider would fail the same way. - Option A: the test ignores the provider''s own `code` on the `auth.`
+    host. The exact change is an exemption in `HomePageJourney.kt:354-367`. - Option B: the backend test provider issues opaque
+    cod — decided: Option A, as a fast-lane change to tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/HomePageJourney.kt,
+    LoginTrace.assertNoTokenInAddressesOrLogs (lines 354-367). For page addresses only: when the address''s host equals URI("https://"
+    + DevStack.AUTH_DOMAIN).host and its path is /oauth2/idpresponse, remove the value of the `code` query parameter from
+    the line, and from its URL-decoded form, before the `jwt` regex check. Keep three things as they are: the `tokens.none
+    { line.contains(it) || decoded.contains(it) }` check on the full address, the `named` (…token=) regex on the full address,
+    and every check on console lines. Add a KDoc line saying that this code is the provider''s code to Cognito, not a token
+    of the login (TC-3.2.2). No change to the backend test provider.. Why: TC-3.2.2 forbids a token of the login in a page
+    address. The provider''s code to Cognito is not one. The narrow exemption keeps every check of Fiare''s real tokens, and
+    it also fixes the dev runs, which use the same test provider. Rejected: Option B (opaque codes from the backend test provider)
+    changes a component outside this task to satisfy a test heuristic. It touches a signed format other tests and the dev
+    stand-in rely on, and it is the bigger change.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1104
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-50
+  at: '2026-12-28T20:23:13Z'
+  kind: decision
+  subject: PLAN-007/TASK-23
+  text: 'Q-TASK-23-2: - **Q-TASK-23-2** (status: open, blocking: yes, needs_change_in: [acceptance_tests]) — TC-4.6.1. The
+    test requires that "Profile" is never drawn after reopening on the notice step. ARCH-007 D-5, as built at `App.kt:213-237`,
+    draws the signed-in shell first and switches to the notice step when a request answers 403. I read this as a mismatch
+    between the test and the architecture, not a move defect. It fails identically in the old layout. Options: - Relax the
+    test. - Change the architecture so the notice check runs before the shell is drawn. — decided: Correct the test to match
+    the case and ARCH-007 D-5, as a fast-lane change to tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt,
+    tst_007_tc_4_6_1. Replace `visitor.assertNeverDrew(Texts.PROFILE, "the calendar")` with a check of the shown screen. After
+    `visitor.seeNoticeStepControls()`, assert that no visible element has the text Texts.PROFILE. Wait about 2 seconds, then
+    assert again that the notice step''s controls are still visible and Profile is still not visible. Keep `seeNoticeStepControls()`,
+    `assertNoNavigation()` and `assertNeverDrew(HomeTexts.GET_STARTED, "the home page")` unchanged. The app code at App.kt:213-237
+    stays as it is.. Why: ARCH-007 D-5 (approved) says the calendar''s empty frame can be seen for a moment before the step.
+    TC-4.6.1''s ''the notice step is shown, not the calendar'' is about the screen the user ends on. The test asserted more
+    than the case and the architecture state. The home-page check and the server''s refusal of data (TC-4.6.2) still hold
+    in full. Rejected: Changing the architecture so the notice check runs before the shell is drawn: D-5 already considered
+    and rejected this (one more request at every start, and a lost connection would end the session). It would also need a
+    new ARCH-007 and app code beyond this move task.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1104
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-51
+  at: '2026-12-28T20:23:13Z'
+  kind: decision
+  subject: PLAN-007/TASK-23
+  text: 'Q-TASK-23-3: - **Q-TASK-23-3** (status: open, blocking: yes, needs_change_in: [acceptance_tests]) — `ComeBackE2eTest`
+    "tab" (`tst_005_tc_1_1_1`) and `DraftHarnessSmokeE2eTest` expect the login screen after closing the tab (`Journey.kt:488`).
+    That is BRF-006''s behaviour. CP-007/US-4.AC-1 and TC-4.1.1 now require the calendar. They fail identically in the old
+    layout, so they predate this task. They should be updated, or restricted to the logged-out case. — decided: Update the
+    tests, as a fast-lane change. (1) In tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt,
+    closeTabAndOpenAgain(): replace the final `seeLoginScreen()` with `seeSignedIn()`. Change its KDoc to say that the login
+    is remembered (CP-007/US-4.AC-1), so the signed-in screen shows without a log-in. (2) Delete closeTabAndLogInAgain(email,
+    password). (3) In ComeBackE2eTest.kt:72, change the ''tab'' row to `comeBackCase("tab") { visitor, _ -> visitor.closeTabAndOpenAgain()
+    }`. (4) In DraftHarnessSmokeE2eTest.kt:21, replace `visitor.closeTabAndLogInAgain(email, "Lift2026")` with `visitor.closeTabAndOpenAgain()`.
+    Leave every ''then'' assertion of both tests as it is (Continue workout, the workout as entered, the calendar month).
+    Do not restrict them to the logged-out case.. Why: TST-005 TC-1.1.1''s tab row says ''closes the browser tab and opens
+    the web app again'', with no new log-in. Only the shared helper still expects BRF-006''s login screen, which CP-007/US-4.AC-1
+    replaced. Fixing the helper keeps the draft case proving what it states. Rejected: Restricting the tests to the logged-out
+    case would no longer match the row''s path (''opens the web app again'') under the current behaviour, and it adds a log-out
+    step the case doesn''t have. Leaving the tests failing breaks the definition-of-done item ''existing tests pass''.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1104
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-52
+  at: '2026-12-28T21:20:13Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-4
+  text: 'MS-4 on dev: no result: TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1, TC-4.3.2, TC-5.3.1, TC-5.3.2, TC-6.1.2'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-53
+  at: '2026-12-28T21:20:13Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-54
+  at: '2026-12-28T21:20:13Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-2
+  text: 'MS-2 on dev: no result: TC-4.3.2, TC-4.5.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-55
+  at: '2026-12-28T21:20:13Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-3
+  text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-4.7.1, TC-4.7.2, TC-6.2.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52381301770
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-56
+  at: '2026-12-29T12:15:36Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52512122089
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-57
+  at: '2026-12-29T12:15:36Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-2
+  text: 'MS-2 on dev: no result: TC-4.3.2, TC-4.5.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52512122089
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-58
+  at: '2026-12-29T12:15:36Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-3
+  text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.5.1, TC-2.3.1, TC-4.7.1, TC-4.7.2, TC-6.2.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52512122089
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'
+- id: D-59
+  at: '2026-12-29T12:15:36Z'
+  kind: dev_tests
+  subject: PLAN-007/MS-4
+  text: 'MS-4 on dev: no result: TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1, TC-4.3.2, TC-6.1.2'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52512122089
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-29T12:24:32Z'

@@ -1,0 +1,44 @@
+id: GATE-FLC-150-v1-r1
+type: gate
+artifact: FLC-150
+version: 1
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane (sdlc/agents/fastlane.md)
+outcome: approve
+summary: 'Checked the record against Fast lane rules 1-5, the fast-lane card and the diff from origin/epic/BRF-007. It is
+  maintenance with no artifact changes and pm left out, as the card asks. Eligibility holds: one line in a list and one exemption
+  in its check, size S, COMP-11 plus the unowned provider-tests.txt. The diff matches `change` line by line and touches neither
+  a human-review path (check-cdk-diff.py is the only .github script listed there) nor identity, cost or data. I ran the check
+  here, on a copy with 868d868c''s class, and on that copy without the line. I also ran test-dev-tests-part.sh with its fixtures
+  unchanged. Every result matched the definition of done. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: '.github/scripts/check-provider-tests.py: EXPECTED'
+  text: 'The exemption has no end date. Once TASK-8 merges, EXPECTED does nothing, but it stays. If NoticeStepRefusedTest
+    is later renamed or deleted, the check won''t flag its stale line in provider-tests.txt. A renamed class is still caught
+    as unlisted, so the main rule holds. The module docstring still says a listed class that doesn''t exist always fails.
+
+    '
+  fix: 'Optional: a later maintenance change (for example, with TASK-8''s merge) removes EXPECTED and its branch in the success
+    message. Nothing is needed for this record.
+
+    '
+- id: G-2
+  severity: note
+  where: 'tests/acceptance/build.gradle.kts: pickAcceptanceTests'
+  text: 'The Gradle filter reads the same list. Until TASK-8 merges, `includeTestsMatching("*.NoticeStepRefusedTest")` matches
+    no class. Gradle''s no-match failure applies to the filter as a whole, and the 11 other listed classes exist, so the provider
+    part of deploy.yml still runs. No change needed.
+
+    '
+  fix: ''
+earlier_findings: []
+needs_human: null

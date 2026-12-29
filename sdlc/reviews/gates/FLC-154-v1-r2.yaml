@@ -1,0 +1,79 @@
+id: GATE-FLC-154-v1-r2
+type: gate
+artifact: FLC-154
+version: 1
+part: null
+round: 2
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I am the second reviewer. I judged the maintenance record and its diff (git diff origin/epic/BRF-007...HEAD) on
+  my own, and looked hardest at the existing tests it changes. I compared each with its approved case (TST-007/TC-3.2.2, TC-4.6.1,
+  TST-005/TC-1.1.1) and with what it checked before. The diff stays in the five files named in the record, all under acceptance_tests,
+  and does what the human''s answers to Q-TASK-23-1 to -3 say. No given, when or then changes, no "then" assertion is removed,
+  and no test checks less than its case. There is no new cost, account, secret, platform setting or stored data. Here, :acceptance:compileE2eBrowserKotlinJvm
+  and :acceptance:ktlintCheck pass. Approve, with one minor finding (a stale line in the TST-005 strategy) for the next TST-005
+  version.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: support/HomePageJourney.kt, LoginTrace.assertNoTokenInAddressesOrLogs / withoutProviderCode (TC-3.2.2)
+  text: 'Security check. The exemption covers only the `jwt` look-alike regex. It removes only the value of a parameter named
+    exactly `code`: the regex anchors it right after `?` or `&`, so `xcode=` doesn''t match, and it removes the first one
+    only. It applies only when the host is that of DevStack.AUTH_DOMAIN and the path is exactly /oauth2/idpresponse. The search
+    for the login''s own tokens still runs on the whole address, as typed and decoded, and so does the `named` regex. Console
+    lines are checked as before. Other page addresses are now also searched for a JWT in decoded form, which is stricter.
+    The value removed is the provider''s single-use code to Cognito, not a token of the login, as the human''s answer says.
+    So the case''s then ("no page address holds a token of the login") is still checked in full.
+
+    '
+  fix: none needed
+- id: G-2
+  severity: note
+  where: ProviderSignInE2eTest.kt, tst_007_tc_4_6_1
+  text: 'Before, the test asserted that "Profile" was never drawn on the way. That is more than the case''s then ("the notice
+    step is shown, not the calendar and not the home page"), and ARCH-007 D-5 accepts that "the calendar''s empty frame can
+    be seen for a moment before the step". Now it checks that no visible "Profile" is shown, then that the notice step and
+    its controls are still shown 2 s later, with still no "Profile". seeNoticeStepControls, assertNoNavigation and the never-drew
+    check on "Get started" stay. Every part of the then is still asserted, so the test checks no less than its approved case.
+
+    '
+  fix: none needed
+- id: G-3
+  severity: note
+  where: support/Journey.kt, ComeBackE2eTest.kt, DraftHarnessSmokeE2eTest.kt (TST-005/TC-1.1.1 tab row, harness smoke test)
+  text: 'git grep finds no other callers of closeTabAndOpenAgain in any source set, and none of closeTabAndLogInAgain. The
+    tab row now does what the example says ("closes the browser tab and opens the web app again"), with no extra log-in, as
+    CP-007/US-4.AC-1 and ARCH-007 D-3 require. comeBackCase''s then assertions ("Continue workout", workout as entered) are
+    unchanged. The smoke test still asserts seeCalendarMonth and takes its screenshot. closeTabAndOpenAgain now also asserts
+    the signed-in screen (seeSignedIn), so the remembered login is checked there too.
+
+    '
+  fix: none needed
+- id: G-4
+  severity: minor
+  where: sdlc/artifacts/logging-and-calendar/TST-005.yaml:47-49 (strategy, e2e)
+  text: 'The approved TST-005 v2 strategy still says "on the web the test then logs in again, as the session ends with the
+    tab (ARCH-005 D-5)". After CP-007/US-4.AC-1 and ARCH-007 D-3 that line is out of date, and the tab row no longer logs
+    in again. It describes how the harness works, not a case''s given, when or then. The human''s answer to Q-TASK-23-3 decides
+    the behaviour, and the record''s artifact_changes is empty, so this doesn''t block this change.
+
+    '
+  fix: Bring the e2e strategy line in line with ARCH-007 D-3 in the next TST-005 version (or a later fast-lane record's artifact_changes);
+    not in this change.
+earlier_findings:
+- id: GATE-FLC-154-v1-r1/G-1
+  resolved: true
+  evidence: Note only; confirmed independently (G-1 above).
+- id: GATE-FLC-154-v1-r1/G-2
+  resolved: true
+  evidence: Note only; confirmed independently (G-2 above).
+- id: GATE-FLC-154-v1-r1/G-3
+  resolved: true
+  evidence: Note only; confirmed with git grep over every source set (G-3 above).
+needs_human: null

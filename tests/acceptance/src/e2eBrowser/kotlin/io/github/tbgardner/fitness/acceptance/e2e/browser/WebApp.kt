@@ -61,7 +61,7 @@ internal fun evidenceFolder(caseId: String): File {
     return root.resolve(caseId).also { it.mkdirs() }
 }
 
-/** One browser with the web app of the dev stack (DevStack.WEB_APP_URL), driven with Playwright by what a user sees. */
+/** One browser with the web app of the dev stack (DevStack.APP_URL), driven with Playwright by what a user sees. */
 class WebApp : AutoCloseable {
     private val playwright = Playwright.create()
     private val browser: Browser = launchSelectedBrowser(playwright)
@@ -70,7 +70,7 @@ class WebApp : AutoCloseable {
         private set
 
     fun open() {
-        page.navigate(DevStack.WEB_APP_URL)
+        page.navigate(DevStack.APP_URL)
     }
 
     /** "The page is reloaded". */

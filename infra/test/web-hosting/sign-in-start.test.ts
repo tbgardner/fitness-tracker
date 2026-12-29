@@ -61,23 +61,23 @@ describe.each(['dev.example.com', 'example.com'])('the sign-in start page on %s'
     expect(url.searchParams.get('redirect_uri')).toBe('https://dev.example.com/');
   });
 
-  test('with nothing after # and nothing stored it goes to the root address', () => {
-    expect(run(host, '').navigations).toEqual([`https://${host}/`]);
-    expect(run(host, '#evil=1&other=2').navigations).toEqual([`https://${host}/`]);
+  test('with nothing after # and nothing stored it goes to the web app at /app/', () => {
+    expect(run(host, '').navigations).toEqual([`https://${host}/app/`]);
+    expect(run(host, '#evil=1&other=2').navigations).toEqual([`https://${host}/app/`]);
   });
 
   test('stored values with unknown names or a broken text pass on nothing unknown', () => {
     const bad = new Map([['fiare.signInStart', '{not json']]);
-    expect(run(host, '', bad).navigations).toEqual([`https://${host}/`]);
+    expect(run(host, '', bad).navigations).toEqual([`https://${host}/app/`]);
     const other = new Map([['fiare.signInStart', JSON.stringify([['evil', 'x'], ['state', 's']])]]);
     const url = new URL(run(host, '', other).navigations[0]);
     expect([...url.searchParams.keys()]).toEqual(['state']);
   });
 
-  test('it goes only to /logout and /oauth2/authorize on auth. plus its own host, or to the root', () => {
+  test('it goes only to /logout and /oauth2/authorize on auth. plus its own host, or to the web app', () => {
     const all = [run(host, `#${params}`).navigations[0], run(host, '', run(host, `#${params}`).storage).navigations[0], run(host, '').navigations[0]];
     for (const u of all.map((a) => new URL(a))) {
-      const allowed = u.origin === `https://${host}` ? u.pathname === '/' : u.origin === `https://auth.${host}` && ['/logout', '/oauth2/authorize'].includes(u.pathname);
+      const allowed = u.origin === `https://${host}` ? u.pathname === '/app/' : u.origin === `https://auth.${host}` && ['/logout', '/oauth2/authorize'].includes(u.pathname);
       expect(allowed).toBe(true);
     }
   });

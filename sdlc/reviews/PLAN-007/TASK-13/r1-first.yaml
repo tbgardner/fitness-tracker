@@ -1,0 +1,73 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-007/TASK-13
+change_request: "pull request #1031"
+commit: "4cb38d9cbfb69ab171dcafd4b3519e200443ff45"
+round: 1
+date: 2026-12-28
+packet: "02bd2a100a93d6758ea4644cd7501a1c873af4d5c0b834649dbf822ad5e110aa"
+agents:
+  author: "coder@7 (packet 11544d0939bf1f1aa369965ec920a01d753ea501504691c27ea01162b9e02cb5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-007/US-4.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:178-207 (noticeRequired sets gate = NoticeRequired; provided to SignedInShell via LocalNoticeRequired and to the keeper via WorkoutServer.reporting)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:160-170 (gate NoticeRequired shows NoticeStep; onAccepted returns to the shell, whose first screen is the calendar; onLeave logs out)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:149 (the calendar's first request at a start reports the refusal)"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/login/RememberedLoginUiTest.kt:168 tst_007_arch_007_d_5 (ui job)"
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/gate/NoticeStepRefusedTest.kt:39 tst_007_tc_4_6_2 (integration job: no data read or written)"
+  test_cases:
+    - id: TC-4.6.2
+      verdict: proven
+      evidence:
+        - "NoticeStepRefusedTest.tst_007_tc_4_6_2_aLoginThatHasNotAcceptedTheNoticeCanNeitherReadNorWrite (integration level; given: Google sign-in on a fixed new provider account, 403 on /profile, restart, 403 again; both example rows: GET /workouts and POST /workouts with Squat 3 x 5 x 80 kg, its date moved into the past as TST-007 test_data says; asserts 403 PRIVACY_NOTICE_REQUIRED, records unchanged, notice not recorded). Written by TASK-8; unchanged by this diff; result from the integration job."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/NoticeRequired.kt:11-22 (one check, in common code, shared by web and phone apps)"
+        - "App.kt:181-207; WorkoutKeeper.kt:68-84; failure handlers in CalendarScreen, DayWorkout, OpenedWorkout, CreateExerciseScreen, ExercisePicker, DeleteAccountConfirmation, ProfileScreen, PrDashboardScreen, DeleteWorkoutConfirmation, LogWorkoutScreen.send"
+        - "App.kt:148 (the provider sign-in check keeps the same condition: status 403 and code PRIVACY_NOTICE_REQUIRED)"
+        - "One request is not covered: see F-1"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "D-5; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:561"
+      text: "The getPreviousPerformance request in previous() doesn't call the notice report, so a 403 PRIVACY_NOTICE_REQUIRED there shows only 'previous performance failed'. D-5 says 'any request of the signed-in screens'. It has no effect today: the shell always starts on the calendar (SignedInShell.kt:59), whose first request already brings the notice step, and an accepted notice is never asked for again within a session."
+      suggestion: "Call rememberNoticeReport() in previous() and pass it the failure, as the other screens do."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "CP-007/US-4.AC-6, the accept path"
+      text: "No app-side test checks that accepting in the step reached through D-5 brings back the calendar. The TASK-7 test stops at the step being shown. The code path is the same one used after a provider sign-in (onAccepted sets gate = None), so this is a gap in coverage only."
+      suggestion: "Optional: a commonTest or UI support test that accepts and expects the calendar. No acceptance test change is asked for."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "App.kt:183-186"
+      text: "The keeper is remembered inside the signed-in branch. Showing the notice step closes it, and accepting builds a new one from draftStore. Unsaved drafts survive because they are in the draft store. The keeper's failure callback runs from the keeper's coroutine and sets Compose state, which the snapshot system allows."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.Line
@@ -109,6 +110,7 @@ internal fun DayWorkout(
     cache.remember(summary)
     var workout by remember(summary.id, fresh) { mutableStateOf(fresh ?: cache[summary.id]) }
     var failed by remember(summary.id) { mutableStateOf(false) }
+    val noticeRequired = rememberNoticeReport()
     LaunchedEffect(summary.id) {
         if (cache[summary.id] != null) return@LaunchedEffect
         try {
@@ -118,6 +120,7 @@ internal fun DayWorkout(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
+            noticeRequired(e)
             failed = true // the existing load error message (ARCH-005 §3.2)
         }
     }

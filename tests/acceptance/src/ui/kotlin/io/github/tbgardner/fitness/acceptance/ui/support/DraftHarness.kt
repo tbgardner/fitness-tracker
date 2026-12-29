@@ -269,11 +269,15 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
 
     /**
      * The client of [account]: the rest settings it reads and writes are the account's own (a second device of the same account
-     * uses the same [account]; another user uses another one).
+     * uses the same [account]; another user uses another one). [tokenProvider] gives the access token of each request; a test that
+     * has a real Cognito client passes its own (PLAN-007/TASK-4).
      */
-    fun client(account: String = DEFAULT_ACCOUNT): FitnessApiClient = FitnessApiClient(
+    fun client(
+        account: String = DEFAULT_ACCOUNT,
+        tokenProvider: AccessTokenProvider = AccessTokenProvider { "fake-access-token" },
+    ): FitnessApiClient = FitnessApiClient(
         baseUrl = "https://api.example.com",
-        tokenProvider = AccessTokenProvider { "fake-access-token" },
+        tokenProvider = tokenProvider,
         // The test and the app share the browser's one thread, and the helpers never yield it: the fake answers on the calling
         // coroutine, so the answer is there when waitForIdle() returns (as in FakeWorkoutApi).
         engine = MockEngine(

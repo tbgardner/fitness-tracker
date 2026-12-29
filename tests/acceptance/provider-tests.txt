@@ -6,6 +6,7 @@
 AccountDeletionTest
 DroppedSignUpTest
 JoinAccountsTest
+NoticeStepRefusedTest
 PrivacyNoticeAcceptTest
 PrivacyNoticeRefusedTest
 ProviderAccountsTest

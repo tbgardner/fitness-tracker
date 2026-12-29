@@ -1,0 +1,139 @@
+id: REV-TASK-11-r1
+type: review
+task: PLAN-007/TASK-11
+change_request: "pull request #1044"
+commit: "088a08074d328e5508f76dbfd90a391dbfe7f1a7"
+round: 1
+date: 2026-12-28
+packet: "c40c6148676ed48fe084a8beb799aab577ba926f1eaa63bb8dcdb5ef30fa678b"
+agents:
+  author: "coder@7 (Claude Agent SDK / Claude)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria:
+    - id: CP-007/US-3.AC-3
+      verdict: met
+      evidence:
+        - "shared/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/shared/auth/SecureTokenStorage.wasmJs.kt:18 (BrowserLocalStorage, Clock.System): the login survives a reload and a closed tab"
+        - "SecureTokenStorage.wasmJs.kt:23-31 read() gives the stored login back while it has not ended"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:91,141-158 a stored login is checked, then the shell is shown"
+        - "RememberedLoginE2eTest.tst_007_tc_3_3_1 a user who is logged in is not asked to log in when the page is reloaded or opened from a bookmark (pipeline: e2e job)"
+    - id: CP-007/US-4.AC-3
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/DefaultCognitoClient.kt:141-152 signOut reads the refresh token, discards the stored login, sets SignedOut, then revokes"
+        - "SecureTokenStorage.wasmJs.kt:60-65 clear() removes all four keys, the end first"
+        - "TokenStorageUpdateTest.aLogOutForgetsTheLoginBeforeItAsksCognitoToRevokeIt"
+        - "RememberedLoginUiTest.tc_4_3_2 after an account deletion the browser forgets the login, the app address shows the login screen"
+        - "UsedUpLoginTest.tst_007_tc_4_3_3_aCopyOfALoginIsRefusedAfterTheLogOut (pipeline: integration job)"
+    - id: CP-007/US-4.AC-5
+      verdict: met
+      evidence:
+        - "App.kt:141-158 the restoring branch calls accessToken() before any signed-in screen is composed, after sessionEnd.started()"
+        - "DefaultCognitoClient.kt:272-278 a refused refresh sets SignedOut and discards the tokens"
+        - "RememberedLoginUiTest.tst_007_tc_4_5_1 a remembered login of a deleted account shows no data, says the session has ended and is forgotten"
+  test_cases:
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/.../RememberedLoginE2eTest.kt:60-77 tst_007_tc_3_3_1: both rows of the examples (reload, close the tab and open a bookmark of the app address), one hour later by the page's clock, and it asserts the calendar with the workout. Level e2e. Written by TASK-9, unchanged here; the pipeline's e2e job runs it."
+    - id: TC-4.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/.../RememberedLoginUiTest.kt:53-87 tc_4_3_2: delete.me@example.com, deletion confirmed by typing DELETE, then empty browser storage (the root shows the home page, per the strategy) and the login screen at the app address. Level ui, run on the real web SecureTokenStorage. Unchanged by this task."
+    - id: TC-4.3.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/.../UsedUpLoginTest.kt:22-46 tst_007_tc_4_3_3_aCopyOfALoginIsRefusedAfterTheLogOut: Ana, a copy of the stored login, log-out, then both the refresh and listWorkouts are refused (401). Level integration. It is met because signOut still awaits RevokeToken (DefaultCognitoClient.kt:147). Unchanged by this task."
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/.../RememberedLoginUiTest.kt:89-135 tst_007_tc_4_5_1: delete.me@example.com, workout on 2027-01-04, refresh refused; asserts the session-ended message, no API request, no day, exercise or email shown, empty storage, and nothing remembered at the second open. Level ui. Unchanged by this task; App.kt:141-158 is what makes 'no API request' hold."
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "SecureTokenStorage.wasmJs.kt:10 LOGIN_LIFETIME = 30.days, the one constant, in COMP-1"
+        - "SecureTokenStorage.wasmJs.kt:20-21 the access and ID tokens stay in memory only"
+        - "SecureTokenStorage.wasmJs.kt:23-31 a read at or after the end, or with no end, or with an end that is not a number, clears the login and answers null"
+        - "SecureTokenStorage.wasmJs.kt:49-58 update never writes ENDS_AT_KEY"
+        - "WebTokenStorageTest: theLoginLastsThirtyDaysMinusOneSecond, theLoginHasEndedAtExactlyThirtyDaysAndIsCleared, aRefreshNeverMovesTheEnd, aLoginWithoutAnEndIsClearedAtTheRead"
+        - "The CDK refreshTokenValidity is already in place at infra/lib/identity/fitness-user-pool.ts:294 (not part of this task)"
+    - id: "ARCH-007 §3.1 (keys, order, TokenStorage.update)"
+      verdict: met
+      evidence:
+        - "SecureTokenStorage.wasmJs.kt:67-72 the four keys, exactly as named in §3.1"
+        - "SecureTokenStorage.wasmJs.kt:34-46 the end is removed first and written last, and a write that fails clears the half-written login. :63-64 clear removes the end first"
+        - "TokenStorage.kt:36-41 update; InMemoryTokenStorage TokenStorage.kt:57-61; EncryptedTokenStorage.kt:48-52 (Android and iOS delegate to it: SecureTokenStorage.android.kt:36, SecureTokenStorage.ios.kt:54); jvm SecureTokenStorage.jvm.kt:11"
+        - "DefaultCognitoClient.kt:256 refresh uses update with the refresh token that was used"
+        - "WebTokenStorageTest.theEndIsWrittenLastAndRemovedFirst, aStorageThatCannotBeWrittenLeavesNoLogin, aRefreshAnsweringAfterALogOutKeepsNothing, aRefreshOfAReplacedLoginKeepsNothing; TokenStorageUpdateTest (in-memory and EncryptedTokenStorage)"
+    - id: CP-007/BR-2
+      verdict: met
+      evidence:
+        - "The end is set only at write (a login), SecureTokenStorage.wasmJs.kt:39; use does not extend it (update, :49-58); a log-out and a refused refresh (deleted account) clear it (DefaultCognitoClient.kt:145, 276)"
+    - id: CP-007/BR-3
+      verdict: met
+      evidence:
+        - "One set of keys in the origin's localStorage, shared by all tabs (SecureTokenStorage.wasmJs.kt:84-96); a new login replaces the stored one (write). Re-reading after another tab changes it is TASK-12 (storageChanged, D-4)"
+    - id: CP-007/NFR-4
+      verdict: met
+      evidence:
+        - "No new log line. The only logger is DefaultCognitoClient.kt:331-333 logUnexpected (error codes only). No token reaches an address. After a log-out the token is revoked (DefaultCognitoClient.kt:147) and the copy is refused (TC-4.3.3)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Change request: Decided by standing answer (SA-7)"
+      text: >-
+        Two of the three SA-7 entries describe things users see, not choices "nobody outside the task sees".
+        (a) While a remembered login is checked, every start with a stored login shows the existing "Signing you in" screen.
+        App.kt is in app/src/commonMain, so this also applies to Android and iOS, where a cold start can now wait on a refresh round trip before the shell.
+        (b) When update keeps nothing but another login is stored, the client adopts that login and the call answers Unexpected, which a screen may show as the unexpected-error message.
+        Both are reasonable and match the sources (UXD-007 §5 asks only that the home page is not drawn and then replaced; Unexpected is the catch-all of SA-2).
+        They are already listed "to confirm", so the decider sees them. I don't count this toward the outcome.
+      suggestion: "Cite SA-2 for the Unexpected answer in (b). Ask that the next UXD/ARCH version records the checking state of (a), including on the mobile apps."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DefaultCognitoClient.kt:141-152 signOut"
+      text: >-
+        The new order (forget the login first, then revoke) is right for US-4.AC-3: a tab that closes mid-revoke no longer leaves the login behind.
+        The other side: if the page goes away between the clear and the RevokeToken answer, the refresh token stays valid at Cognito, though no storage holds it anymore.
+        This fits ARCH-007 §9 ("Without a connection it is only removed").
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "SecureTokenStorage.wasmJs.kt migration from session storage"
+      text: >-
+        As D-3 says, logins in sessionStorage are not carried over. A tab that is open during the deployment keeps its old refresh token in sessionStorage until the tab closes.
+        Nothing reads it and a log-out does not remove it. That is harmless, and the tab already held the token before.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "app/src/wasmJsTest/.../DefaultTokenStorageTest.kt"
+      text: >-
+        This is the existing unit test, changed to local storage with an end. It now fakes the refresh that the restoring check makes, and it waits for "Profile".
+        It asserts the same things as before; nothing is loosened. No acceptance test (tests/acceptance/src/**) is changed.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

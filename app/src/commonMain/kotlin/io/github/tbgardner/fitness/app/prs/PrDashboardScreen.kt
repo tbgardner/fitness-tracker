@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.calendar.MONTH_NAMES
 import io.github.tbgardner.fitness.app.exercises.MuscleGroupFilters
 import io.github.tbgardner.fitness.app.resources.Res
@@ -53,6 +54,7 @@ internal fun PrDashboardScreen(apiClient: FitnessApiClient) {
     var failure by remember { mutableStateOf<StringResource?>(null) }
     var group by remember { mutableStateOf<MuscleGroup?>(null) }
 
+    val noticeRequired = rememberNoticeReport()
     LaunchedEffect(apiClient) {
         failure = null
         try {
@@ -60,6 +62,7 @@ internal fun PrDashboardScreen(apiClient: FitnessApiClient) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiException) {
+            noticeRequired(e)
             failure = Res.string.auth_error_unexpected
         } catch (e: Throwable) {
             // Not only exceptions: the web's engine reports a failed request as an Error.

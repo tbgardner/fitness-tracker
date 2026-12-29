@@ -59,13 +59,13 @@ class LoginE2eTest {
         visitor.seeLoginScreen()
         visitor.page.goBack()
         // Back navigation may leave the app when it pushed no history entry; the visitor then opens the app again.
-        if (!visitor.page.url().startsWith(DevStack.WEB_APP_URL)) visitor.page.navigate(DevStack.WEB_APP_URL)
+        if (!visitor.page.url().startsWith(DevStack.APP_URL)) visitor.page.navigate(DevStack.APP_URL)
 
         // Then the login screen is shown instead of user data (after going back, and after opening the calendar directly:
         // the calendar is the signed-in home of the app at its address: my choice under Q-TASK-14-3, to confirm)
         visitor.seeLoginScreen()
         check(visitor.page.getByText(Texts.CALENDAR).count() == 0) { "user data is shown after back navigation" }
-        visitor.page.navigate(DevStack.WEB_APP_URL)
+        visitor.page.navigate(DevStack.APP_URL)
         visitor.seeLoginScreen()
         visitor.screenshot("login-screen")
         check(visitor.page.getByText(Texts.CALENDAR).count() == 0) { "user data is still shown after logout" }

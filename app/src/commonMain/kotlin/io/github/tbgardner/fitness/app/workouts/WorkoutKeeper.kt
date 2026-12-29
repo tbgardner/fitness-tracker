@@ -66,6 +66,24 @@ internal fun FitnessApiClient.asWorkoutServer(): WorkoutServer = object : Workou
     override suspend fun get(id: String) = getWorkout(id)
 }
 
+/** The server of the keeper that tells [onFailure] of every request that failed (ARCH-007 D-5: the notice step may be due). */
+internal fun WorkoutServer.reporting(onFailure: (Throwable) -> Unit): WorkoutServer = object : WorkoutServer {
+    private suspend fun <T> reported(call: suspend () -> T): T = try {
+        call()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        onFailure(e)
+        throw e
+    }
+
+    override suspend fun create(input: CreateWorkoutInputDto) = reported { this@reporting.create(input) }
+
+    override suspend fun update(id: String, input: WorkoutInputDto) = reported { this@reporting.update(id, input) }
+
+    override suspend fun get(id: String) = reported { this@reporting.get(id) }
+}
+
 /** Where a workout of the keeper stands: its changes only wait ([Changes], a saved workout), or its save runs or has failed. */
 internal enum class UnsavedState { Saving, NotSaved, Changes }
 
@@ -355,6 +373,20 @@ internal class WorkoutKeeper(
         flush()
     }
 
+    /**
+     * The session ended in another tab (ARCH-007 D-4): that tab's log-out has removed the drafts of the user, so nothing is written
+     * here, and a save that runs or a check is let go.
+     */
+    fun closeWithoutWriting() {
+        writesStopped = true
+        sending?.cancel()
+        checking.forEach { it.cancel() }
+        listOf(newSlot, editSlot).forEach { slot ->
+            slot.trailing?.cancel()
+            slot.trailing = null
+        }
+    }
+
     private fun start(slot: Slot, stored: StoredDraft, request: suspend () -> Outcome): Boolean {
         slot.trailing?.cancel()
         slot.trailing = null
@@ -420,7 +452,10 @@ internal class WorkoutKeeper(
         }
     }
 
-    private suspend fun persist(action: suspend () -> Unit) = order.withLock { action() }
+    /** Set by [closeWithoutWriting]: the store is not touched again, also not by a screen that is left afterwards. */
+    private var writesStopped = false
+
+    private suspend fun persist(action: suspend () -> Unit) = order.withLock { if (!writesStopped) action() }
 
     private fun schedule(slot: Slot) {
         val since = slot.lastWrite?.elapsedNow()

@@ -63,6 +63,77 @@ function pageSections(html: string): Record<string, string[]> {
   return sections;
 }
 
+const ABOUT_PAGE = ['web', 'about', 'about.html'];
+
+export interface AboutLink {
+  /** The `href` as written in the file. */
+  href: string;
+  /** The text of the link or button, tags removed, white space collapsed. */
+  text: string;
+  /** True for the links drawn as buttons (`class="button"`). */
+  button: boolean;
+}
+
+export interface AboutPicture {
+  /** The element: `svg`, `img` or `picture`. */
+  tag: string;
+  /** The accessibility label (`aria-label` of an svg, `alt` of an img), undefined when it has none. */
+  label: string | undefined;
+  /** The `role` attribute, undefined when it has none. */
+  role: string | undefined;
+  /** The `src` of an `img`, undefined for the others. */
+  src: string | undefined;
+}
+
+export interface AboutPage {
+  html: string;
+  /** The `<title>`. */
+  title: string | undefined;
+  /** The text of each `<h1>`, `<h2>` and `<h3>`, in order. */
+  headings: string[];
+  /** The `<h2>` heading to the text of the `<p>` paragraphs under it. A heading repeated keeps the last. */
+  sections: Record<string, string[]>;
+  /** The text shown on the page: comments, scripts, styles and tags removed, white space collapsed. */
+  text: string;
+  /** Every `<a href>` of the page, in order. */
+  links: AboutLink[];
+  /** The `<button>` elements, in order (the page may have none: its buttons are links). */
+  buttons: string[];
+  /** The pictures: `svg`, `img` and `picture` elements, in order. */
+  pictures: AboutPicture[];
+  /** The scripts: the `src` of each `<script>`, or 'inline' when it has none. */
+  scripts: string[];
+}
+
+const attributeOf = (tag: string, name: string): string | undefined =>
+  new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i').exec(tag)?.[1];
+
+/** `web/about/about.html` read from the file: its text, links, buttons and pictures, for the infra cases of CP-007. */
+export function aboutPage(): AboutPage {
+  const html = readRepoFile(...ABOUT_PAGE);
+  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
+  const body = /<body\b[\s\S]*<\/body>/i.exec(withoutComments)?.[0] ?? withoutComments;
+  const visible = body.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
+  const text = plain(visible.replace(/<svg\b[\s\S]*?<\/svg>/gi, ' '));
+  const links = [...visible.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map((m) => ({
+    href: attributeOf(m[1], 'href') ?? '',
+    text: plain(m[2]),
+    button: /\bclass\s*=\s*"[^"]*\bbutton\b/i.test(m[1]),
+  }));
+  const buttons = [...visible.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/gi)].map((m) => plain(m[1]));
+  const pictures = [...visible.matchAll(/<(svg|img|picture)\b([^>]*)>/gi)].map((m) => ({
+    tag: m[1].toLowerCase(),
+    label: attributeOf(m[2], 'aria-label') ?? attributeOf(m[2], 'alt'),
+    role: attributeOf(m[2], 'role'),
+    src: attributeOf(m[2], 'src'),
+  }));
+  const scripts = [...withoutComments.matchAll(/<script\b([^>]*)>/gi)].map((m) => attributeOf(m[1], 'src') ?? 'inline');
+  const headings = [...visible.matchAll(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].map((m) => plain(m[2]));
+  const title = /<title>([\s\S]*?)<\/title>/i.exec(withoutComments)?.[1];
+  const sections = pageSections(body);
+  return { html, title: title === undefined ? undefined : plain(title), headings, sections, text, links, buttons, pictures, scripts };
+}
+
 /** The value of `PRIVACY_NOTICE_VERSION` in the app's sources (ARCH-004 D-10), undefined when it is not declared. */
 export function appPrivacyNoticeVersion(): string | undefined {
   const [file] = filesUnder('app/src/commonMain', /^SignUpScreen\.kt$/);

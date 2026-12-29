@@ -1,0 +1,82 @@
+id: REV-TASK-18-r1
+type: review
+task: PLAN-007/TASK-18
+change_request: "pull request #1075"
+commit: "c17c2f83e48b6e223615c5f7b03359c54dd37090"
+round: 1
+date: 2026-12-28
+packet: "29f97da43d96d9bdcd9da30f1728de84a6f065c5818e9d89368b0673f6cd441e"
+agents:
+  author: "implementation-test@7"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - { id: TC-1.1.3, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_1_1_3 all downloads of the home page together are at most 1 MB and none is a file of the web app", "HomePageE2eTest.kt:52-67 (MEGABYTE = 1,000,000, per TST-007 strategy; /app paths rejected)", "HomePageJourney.kt bytesReceived: response headers + encoded body of every finished request in a fresh profile"] }
+    - { id: TC-1.1.4, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_1_1_4 the page sets no cookie and the browser asks no other host than fiare app", "both example rows (home, /about) at HomePageE2eTest.kt:71-86; cookies and hosts of every request, answered or not, are checked"] }
+    - { id: TC-1.3.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_1_3_1 ...", "three pictures in page order, subject words workout/calendar/records, non-blank alternatives, no '@'; the made-up workouts part is held by the ui test, as the TST-007 test_data says"] }
+    - { id: TC-1.4.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_1_4_1 ...", "both rows; the login is remembered and a day passes before JS is turned off; assertHomePageComplete checks the text, the button, the links and three loaded pictures (HomePageJourney.kt assertHomePageComplete)"] }
+    - { id: TC-1.6.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_1_6_1 ...", "360 and 1280 px; assertReadableWithoutScrollingSideways checks scrollWidth, scrollX after a scroll to the right, and every visible element inside the window"] }
+    - { id: TC-1.6.2, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_1_6_2 ...", "axe-core 4.10.3 with tags wcag2a, wcag2aa, wcag21a, wcag21aa at both widths; asserts 0 violations"] }
+    - { id: TC-2.1.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_2_1_1 ...", "login screen at the app address, one tab after 'Get started' and again after 'Sign up', sign-up screen shown"] }
+    - { id: TC-2.1.2, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_2_1_2 ...", "Ana's login of the day before (passTime 1 day), /about open, calendar with her workout, assertNeverDrew(LOG_IN)"] }
+    - { id: TC-3.2.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_3_2_1 ...", "two workouts 2 days apart (2027-01-04 and 2027-01-06 moved to the run date, per test_data), Ben's day shows no dot, calendar at the app address"] }
+    - { id: TC-3.2.2, verdict: proven, evidence: ["ProviderSignUpLoginE2eTest.tst_007_tc_3_2_2 a login leaves no token in an address or a log and is sent only to the sign-in service and the API over HTTPS", "three rows (email and password, Apple, Google): log in, reload, open a workout, log out; LoginTrace checks page addresses and the console for tokens and JWT shapes, and every carrying request for host and HTTPS", "the Apple and Google rows fail locally until the web client's return address moves to /app/, which another PLAN-007 task delivers (PLAN-007.yaml:923, :976); this matches the DoD"] }
+    - { id: TC-3.5.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_3_5_1 ...", "same tab, login screen at the app address, no 'Get started' drawn at any moment"] }
+    - { id: TC-3.6.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_3_6_1 ...", "home page, then app login at the dev address; the certificate is checked because launchProfile (Journey.kt:543) does not ignore HTTPS errors; the dev workout is shown; no prod host is asked and no host other than the site, the API or Cognito"] }
+    - { id: TC-3.7.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_3_7_1 ...", "an address with no dev account, per TST-007 test_data; the generic auth_error_invalid_credentials message; no text that names the wrong field or a missing account"] }
+    - { id: TC-6.1.1, verdict: proven, evidence: ["HomePageE2eTest.tst_007_tc_6_1_1 ...", "both rows; seeAboutPageStaysAtItsAddress checks the /about address and no app address on the way; assertNeverDrew(LOG_IN)"] }
+  architecture_conformance:
+    - { id: "ARCH-007 §3.1", verdict: met, evidence: ["HomePageJourney.kt homeAddress/aboutAddress/siteHost come from DevStack.WEB_APP_URL; the app is DevStack.APP_URL", "LoginTrace reads fitness.auth.refreshToken as named in §3.1"] }
+    - { id: "ARCH-007 §3.2", verdict: met, evidence: ["HomePageTexts: 'Your account', 'Privacy notice', 'contact@fiare.app'; HomeTexts.GET_STARTED"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "HomePageJourney.kt HomeBrowser.scrollToEnd"
+      text: "`return@repeat` only ends the current iteration, so the loop always runs all 60 steps with a 60 ms pause (about 3.6 s per call). It is still correct, only slow."
+      suggestion: "Use a for/while loop with break, or check atEnd before the next step."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-3.2.2, LoginTrace.assertLoginSentOnlyToSignInServiceAndApi"
+      text: "Plain HTTP is accepted only when the host is 127.0.0.1, because the local stand-in runs plain HTTP. On dev the API and Cognito hosts are never loopback, so the case's HTTPS rule holds in full where it counts."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-3.6.1"
+      text: "A request to prod Cognito would match the same `cognito-idp.*.amazonaws.com` host. Dev-only use is still proven, because the dev-only account logs in and its dev workout is shown."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-18-1, resources/axe-core"
+      text: "Vendoring axe-core 4.10.3 (MPL-2.0, unmodified, with its licence) inside the task's paths adds no build dependency and costs nothing. Moving to the Gradle artifact is the human's option B."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "cost"
+      text: "The tests use fixed accounts (prepareFixed, which skips at the sign-up cap) and the stand-in's fixed provider accounts. TC-3.7.1 only tries a login and never signs up. This fits ARCH-007 §11.2 / TST-007 paid_services ($0)."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
