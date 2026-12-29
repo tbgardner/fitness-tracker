@@ -263,9 +263,11 @@ internal fun SignedInShell(
                         alignStart = wideWorkout,
                     ) { content() }
                 }
+                // Only on Calendar, PRs and Profile: not in the workout, nor in a saved workout opened from the calendar (UXD-006 §3).
+                val restOverShown = restKeeper != null && !loggingWorkout && openedWorkout == null
                 // "Rest over" of the current workout, at the bottom right of a wide window, above "Continue workout" on the calendar
                 // (UXD-006 §3). Phones show it above the navigation bar, below.
-                if (mode == LayoutMode.Wide && restKeeper != null && !loggingWorkout) {
+                if (mode == LayoutMode.Wide && restKeeper != null && restOverShown) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
                         RestOverBar(
                             restKeeper,
@@ -304,15 +306,17 @@ internal fun SignedInShell(
         } else {
             Column(Modifier.fillMaxSize()) {
                 screen(Modifier.weight(1f).fillMaxWidth())
-                if (restKeeper != null && !loggingWorkout) RestOverBar(restKeeper, onOpen = openWorkout)
+                if (restKeeper != null && !loggingWorkout && openedWorkout == null && !coversNavigation) {
+                    RestOverBar(restKeeper, onOpen = openWorkout)
+                }
                 if (!coversNavigation) navigation()
             }
         }
     }
 }
 
-/** The space under a bar that stands above "Continue workout": its 16 dp margin, its 48 dp height and 12 dp between the two. */
-private val AboveStartButton = 76.dp
+/** The space under a bar that stands above "Continue workout": the 24 dp of the screen frame and its 16 dp margin under the button, its 48 dp height and 12 dp between the two. */
+private val AboveStartButton = 100.dp
 
 private val PhoneColumn = 400.dp
 private val WideColumn = 560.dp
