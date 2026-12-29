@@ -1,0 +1,76 @@
+id: REV-TASK-25-r1
+type: review
+task: PLAN-006/TASK-25
+change_request: "pull request #1126"
+commit: "7f4d8885bbac4bf43d2d19ecc0f9b8dcb49a7962"
+round: 1
+date: 2026-12-29
+packet: "8206a83190d5ecb2e05d92fed88d20b882d1fab6ac9f0009bd94c69de4be6ee8"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestRow.kt:93 RestRowSlot measures the row's visible share (visibleShare, :139) and leaves a spacer of the row's height while it is out of sight (:112)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestRow.kt:124 RestSight; :136 SIGHT_MIN = 0.5 (less than half visible); :150 RestBar is composed only while out of sight or with no row"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:428 rowExists (exercise removed puts the rest in the bar, UXD-006 §5)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:614 phone: bar above 'Save workout' through BottomBar(above = …), Controls.kt:158, in the frame below the scroll area, above the keyboard (SignedInShell.kt:136 safeDrawingPadding)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:577 wide: bar at the bottom right, widthIn(max = 440) (:622 from rest_timer.row.wide_bar_width), above 'Discard workout' and 'Save workout'"
+        - "RunningRestUiTest tst_006_tc_3_1_1 (both windows), tst_006_tc_3_1_2 (job: ui acceptance tests, :acceptance:uiTest)"
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.`tst_006_tc_3_1_1 the time left and the four buttons stay visible at every scroll position in a window of 360 x 640 dp`"
+        - "RunningRestUiTest.`tst_006_tc_3_1_1 the time left and the four buttons stay visible at every scroll position in a window of 1280 x 800 dp`"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RunningRestUiTest.kt:100 five finished Back Squat sets, rest starting at 2:00, top/middle/end one second apart, time left one second lower each time, four buttons inside the window, set columns visible; both example windows; ui level. Acceptance test from TASK-17, unchanged apart from the harness fix"
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.`tst_006_tc_3_1_2 entering 5 x 105 in set 2 while the rest runs keeps the time left visible` (RunningRestUiTest.kt:148): rest with 2:00 left, 5 × 105 typed in set 2, values held, time left visible after each field; ui level"
+  architecture_conformance:
+    - id: "ARCH-006 §3.2 (Workout, rest row out of sight: bar)"
+      verdict: met
+      evidence:
+        - "RestRow.kt:112 while the bar is shown the row is replaced by a Spacer with no semantics, so the row is not in the accessibility tree (merged or unmerged)"
+        - "RestRow.kt:150 RestBar reuses RestRow (inCard = false), so it has the same words and labels as the row"
+    - id: "UXD-006-theme rest_timer.row (height 68, wide_bar_width 440)"
+      verdict: met
+      evidence:
+        - "RestRow.kt:113 Spacer height AppTheme.restTimerRowHeight; LogWorkoutScreen.kt:622 AppTheme.restTimerRowWideBarWidth"
+  findings:
+    - id: F-1
+      severity: note
+      about: "DoD: the bar covers neither the field with the cursor nor 'Save workout'"
+      text: "The bar is placed in the layout and not drawn over it. On phones it sits in the frame column under the scroll area (Controls.kt:133, :158), and the shell's safeDrawingPadding (SignedInShell.kt:136) keeps that column clear of the keyboard. When the bar appears the scroll area gets shorter, so it can't cover a field. The author says this was not checked on a device with the keyboard open, and no ui case checks it with a real keyboard."
+      suggestion: "Confirm on a device during acceptance."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestRow.kt:139"
+      text: "There is no flicker loop. Showing the bar shortens the view, which can only lower the row's visible share. Hiding it lengthens the view, which can only raise it. So the 0.5 limit can't flip back and forth. The measurement uses boundsInWindow, which is clipped by the scroll containers. The shorter view when the keyboard is open counts as out of sight only because of the frame's insets, so this also rests on the device check in F-1."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
