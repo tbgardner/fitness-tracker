@@ -1,8 +1,8 @@
 id: PLAN-006
 type: plan
 title: Fiare — timed workouts with a rest timer
-version: 4
-status: approved
+version: 5
+status: draft
 parents:
 - id: ARCH-006
   version: 3
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-29'
-approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
-approved_at: 2026-12-29
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: 'Walking skeleton: rules, stores and API'
@@ -794,7 +794,7 @@ tasks:
   definition_of_done:
   - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
     behaviour exists already
-  - On Android both permissions are given before the app starts, so that the explanation added in TASK-28 never stands in the way
+  - On Android both permissions are given before the app starts, so that the explanation added in TASK-29 never stands in the way
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
@@ -1271,59 +1271,6 @@ tasks:
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-28
-  title: Explain and ask for notifications at the right moment
-  milestone: MS-3
-  type: mobile
-  executor: agent
-  size: M
-  review: ai
-  description: Show the explanation and then the phone's question when the timer is turned on, or a current workout is opened with it on, and
-    nobody was asked yet. Show the line for refused notifications and the one for late alerts on the "Rest timer" card, with their links. Read
-    the state again at every return to the app, and remove a shown alert when the app opens or the next rest starts. All through the rest alert
-    interface, tested with the faked one.
-  covers:
-  - CP-006/US-5.AC-2
-  - CP-006/US-5.AC-3
-  - CP-006/US-5.AC-4
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions:
-    - D-3
-    - D-4
-  verifies_nfr:
-  - CP-006/NFR-6
-  components:
-  - COMP-2
-  - COMP-3
-  tests:
-  - TC-5.2.2
-  - TC-5.3.1
-  - TC-5.3.2
-  - TC-5.3.3
-  - TC-5.4.1
-  - TC-5.4.2
-  writes_tests: []
-  depends_on:
-  - TASK-24
-  - TASK-26
-  context:
-  - UXD-006 §3
-  - UXD-006 §5
-  - UXD-006-theme.yaml
-  - ARCH-006 §3.2
-  - ARCH-006 §4 D-3
-  - ARCH-006 §4 D-4
-  - CP-006/US-5
-  definition_of_done:
-  - 'Test cases pass: TC-5.2.2, TC-5.3.1, TC-5.3.2, TC-5.3.3, TC-5.4.1, TC-5.4.2'
-  - 'One line at a time: the late one only when notifications are allowed'
-  - Nothing asks on the web or at another moment
-  - The pull-request pipeline is green
-  - Lint, type checks and existing tests pass
-  - sdlc validators pass
-- id: TASK-29
   title: Flash, say and vibrate when the rest is over
   milestone: MS-3
   type: mobile
@@ -1378,6 +1325,60 @@ tasks:
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
+- id: TASK-29
+  title: Explain and ask for notifications at the right moment
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: Show the explanation and then the phone's question when the timer is turned on, or a current workout is opened with it on, and
+    nobody was asked yet. Show the line for refused notifications and the one for late alerts on the "Rest timer" card, with their links. Read
+    the state again at every return to the app, and remove a shown alert when the app opens or the next rest starts. All through the rest alert
+    interface, tested with the faked one.
+  covers:
+  - CP-006/US-5.AC-2
+  - CP-006/US-5.AC-3
+  - CP-006/US-5.AC-4
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-3
+    - D-4
+  verifies_nfr:
+  - CP-006/NFR-6
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-5.2.2
+  - TC-5.3.1
+  - TC-5.3.2
+  - TC-5.3.3
+  - TC-5.4.1
+  - TC-5.4.2
+  writes_tests: []
+  depends_on:
+  - TASK-24
+  - TASK-26
+  - TASK-28
+  context:
+  - UXD-006 §3
+  - UXD-006 §5
+  - UXD-006-theme.yaml
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-3
+  - ARCH-006 §4 D-4
+  - CP-006/US-5
+  definition_of_done:
+  - 'Test cases pass: TC-5.2.2, TC-5.3.1, TC-5.3.2, TC-5.3.3, TC-5.4.1, TC-5.4.2'
+  - 'One line at a time: the late one only when notifications are allowed'
+  - Nothing asks on the web or at another moment
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
 - id: TASK-30
   title: Show "Rest over" on the other screens
   milestone: MS-3
@@ -1403,7 +1404,7 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-26
-  - TASK-29
+  - TASK-28
   context:
   - UXD-006 §3
   - UXD-006 §5
@@ -1448,8 +1449,8 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-27
-  - TASK-28
   - TASK-29
+  - TASK-28
   context:
   - ARCH-006 §4 D-3
   - ARCH-006 §3.1
@@ -1492,8 +1493,8 @@ tasks:
   tests: []
   writes_tests: []
   depends_on:
-  - TASK-28
   - TASK-29
+  - TASK-28
   context:
   - ARCH-006 §4 D-4
   - ARCH-006 §3.1
@@ -1779,7 +1780,11 @@ tasks:
   - Logging one exercise with 3 sets takes at most 45 s, the rests left out
   - TC-8.1.2 is green in the e2e-prod part of the production run
   - The daily AWS costs since the first deployment to dev show no new service and no rise that would take the product over $10 a month
-renumbered: []
+renumbered:
+- plan_version: 5
+  map:
+    TASK-28: TASK-29
+    TASK-29: TASK-28
 open_questions:
 - id: Q-1
   question: When can the first agent task start, with the public home page (BRF-007) built at the same time?
@@ -1828,3 +1833,7 @@ changelog:
   date: '2026-12-29'
   author: Claude (planning agent, sdlc/run revise), for the tech lead
   change: 'TASK-16''s Q-TASK-16-1 was answered: TC-2.8.2 and its test stay as written (label "Remove Back Squat set 2"), and TASK-16 changes nothing more. TASK-23, which already owns TC-2.8.2, now says in its description that it stops setting onRemoveSet and onRemove to null when existing == null in LogWorkoutScreen.kt, so a new workout shows the existing remove-set and remove-exercise buttons with their existing labels and behaviour (ARCH-005 D-2 drop rule and draft keeping as for edited workouts; removing the set that started the rest leaves the rest running, "Skip" ends it; no new screen text), and its definition_of_done adds that item. No change to parents, scope, coverage, test assignment, dependencies or numbering. TC-2.8.2 fails until TASK-23 is merged. v3 was approved on 2026-12-28 by AI gate (gate-reviewer@3, claude-opus-5-5).'
+- version: 5
+  date: '2026-12-29'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'TASK-28''s Q-TASK-28-1 (old numbering) was answered with option A: the notification-explanation task depends_on now adds the flash task, so TC-5.4.1 runs against the flash that task builds. That task waits until the flash task has merged to epic/BRF-006, then merges origin/epic/BRF-006 in (a merge commit, no rebase), reruns RestAlertUiTest and confirms TC-5.4.1 passes. It builds no flash of its own and RestAlertUiTest is not changed. Because a task may not depend on a higher number (Plan rule 13), the two tasks swap numbers: the flash task (was TASK-29) is now TASK-28 and the notification-explanation task (was TASK-28) is now TASK-29, depends_on [TASK-24, TASK-26, TASK-28]; see renumbered. Nothing else in either task changes; no change to parents, scope, coverage or test assignment. v4 was approved on 2026-12-29 by AI gate (gate-reviewer@3, claude-opus-5-5).'

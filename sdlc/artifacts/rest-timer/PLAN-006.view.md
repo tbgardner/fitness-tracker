@@ -1,8 +1,8 @@
-# PLAN-006 v4 — Fiare — timed workouts with a rest timer
+# PLAN-006 v5 — Fiare — timed workouts with a rest timer
 
-> Generated from `PLAN-006.yaml` — do not edit. Status: **approved**. Parent: ARCH-006 v3, TST-006 v1, UXD-006 v1.
+> Generated from `PLAN-006.yaml` — do not edit. Status: **draft**. Parent: ARCH-006 v3, TST-006 v1, UXD-006 v1.
 
-**38 tasks** — 37 agent, 1 human — in 16 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
+**38 tasks** — 37 agent, 1 human — in 17 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 
 ## MS-1: Walking skeleton: rules, stores and API
 
@@ -51,11 +51,11 @@ The row flashes and the phone vibrates with the app open; a locked Android phone
 |---|---|---|---|---|---|---|---|
 | TASK-26 | Write the ui cases of the end of a rest and of the notifications | agent | M | ai | 6 | TASK-6 | 0 |
 | TASK-27 | Write the e2e cases of the rest alert and the checklist for real phones | agent | M | ai | 4 | TASK-8 | 0 |
-| TASK-28 | Explain and ask for notifications at the right moment | agent | M | ai | 12 | TASK-24, TASK-26 | 3 |
-| TASK-29 | Flash, say and vibrate when the rest is over | agent | M | ai | 13 | TASK-25, TASK-26 | 5 |
-| TASK-30 | Show "Rest over" on the other screens | agent | S | ai | 14 | TASK-26, TASK-29 | 1 |
-| TASK-31 | Android: the rest alert | agent | M | two_ai | 14 | TASK-27, TASK-28, TASK-29 | 2 |
-| TASK-32 | iOS: the rest alert | agent | M | two_ai | 14 | TASK-28, TASK-29 | 1 |
+| TASK-28 | Flash, say and vibrate when the rest is over | agent | M | ai | 13 | TASK-25, TASK-26 | 5 |
+| TASK-29 | Explain and ask for notifications at the right moment | agent | M | ai | 14 | TASK-24, TASK-26, TASK-28 | 3 |
+| TASK-30 | Show "Rest over" on the other screens | agent | S | ai | 14 | TASK-26, TASK-28 | 1 |
+| TASK-31 | Android: the rest alert | agent | M | two_ai | 15 | TASK-27, TASK-29, TASK-28 | 2 |
+| TASK-32 | iOS: the rest alert | agent | M | two_ai | 15 | TASK-29, TASK-28 | 1 |
 
 ## MS-4: Times between sets and the PM's checks
 
@@ -66,6 +66,6 @@ A saved workout shows the time between sets, the privacy notice names the new da
 | TASK-33 | Write the ui cases of the time between sets | agent | M | ai | 6 | TASK-6 | 0 |
 | TASK-34 | Write the cases of the privacy notice, log-out and deletion | agent | M | ai | 6 | TASK-6, TASK-7 | 0 |
 | TASK-35 | Show the time between sets in a saved workout | agent | M | ai | 13 | TASK-25, TASK-33 | 6 |
-| TASK-36 | Clear the rest from the device at log-out and account deletion | agent | S | two_ai | 15 | TASK-31, TASK-32, TASK-34 | 1 |
+| TASK-36 | Clear the rest from the device at log-out and account deletion | agent | S | two_ai | 16 | TASK-31, TASK-32, TASK-34 | 1 |
 | TASK-37 | Name the set times and rest settings in the privacy notice | agent | S | two_ai | 7 | TASK-34 | 2 |
-| TASK-38 | Try the result on phones, time the alert and deploy to production | human | M | none | 16 | TASK-30, TASK-31, TASK-32, TASK-35, TASK-36, TASK-37 | 2 |
+| TASK-38 | Try the result on phones, time the alert and deploy to production | human | M | none | 17 | TASK-30, TASK-31, TASK-32, TASK-35, TASK-36, TASK-37 | 2 |
