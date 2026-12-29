@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import io.github.tbgardner.fitness.app.LocalClock
+import io.github.tbgardner.fitness.app.ui.rememberReducedMotion
 import io.github.tbgardner.fitness.app.ui.theme.AppTextStyle
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
@@ -192,7 +193,9 @@ internal fun RestRow(rest: Rest, keeper: RestKeeper, modifier: Modifier = Modifi
     val now = rememberNow(rest)
     val left = rest.remainingSeconds(now)
     if (left == 0) {
-        RestOverRow(modifier, inCard) { RestIconButton(RestRowLabels.RESTART, RestIcon.Restart) { keeper.restart(clock.now()) } }
+        RestOverRow(modifier, inCard, flashFrom = keeper.reachedZeroAt(rest)) {
+            RestIconButton(RestRowLabels.RESTART, RestIcon.Restart) { keeper.restart(clock.now()) }
+        }
         return
     }
     Box(
@@ -248,12 +251,15 @@ private fun Modifier.acrossCard(inCard: Boolean): Modifier {
 
 /** The row after the end (UXD-006 §3): lime, "Rest over" in the colour on lime, announced once as an alert, and [button]. */
 @Composable
-private fun RestOverRow(modifier: Modifier, inCard: Boolean, button: @Composable () -> Unit) {
+private fun RestOverRow(modifier: Modifier, inCard: Boolean, flashFrom: Instant?, button: @Composable () -> Unit) {
+    // Only this row reads the flash: it alone redraws while it flashes (UXD-006 §3). The flash follows the moment the zero was
+    // reached, not the row's own start, so that the row and the bar standing in for it never begin it again.
+    val dark = flashIsDark(flashFrom)
     Row(
         modifier
             .acrossCard(inCard)
             .height(AppTheme.restTimerRowHeight)
-            .background(AppTheme.restTimerOverFill)
+            .background(if (dark) AppTheme.restTimerFlashFill else AppTheme.restTimerOverFill)
             .padding(start = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppTheme.restTimerButtonGap),
@@ -264,12 +270,36 @@ private fun RestOverRow(modifier: Modifier, inCard: Boolean, button: @Composable
             style = restTimeStyle().copy(
                 size = AppTheme.restTimerOverSize,
                 lineHeight = AppTheme.restTimerOverSize,
-            ).toTextStyle(AppTheme.restTimerOverText),
+            ).toTextStyle(if (dark) AppTheme.restTimerFlashText else AppTheme.restTimerOverText),
             maxLines = 1,
             softWrap = false,
         )
         button()
     }
+}
+
+/** How long the flash lasts: [AppTheme.restTimerFlashCount] flashes, each a dark and a lime phase (UXD-006-theme `rest_timer.flash`). */
+private val FlashPhase = (AppTheme.restTimerFlashOnMs + AppTheme.restTimerFlashOffMs)
+private val FlashLength = FlashPhase * AppTheme.restTimerFlashCount
+
+/** Whether the row is in the dark phase of its flash now; false without a flash, with reduced motion and after the flash. */
+@Composable
+private fun flashIsDark(from: Instant?): Boolean {
+    val clock = LocalClock.current
+    val reduced = rememberReducedMotion()
+    if (from == null || reduced) return false
+    var now by remember(from) { mutableStateOf(clock.now()) }
+    LaunchedEffect(from, clock) {
+        while (true) {
+            val elapsed = (clock.now() - from).inWholeMilliseconds
+            now = clock.now()
+            if (elapsed >= FlashLength) break
+            // Until the next change of phase.
+            delay((AppTheme.restTimerFlashOnMs - elapsed % AppTheme.restTimerFlashOnMs).coerceAtLeast(1L).milliseconds)
+        }
+    }
+    val elapsed = (maxOf(now, clock.now()) - from).inWholeMilliseconds
+    return elapsed in 0 until FlashLength && elapsed % FlashPhase < AppTheme.restTimerFlashOnMs
 }
 
 private enum class RestIcon { Restart, Skip }

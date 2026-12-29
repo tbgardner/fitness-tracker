@@ -28,6 +28,7 @@ import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.rest.LocalTimerStore
 import io.github.tbgardner.fitness.app.rest.OnAppResume
 import io.github.tbgardner.fitness.app.rest.RestAlert
+import io.github.tbgardner.fitness.app.rest.RestEndWatcher
 import io.github.tbgardner.fitness.app.rest.RestKeeper
 import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
 import io.github.tbgardner.fitness.app.rest.asRestServer
@@ -267,6 +268,7 @@ fun App(
                             restKeeper.dropIfNotKept(setOfNotNull(keeper.keptWorkoutId))
                         }
                         OnAppResume { restKeeper.returned() }
+                        RestEndWatcher(restKeeper)
                         OnAppBackground { restKeeper.flush() }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()
