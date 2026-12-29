@@ -1,0 +1,43 @@
+id: GATE-FLC-104-v1-r1
+type: gate
+artifact: FLC-104
+version: 1
+part: null
+round: 1
+date: 2026-12-29
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked the record against conventions Fast lane rules 1-6 and its template fields, and its change (git diff origin/epic/BRF-006...HEAD)
+  as the review agent would. The type `maintenance` fits: the app is not touched, and only how the Android black-box reader
+  finds the time left changes. Every eligibility check holds, and artifact_changes is empty. The diff is the record plus RestRow.kt
+  only, under acceptance_tests (no review: human component, not acceptance_support). It does items 1-4 of the record''s change:
+  dropKeptScreen() before each look, secondsBeside limited to whole-text "m:ss" siblings under the name''s parent, saveScreen()
+  before the same failure, and comments. The name, the 10 s wait, the message, TC-2.2.2''s steps, data and the 2:40 ± 5 s
+  check are unchanged, so the test checks no less than its case. The question asked "code or test"; the origin backs "test"
+  with evidence. Nothing needs a human (no cost, account, secret, data, or approved Brief/CP/UXD change).
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: RestRow.kt secondsBeside
+  text: 'When the name node holds no time, secondsBeside scans every child of its parent for a whole-text "m:ss". This is
+    safe because the app''s rest row (app/.../rest/RestRow.kt, ARCH-006 §3.2) merges the name and the time into one group,
+    and the set rows show no "m:ss" text. If the row''s semantics ever stop merging, the parent could grow wider than the
+    rest row.
+
+    '
+  fix: None needed now.
+- id: G-2
+  severity: note
+  where: definition_of_done items 2 and 4
+  text: 'The before/after emulator runs are described in the origin. The gate cannot re-run them here. The task''s review
+    and `sdlc/run done` confirm them through the local tests the definition of done names.
+
+    '
+  fix: None; checked at review and done.
+earlier_findings: []
+needs_human: null
