@@ -201,6 +201,7 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
 
     // The clock: the distance of the page's time from the real time, set by setClock. Null while the clock is not set.
     private var clockShift: Duration? = null
+
     /** The visitor's browser context; a new one after [restartBrowser] or [restartInTimeZone]. */
     internal var context: BrowserContext = launchProfile(playwright, profile, timeZone, javaScript)
         private set
