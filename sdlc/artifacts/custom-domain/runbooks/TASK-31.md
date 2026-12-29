@@ -18,4 +18,4 @@ Definition of done (PLAN-003): TC-4.1.1, TC-4.1.2 and TC-4.2.1 confirmed; NFR-3 
 | SPF, DKIM, DMARC | result, headers | `tests/acceptance/src/manual/TC-4.1.2.md` |
 | Unverified address works | result | `tests/acceptance/src/manual/TC-4.2.1.md` |
 | Prod log-in and saved workout | screenshot | the confirm record |
-| Cost review (NFR-3) | amount per month from the daily costs, date read, to fill in | this table |
+| Cost review (NFR-3) | read 2026-12-29 for 2026-12-21 to 28: about $2.63 a month (limit $3). Yearly fee $20 + $4.20 tax = $2.02 a month; hosted zone $0.50; DNS queries about $0.0018 a day; email at most $0.0018 a day | this table |
