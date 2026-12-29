@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
@@ -113,12 +114,18 @@ private fun ComposeUiTest.repsFieldTops(): List<Float> = onAllNodes(
 fun ComposeUiTest.timeBetweenSetsOf(lift: Lift, set: Int): String? {
     val label = lift.reps(set)
     assertTrue(reachable(hasSetTextAction() and (hasText(label) or hasContentDescription(label))), "set $set of ${lift.name} is shown")
+    // A set below the window's edge has clipped, empty bounds (a saved workout of two exercises is taller than the window): it is
+    // scrolled into view first, with the line above it, which is how a user reads it.
+    onAllNodes(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))[0].performScrollTo()
+    waitForIdle()
     val top = onAllNodes(
         hasSetTextAction() and (hasText(label) or hasContentDescription(label)),
     ).fetchSemanticsNodes().first().boundsInRoot.top
     val rows = repsFieldTops().sorted()
     val before = rows.lastOrNull { it < top } ?: Float.NEGATIVE_INFINITY
-    return timeLabels().filter { it.bounds.top < top && it.bounds.top >= before }.minByOrNull { top - it.bounds.top }?.text
+    return timeLabels()
+        .filter { !it.bounds.isEmpty && it.bounds.top < top && it.bounds.top >= before }
+        .minByOrNull { top - it.bounds.top }?.text
 }
 
 /** Waits until the workout shows set [set] of [lift]. */
