@@ -42,11 +42,11 @@ private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0,
  * The local stand-in for the browser e2e level (PLAN-001/TASK-61, README.md). One process, on the loopback address only:
  * - the web app's local build, from STANDIN_WEB_DIR, the pages of `web/` from STANDIN_PAGES_DIR and the layout from STANDIN_LAYOUT
  *   (home-page, the app in /app/, the default; or root-app, the earlier one: Site.kt, ARCH-007 §3.1), and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT. Without
- *   STANDIN_WEB_DIR there is no web app: every page answers 404 (the Android run needs none);
+ *   STANDIN_WEB_DIR there is no web app: its addresses answer 404 (the Android run needs none);
  * - the Cognito JSON API over https on STANDIN_COGNITO_PORT, with a throwaway self-signed certificate made at start-up (the run
- *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate), and the API again:
- *   the Android app talks https only. STANDIN_CERTIFICATE_FILE names a file that gets the certificate (PEM, never its key), for
- *   the emulator to trust;
+ *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate), and the API and the
+ *   pages of `web/` again: the Android app talks https only, and opens the privacy notice at the same address.
+ *   STANDIN_CERTIFICATE_FILE names a file that gets the certificate (PEM, never its key), for the emulator to trust;
  * - with STANDIN_WWW_REDIRECTS=own-origin (FLC-151), `www.fiare.app` over http and https on STANDIN_WWW_PORT, answering 301 to the web
  *   app's address above (WwwPort.kt);
  * - the acceptance helper's protocol on HELPER_PORT, backed by the same in-memory state, so codes and account status are the ones
@@ -111,9 +111,10 @@ fun main() {
         start()
     }
     val tls = selfSignedContext()
+    val pages = Site(layout, null, pagesDir)
     val cognitoServer = HttpsServer.create(InetSocketAddress(LOOPBACK, cognitoPort), 0).apply {
         httpsConfigurator = HttpsConfigurator(tls)
-        createContext("/") { exchange -> exchange.guarded { serveHttps(it, cognito, providers, gateway) } }
+        createContext("/") { exchange -> exchange.guarded { serveHttps(it, cognito, providers, gateway, pages) } }
         setExecutor(executor)
         start()
     }
@@ -180,7 +181,7 @@ private fun HttpExchange.reply(status: Int, type: String, body: ByteArray, extra
     if (body.isNotEmpty()) responseBody.use { it.write(body) }
 }
 
-private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: ProviderStandIn, gateway: ApiGateway) {
+private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: ProviderStandIn, gateway: ApiGateway, pages: Site) {
     // PLAN-004/TASK-9: Cognito's hosted sign-in address and the stand-in provider's page share this port.
     val path = exchange.requestURI.path
     if (providers.handles(path)) {
@@ -199,7 +200,7 @@ private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: 
     }
     // Only a Cognito call names its action in this header; the web app's preflight has it in a list of header names.
     val target = exchange.requestHeaders.getFirst("X-Amz-Target")
-    if (target == null && exchange.requestMethod != "OPTIONS") return serveWeb(exchange, Site(SiteLayout.ROOT_APP, null, null), gateway)
+    if (target == null && exchange.requestMethod != "OPTIONS") return serveWeb(exchange, pages, gateway)
     // The app runs on another origin (the web server's port): allow it, and answer its preflight.
     val cors = mapOf(
         "Access-Control-Allow-Origin" to "*",

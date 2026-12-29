@@ -85,6 +85,7 @@ class HelperService(
     /** The access code of the stand-in provider's page (ARCH-004 D-8); null where there is none. */
     private val providerAccessCode: (() -> String)? = null,
     private val providerNotice: ProviderNoticeReset? = null,
+    private val clock: java.time.Clock = java.time.Clock.systemUTC(),
 ) {
     fun handle(request: HelperRequest): HelperResponse = when (request.op) {
         HelperProtocol.OP_PING -> HelperResponse(ok = true)
@@ -108,6 +109,9 @@ class HelperService(
             val password = request.password
             if (password.isNullOrEmpty()) return@withTestUser HelperResponse(ok = false, error = "password is missing")
             val workout = request.workout ?: return@withTestUser HelperResponse(ok = false, error = "workout is missing")
+            if (isAtAnHourOfToday(workout, clock.instant())) {
+                return@withTestUser HelperResponse(ok = false, error = HOUR_OF_TODAY)
+            }
             HelperResponse(ok = true, workoutId = logger.log(email, password, workout))
         }
         HelperProtocol.OP_RESET_USER_DATA -> withTestUser(request) { email ->
@@ -186,6 +190,22 @@ class HelperService(
     }
 
     companion object {
+        private const val HOUR_OF_TODAY =
+            "the workout is dated today at a fixed hour, which fails in every run before that hour: date it today at 00:00, or earlier"
+
+        /**
+         * Whether [workout] is dated today, in its own UTC offset, at any time but 00:00. Refused at every hour, also when the time has
+         * passed, so that such a test fails in its first run and not only in a run that starts earlier in the day (FLC-157). A date-time
+         * that can't be read is left to the API.
+         */
+        internal fun isAtAnHourOfToday(workout: HelperWorkout, now: java.time.Instant): Boolean = try {
+            val at = java.time.LocalDateTime.parse(workout.dateTime)
+            val today = now.atOffset(java.time.ZoneOffset.of(workout.offset)).toLocalDate()
+            at.toLocalDate() == today && at.toLocalTime() != java.time.LocalTime.MIDNIGHT
+        } catch (e: java.time.DateTimeException) {
+            false
+        }
+
         /** DES-001 §10: a test user's email ends in `@example.com`, letter case ignored. */
         fun isTestUser(email: String): Boolean = email.lowercase().endsWith("@example.com")
 

@@ -4,7 +4,8 @@
 #   tests/acceptance-helper/run-e2e-local.sh [--web | --android] [folder for the JUnit results]
 # Prints "FAILED <class> > <test>" for each failed test and the totals; copies the JUnit XML to the folder, when one is given, without
 # the cases that need dev (dev-only-cases.txt).
-# Exit code: 0 every test passed; 1 a test failed; 2 a level could not run, which says nothing about the app or the tests.
+# Exit code: 0 every test passed; 1 every level ran and a test failed; 2 a level could not run, whatever the other one found: a case
+# without a result says nothing then. `sdlc/run devtest` holds the dev round back for a missing result only after 0 or 1.
 # It leaves nothing running, also when it is stopped (SIGTERM, Ctrl-C).
 set -uo pipefail
 
@@ -70,5 +71,5 @@ fi
 echo
 python3 "$here/local_results.py" "$here/dev-only-cases.txt" "$copy_to" "${parts[@]}"
 status=$?
-if [[ "$status" == 0 && -n "$could_not_run" ]]; then status=2; fi
+if [[ -n "$could_not_run" ]]; then status=2; fi
 exit "$status"
