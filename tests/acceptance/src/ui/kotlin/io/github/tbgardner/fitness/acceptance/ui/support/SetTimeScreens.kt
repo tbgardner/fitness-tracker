@@ -132,14 +132,18 @@ fun ComposeUiTest.timeBetweenSetsOf(lift: Lift, set: Int): String? {
 fun ComposeUiTest.waitForSavedSet(lift: Lift, set: Int) = waitForField(lift.reps(set))
 
 fun ComposeUiTest.assertTimeBetweenSets(lift: Lift, set: Int, expected: String) {
-    assertEquals(expected, timeBetweenSetsOf(lift, set), "the time shown at set $set of ${lift.name}")
+    assertEquals(expected, timeBetweenSetsOf(lift, set), "the time shown at set $set of ${lift.name}; ${screenReading()}")
 }
 
 fun ComposeUiTest.assertNoTimeBetweenSets(lift: Lift, set: Int) {
-    assertNull(timeBetweenSetsOf(lift, set), "set $set of ${lift.name} shows no time between sets")
+    assertNull(timeBetweenSetsOf(lift, set), "set $set of ${lift.name} shows no time between sets; ${screenReading()}")
 }
 
 /** No time between sets is shown anywhere on the screen. */
 fun ComposeUiTest.assertNoTimesBetweenSetsOnScreen() {
     assertEquals(emptyList(), timeLabels().map { it.text }, "no time between sets is shown")
 }
+
+/** What is on the screen, for the message of a failed assertion: every time between sets with its place, and the tops of the reps fields. */
+private fun ComposeUiTest.screenReading(): String =
+    "times: ${timeLabels().map { it.text to it.bounds }}, reps fields at ${repsFieldTops().sorted()}"
