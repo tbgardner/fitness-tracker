@@ -473,7 +473,7 @@ internal fun LogWorkoutScreen(
             },
             onChange = ::changed,
             // A set marked as a drop while it is empty: the rest ends (ARCH-006 D-1, CP-006/US-2.AC-7).
-            onDropMarked = { restKeeper?.dropMarked() },
+            onDropMarked = { number -> restKeeper?.dropMarked(draft.id, entry.exercise.id, number) },
             enabled = !saving && !locked,
             onRemoveSet = { set ->
                 changed()
@@ -692,7 +692,7 @@ private fun ExerciseEntry(
     onRestTime: (Int) -> Unit,
     restSlot: (@Composable (Int) -> Unit)?,
     onChange: () -> Unit,
-    onDropMarked: () -> Unit,
+    onDropMarked: (Int) -> Unit,
     onRemove: (() -> Unit)?,
     enabled: Boolean,
     onRemoveSet: ((SetDraft) -> Unit)?,
@@ -863,7 +863,7 @@ private fun SetRow(
     set: SetDraft,
     previous: SetDto?,
     onChange: () -> Unit,
-    onDropMarked: () -> Unit,
+    onDropMarked: (Int) -> Unit,
     onLeave: () -> Unit,
     enabled: Boolean,
     onRemove: (() -> Unit)?,
@@ -926,7 +926,7 @@ private fun SetRow(
                 DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop, enabled) {
                     set.drop = !set.drop
                     // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
-                    if (set.drop && set.isEmpty) onDropMarked()
+                    if (set.drop && set.isEmpty) onDropMarked(number)
                     onChange()
                 }
             } else {

@@ -218,17 +218,6 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `skip, used when a workout is saved or discarded, the date moves out or a drop is marked, ends the rest and cancels the alert`() =
-        runTest {
-            val (keeper, store, alert) = running()
-            keeper.skip()
-            runCurrent()
-            assertNull(keeper.rest)
-            assertNull(store.read("u1").rest)
-            assertEquals(1, alert.cancels)
-        }
-
-    @Test
     fun `logging out ends the rest and cancels the alert`() = runTest {
         val (keeper, store, alert) = running()
         keeper.clearAll()
@@ -259,13 +248,26 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `dropMarked ends the rest, empties the store and cancels the alert`() = runTest {
+    fun `marking the next set as a drop ends the rest, empties the store and cancels the alert`() = runTest {
         val (keeper, store, alert) = running()
-        keeper.dropMarked()
+        keeper.dropMarked("w1", "back-squat", 2)
         runCurrent()
         assertNull(keeper.rest)
         assertNull(store.read("u1").rest)
         assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `marking a set that is not the next one, or of another exercise or workout, as a drop leaves the rest`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.dropMarked("w1", "back-squat", 3)
+        keeper.dropMarked("w1", "back-squat", 1)
+        keeper.dropMarked("w1", "fly", 2)
+        keeper.dropMarked("w2", "back-squat", 2)
+        runCurrent()
+        assertEquals(180, keeper.rest?.remainingSeconds(start))
+        assertEquals(keeper.rest, store.read("u1").rest)
+        assertEquals(0, alert.cancels)
     }
 
     @Test

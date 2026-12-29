@@ -195,8 +195,14 @@ internal class RestKeeper(
     /** The workout's date was moved out of the 12 hours: the rest ends (ARCH-006 D-1, CP-006/US-1.AC-6). */
     fun dateMovedOut() = skip()
 
-    /** An empty set was marked as a drop; the screen calls this only for an empty set (CP-006/US-2.AC-7). */
-    fun dropMarked() = skip()
+    /**
+     * An empty set [number] of [exerciseId] in [workoutId] was marked as a drop (the screen calls this only for an empty set). The
+     * rest ends only when that is the set after the one that started it (ARCH-006 D-1, CP-006/US-2.AC-7); any other set changes no rest.
+     */
+    fun dropMarked(workoutId: String, exerciseId: String, number: Int) {
+        val rest = current ?: return
+        if (rest.workoutId == workoutId && rest.exerciseId == exerciseId && number == rest.setNumber + 1) skip()
+    }
 
     /** The session ended by itself: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-2.AC-8). */
     fun sessionEnded() = skip()
