@@ -2,7 +2,7 @@ id: PLAN-008
 type: plan
 title: Fiare — animations while the app is working
 version: 1
-status: in_review
+status: approved
 parents:
   - id: ARCH-008
     version: 2
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-28'
-approved_by: null
-approved_at: null
+approved_by: Tiberiu Gradinariu (tech lead, PM)
+approved_at: 2026-12-29
 milestones:
   - id: MS-1
     name: 'Walking skeleton: the two animations and the harnesses'
@@ -1202,4 +1202,4 @@ changelog:
   - version: 1
     date: '2026-12-28'
     author: AI (Claude, project thread)
-    change: Initial plan from ARCH-008 v2, TST-008 v1 and UXD-008 v1
+    change: Initial plan from ARCH-008 v2, TST-008 v1 and UXD-008 v1. Approved on a decision card in the project thread, 2026-12-29
