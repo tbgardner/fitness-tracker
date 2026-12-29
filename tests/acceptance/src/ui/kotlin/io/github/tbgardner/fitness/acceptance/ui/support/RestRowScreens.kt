@@ -134,22 +134,29 @@ fun ComposeUiTest.assertRestRowButtonsVisible() {
 }
 
 /**
- * The set rows that are in view keep their columns: for each set of [lift] up to [sets] whose reps field is inside the window, the reps
- * and the weight field are both inside the window (CP-002/US-4.AC-4). At least one set row must be in view.
+ * Every set row of [lift] up to [sets] keeps its reps and weight columns (CP-002/US-4.AC-4): each field, scrolled out of view or not,
+ * lies between the left and the right edge of the window, and a field that is in view is not cut off at the sides. Returns how many
+ * set rows are wholly in view.
  */
-fun ComposeUiTest.assertSetColumnsVisible(lift: Lift, sets: Int) {
+fun ComposeUiTest.assertSetColumnsVisible(lift: Lift, sets: Int): Int {
     val window = windowRect()
-    var inView = 0
-    for (set in 1..sets) {
-        val reps = onAllNodes(hasSetField(lift.reps(set))).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
-        val weight = onAllNodes(hasSetField(lift.weight(set))).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
-        // A field scrolled out of the list's view reports an empty rectangle (its bounds are clipped away): it is not in view.
-        if (reps == null || weight == null || reps.isEmpty || reps.top < window.top || reps.bottom > window.bottom) continue
-        inView++
-        assertTrue(reps.insideWindow(window), "the reps column of set $set is visible: $reps")
-        assertTrue(weight.insideWindow(window), "the weight column of set $set is visible: $weight")
+    return (1..sets).count { set ->
+        val fields = listOf("reps" to lift.reps(set), "weight" to lift.weight(set)).map { (column, label) ->
+            val node = onAllNodes(hasSetField(label)).fetchSemanticsNodes().firstOrNull()
+            assertTrue(node != null, "the $column column of set $set is on the screen")
+            val left = node.positionInRoot.x
+            val right = left + node.size.width
+            assertTrue(
+                node.size.width > 0 && left >= window.left - 0.5f && right <= window.right + 0.5f,
+                "the $column column of set $set is inside the window: $left to $right",
+            )
+            // A field scrolled out of the list's view reports an empty rectangle (its bounds are clipped away): it is not in view.
+            val shown = node.boundsInRoot
+            assertTrue(shown.isEmpty || shown.width >= node.size.width - 1f, "the $column column of set $set is not cut off: $shown")
+            !shown.isEmpty && shown.height >= node.size.height - 1f
+        }
+        fields.all { it }
     }
-    assertTrue(inView > 0, "at least one set row is in view")
 }
 
 private fun hasSetField(label: String): SemanticsMatcher = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
