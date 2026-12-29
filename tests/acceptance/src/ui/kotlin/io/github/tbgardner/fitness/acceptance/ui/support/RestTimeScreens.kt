@@ -101,15 +101,13 @@ private fun ComposeUiTest.changeRowOpen(exercise: String): Boolean =
 private fun ComposeUiTest.openChangeRow(exercise: String) {
     if (changeRowOpen(exercise)) return
     waitForRestTimeOf(exercise)
-    onNode(drawnRestTime(exercise)).performClick()
-    waitForIdle()
+    scrollToAndClick(drawnRestTime(exercise))
     assertTrue(changeRowOpen(exercise), "a tap on the rest time of $exercise opens the row that changes it")
 }
 
 private fun ComposeUiTest.closeChangeRow(exercise: String) {
     if (!changeRowOpen(exercise)) return
-    onNode(drawnRestTime(exercise)).performClick()
-    waitForIdle()
+    scrollToAndClick(drawnRestTime(exercise))
 }
 
 /** Taps [button] of the row that changes the rest time of [exercise] [times] times, each tap one step of 0:15. */

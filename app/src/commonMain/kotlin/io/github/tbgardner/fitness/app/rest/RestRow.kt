@@ -39,6 +39,8 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -138,7 +140,7 @@ internal fun RestRow(rest: Rest, keeper: RestKeeper, modifier: Modifier = Modifi
     }
     Box(
         modifier
-            .fillMaxWidth()
+            .acrossCard()
             .height(AppTheme.restTimerRowHeight)
             .background(AppTheme.restTimerRowFill),
     ) {
@@ -150,16 +152,20 @@ internal fun RestRow(rest: Rest, keeper: RestKeeper, modifier: Modifier = Modifi
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppTheme.restTimerButtonGap),
         ) {
-            BasicText(
-                restTimeText(left),
-                modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
+            Box(
+                Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) {
                     contentDescription = RestRowLabels.TIME_LEFT
                     stateDescription = restTimeText(left)
                 },
-                style = restTimeStyle().toTextStyle(AppTheme.text),
-                maxLines = 1,
-                softWrap = false,
-            )
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText(
+                    restTimeText(left),
+                    style = restTimeStyle().toTextStyle(AppTheme.text),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
             RestStepButton(RestRowLabels.LESS_DRAWN, RestRowLabels.LESS, enabled = true) { keeper.takeOff(clock.now()) }
             RestStepButton(RestRowLabels.MORE_DRAWN, RestRowLabels.MORE, enabled = canAdd(rest, now)) { keeper.add(clock.now()) }
             RestIconButton(RestRowLabels.RESTART, RestIcon.Restart) { keeper.restart(clock.now()) }
@@ -168,12 +174,23 @@ internal fun RestRow(rest: Rest, keeper: RestKeeper, modifier: Modifier = Modifi
     }
 }
 
+/** The padding of the card the row stands in; the row is drawn across it, over the full width of the card (UXD-006 §3). */
+private val CardPadding = 16.dp
+
+/** Measures the row [CardPadding] wider on each side than the space it is given, and places it across the card's full width. */
+private fun Modifier.acrossCard(): Modifier = layout { measurable, constraints ->
+    val extra = CardPadding.roundToPx() * 2
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+}
+
 /** The row after the end (UXD-006 §3): lime, "Rest over" in the colour on lime, announced once as an alert, and [button]. */
 @Composable
 private fun RestOverRow(modifier: Modifier, button: @Composable () -> Unit) {
     Row(
         modifier
-            .fillMaxWidth()
+            .acrossCard()
             .height(AppTheme.restTimerRowHeight)
             .background(AppTheme.restTimerOverFill)
             .padding(start = 12.dp, end = 8.dp),
@@ -302,7 +319,7 @@ private fun RestButton(label: String, enabled: Boolean, onTap: () -> Unit, toolt
     ) {
         content()
         if (hovered && tooltip != null) {
-            Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -TOOLTIP_LIFT)) {
+            Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -with(LocalDensity.current) { TOOLTIP_LIFT.roundToPx() })) {
                 BasicText(
                     tooltip,
                     modifier = Modifier.background(
@@ -316,7 +333,7 @@ private fun RestButton(label: String, enabled: Boolean, onTap: () -> Unit, toolt
     }
 }
 
-private const val TOOLTIP_LIFT = 72
+private val TOOLTIP_LIFT = 56.dp
 
 private fun restTimeStyle() = AppTextStyle(
     role = AppTheme.restTimerTimeFamily,
