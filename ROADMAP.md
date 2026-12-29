@@ -6,8 +6,8 @@ to change the priorities; remove an item once its Brief is approved.
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | [Show an animation while the app is working](#1-show-an-animation-while-the-app-is-working) | Idea |
-| 2 | [Improve the Log workout screen](#2-improve-the-log-workout-screen) | Idea, after BRF-006 |
+| 1 | [Improve the Log workout screen](#1-improve-the-log-workout-screen) | Idea, after BRF-006 |
+| 2 | [Show an animation while the app is working](#2-show-an-animation-while-the-app-is-working) | Idea |
 | 3 | [Show the workout on the lock screen](#3-show-the-workout-on-the-lock-screen) | Idea, after BRF-006 |
 | 4 | [Remove an exercise while logging a workout](#4-remove-an-exercise-while-logging-a-workout) | Being built in BRF-006 (PLAN-006/TASK-23) |
 | 5 | [Import workouts from a handwritten notebook with the camera](#5-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
@@ -19,34 +19,11 @@ to change the priorities; remove an item once its Brief is approved.
 | 11 | [Weekly and monthly recap](#11-weekly-and-monthly-recap) | Idea |
 | 12 | [Leaderboards](#12-leaderboards) | Idea |
 
-## 1. Show an animation while the app is working
-
-Show something that moves whenever the user waits for the app, in the same way everywhere, on the web, Android and iOS.
-Reported by Tibi for the login (2026-12-23), and for the Apple sign-in and saving a workout (2026-12-28), with the
-question where else it is missing. Ranked first because Tibi picked it as the next Brief
-(2026-12-28). The list below is from the app's code on that day.
-
-- **Nothing changes on screen:** logging out. The screen stays as it was, and "Log out" can still be pressed, until the
-  server has answered.
-- **Only words that stand still:** "Signing you in", after Apple and Google, also on the web's page of that name. BRF-007
-  shows the same screen when the app starts with a remembered login.
-- **Only a dimmed button:** "Log in", the Apple and Google buttons, sign up, verifying the email, sending a new code,
-  resetting the password, accepting the privacy notice, creating an exercise, deleting a workout and deleting the account.
-- **An empty space:** opening a saved workout, the list of exercises in the picker, the email in Profile, the previous
-  performance of an exercise, and the start of the app, on the web also while the page downloads.
-- **Easy to miss:** saving a workout. The card "Saving workout…" stands still; only the small ring in the day's cell turns.
-- **Grey shapes that stand still:** the calendar, a day's sets and the PRs while they load.
-- Not needed for the rest timer (BRF-006), whose changes count at once and are sent in the background, nor for the public
-  home page (BRF-007), which is a plain page.
-- Changes approved designs: loading has no spinner (UXD-002 §5), and "Signing you in" is a heading alone (UXD-004 §5).
-- Questions for the Brief: what it looks like on a button, on a whole screen and on the grey shapes; whether it waits a
-  moment before it appears, so that it doesn't flash when the answer is quick; and what is shown with reduced motion set
-  on the device, where the ring of a save stands still today.
-
-## 2. Improve the Log workout screen
+## 1. Improve the Log workout screen
 
 Make logging a workout quick and comfortable on a phone. It is one of the app's main features, so it is worth getting right
-(Tibi, 2026-12-29, with screenshots of a saved workout opened on an iPhone). A new workout uses the same screen.
+(Tibi, 2026-12-29, with screenshots of a saved workout opened on an iPhone). A new workout uses the same screen. Ranked first
+by Tibi, before the animations.
 
 What Tibi reported, and what the code says about it:
 
@@ -76,7 +53,7 @@ For the Brief:
 
 - BRF-006 changes this screen first: it shows the same long "Remove" buttons in a new workout too (PLAN-006/TASK-23), a rest
   time next to each exercise's name, a row for the running rest, and a bar for it above "Save workout" or the keyboard. The
-  new design has to make room for all of them. BRF-008 changes what the screen shows while it waits.
+  new design has to make room for all of them. The animations (item 2) come after it and touch this screen too.
 - Changes approved designs: "Save workout" in a bar at the bottom (UXD-002 §3), and the layout of the workout screen
   (UXD-005 §3).
 - Screen readers and the tests find the buttons by their names, so an icon keeps the full name.
@@ -84,6 +61,30 @@ For the Brief:
   phone 360 dp wide; whether removing a set or an exercise can be undone; where removing an exercise moves to; how "Add set"
   stays in reach while typing; whether the keyboard gets a "next" button to go from field to field; and whether the wide web
   layout changes too.
+
+## 2. Show an animation while the app is working
+
+Show something that moves whenever the user waits for the app, in the same way everywhere, on the web, Android and iOS.
+Reported by Tibi for the login (2026-12-23), and for the Apple sign-in and saving a workout (2026-12-28), with the
+question where else it is missing. Tibi put it right after the Log workout
+screen (2026-12-29). The list below is from the app's code on 2026-12-28.
+
+- **Nothing changes on screen:** logging out. The screen stays as it was, and "Log out" can still be pressed, until the
+  server has answered.
+- **Only words that stand still:** "Signing you in", after Apple and Google, also on the web's page of that name. BRF-007
+  shows the same screen when the app starts with a remembered login.
+- **Only a dimmed button:** "Log in", the Apple and Google buttons, sign up, verifying the email, sending a new code,
+  resetting the password, accepting the privacy notice, creating an exercise, deleting a workout and deleting the account.
+- **An empty space:** opening a saved workout, the list of exercises in the picker, the email in Profile, the previous
+  performance of an exercise, and the start of the app, on the web also while the page downloads.
+- **Easy to miss:** saving a workout. The card "Saving workout…" stands still; only the small ring in the day's cell turns.
+- **Grey shapes that stand still:** the calendar, a day's sets and the PRs while they load.
+- Not needed for the rest timer (BRF-006), whose changes count at once and are sent in the background, nor for the public
+  home page (BRF-007), which is a plain page.
+- Changes approved designs: loading has no spinner (UXD-002 §5), and "Signing you in" is a heading alone (UXD-004 §5).
+- Questions for the Brief: what it looks like on a button, on a whole screen and on the grey shapes; whether it waits a
+  moment before it appears, so that it doesn't flash when the answer is quick; and what is shown with reduced motion set
+  on the device, where the ring of a save stands still today.
 
 ## 3. Show the workout on the lock screen
 
