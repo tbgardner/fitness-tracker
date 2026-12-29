@@ -4,7 +4,7 @@ id: FLC-105
 version: 1
 type: bug                  # closing the keyboard with Android's back key does not leave a set's field, so no rest starts (CP-006/US-2.AC-1)
 title: "Leave a set's field when the keyboard is closed, not only with its Done key"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-006/Q-TASK-23-901]
 origin: >
   PLAN-006/TASK-23's Q-TASK-23-901, found by sdlc/run in the local tests on epic/BRF-006 at 63b8c25: the Android row of TST-006/TC-3.6.2
@@ -93,7 +93,7 @@ task:
     - "Q-TASK-23-901 is closed on PLAN-006/TASK-23's change request (#1122) as resolved by FLC-105"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-29 }   # always
   # pm: not needed for a bug whose case exists
 
 links:
