@@ -50,9 +50,9 @@ import io.github.tbgardner.fitness.shared.auth.SessionState
 import io.github.tbgardner.fitness.shared.auth.StorageChange
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.rest.TimerStore
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
