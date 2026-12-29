@@ -14,8 +14,7 @@ import kotlin.time.Instant
 class TimeBetweenSetsTest {
     private val start = Instant.parse("2026-12-28T16:00:00Z")
 
-    private fun exercise(id: String, name: String) =
-        ExerciseDto(id, name, MuscleGroup.LEGS, null, ExerciseSource.CATALOGUE)
+    private fun exercise(id: String, name: String) = ExerciseDto(id, name, MuscleGroup.LEGS, null, ExerciseSource.CATALOGUE)
 
     private fun ExerciseDraft.set(seconds: Long?, drop: Boolean = false) {
         sets += SetDraft().apply {
