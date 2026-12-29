@@ -147,6 +147,23 @@ internal class RestKeeper(
     /** The rest that is running or over, or null. The screen shows its end moment minus now (ARCH-006 D-1). */
     val rest: Rest? get() = current
 
+    // The rest whose zero was reached while the app was on screen, and when: only such a rest flashes (ARCH-006 D-1).
+    private var reached by mutableStateOf<Pair<Rest, Instant>?>(null)
+
+    /** When the zero of [rest] was reached on screen, for its flash; null for a rest that was over when the app opened. */
+    fun reachedZeroAt(rest: Rest): Instant? = reached?.takeIf { it.first == rest }?.second
+
+    /**
+     * The zero of [rest] was reached while the app is on screen (ARCH-006 D-1): the phone vibrates once and the rest alert is
+     * cancelled at once, a scheduled one and a shown one. It happens once per rest; a rest that was replaced meanwhile is ignored.
+     */
+    fun reachedZero(rest: Rest, now: Instant) {
+        if (cleared || current != rest || reached?.first == rest) return
+        reached = rest to now
+        alert.vibrate()
+        scope.launch { alertOrder.withLock { alert.cancel() } }
+    }
+
     /**
      * A set was finished (ARCH-006 D-2, CP-006/BR-2): a rest with the rest time of [exerciseId] starts at [now], the set time, and
      * replaces the one before it. Its alert replaces the alert scheduled before.
