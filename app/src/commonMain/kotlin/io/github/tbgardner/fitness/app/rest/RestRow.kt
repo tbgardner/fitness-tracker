@@ -39,18 +39,21 @@ internal object RestRowLabels {
     const val TIME_LEFT = "Rest, time left"
 }
 
-/** How often the screen reads the time again: the time left is always the end moment minus now (ARCH-006 D-1), never counted down. */
-private const val TICK_MS = 100L
-
-/** The time of now, read from the app's clock again every [TICK_MS] while the caller is on screen. */
+/**
+ * The time of now, read from the app's clock again each time the displayed second of [rest] changes, until it is over; the time
+ * left is always the end moment minus now (ARCH-006 D-1), never counted down. Nothing runs once the rest is over.
+ */
 @Composable
-internal fun rememberNow(): Instant {
+internal fun rememberNow(rest: Rest): Instant {
     val clock = LocalClock.current
     var now by remember { mutableStateOf(clock.now()) }
-    LaunchedEffect(clock) {
+    LaunchedEffect(clock, rest.endsAt) {
         while (true) {
             now = clock.now()
-            delay(TICK_MS.milliseconds)
+            val left = (rest.endsAt - now).inWholeMilliseconds
+            if (left <= 0) break
+            // Until the rounded-up second changes.
+            delay((left % 1000).let { if (it == 0L) 1000L else it }.milliseconds + 1.milliseconds)
         }
     }
     return now
@@ -77,7 +80,7 @@ internal fun RestRow(rest: Rest, modifier: Modifier = Modifier) {
         open = true
     }
     if (!open) return
-    val now = rememberNow()
+    val now = rememberNow(rest)
     val left = rest.remainingSeconds(now)
     val text = restTimeText(left)
     Box(
