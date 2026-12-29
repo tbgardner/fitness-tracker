@@ -4,7 +4,7 @@ id: FLC-102
 version: 1
 type: maintenance          # one setting of the ui tests' runner: no behaviour, no artifact, no case and no assertion changes
 title: "Give each ui test 30 s instead of 10 s"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2026-12-29: #1117 merged (5cc65ee)
 resolves_questions: [PLAN-006/Q-TASK-22-1]
 origin: >
   PLAN-006/TASK-22's Q-TASK-22-1 (needs_change_in COMP-11), on its change request #1114. The ui tests' limit in
