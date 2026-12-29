@@ -2,31 +2,65 @@
 
 package io.github.tbgardner.fitness.app.rest
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.ui.theme.AppTextStyle
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.rest.Rest
+import io.github.tbgardner.fitness.shared.rest.canAdd
 import io.github.tbgardner.fitness.shared.rest.remainingSeconds
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -36,6 +70,13 @@ import kotlin.time.Instant
 /** The words of the rest row (ARCH-006 §3.2). */
 internal object RestRowLabels {
     const val TIME_LEFT = "Rest, time left"
+    const val REST_OVER = "Rest over"
+    const val LESS = "15 seconds less"
+    const val MORE = "15 seconds more"
+    const val LESS_DRAWN = "−15"
+    const val MORE_DRAWN = "+15"
+    const val RESTART = "Restart"
+    const val SKIP = "Skip"
 }
 
 /**
@@ -46,7 +87,12 @@ internal object RestRowLabels {
 @Composable
 internal fun RestRowSlot(keeper: RestKeeper, workoutId: String, exerciseId: String, number: Int, setCount: Int) {
     val rest = keeper.rest ?: return
-    if (rest.workoutId == workoutId && rest.exerciseId == exerciseId && number == rest.setNumber.coerceAtMost(setCount)) RestRow(rest)
+    if (rest.workoutId == workoutId &&
+        rest.exerciseId == exerciseId &&
+        number == rest.setNumber.coerceAtMost(setCount)
+    ) {
+        RestRow(rest, keeper)
+    }
 }
 
 /**
@@ -79,33 +125,215 @@ internal fun lineLeft(rest: Rest, now: Instant): Float {
 }
 
 /**
- * The rest row (UXD-006 §3, ARCH-006 §3.2): a thin line at the top edge that shrinks to the left, and the time left as "m:ss",
- * rounded up, over the full width of its card. The group "Rest, time left" carries the time as its value.
+ * The rest row (UXD-006 §3, ARCH-006 §3.2): a thin line at the top edge that shrinks to the left, the time left as "m:ss", rounded
+ * up, and the four buttons, over the full width of its card. The group "Rest, time left" carries the time as its value. Once the
+ * time is zero the row is lime and says "Rest over", with the restart button only (still without the flash).
  */
 @Composable
-internal fun RestRow(rest: Rest, modifier: Modifier = Modifier) {
+internal fun RestRow(rest: Rest, keeper: RestKeeper, modifier: Modifier = Modifier) {
+    val clock = LocalClock.current
     val now = rememberNow(rest)
-    val text = restTimeText(rest.remainingSeconds(now))
+    val left = rest.remainingSeconds(now)
+    if (left == 0) {
+        RestOverRow(modifier) { RestIconButton(RestRowLabels.RESTART, RestIcon.Restart) { keeper.restart(clock.now()) } }
+        return
+    }
     Box(
         modifier
-            .fillMaxWidth()
+            .acrossCard()
             .height(AppTheme.restTimerRowHeight)
-            .background(AppTheme.restTimerRowFill)
-            .semantics(mergeDescendants = true) {
-                contentDescription = RestRowLabels.TIME_LEFT
-                stateDescription = text
-            },
+            .background(AppTheme.restTimerRowFill),
     ) {
         Box(Modifier.fillMaxWidth().height(AppTheme.restTimerProgressHeight).background(AppTheme.restTimerProgressTrack)) {
             Box(Modifier.fillMaxWidth(lineLeft(rest, now)).fillMaxHeight().background(AppTheme.restTimerProgressFill))
         }
+        Row(
+            Modifier.fillMaxSize().padding(start = 12.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.restTimerButtonGap),
+        ) {
+            Box(
+                Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) {
+                    contentDescription = RestRowLabels.TIME_LEFT
+                    stateDescription = restTimeText(left)
+                },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText(
+                    restTimeText(left),
+                    style = restTimeStyle().toTextStyle(AppTheme.text),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            RestStepButton(RestRowLabels.LESS_DRAWN, RestRowLabels.LESS, enabled = true) { keeper.takeOff(clock.now()) }
+            RestStepButton(RestRowLabels.MORE_DRAWN, RestRowLabels.MORE, enabled = canAdd(rest, now)) { keeper.add(clock.now()) }
+            RestIconButton(RestRowLabels.RESTART, RestIcon.Restart) { keeper.restart(clock.now()) }
+            RestIconButton(RestRowLabels.SKIP, RestIcon.Skip) { keeper.skip() }
+        }
+    }
+}
+
+/** The padding of the card the row stands in; the row is drawn across it, over the full width of the card (UXD-006 §3). */
+private val CardPadding = 16.dp
+
+/** Measures the row [CardPadding] wider on each side than the space it is given, and places it across the card's full width. */
+private fun Modifier.acrossCard(): Modifier = layout { measurable, constraints ->
+    val extra = CardPadding.roundToPx() * 2
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+}
+
+/** The row after the end (UXD-006 §3): lime, "Rest over" in the colour on lime, announced once as an alert, and [button]. */
+@Composable
+private fun RestOverRow(modifier: Modifier, button: @Composable () -> Unit) {
+    Row(
+        modifier
+            .acrossCard()
+            .height(AppTheme.restTimerRowHeight)
+            .background(AppTheme.restTimerOverFill)
+            .padding(start = 12.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.restTimerButtonGap),
+    ) {
         BasicText(
-            text,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
-            style = restTimeStyle().toTextStyle(AppTheme.text),
+            RestRowLabels.REST_OVER,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Assertive },
+            style = restTimeStyle().copy(
+                size = AppTheme.restTimerOverSize,
+                lineHeight = AppTheme.restTimerOverSize,
+            ).toTextStyle(AppTheme.restTimerOverText),
+            maxLines = 1,
+            softWrap = false,
+        )
+        button()
+    }
+}
+
+private enum class RestIcon { Restart, Skip }
+
+/** A round 48 dp button with the drawn text [drawn] ("−15", "+15") and the label [label] for screen readers. */
+@Composable
+private fun RestStepButton(drawn: String, label: String, enabled: Boolean, onTap: () -> Unit) {
+    RestButton(label, enabled, onTap) {
+        BasicText(
+            drawn,
+            style = AppTheme.bodyStrong.toTextStyle(if (enabled) AppTheme.text else AppTheme.textMuted).copy(
+                fontSize = AppTheme.restTimerButtonStepLabel,
+            ),
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
+
+@Composable
+private fun RestIconButton(label: String, icon: RestIcon, onTap: () -> Unit) {
+    val ink = AppTheme.text
+    RestButton(label, enabled = true, onTap = onTap, tooltip = label) {
+        Canvas(Modifier.size(AppTheme.restTimerButtonIcon)) {
+            val w = size.width
+            val h = size.height
+            val stroke = Stroke(width = w / 12f, cap = StrokeCap.Round)
+            when (icon) {
+                RestIcon.Restart -> {
+                    // A round arrow: an open circle with a head at its end.
+                    drawArc(
+                        ink,
+                        startAngle = -60f,
+                        sweepAngle = 300f,
+                        useCenter = false,
+                        topLeft = Offset(w * 0.14f, h * 0.14f),
+                        size = Size(
+                            w * 0.72f,
+                            h * 0.72f,
+                        ),
+                        style = stroke,
+                    )
+                    val head = Path().apply {
+                        moveTo(w * 0.5f, h * 0.0f)
+                        lineTo(w * 0.78f, h * 0.2f)
+                        lineTo(w * 0.46f, h * 0.34f)
+                        close()
+                    }
+                    drawPath(head, ink)
+                }
+                // The "next track" sign: a triangle with a bar after it.
+                RestIcon.Skip -> {
+                    val tri = Path().apply {
+                        moveTo(w * 0.14f, h * 0.18f)
+                        lineTo(w * 0.70f, h * 0.5f)
+                        lineTo(w * 0.14f, h * 0.82f)
+                        close()
+                    }
+                    drawPath(tri, ink)
+                    drawLine(ink, Offset(w * 0.84f, h * 0.18f), Offset(w * 0.84f, h * 0.82f), strokeWidth = w / 9f, cap = StrokeCap.Round)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A round button of the rest row in a 48 dp touch target. Like "Drop" and the rest time, it takes no focus from a field being
+ * edited by a tap: leaving that field would add the next set. [tooltip] shows its name while the mouse rests on it (the web).
+ */
+@Composable
+private fun RestButton(label: String, enabled: Boolean, onTap: () -> Unit, tooltip: String? = null, content: @Composable () -> Unit) {
+    val latest by rememberUpdatedState(onTap)
+    var hovered by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .size(AppTheme.restTimerButtonSize)
+            .background(AppTheme.restTimerButtonFill, CircleShape)
+            .onKeyEvent { event ->
+                val taps = event.key == Key.Enter || event.key == Key.Spacebar
+                if (enabled && taps && event.type == KeyEventType.KeyUp) latest()
+                taps
+            }
+            .focusable()
+            .pointerInput(enabled) { detectTapGestures { if (enabled) latest() } }
+            .pointerInput(tooltip) {
+                if (tooltip == null) return@pointerInput
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        when (event.type) {
+                            PointerEventType.Enter -> hovered = true
+                            PointerEventType.Exit -> hovered = false
+                        }
+                    }
+                }
+            }
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+                if (!enabled) disabled()
+                onClick {
+                    if (enabled) latest()
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+        if (hovered && tooltip != null) {
+            Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -with(LocalDensity.current) { TOOLTIP_LIFT.roundToPx() })) {
+                BasicText(
+                    tooltip,
+                    modifier = Modifier.background(
+                        AppTheme.surfaceRaised,
+                        RoundedCornerShape(10.dp),
+                    ).padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = AppTheme.small.toTextStyle(AppTheme.text),
+                )
+            }
+        }
+    }
+}
+
+private val TOOLTIP_LIFT = 56.dp
 
 private fun restTimeStyle() = AppTextStyle(
     role = AppTheme.restTimerTimeFamily,

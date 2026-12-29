@@ -104,4 +104,72 @@ class RestKeeperRestTest {
         assertNull(store.read("u1").rest)
         assertEquals(1, alert.cancels)
     }
+
+    private suspend fun kotlinx.coroutines.test.TestScope.started(alert: Alert, clock: Clk): RestKeeper {
+        val keeper = RestKeeper("u1", InMemoryTimerStore(), server, clock, backgroundScope, alert)
+        keeper.load()
+        runCurrent()
+        keeper.start("w1", "back-squat", "Back Squat", 2, start)
+        runCurrent()
+        return keeper
+    }
+
+    @Test
+    fun `plus 15 moves the end moment and the alert, and changes no rest time`() = runTest {
+        val alert = Alert()
+        val keeper = started(alert, Clk(start))
+        val now = start + 100.seconds
+        keeper.add(now)
+        runCurrent()
+        assertEquals(95, keeper.rest?.remainingSeconds(now))
+        assertEquals(180, keeper.restTimeOf("back-squat"))
+        assertEquals((start + 195.seconds) to "Back Squat", alert.scheduled.last())
+    }
+
+    @Test
+    fun `plus 15 does nothing when more than 10-00 would be left`() = runTest {
+        val keeper = started(Alert(), Clk(start))
+        keeper.restart(start)
+        keeper.setRestTime("back-squat", 600)
+        keeper.restart(start)
+        val before = keeper.rest
+        keeper.add(start + 1.seconds)
+        assertEquals(before, keeper.rest)
+    }
+
+    @Test
+    fun `minus 15 with 15 seconds or less left skips and cancels the alert`() = runTest {
+        val alert = Alert()
+        val keeper = started(alert, Clk(start))
+        keeper.takeOff(start + 100.seconds)
+        assertEquals(65, keeper.rest?.remainingSeconds(start + 100.seconds))
+        keeper.takeOff(start + 170.seconds)
+        runCurrent()
+        assertNull(keeper.rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `restart starts a rest with the rest time of now and skip ends it`() = runTest {
+        val alert = Alert()
+        val keeper = started(alert, Clk(start))
+        keeper.restart(start + 100.seconds)
+        runCurrent()
+        assertEquals(180, keeper.rest?.remainingSeconds(start + 100.seconds))
+        keeper.skip()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `removing a set above the rest moves it up, removing the set itself or one below does not`() = runTest {
+        val keeper = started(Alert(), Clk(start))
+        keeper.setRemoved("w1", "back-squat", 2)
+        assertEquals(2, keeper.rest?.setNumber)
+        keeper.setRemoved("w1", "back-squat", 3)
+        assertEquals(2, keeper.rest?.setNumber)
+        keeper.setRemoved("w1", "back-squat", 1)
+        assertEquals(1, keeper.rest?.setNumber)
+    }
 }
