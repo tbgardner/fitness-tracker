@@ -1,0 +1,43 @@
+id: GATE-PLAN-007-v2-r1
+type: gate
+artifact: PLAN-007
+version: 2
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: planning (sdlc/agents/planning.md), Claude
+outcome: approve
+summary: 'v2 is a parents-only revision from PLAN-007/TASK-9''s Q-TASK-9-1. That question was answered by FLC-151 (done, #1038
+  merged) and by TST-007 v2, whose strategy the AI gate approved (GATE-TST-007-v2-strategy-r1). The diff against v1 changes
+  only the TST-007 parent (1 -> 2), the header (version 2, status draft, approved_by and approved_at null, updated today),
+  one changelog entry and the regenerated view. This is what the planning card''s "Parents first" rule asks for when nothing
+  else changes. No task needs a change. TASK-9 still writes TC-4.1.2, and its definition of done ("as far as the app allows")
+  fits FLC-151''s finding that the www rows can pass only after TASK-11. TASK-23 implements TC-4.1.2 and already depends on
+  TASK-11 through TASK-12. The changelog says which question and answer, that nothing else changed, and who approved v1. There
+  is no new paid service, account, secret, platform setting or human-review component, and the validators passed. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: changelog v2
+  text: 'The changelog says "TASK-9 keeps its ACCEPTANCE_WWW_ADDRESSES gate". The plan''s TASK-9 doesn''t name that gate.
+    It comes from TASK-9''s test code and from TST-007 v2''s strategy, which TASK-9''s context already lists. The sentence
+    is accurate and changes no task.
+
+    '
+  fix: None required.
+- id: G-2
+  severity: note
+  where: TASK-9 / TASK-23
+  text: 'FLC-151 records that TC-4.1.2''s www rows can pass on the local stand-in only after TASK-11. The plan already orders
+    this: TASK-23, which implements TC-4.1.2, depends on TASK-12, and TASK-12 depends on TASK-11. TASK-9 only has to show
+    that the case fails because the feature is missing. So no dependency is needed.
+
+    '
+  fix: None required.
+earlier_findings: []
+needs_human: null

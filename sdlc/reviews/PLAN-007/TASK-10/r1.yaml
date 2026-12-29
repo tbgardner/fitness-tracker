@@ -1,0 +1,58 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-007/TASK-10
+change_request: "pull request #1009"
+commit: "f748ffe87bb75320b791c67b3653f73b1ca7e808"
+round: 1
+date: 2026-12-28
+packet: "998eb1d811536aa13855d193b43983f4049cfc7812318411274ecdbdcec226a9"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-007/D-3
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:294 refreshTokenValidity: Duration.days(30) in addAppClient, which builds both MobileClient and WebClient (fitness-user-pool.ts:197-198)"
+        - "No refreshTokenRotation setting anywhere in infra/lib, so rotation stays off, as D-3 says"
+        - "infra/test/identity/identity.test.ts:139 'D-3: both app clients hold the refresh token for 30 days, with no token rotation', inside describe.each(ENVIRONMENTS), so it runs for dev and prod; it asserts exactly 2 clients, RefreshTokenValidity 43200, TokenValidityUnits {RefreshToken: minutes}, RefreshTokenRotation absent. Run locally: 4 passed"
+    - id: CP-007/BR-2
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:294 the server side of the 30-day end; rotation off means a refresh does not extend it ('Using the app doesn't extend it')"
+  findings:
+    - id: F-1
+      severity: note
+      about: "definition of done: check-cdk-diff.py"
+      text: "The author did not run the diff check here. The only template change is RefreshTokenValidity (43200) and TokenValidityUnits.RefreshToken (minutes) on the two AWS::Cognito::UserPoolClient resources. CloudFormation updates both of these properties without interruption: no new client ids, no lost logins, no lost data. The value equals Cognito's default, so the clients behave the same as today. The pull-request job running check-cdk-diff.py confirms there is no replacement."
+      suggestion: "none"
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/test/identity/identity.test.ts:141"
+      text: "The cast uses Record<string, any>. That is harmless in a test. Lint, run by the pipeline, decides whether it is allowed."
+      suggestion: "none"
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

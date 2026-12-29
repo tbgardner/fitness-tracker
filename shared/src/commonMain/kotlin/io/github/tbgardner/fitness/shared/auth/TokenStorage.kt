@@ -24,13 +24,21 @@ class StoredTokens(
 /**
  * Where the [CognitoClient] keeps the tokens, and the only place it keeps them (DES-001 §3.1 "Session", D-11). The apps use
  * platform secure storage, [SecureTokenStorage] (Android Keystore, iOS Keychain; on the web the access token in memory and the
- * refresh token in session storage); acceptance tests can use [InMemoryTokenStorage].
+ * refresh token in local storage, with the end of the login, D-3); acceptance tests can use [InMemoryTokenStorage].
  */
 interface TokenStorage {
     /** The stored tokens, or null when nothing is stored. */
     suspend fun read(): StoredTokens?
 
+    /** Stores the tokens of a login. The web sets the end of the login (D-3) here. */
     suspend fun write(tokens: StoredTokens)
+
+    /**
+     * Stores the [tokens] of a refresh, which used the refresh token [usedRefreshToken] (ARCH-007 §3.1). It never moves the end
+     * of a login, and keeps nothing when the stored refresh token is no longer the one that was used (the user logged out, or
+     * another login replaced it). True when the tokens were kept.
+     */
+    suspend fun update(tokens: StoredTokens, usedRefreshToken: String): Boolean
 
     /** Deletes the stored tokens. */
     suspend fun clear()
@@ -44,6 +52,12 @@ class InMemoryTokenStorage : TokenStorage {
 
     override suspend fun write(tokens: StoredTokens) {
         this.tokens = tokens
+    }
+
+    override suspend fun update(tokens: StoredTokens, usedRefreshToken: String): Boolean {
+        if (this.tokens?.refreshToken != usedRefreshToken) return false
+        this.tokens = tokens
+        return true
     }
 
     override suspend fun clear() {

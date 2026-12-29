@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
@@ -40,12 +41,14 @@ internal fun ProfileScreen(
     var failure by remember { mutableStateOf<StringResource?>(null) }
     val accountGone by rememberUpdatedState(onAccountGone)
 
+    val noticeRequired = rememberNoticeReport()
     LaunchedEffect(apiClient) {
         try {
             email = apiClient.getProfile().email
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiException) {
+            noticeRequired(e)
             if (e.status == NOT_FOUND) accountGone() else failure = Res.string.auth_error_unexpected
         } catch (e: Throwable) {
             // Not only exceptions: the web's engine reports a failed request as an Error.

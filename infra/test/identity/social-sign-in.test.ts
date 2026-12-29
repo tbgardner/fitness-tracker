@@ -83,7 +83,7 @@ describe.each(ENVIRONMENTS)('%s sign-in with Apple and Google', (env) => {
     }
     const callbacks = Object.fromEntries(clients.map((c) => [c.Properties.ClientName, c.Properties.CallbackURLs]));
     expect(callbacks[`fitness-${env}-mobile`]).toEqual(['fiare://auth/callback']);
-    expect(callbacks[`fitness-${env}-web`]).toEqual([`https://${ADDRESSES[env].webHost}/`]);
+    expect(callbacks[`fitness-${env}-web`]).toEqual([`https://${ADDRESSES[env].webHost}/app/`]); // ARCH-007 D-6: only the new one
   });
 
   test('D-11: the start page is the only sign-out address of both clients', () => {

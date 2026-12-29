@@ -1,0 +1,95 @@
+id: REV-TASK-21-r1
+type: review
+task: PLAN-007/TASK-21
+change_request: "pull request #1084"
+commit: "d075655dc268afa6864178ff7a278dd9af030462"
+round: 1
+date: 2026-12-28
+packet: "a54a800817cd4623d3d858277958c58a8821dd1e8222a33315f537a0fac6ab54"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.`tst_007_tc_1_1_1 the bare address shows the home page, not the login screen, with a valid certificate` (ProdHomePageE2eProdTest.kt:51)"
+        - "Valid certificate on every HTTPS hop: assertValidCertificates, ProdHomePageE2eProdTest.kt:36-42; live target uses the system trust store (ProdTarget.kt LiveTarget)"
+        - "Home page, not the login screen: assertHomePage (level-1 heading, no 'Log in' button), ProdHomePageE2eProdTest.kt:45-48; fresh browser context per run = no remembered login"
+        - "Runs at e2e-prod: deploy.yml:713 (live, chromium), release-matrix.yml:104 (four browsers, NFR-5)"
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.`tst_007_tc_1_1_2 http and www addresses end at the bare address with no certificate error and the home page` (ProdHomePageE2eProdTest.kt:62)"
+        - "The three example rows, exactly: http://fiare.app, https://www.fiare.app, http://www.fiare.app (ProdHomePageE2eProdTest.kt:64)"
+        - "Ends at https://fiare.app: ProdHomePageE2eProdTest.kt:68; no certificate error: line 65, and the live browser runs without --ignore-certificate-errors; home page: line 69"
+        - "On the stand-in, browserEntry (lines 27-33) enters http rows through their redirect because the stand-in browser reaches only the HTTPS port; live opens the address itself"
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.`tst_007_tc_3_1_1 the app address shows the login screen, not the home page` (ProdHomePageE2eProdTest.kt:75)"
+        - "Opens https://fiare.app/app (line 77); login screen: seesLoginScreen (line 78); not the home page: no <img> of the home page (line 80). See F-1 for the two extra assertions."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.`tst_007_tc_3_4_1 the app address shows the login screen with or without a slash, over http and at www` (ProdHomePageE2eProdTest.kt:86)"
+        - "The three example rows, exactly (line 88); login screen (line 92); ends at https://fiare.app/app with or without a trailing slash, through normal() (lines 93-97); no certificate error (line 89)"
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.`tst_007_tc_6_1_2 the about page and the home page have the same text, pictures, links and Get started button` (ProdHomePageE2eProdTest.kt:104)"
+        - "Opens https://fiare.app and https://fiare.app/about (lines 106, 110) and compares text, the 3 pictures (src + alt), links and 'Get started' (lines 117-122); ProdPage.snapshot, ProdBrowser.kt:65-70"
+        - "web/about/about.html:88,94,99 has exactly three <img>; the wordmark is not an <img>, so the count of 3 holds"
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-007-TC-6.3.1.md: given, when and then as in the case; evidence is a screenshot showing 'published' and https://fiare.app/about; there is a PM record table"
+        - "The TST-007- prefix is needed because tests/acceptance/src/manual/TC-6.3.1.md is TST-004's TC-6.3.1; check_cases.py:99 skips manual cases"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-3.1.1, ProdHomePageE2eProdTest.kt:79-80"
+      text: "Beyond the case's then (login screen shown, not the home page), the test also asserts that the address still begins with https://fiare.app/app. It checks 'not the home page' as 'no <img> on the page at all'. Both hold today: the web app is a wasm canvas, and app/src/wasmJsMain/resources/index.html has no <img>. But the second would fail the case if the login screen ever drew an image (a logo, a provider button), even though the home page is not shown."
+      suggestion: "In a later test change, check 'not the home page' by the home page's own markers (for example none of its three picture addresses, or no 'Get started'), and drop the address assertion or tie it to US-3.AC-1's app address explicitly."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Q-TASK-21-1, .github/workflows/pr-pipeline.yml:243"
+      text: "Q-TASK-21-1 is listed as decided by the agent and cites no standing answer from §2a. It changes nothing: the PR filter stays. The effect is that the five new e2e-prod tests only compile on pull requests; they first execute against live prod in deploy.yml:713. The author's claim that they pass on the home-page stand-in layout and fail on root-app is not proven by any pipeline run. The task description only requires that pull requests use the stand-in, which still holds. The human should confirm option A or ask for option B as a fast-lane change."
+      suggestion: "Human to confirm Q-TASK-21-1, option A or B."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "standin/ProdStandIn.kt:62,94-97,188"
+      text: "The thread-pool change is in standin/, which is not an acceptance_support path in sdlc/scope.yaml:72-79. This is a test task, though, and COMP-11 test code is the author's to change, so SA-6 isn't needed. The change only lets the stand-in serve connections concurrently. It changes no answer, no case data and no assertion, and makes no case easier to pass."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ProdSmokeE2eProdTest.kt:27-51"
+      text: "This TST-003 smoke test now opens the login screen at ProdAddresses.APP (/app/), which meets the second DoD item. ProdAddressesE2eProdTest has no login-screen-at-root check left to change. In stand-in mode the smoke test starts its own HOME_PAGE stand-in, so the PR smoke now runs the new layout, whatever the shared default is."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

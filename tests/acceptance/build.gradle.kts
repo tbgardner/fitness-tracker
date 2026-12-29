@@ -49,6 +49,7 @@ val devStackProperties =
         "WEB_APP_CLIENT_ID" to "acceptance.webAppClientId",
         "API_URL" to "acceptance.apiUrl",
         "WEB_APP_URL" to "acceptance.webAppUrl",
+        "APP_URL" to "acceptance.appUrl",
         "AUTH_DOMAIN" to "acceptance.authDomain",
     )
 val devStackValues = devStackProperties.map { (constant, property) -> constant to providers.gradleProperty(property).orElse("") }
@@ -436,6 +437,9 @@ val e2eProdTest by tasks.registering(Test::class) {
     systemProperty("acceptance.evidenceDir", layout.buildDirectory.dir("evidence").get().asFile.absolutePath)
     // The release matrix's browser (FLC-013), as for the browser e2e level.
     acceptanceBrowser?.let { systemProperty("acceptance.browser", it) }
+    // The layout of the shared stand-in (PLAN-007/TASK-5): home-page (default) or root-app. Checked by the stand-in.
+    // PLAN-007/TASK-23: home-page is the default now.
+    systemProperty("acceptance.standinLayout", providers.gradleProperty("acceptance.standinLayout").getOrElse("home-page"))
     // The answers of prod change between runs: never from the cache.
     outputs.upToDateWhen { false }
 }

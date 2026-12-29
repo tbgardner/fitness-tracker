@@ -1,0 +1,71 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-007/TASK-17
+change_request: "pull request #1061"
+commit: "d1db407f210ce2d99c0c8f61b220777dd14855d0"
+round: 1
+date: 2026-12-28
+packet: "70adf3f33f825a0a1d59600685c25cddc912381fb9c8a510b87d7ad20cfbae7a"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-007/US-4.AC-7
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:12 meta privacy-notice-version 2026-12-28 (was 2026-12-26 on origin/epic/BRF-007)"
+        - "web/privacy/privacy.html:24 'Version 2026-12-28'"
+        - "web/privacy/privacy.html:69 deletion paragraph: 'confirm by typing DELETE.', the rest of the paragraph unchanged (ARCH-007 §3.2)"
+        - "web/privacy/privacy.html:74-75 'On your device' is word for word the ARCH-007 §3.2 text; the tab-session wording is gone"
+        - "tests/acceptance/src/infra/home-page.test.ts:81 'TST-007 TC-4.7.1 ...'"
+  test_cases:
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:81 'TST-007 TC-4.7.1 the privacy notice has a later version date, a 30-day browser login, and an account deletion confirmed by typing DELETE' (level infra). It checks that the date is later than PREVIOUS_NOTICE_VERSION 2026-12-26 (line 12) and the same as the Version line, the 30-day text and the absence of the tab-session text, and 'confirm by typing DELETE' and the absence of 'confirm with your email address'. Against the new page every assertion holds. Pipeline job: acceptance infra (jest)."
+    - id: TC-4.7.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/login/RememberedLoginUiTest.kt:133 'tc_4_7_2 an account that accepted the notice before this change gets the calendar and keeps its version date' (level ui). Ana's stored version is VERSION_BEFORE_THIS_CHANGE 2026-12-26 (line 192). It checks that the calendar is shown, that no notice request is shown or sent, and that the stored version is unchanged. Pipeline job: acceptance ui."
+        - "app/src/commonMain/.../auth/NoticeStep.kt:87 and SignUpScreen.kt:74 send PRIVACY_NOTICE_VERSION only on acceptance and sign-up. No app code compares the stored version with the constant."
+        - "backend/.../profile/NoticeGate.kt:16 asks only for an account with no version, so an earlier version is not asked again"
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:74-75 states the D-3 behaviour (browser storage until log-out, at most 30 days, no cookies)"
+        - "The rest-timer text of ARCH-007 §10 is not on the branch: origin/main, origin/epic/BRF-006 and origin/epic/BRF-007 all still have notice 2026-12-26 without rest-timer text. 2026-12-28 is later than that date."
+  findings:
+    - id: F-1
+      severity: note
+      about: "ARCH-007 §10, BRF-006"
+      text: "BRF-006 (rest timer) will also need a new notice version. Whichever Brief reaches production second must add its text to this page and move the date later than 2026-12-28, in the meta tag, the Version line and PRIVACY_NOTICE_VERSION. infra/test/web-hosting/fitness-web-hosting.test.ts:161 and tests/acceptance/src/infra/privacy-notice-providers.test.ts:10 make sure the three stay equal."
+      suggestion: "None for this task."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD: lint, type checks and existing tests pass"
+      text: "The author ran no jest, Kotlin unit or acceptance tests locally, so the evidence for these DoD items is the pull-request pipeline. Reading the code, the existing checks that read the version (fitness-web-hosting.test.ts:161, privacy-notice-providers.test.ts:10 with PREVIOUS_VERSION 2026-12-25, PrivacyNoticeLinkTest.kt:15) all hold with 2026-12-28."
+      suggestion: "None. The pipeline result settles it."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

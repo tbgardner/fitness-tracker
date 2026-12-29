@@ -10,6 +10,7 @@ import {
   FitnessWebHosting,
   PRIVACY_NOTICE_DIR,
   PRIVACY_NOTICE_REWRITE,
+  webViewerRequest,
 } from '../../lib/web-hosting/fitness-web-hosting';
 
 // PLAN-001/TASK-11: web hosting (COMP-8, DES-001 §3) and the HTTP API's CORS origin (COMP-5, DES-001 §9).
@@ -68,7 +69,7 @@ describe('FitnessWebHosting', () => {
     template.resourceCountIs('AWS::CloudFront::OriginAccessControl', 1);
     template.hasResourceProperties('AWS::CloudFront::Distribution', {
       DistributionConfig: {
-        DefaultRootObject: 'index.html',
+        DefaultRootObject: 'about.html',
         DefaultCacheBehavior: { ViewerProtocolPolicy: 'redirect-to-https' },
         Origins: [Match.objectLike({ OriginAccessControlId: Match.anyValue() })],
         Aliases: Match.absent(),
@@ -102,7 +103,7 @@ describe('privacy notice at /privacy', () => {
   test('the CloudFront function maps /privacy to the page and leaves every other address as it is', () => {
     expect(rewrite('/privacy')).toBe('/privacy.html');
     expect(rewrite('/privacy/')).toBe('/privacy.html');
-    for (const uri of ['/', '/index.html', '/app.js', '/privacy.html', '/privacy-other', '/a/privacy']) {
+    for (const uri of ['/', '/index.html', '/app.js', '/privacy.html', '/privacy-other', '/a/privacy', '/app/app.js', '/app/index.html', '/application']) {
       expect(rewrite(uri)).toBe(uri);
     }
   });
@@ -132,11 +133,14 @@ describe('privacy notice at /privacy', () => {
     const assembly = app.synth();
     const deployments = Object.values(Template.fromStack(stack).findResources('Custom::CDKBucketDeployment'));
     expect(deployments).toHaveLength(1);
-    const published = (deployments[0].Properties.SourceObjectKeys as string[]).map((key) =>
-      fs.readdirSync(path.join(assembly.directory, `asset.${key.replace('.zip', '')}`)).sort(),
-    );
-    expect(published).toEqual([['index.html'], ['privacy.html'], ['sign-in-start.html'],
-      ['about-barlow-condensed-OFL.txt', 'about-barlow-condensed-bold.ttf', 'about.html']]);
+    const keys = deployments[0].Properties.SourceObjectKeys as string[];
+    expect(keys).toHaveLength(1);
+    const root = path.join(assembly.directory, `asset.${keys[0].replace('.zip', '')}`);
+    // ARCH-007 D-1: the web app in the folder app/, the pages at the top. The three app pictures are published (PLAN-007/TASK-15);
+    // the notes in web/about/PICTURES.md are not.
+    expect(fs.readdirSync(root).sort()).toEqual(['about-barlow-condensed-OFL.txt', 'about-barlow-condensed-bold.ttf', 'about.html',
+      'app', 'calendar.webp', 'privacy.html', 'records.webp', 'sign-in-start.html', 'workout.webp']);
+    expect(fs.readdirSync(path.join(root, 'app'))).toEqual(['index.html']);
   });
 
   test('the page has no value left to fill in', () => {
@@ -172,6 +176,41 @@ describe('privacy notice at /privacy', () => {
 });
 
 // The home page of Fiare's Google sign-in. Google's brand verification reads it: https://support.google.com/cloud/answer/13807376
+// ARCH-007 D-1: /app answers 301 to /app/ (with its query string), /app/ is the web app's file; the www host leads to the web host first.
+describe('the rules for /app', () => {
+  const handle = (code: string, request: Record<string, unknown>): any => new Function(`${code}; return handler;`)()({ request });
+  const plain = PRIVACY_NOTICE_REWRITE;
+  const withWww = webViewerRequest({ hosts: ['www.fiare.app'], to: 'fiare.app' });
+
+  test('/app answers 301 to /app/, and keeps the query string as it is', () => {
+    const answer = handle(plain, { uri: '/app', querystring: {} });
+    expect(answer).toMatchObject({ statusCode: 301, headers: { location: { value: '/app/' } } });
+    const query = { code: { value: 'a%2Fb' }, state: { value: 'x' }, flag: { value: '' }, 1: { value: 'first' } };
+    expect(handle(plain, { uri: '/app', querystring: query }).headers.location.value).toBe('/app/?1=first&code=a%2Fb&state=x&flag');
+    const many = { tag: { value: 'a', multiValue: [{ value: 'a' }, { value: 'b' }] } };
+    expect(handle(plain, { uri: '/app', querystring: many }).headers.location.value).toBe('/app/?tag=a&tag=b');
+    expect(handle(plain, { uri: '/app' }).headers.location.value).toBe('/app/');
+  });
+
+  test('/app/ becomes the web app file, with its query string untouched', () => {
+    const request = { uri: '/app/', querystring: { code: { value: 'c' } } };
+    expect(handle(plain, request)).toEqual({ uri: '/app/index.html', querystring: { code: { value: 'c' } } });
+  });
+
+  test('the www host leads to the web host with the same path and query, before the other rules', () => {
+    const headers = { host: { value: 'WWW.fiare.app' } };
+    expect(handle(withWww, { uri: '/app', headers, querystring: { a: { value: '1' } } }).headers.location.value)
+      .toBe('https://fiare.app/app?a=1');
+    expect(handle(withWww, { uri: '/app/', headers, querystring: {} }).headers.location.value).toBe('https://fiare.app/app/');
+    expect(handle(withWww, { uri: '/', headers }).headers.location.value).toBe('https://fiare.app/');
+    expect(handle(withWww, { uri: '/about', headers }).headers.location.value).toBe('https://fiare.app/about');
+    // The web host itself gets the rules.
+    const own = { host: { value: 'fiare.app' } };
+    expect(handle(withWww, { uri: '/app/', headers: own }).uri).toBe('/app/index.html');
+    expect(handle(withWww, { uri: '/app', headers: own, querystring: {} }).headers.location.value).toBe('/app/');
+  });
+});
+
 describe('public page at /about', () => {
   const page = fs.readFileSync(path.join(ABOUT_DIR, 'about.html'), 'utf8');
 
@@ -185,16 +224,59 @@ describe('public page at /about', () => {
     }
   });
 
-  test('it can be read without JavaScript and does not send the visitor elsewhere', () => {
-    expect(page).not.toMatch(/<script/i);
+  test('it is complete without JavaScript: one inline script, no other host, no meta redirect', () => {
+    expect([...page.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1].trim())).toEqual(['']);
     expect(page).not.toMatch(/http-equiv/i);
+    expect(page).not.toMatch(/https?:\/\/(?!support\.google\.com\/cloud\/answer\/13807376)/i);
+  });
+
+  // ARCH-007 D-2: the script of the page's head, run with a faked browser.
+  const script = /<script>([\s\S]*?)<\/script>/.exec(page)![1];
+  const run = (pathname: string, storage: 'none' | 'broken' | Record<string, string>, now = 1_800_000_000_000) => {
+    const replaced: string[] = [];
+    const root = { style: { visibility: '' } };
+    const location = { pathname, replace: (address: string) => replaced.push(address) };
+    const localStorage = {
+      getItem: (key: string) => {
+        if (storage === 'broken') throw new Error('storage is blocked');
+        return storage === 'none' ? null : (storage[key] ?? null);
+      },
+    };
+    new Function('location', 'localStorage', 'document', 'Date', script)(
+      location, localStorage, { documentElement: root }, { now: () => now });
+    return { replaced, hidden: root.style.visibility === 'hidden' };
+  };
+
+  test('script: at the root with a login that has not ended, it hides the page and opens the app', () => {
+    expect(run('/', { 'fitness.auth.endsAt': '1800000000001' })).toEqual({ replaced: ['/app/'], hidden: true });
+  });
+
+  test('script: at the root with a login past its end, it does nothing', () => {
+    expect(run('/', { 'fitness.auth.endsAt': '1799999999999' })).toEqual({ replaced: [], hidden: false });
+    expect(run('/', { 'fitness.auth.endsAt': 'soon' })).toEqual({ replaced: [], hidden: false });
+  });
+
+  test('script: at the root without a login or when storage cannot be read, it does nothing', () => {
+    expect(run('/', 'none')).toEqual({ replaced: [], hidden: false });
+    expect(run('/', 'broken')).toEqual({ replaced: [], hidden: false });
+  });
+
+  test('script: at /about with a login, it does nothing', () => {
+    for (const pathname of ['/about', '/about/']) {
+      expect(run(pathname, { 'fitness.auth.endsAt': '1800000000001' })).toEqual({ replaced: [], hidden: false });
+    }
+  });
+
+  test('script: it never reads a token', () => {
+    expect(script).not.toMatch(/refreshToken|accessToken|idToken/);
   });
 
   test('it names Fiare, says what Google data is used for and links the privacy notice', () => {
     expect(page).toContain('<title>Fiare – a workout log for lifters</title>');
     expect(page).toContain('Fiare is a workout log for people who lift weights.');
-    expect(page).toContain('<h2>Signing in with Google</h2>');
+    expect(page).toContain('<h2>Your account</h2>');
     expect(page).toContain('<a href="/privacy">privacy notice</a>');
+    expect(page).toContain('<a class="button" href="/app/">Get started</a>');
   });
 
   test('every file it loads is published with it or with the web app', () => {

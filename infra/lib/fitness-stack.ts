@@ -2,7 +2,7 @@ import { Aspects, CfnOutput, Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { FitnessHttpApi } from './api/fitness-http-api';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
-import { ADDRESSES, EnvironmentName } from './config';
+import { ADDRESSES, EnvironmentName, REGION, webAppAddress } from './config';
 import { domainHostedZone } from './domain/hosted-zone';
 import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
@@ -93,6 +93,13 @@ export class FitnessStack extends Stack {
     // Before the user pool: the sign-in address's domain waits for the web address's A record (ARCH-004 D-2).
     this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
       webAppDir: this.node.tryGetContext(webAppDirContextKey(props.environmentName)),
+      // ARCH-007 D-8: the API, Cognito and the sign-in address are the only other places a page connects to.
+      // The API has no address of its own without the domain (a stack without a certificate is a test of one part).
+      connectOrigins: [
+        ...(props.webCertificate ? [`https://${ADDRESSES[props.environmentName].apiHost}`] : []),
+        `https://cognito-idp.${REGION}.amazonaws.com`,
+        `https://${ADDRESSES[props.environmentName].authHost}`,
+      ],
       domain: props.webCertificate && {
         webHost: ADDRESSES[props.environmentName].webHost,
         redirectHosts: ADDRESSES[props.environmentName].redirectHosts,
@@ -109,7 +116,9 @@ export class FitnessStack extends Stack {
         zone: domainHostedZone(this, 'AuthZone'),
         // The web address's A record (COMP-8 names it `AliasA`); there is none without a web certificate.
         after: this.webHosting.node.tryFindChild('AliasA'),
-        webCallbackUrl: `${this.webHosting.origin}/`,
+        // ARCH-007 D-6: the web client returns to the app's address; only this one is registered.
+        webCallbackUrl: webAppAddress(props.environmentName),
+        webRootUrl: `${this.webHosting.origin}/`,
       },
     });
     this.httpApi = new FitnessHttpApi(this, 'Api', {
@@ -165,6 +174,8 @@ export class FitnessStack extends Stack {
     new CfnOutput(this, 'ApiUrl', { value: this.httpApi.url });
     // The web app's address (COMP-8), where the browser e2e tests open it.
     new CfnOutput(this, 'WebAppUrl', { value: this.webHosting.origin });
+    // ARCH-007 D-7: where the web app itself is, with a slash at the end; the browser tests open it (DevStack.APP_URL).
+    new CfnOutput(this, 'AppUrl', { value: webAppAddress(props.environmentName) });
 
     Aspects.of(this).add(new LogRetentionAspect());
   }

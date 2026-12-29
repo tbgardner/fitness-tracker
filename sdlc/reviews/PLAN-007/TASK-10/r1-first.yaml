@@ -1,0 +1,69 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-007/TASK-10
+change_request: "pull request #1009"
+commit: "f748ffe87bb75320b791c67b3653f73b1ca7e808"
+round: 1
+date: 2026-12-28
+packet: "998eb1d811536aa13855d193b43983f4049cfc7812318411274ecdbdcec226a9"
+agents:
+  author: "coder@7 (agent runtime / model not stated in the hand-over)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-007/D-3
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:294 refreshTokenValidity: Duration.days(30) inside addAppClient, which builds both clients (fitness-user-pool.ts:197 MobileClient, :198 WebClient)"
+        - "Token rotation stays off: there is no rotation setting in addAppClient (fitness-user-pool.ts:286-310)"
+        - "infra/test/identity/identity.test.ts:139 'D-3: both app clients hold the refresh token for 30 days, with no token rotation' runs inside describe.each(ENVIRONMENTS), so it covers dev and prod. It checks that there are exactly 2 clients, RefreshTokenValidity 43200, TokenValidityUnits {RefreshToken: minutes} and no RefreshTokenRotation. Run locally: 41/41 pass."
+    - id: CP-007/BR-2
+      verdict: met
+      evidence:
+        - "Server side of the 30-day limit: 43200 minutes = 30 days, held by infra/test/identity/identity.test.ts:139. With rotation off a refresh gives no new refresh token, so using the app doesn't extend the login. The client-side end constant belongs to COMP-1 (another task)."
+  definition_of_done:
+    - item: "A CDK assertion holds 30 days for both clients"
+      evidence: "infra/test/identity/identity.test.ts:139-147, in the per-environment block"
+    - item: "check-cdk-diff.py shows an update in place of the clients and no replacement"
+      evidence: "In CloudFormation, RefreshTokenValidity and TokenValidityUnits on AWS::Cognito::UserPoolClient are 'Update requires: No interruption'. Only UserPoolId and GenerateSecret force a replacement, and neither changes in this diff. The script runs in deploy.yml (step 'No stored data of another branch is deleted', .github/workflows/deploy.yml:219-224), not in the pull-request pipeline. See F-1."
+    - item: "The pull-request pipeline is green"
+      evidence: "pending (pr-pipeline.yml)"
+    - item: "Lint, type checks and existing tests pass"
+      evidence: "Author: jest 22 suites / 276 tests and tsc --noEmit clean. Reviewer: identity.test.ts 41/41 pass locally. Lint is pending in the pipeline."
+    - item: "sdlc validators pass"
+      evidence: "pending (pr-pipeline.yml)"
+  findings:
+    - id: F-1
+      severity: note
+      about: "DoD item check-cdk-diff.py; change request description"
+      text: "The description says the pull-request pipeline confirms the diff check. It doesn't: pr-pipeline.yml only runs the script's self-test (.github/scripts/test-check-cdk-diff.py, pr-pipeline.yml:456). check-cdk-diff.py runs against the deployed stacks only in deploy.yml:224, and only when dev-turn switches branches. The script also watches only stored data (tables, user pools, buckets, keys, secrets) and fitness-account, so it would not flag a UserPoolClient change either way. The change is still an in-place update by CloudFormation's own rules, so nothing is at risk."
+      suggestion: "In the next description, name the deploy job (cdk diff before 'Deploy fitness-dev and fitness-account') as the place where the in-place update is seen."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/lib/identity/fitness-user-pool.ts:294"
+      text: "CDK now writes TokenValidityUnits {RefreshToken: minutes} for the first time. The access and ID tokens stay unset, so Cognito keeps its default of 60 minutes for them. Nothing changes for those tokens, and the deploy's cdk diff will show only the two new properties on both clients."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
