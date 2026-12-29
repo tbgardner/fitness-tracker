@@ -784,7 +784,7 @@ private fun ExerciseEntry(
             val set = entry.sets.getOrNull(index)
             if (set != null) {
                 // The time since the set before stands above the set; for a first set, under the headings (UXD-006 §3).
-                timesBetween.getOrNull(index)?.let { PreviousText(it, Modifier.padding(start = NUMBER_WIDTH)) }
+                timesBetween.getOrNull(index)?.let { TimeBetweenSets(it) }
                 SetRow(
                     name,
                     index + 1,
@@ -834,6 +834,12 @@ private val NUMBER_CLEARANCE = 12.dp
 
 /** The gap between the three columns of a set row. */
 private val COLUMN_GAP = 8.dp
+
+/** The time since the set before (ARCH-006 §3.2): one small line, so that a saved workout grows as little as possible. */
+@Composable
+private fun TimeBetweenSets(text: String) {
+    BasicText(text, modifier = Modifier.padding(start = NUMBER_WIDTH), style = AppTheme.small.toTextStyle(AppTheme.textSecondary))
+}
 
 /** A previous-performance text, in the secondary text colour; it wraps to a second line instead of being clipped (D-8). */
 @Composable
