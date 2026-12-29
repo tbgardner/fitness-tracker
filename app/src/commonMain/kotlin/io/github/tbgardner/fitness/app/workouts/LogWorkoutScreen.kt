@@ -467,24 +467,16 @@ internal fun LogWorkoutScreen(
             },
             onChange = ::changed,
             enabled = !saving && !locked,
-            onRemoveSet = if (existing == null) {
-                null
-            } else {
-                (
-                    { set ->
-                        changed()
-                        entry.removeSet(set)
-                    }
-                    )
+            onRemoveSet = { set ->
+                changed()
+                val number = entry.sets.indexOf(set) + 1
+                entry.removeSet(set)
+                // The row of a rest after a set below stays under its set (UXD-006 §5); the rest itself goes on.
+                restKeeper?.setRemoved(draft.id, entry.exercise.id, number)
             },
-            onRemove =
-            if (existing == null) {
-                null
-            } else {
-                {
-                    changed()
-                    draft.exercises.remove(entry)
-                }
+            onRemove = {
+                changed()
+                draft.exercises.remove(entry)
             },
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
             onLeaveSet = { set ->

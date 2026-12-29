@@ -17,8 +17,12 @@ import io.github.tbgardner.fitness.shared.rest.PendingTimer
 import io.github.tbgardner.fitness.shared.rest.Rest
 import io.github.tbgardner.fitness.shared.rest.TimerStore
 import io.github.tbgardner.fitness.shared.rest.UserTimer
+import io.github.tbgardner.fitness.shared.rest.addToRest
+import io.github.tbgardner.fitness.shared.rest.canAdd
 import io.github.tbgardner.fitness.shared.rest.restTimeOf
+import io.github.tbgardner.fitness.shared.rest.restartRest
 import io.github.tbgardner.fitness.shared.rest.startRest
+import io.github.tbgardner.fitness.shared.rest.takeOffRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -150,6 +154,53 @@ internal class RestKeeper(
     fun start(workoutId: String, exerciseId: String, exerciseName: String, setNumber: Int, now: Instant) {
         if (cleared) return
         val rest = startRest(workoutId, exerciseId, exerciseName, setNumber, restTimeOf(exerciseId), now)
+        current = rest
+        persist()
+        scope.launch { alertOrder.withLock { alert.schedule(rest.endsAt, rest.exerciseName) } }
+    }
+
+    /** "+15" (ARCH-006 D-1): the end moment moves 15 seconds on; no rest time changes. The alert moves with it. */
+    fun add(now: Instant) {
+        val before = current ?: return
+        if (cleared || !canAdd(before, now)) return
+        replace(addToRest(before, now))
+    }
+
+    /** "−15" (ARCH-006 D-1): the end moment moves 15 seconds back; with 15 seconds or less left the rest is skipped. */
+    fun takeOff(now: Instant) {
+        val before = current ?: return
+        if (cleared) return
+        val after = takeOffRest(before, now)
+        if (after == null) skip() else replace(after)
+    }
+
+    /** "Restart" (ARCH-006 D-1): a rest with the exercise's rest time of now, from [now]. */
+    fun restart(now: Instant) {
+        val before = current ?: return
+        if (cleared) return
+        replace(restartRest(before, restTimeOf(before.exerciseId), now))
+    }
+
+    /** "Skip" (ARCH-006 D-1): no rest, no flash; the alert is cancelled. */
+    fun skip() {
+        if (current == null || cleared) return
+        current = null
+        persist()
+        scope.launch { alertOrder.withLock { alert.cancel() } }
+    }
+
+    /**
+     * Set [number] of [exerciseId] in [workoutId] was removed (UXD-006 §5): the rest after a set below it moves up with it, so
+     * that the row stays under the same set. The rest after the removed set itself stays in its place.
+     */
+    fun setRemoved(workoutId: String, exerciseId: String, number: Int) {
+        val rest = current ?: return
+        if (cleared || rest.workoutId != workoutId || rest.exerciseId != exerciseId || number >= rest.setNumber) return
+        current = rest.copy(setNumber = rest.setNumber - 1)
+        persist()
+    }
+
+    private fun replace(rest: Rest) {
         current = rest
         persist()
         scope.launch { alertOrder.withLock { alert.schedule(rest.endsAt, rest.exerciseName) } }
