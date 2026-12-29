@@ -156,6 +156,7 @@ Only what this change adds or replaces; every other word of ARCH-001 to ARCH-006
 | swiping | the first set of a workout is filled in, in the phone layout |
 | close keyboard | the keyboard opens again after "next field" and "add set" were shown |
 
+  - "Drop" is the first of all: until it was shown, no other hint appears, also when the workout has no link icon yet ([CP-010/US-6.AC-2](CP-010.md#us-6-ac-2)).
   - Never two at once, and none while the "Undo" line, a menu, an alert or a question is shown. A hint counts as shown, and is stored, when it appears; so closing the app doesn't bring it back.
   - A hint is a button over its whole area; its tap goes nowhere else. A tap beside it closes it and does what it was meant for. The first swipe closes the hint about swiping.
   - A hint is drawn over the screen and takes no place in it. The screen scrolls so that the field with the cursor isn't covered; where that isn't possible, the hint waits.

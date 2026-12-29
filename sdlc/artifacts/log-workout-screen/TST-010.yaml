@@ -1,0 +1,812 @@
+# TST-010 — acceptance test design for CP-010
+# Part 1 (test_cases) is written from CP-010 v2 only: no case names a component, an operation or a decision of the Architecture.
+# Part 2 (strategy and levels) comes from ARCH-010 v1. A business rule that a case proves is named in a comment on `verifies`.
+# "5 × 100" means 5 reps with 100 kg. A workout is in the phone layout unless a case names a wide window.
+
+id: TST-010
+type: test
+title: "Fiare — a better Log workout screen"
+version: 1
+status: in_review        # draft | in_review | approved | superseded
+parents:
+  - id: CP-010
+    version: 2           # cases are written from this
+  - id: ARCH-010
+    version: 1           # strategy and levels are based on this
+owner: "Tiberiu (PM for cases, tech lead for strategy)"
+drafted_by: "AI (Claude, project thread)"
+created: 2026-12-29
+updated: 2026-12-29
+approvals:
+  cases: { by: null, at: null }       # PM
+  strategy: { by: null, at: null }    # tech lead
+
+strategy:
+  levels:
+    unit: >
+      Shared module tests (COMP-1, commonTest) on every pull request, as in TST-001: the hint rule with every order and moment
+      of ARCH-010 D-7, the hint store, and a stored workout with and without its open exercise. In the app's common tests: where
+      "next field" goes, what "Undo" puts back, and the order of going back. No case has this level.
+    ui: >
+      Compose UI tests on the shared screens with a faked API, a set clock, in-memory stores that outlive the app's composition, and
+      the bar and the alert that the app draws itself, on every pull request. The screen's size and the height of the keyboard are
+      set by the test. "Closes and opens the app" is a new composition on the same stores; the phone's own way back is sent through
+      the back dispatcher. They find controls by the names of ARCH-010 §3.2. Every test but those of US-6 starts with a store in
+      which all hints were shown. What a screen reader is given is read from the accessibility tree; a running screen reader is the
+      longer message time that the platform reports. TC-8.4.2 reads a stored workout copied from a build before this change. The
+      accessibility scan runs in every ui run, once also at 360 dp with the text at 200%.
+    e2e: >
+      The full app against dev, in a browser and on the Android emulator, in the post-deployment run started by hand from main, as in
+      TST-001. The Android cases of the keyboard, the swipe and the back button run in the blackbox suite, with the phone's real
+      keyboard. Hints appear there as for a new user: the helper that opens a workout closes them. The iOS end-to-end tests that
+      exist run with the changed screen and its drawn bar; Apple's bar is proven by hand.
+    manual: >
+      The PM's iPhone, about 20 minutes: TC-1.3.2 (how iOS makes room for its keyboard can't be seen in a test), TC-7.1.1 (Apple's
+      glass) and, in a simulator, TC-7.2.1. In the same session: the timed logging of NFR-1, a pass with VoiceOver, and the keyboard
+      bar in Safari on the phone. TalkBack and Chrome are tried on the PM's Samsung.
+  environments:
+    - "pull request: unit and ui, without AWS"
+    - "dev (`fitness-dev`): e2e, in a deploy run started by hand"
+    - "the PM's iPhone and Samsung, and simulators with iOS 16 and iOS 18: the manual cases, with builds that talk to dev"
+  paid_services:
+    - { service: "Cognito (dev), password users", levels: [e2e], per_run: "the fixed accounts that exist, no new sign-up, $0 (ARCH-010 §11.2)" }
+  test_data: >
+    Accounts follow TST-001's strategy: a fixed account per group of tests, whose fixture removes its workouts before each test. No
+    case signs up or deletes a real account. At e2e level a date of the cases is moved so that none is in the future.
+  ownership: >
+    Cases at ui and e2e level are turned into tests by a test agent in `tests/acceptance/`; implementing agents may not change them:
+    a needed change becomes an open question. Every test is named after its Test design and case, for example
+    `TST-010 TC-4.2.1 undo puts a drop set back` (L-041).
+  retired_cases: >
+    CP-010 replaces CP-002/US-2.AC-8, CP-001/US-4.AC-3, CP-005/US-5.AC-1 and CP-006/US-7.AC-1. The cases of these criteria are
+    retired; TC-1.1.1 to TC-1.1.3, TC-9.1.1, TC-9.2.1 and TC-9.3.1 take their place. Other cases that press a button which moved
+    into a menu, or read a set of a closed exercise, stay as they are: only the helpers they use change.
+  nfr_approach:
+    CP-010/NFR-1: "Timed by the PM on their iPhone at acceptance, 3 tries with 3 sets, as for CP-005/NFR-1. No case."
+    CP-010/NFR-2: "The accessibility scan in every ui run, once with the text at 200% at 360 dp; a check that every icon of the workout screen has a name and 48 dp; TC-4.7.1, TC-4.7.2 and TC-6.5.1; a pass with VoiceOver and TalkBack by the PM before release."
+    CP-010/NFR-3: "The ui cases on the shared screens; the e2e cases on Android and in the browser; the device and browser matrix; TC-1.3.2, TC-7.1.1 and TC-7.2.1 on iPhones."
+    CP-010/NFR-4: "The estimate of ARCH-010 §11 and the monthly cost review; the e2e cases use the fixed accounts. No case."
+  automation_target: 95
+  automation_exception: null
+  exit_criteria:
+    - "A story is accepted when all its cases pass: ui cases on the pull-request pipeline, e2e cases on dev, manual cases with the PM's note."
+    - "A milestone is accepted when its stories are accepted, its NFR checks pass and the PM signs off."
+    - "No case is quarantined."
+    - "87 of 90 cases are automated (96%)."
+
+test_cases:
+
+  # US-1: More room for the sets
+  - id: TC-1.1.1
+    verifies: [CP-010/US-1.AC-1]
+    kind: positive
+    level: ui
+    given: "A logged-in user on a phone."
+    when: "They open the screen shown, with and without the keyboard."
+    then: "No navigation bar with Calendar, PRs and Profile is shown."
+    examples:
+      - { screen: "a new workout" }
+      - { screen: "a saved workout" }
+      - { screen: "the exercise picker" }
+      - { screen: "an exercise's details" }
+      - { screen: "Create exercise" }
+  - id: TC-1.1.2
+    verifies: [CP-010/US-1.AC-1]
+    kind: positive
+    level: ui
+    given: "A user on a phone in a new workout opened from Calendar."
+    when: "They go back."
+    then: "Calendar is shown with the navigation bar."
+  - id: TC-1.1.3
+    verifies: [CP-010/US-1.AC-1]
+    kind: negative
+    level: ui
+    given: "A browser window 1280 px wide."
+    when: "The user opens a workout."
+    then: "The navigation rail at the left is still shown."
+  - id: TC-1.2.1
+    verifies: [CP-010/US-1.AC-2]
+    kind: positive
+    level: ui
+    given: "Back Squat with 8 sets on a screen of 440 × 956 with the keyboard open, no rest running, and set 4 being entered."
+    when: "The sets are scrolled so that they fill the space between the top bar and the keyboard bar."
+    then: "At least 7 sets are fully visible."
+  - id: TC-1.3.1
+    verifies: [CP-010/US-1.AC-3]
+    kind: positive
+    level: ui
+    given: "A workout with Back Squat and 8 sets on a phone, scrolled to the position shown."
+    when: "The user taps the field shown and the keyboard opens."
+    then: "The field is fully visible between the top bar and the keyboard bar, the top bar hasn't moved, and the keyboard bar stands directly on the keyboard with no empty space in between."
+    examples:
+      - { position: "the top", field: "the reps of set 1" }
+      - { position: "the end", field: "the weight of set 8" }
+      - { position: "the middle", field: "the weight of set 5" }
+  - id: TC-1.3.2
+    verifies: [CP-010/US-1.AC-3]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone and a workout with 3 exercises and 6 sets each."
+    when: "The user scrolls to the top, the middle and the end, and each time taps a field there. After that they tap each field of Log in, Sign up, Create exercise and Delete account."
+    then: "Each time the field is visible, nothing is shown under the clock, and there is no empty space above the keyboard."
+  - id: TC-1.3.3
+    verifies: [CP-010/US-1.AC-3]
+    kind: positive
+    level: e2e
+    given: "The app on an Android phone, with a workout of 8 sets scrolled to its end."
+    when: "The user taps the weight of the last set."
+    then: "The field and the keyboard bar are visible above the phone's keyboard."
+  - id: TC-1.4.1
+    verifies: [CP-010/US-1.AC-4]
+    kind: positive
+    level: ui
+    given: "A set of 10 reps and 102.5 kg, whose previous performance is 10 × 102.5, on a phone 360 dp wide."
+    when: "The workout is shown."
+    then: "\"10\", \"102.5\" and the previous performance are drawn in full, both numbers stand in the middle of the height of their fields, and nothing can be scrolled sideways."
+  - id: TC-1.5.1
+    verifies: [CP-010/US-1.AC-5]
+    kind: positive
+    level: ui
+    given: "Back Squat, last done on 24 December, on a phone 360 dp wide."
+    when: "The workout is shown."
+    then: "\"24 December\" stands on one line, and the sets follow without an empty line."
+  - id: TC-1.5.2
+    verifies: [CP-010/US-1.AC-5]
+    kind: boundary
+    level: ui
+    given: "An exercise done for the first time, on a phone 360 dp wide."
+    when: "It is added to a workout."
+    then: "\"First time logging this exercise\" is shown in full."
+  - id: TC-1.6.1
+    verifies: [CP-010/US-1.AC-6]
+    kind: positive
+    level: ui
+    given: "A phone of the width shown."
+    when: "The workout is shown."
+    then: "The space at each side of an exercise is at most 16 dp."
+    examples:
+      - { width: "440 dp" }
+      - { width: "412 dp" }
+      - { width: "360 dp" }
+
+  # US-2: Go back
+  - id: TC-2.1.1
+    verifies: [CP-010/US-2.AC-1]
+    kind: positive
+    level: ui
+    given: "A new workout opened from Calendar, with Back Squat and the set 5 × 100."
+    when: "The user chooses the back button in the top bar, and then \"Continue workout\"."
+    then: "Calendar is shown at once, without a question; the workout opens with the same date and time, Back Squat and 5 × 100."
+  - id: TC-2.1.2
+    verifies: [CP-010/US-2.AC-1]
+    kind: negative
+    level: ui
+    given: "A new workout in which nothing was entered."
+    when: "The user chooses the back button."
+    then: "Calendar says \"Log workout\", not \"Continue workout\"."
+  - id: TC-2.1.3
+    verifies: [CP-010/US-2.AC-1]
+    kind: positive
+    level: ui
+    given: "A saved workout in which the user changed 5 × 100 to 5 × 105."
+    when: "They choose the back button and open the workout again."
+    then: "It shows 5 × 105 and says that it has unsaved changes; the server still has 5 × 100."
+  - id: TC-2.2.1
+    verifies: [CP-010/US-2.AC-2]
+    kind: positive
+    level: e2e
+    given: "A workout on an Android phone with the set 5 × 100 and the keyboard open."
+    when: "The user uses the phone's back button twice."
+    then: "The first time only the keyboard closes; the second time Calendar is shown with \"Continue workout\", and the app stays open."
+  - id: TC-2.2.2
+    verifies: [CP-010/US-2.AC-2]
+    kind: positive
+    level: ui
+    given: "A workout with the set 5 × 100."
+    when: "The phone reports its own way back."
+    then: "The same happens as with the back button in the top bar."
+  - id: TC-2.3.1
+    verifies: [CP-010/US-2.AC-3]
+    kind: positive
+    level: ui
+    given: "A user on PRs while a rest of the current workout is over."
+    when: "They choose \"Rest over\" and then go back."
+    then: "PRs is shown."
+  - id: TC-2.3.2
+    verifies: [CP-010/US-2.AC-3]
+    kind: boundary
+    level: ui
+    given: "A workout opened by tapping a rest alert."
+    when: "The user goes back."
+    then: "Calendar is shown."
+  - id: TC-2.4.1
+    verifies: [CP-010/US-2.AC-4]
+    kind: positive
+    level: ui
+    given: "A workout with Back Squat. In the exercise picker the user typed \"row\", chose the filter Back and opened the details of an exercise."
+    when: "They go back twice."
+    then: "First the picker is shown with \"row\" and the filter Back; then the workout, still with Back Squat only."
+  - id: TC-2.5.1
+    verifies: [CP-010/US-2.AC-5]
+    kind: positive
+    level: ui
+    given: "A workout with Back Squat 5 × 100, with the thing shown open."
+    when: "The user goes back."
+    then: "Only that closes; the workout is on the screen, unchanged."
+    examples:
+      - { open: "the menu of the top bar" }
+      - { open: "the menu of Back Squat" }
+      - { open: "the question before discarding" }
+      - { open: "the question before deleting, in a saved workout" }
+      - { open: "the bins of \"Remove sets\"" }
+
+  # US-3: Save, discard and delete from the top bar
+  - id: TC-3.1.1
+    verifies: [CP-010/US-3.AC-1]
+    kind: positive
+    level: ui
+    given: "A workout with 6 exercises and a filled set, scrolled as shown."
+    when: "The user looks at the screen and chooses \"Save workout\" once."
+    then: "It was the only save button and visible in the top bar; the workout is saved as entered."
+    examples:
+      - { position: "the top, no keyboard" }
+      - { position: "the end, no keyboard" }
+      - { position: "the middle, with the keyboard open" }
+  - id: TC-3.1.2
+    verifies: [CP-010/US-3.AC-1]
+    kind: positive
+    level: e2e
+    given: "The app on dev, with an account of its own data."
+    when: "The user logs Back Squat with 5 × 100 and 5 × 105, chooses \"Save workout\" and opens the workout again."
+    then: "It has both sets, in this order."
+    examples:
+      - { client: "Android" }
+      - { client: "web, a window 400 px wide" }
+  - id: TC-3.1.3
+    verifies: [CP-010/US-3.AC-1]
+    kind: negative
+    level: ui
+    given: "A saved workout whose changes are being saved."
+    when: "The user opens it."
+    then: "Save and the menu can't be used; the workout can be read."
+  - id: TC-3.2.1
+    verifies: [CP-010/US-3.AC-2]
+    kind: positive
+    level: ui
+    given: "A workout with 6 exercises whose first one has a set with 0 reps, scrolled to the last one."
+    when: "The user chooses \"Save workout\"."
+    then: "Nothing is saved; the set with 0 reps and its message are on the screen."
+  - id: TC-3.3.1
+    verifies: [CP-010/US-3.AC-3]
+    kind: positive
+    level: ui
+    given: "The workout shown."
+    when: "The user opens the menu of the top bar."
+    then: "It offers exactly the entries shown, each with an icon and words."
+    examples:
+      - { workout: "a new one", entries: "Discard workout" }
+      - { workout: "a saved one without changes", entries: "Delete workout" }
+      - { workout: "a saved one with unsaved changes", entries: "Discard changes, Delete workout" }
+  - id: TC-3.3.2
+    verifies: [CP-010/US-3.AC-3]
+    kind: positive
+    level: ui
+    given: "A new workout with Back Squat 5 × 100."
+    when: "The user chooses \"Discard workout\" in the menu."
+    then: "They are asked first. After \"Cancel\" the workout is unchanged; after confirming, Calendar says \"Log workout\"."
+  - id: TC-3.3.3
+    verifies: [CP-010/US-3.AC-3]
+    kind: positive
+    level: ui
+    given: "A saved workout with unsaved changes."
+    when: "The user chooses the entry shown and confirms."
+    then: "The result is as shown."
+    examples:
+      - { entry: "Discard changes", result: "the workout is as last saved" }
+      - { entry: "Delete workout", result: "the workout is gone from Calendar" }
+  - id: TC-3.4.1
+    verifies: [CP-010/US-3.AC-4]
+    kind: positive
+    level: ui
+    given: "A new workout without exercises."
+    when: "The user chooses \"Save workout\" and then \"OK\"."
+    then: "An alert said \"Add at least one exercise.\"; after \"OK\" it is gone and the workout is unchanged."
+  - id: TC-3.4.2
+    verifies: [CP-010/US-3.AC-4]
+    kind: positive
+    level: ui
+    given: "A workout that can't be saved for the reason shown."
+    when: "The user chooses \"Save workout\"."
+    then: "An alert says today's words for it, and nothing is saved."
+    examples:
+      - { reason: "its date is tomorrow" }
+      - { reason: "Back Squat has no filled set" }
+  - id: TC-3.4.3
+    verifies: [CP-010/US-3.AC-4]
+    kind: positive
+    level: ui
+    given: "A saved workout whose last exercise the user removed."
+    when: "They choose \"Save workout\"."
+    then: "Nothing is saved, and deleting the workout is offered instead."
+  - id: TC-3.4.4
+    verifies: [CP-010/US-3.AC-4]
+    kind: boundary
+    level: ui
+    given: "A workout with a set of 0 reps, dated tomorrow."
+    when: "The user chooses \"Save workout\" and then \"OK\"."
+    then: "The alert was about the date; behind it, the set with its message is on the screen."
+
+  # US-4: Remove a set or an exercise, and take it back
+  - id: TC-4.1.1
+    verifies: [CP-010/US-4.AC-1]
+    kind: positive
+    level: ui
+    given: "Back Squat with 5 × 100, 5 × 105 and 5 × 110 on a phone."
+    when: "The user removes the second set in the way shown."
+    then: "5 × 105 is gone at once, 5 × 110 follows 5 × 100, and a line says \"5 × 105 removed\" with \"Undo\"."
+    examples:
+      - { way: "one long swipe to the left" }
+      - { way: "a short swipe to the left, then a tap on the bin" }
+  - id: TC-4.1.2
+    verifies: [CP-010/US-4.AC-1]
+    kind: boundary
+    level: ui
+    given: "The same sets."
+    when: "The user does what is shown."
+    then: "No set is removed."
+    examples:
+      - { action: "swipes a set a few dp to the left and lets go" }
+      - { action: "swipes a set a little so that the bin shows, then taps a field of another set" }
+      - { action: "starts on a set and moves the finger up" }
+      - { action: "starts a swipe at the right edge of the screen" }
+  - id: TC-4.1.3
+    verifies: [CP-010/US-4.AC-1]
+    kind: positive
+    level: e2e
+    given: "The app on an Android phone, with Back Squat and the sets 5 × 100 and 5 × 105."
+    when: "The user swipes the second set far to the left, chooses \"Undo\" and saves."
+    then: "The saved workout has both sets."
+  - id: TC-4.1.4
+    verifies: [CP-010/US-4.AC-1]
+    kind: positive
+    level: ui
+    given: "Three sets, with the cursor in the reps of set 2 and the keyboard open."
+    when: "The user swipes set 2 away."
+    then: "The cursor is in the reps of the set that took its place, and the keyboard is still open."
+  - id: TC-4.2.1
+    verifies: [CP-010/US-4.AC-2]
+    kind: positive
+    level: ui
+    given: "A drop set of 8 × 60, 6 × 40 and 5 × 30, whose set shown was removed."
+    when: "The user chooses \"Undo\"."
+    then: "The sets are 8 × 60, 6 × 40 and 5 × 30 again, the last two marked as drops."
+    examples:
+      - { set: "the first" }
+      - { set: "the second" }
+      - { set: "the third" }
+  - id: TC-4.2.2
+    verifies: [CP-010/US-4.AC-2]
+    kind: boundary
+    level: ui
+    given: "Set 2 of three sets was removed, and the user then entered a new last set 5 × 120."
+    when: "They choose \"Undo\" while it is offered."
+    then: "The removed set is the second one again, and 5 × 120 is still the last."
+  - id: TC-4.2.3
+    verifies: [CP-010/US-4.AC-2]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, whose set 2 was finished at 18:03:20 and then removed."
+    when: "The user chooses \"Undo\", saves the workout and opens it again."
+    then: "Set 2 has its time again: \"3:20 since the last set\" for a first set finished at 18:00:00."
+  - id: TC-4.3.1
+    verifies: [CP-010/US-4.AC-3]
+    kind: positive
+    level: ui
+    given: "A workout with Back Squat, Lat Pulldown with 10 × 60 and 10 × 65, and Dumbbell Fly."
+    when: "The user opens the menu next to Lat Pulldown, chooses \"Remove exercise\" and then \"Undo\"."
+    then: "After removing, Lat Pulldown is gone and a line says so with \"Undo\"; after \"Undo\" it stands between the other two with both sets, open as before."
+  - id: TC-4.3.2
+    verifies: [CP-010/US-4.AC-3]
+    kind: negative
+    level: ui
+    given: "Lat Pulldown was removed, and the user adds Lat Pulldown again from the picker."
+    when: "They look for \"Undo\"."
+    then: "It is no longer offered."
+  - id: TC-4.4.1
+    verifies: [CP-010/US-4.AC-4]
+    kind: negative
+    level: ui
+    given: "Back Squat with 5 × 100 and an empty second set."
+    when: "The user removes the empty set."
+    then: "It is gone and no line with \"Undo\" is shown."
+  - id: TC-4.5.1
+    verifies: [CP-010/US-4.AC-5]   # BR-1
+    kind: positive
+    level: ui
+    given: "A set was just removed, and the keyboard is open."
+    when: "The user goes on entering a set."
+    then: "They can; neither the field being entered nor the keyboard bar is covered by the line."
+  - id: TC-4.5.2
+    verifies: [CP-010/US-4.AC-5]   # BR-1
+    kind: boundary
+    level: ui
+    given: "A set was removed at 18:00:00."
+    when: "The user does nothing."
+    then: "The line with \"Undo\" is still shown at 18:00:09 and gone at 18:00:11."
+  - id: TC-4.5.3
+    verifies: [CP-010/US-4.AC-5]   # BR-1
+    kind: negative
+    level: ui
+    given: "Set 1 was removed and then set 3, within 5 seconds."
+    when: "The user chooses \"Undo\"."
+    then: "Only the set removed second comes back, and \"Undo\" is gone."
+  - id: TC-4.5.4
+    verifies: [CP-010/US-4.AC-5]   # BR-1
+    kind: negative
+    level: ui
+    given: "A set was removed and \"Undo\" is offered."
+    when: "The user goes back to Calendar and continues the workout."
+    then: "The set is still removed and no \"Undo\" is shown."
+  - id: TC-4.5.5
+    verifies: [CP-010/US-4.AC-5]   # BR-1
+    kind: positive
+    level: ui
+    given: "A user with a screen reader on, who removed a set."
+    when: "30 seconds pass."
+    then: "\"Undo\" is still offered."
+  - id: TC-4.6.1
+    verifies: [CP-010/US-4.AC-6]
+    kind: positive
+    level: ui
+    given: "A rest that set 2 started, with 1:20 left."
+    when: "The user removes set 2 and chooses \"Undo\" after 5 seconds."
+    then: "The rest has 1:15 left and stands under set 2."
+  - id: TC-4.7.1
+    verifies: [CP-010/US-4.AC-7]
+    kind: positive
+    level: ui
+    given: "Back Squat with 3 sets on a phone."
+    when: "The user chooses \"Remove sets\" in the menu next to its name, taps the bin of the second set and then the check mark."
+    then: "All 3 sets had a bin; the second set is gone; after the check mark no bin is shown."
+  - id: TC-4.7.2
+    verifies: [CP-010/US-4.AC-7]
+    kind: positive
+    level: ui
+    given: "Back Squat with 3 sets on a phone, not swiped, and a screen reader."
+    when: "The user moves through the sets and chooses \"Remove Back Squat set 2\"."
+    then: "Every set offered it, and set 2 is gone."
+  - id: TC-4.8.1
+    verifies: [CP-010/US-4.AC-8]
+    kind: positive
+    level: ui
+    given: "A browser window 1280 px wide with Back Squat and 2 sets."
+    when: "The user clicks the bin in the row of the second set."
+    then: "Both rows showed a bin; the second set is gone, with \"Undo\"."
+
+  # US-5: The next set while typing
+  - id: TC-5.1.1
+    verifies: [CP-010/US-5.AC-1]
+    kind: positive
+    level: ui
+    given: "Back Squat in a new workout on a phone, with a previous performance of 6 sets, and 5 typed into the reps of set 1."
+    when: "The user chooses the next icon, types 100, and chooses it again."
+    then: "The cursor went to the weight of set 1 and then to the reps of set 2, which has appeared; that field is visible, and the keyboard was open all the time."
+  - id: TC-5.1.2
+    verifies: [CP-010/US-5.AC-1]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, and 5 × 100 typed into set 1."
+    when: "The user chooses the next icon from the weight."
+    then: "The rest starts, as when the field is left with a tap."
+  - id: TC-5.1.3
+    verifies: [CP-010/US-5.AC-1]
+    kind: positive
+    level: e2e
+    given: "The app on an Android phone, with a new workout and Back Squat."
+    when: "The user enters three sets using only the keyboard and the next icon, and saves."
+    then: "The saved workout has the three sets."
+  - id: TC-5.2.1
+    verifies: [CP-010/US-5.AC-2]
+    kind: positive
+    level: ui
+    given: "Back Squat with 3 filled sets, of which set 1 is being corrected, and Lat Pulldown below it."
+    when: "The user chooses the add icon of the keyboard bar."
+    then: "Back Squat has an empty set 4 with the cursor in its reps, and that field is visible; Lat Pulldown is unchanged."
+  - id: TC-5.2.2
+    verifies: [CP-010/US-5.AC-2]
+    kind: boundary
+    level: ui
+    given: "Back Squat with 50 sets, one of them being entered."
+    when: "The user chooses the add icon of the keyboard bar."
+    then: "No set is added and today's message about 50 sets is shown."
+  - id: TC-5.3.1
+    verifies: [CP-010/US-5.AC-3]
+    kind: positive
+    level: ui
+    given: "The cursor in the last field of Back Squat with 50 filled sets, and below it Lat Pulldown, all filled, and Dumbbell Fly, whose first set has reps but no weight."
+    when: "The user chooses the next icon."
+    then: "Dumbbell Fly opens, Back Squat closes, and the cursor is in the weight of the first set of Dumbbell Fly."
+  - id: TC-5.3.2
+    verifies: [CP-010/US-5.AC-3]
+    kind: negative
+    level: ui
+    given: "The cursor in the last field of the last exercise, which has no further set to go to."
+    when: "The user looks at the next icon."
+    then: "It can't be used."
+  - id: TC-5.4.1
+    verifies: [CP-010/US-5.AC-4]
+    kind: positive
+    level: ui
+    given: "A set being entered on a phone, with 5 typed into the reps."
+    when: "The user chooses the icon that closes the keyboard."
+    then: "The keyboard and its bar are gone, and the reps are still 5."
+  - id: TC-5.4.2
+    verifies: [CP-010/US-5.AC-4]
+    kind: boundary
+    level: ui
+    given: "A phone with the cursor in \"Date and time\"."
+    when: "The keyboard is open."
+    then: "The bar has only the icon that closes the keyboard."
+  - id: TC-5.4.3
+    verifies: [CP-010/US-5.AC-4]
+    kind: negative
+    level: ui
+    given: "A browser window 1280 px wide on a laptop."
+    when: "The user enters a set."
+    then: "No keyboard bar is shown, and the Tab key goes from reps to weight."
+  - id: TC-5.5.1
+    verifies: [CP-010/US-5.AC-5]
+    kind: positive
+    level: ui
+    given: "Back Squat with 2 sets, without the keyboard."
+    when: "The user chooses the plus below the sets."
+    then: "Its name is \"Add set to Back Squat\", and Back Squat has a third, empty set."
+
+  # US-6: Icons that explain themselves
+  - id: TC-6.1.1
+    verifies: [CP-010/US-6.AC-1]   # BR-2
+    kind: positive
+    level: ui
+    given: "The workout shown."
+    when: "It is on the screen."
+    then: "No button shows words, except the ones that show a value, such as the rest time; every button has a name."
+    examples:
+      - { workout: "a new one with two exercises, on a phone" }
+      - { workout: "a saved one with unsaved changes, on a phone" }
+      - { workout: "the same in a window 1280 px wide" }
+  - id: TC-6.2.1
+    verifies: [CP-010/US-6.AC-2]
+    kind: positive
+    level: ui
+    given: "A device on which no hint was shown, and an unfinished workout with Back Squat and 3 sets."
+    when: "The user opens the workout."
+    then: "At once a hint at the link icon of set 2 says \"Drop set. Links this set to the one above, when you go on with less weight and no rest.\""
+  - id: TC-6.2.2
+    verifies: [CP-010/US-6.AC-2]
+    kind: boundary
+    level: ui
+    given: "A device on which no hint was shown, and a new workout without exercises."
+    when: "The user adds Back Squat and enters 5 × 100, so that set 2 appears."
+    then: "No hint was shown before; the first one is the one about drop sets, at the link icon of set 2."
+  - id: TC-6.2.3
+    verifies: [CP-010/US-6.AC-2]
+    kind: negative
+    level: ui
+    given: "A device on which the hint about drop sets was shown and closed."
+    when: "What is shown happens, and the user opens a workout with 3 sets."
+    then: "The hint isn't shown again."
+    examples:
+      - { event: "the app is closed and opened" }
+      - { event: "the user logs out and another one logs in" }
+  - id: TC-6.3.1
+    verifies: [CP-010/US-6.AC-3]   # BR-3
+    kind: positive
+    level: ui
+    given: "A device on which no hint was shown, and a workout with 3 sets, with the hint about drop sets on the screen."
+    when: "The user taps the middle of the hint's text."
+    then: "The hint is gone; no set is a drop, no field has the cursor, and nothing else under it was pressed."
+  - id: TC-6.3.2
+    verifies: [CP-010/US-6.AC-3]   # BR-3
+    kind: positive
+    level: ui
+    given: "The same."
+    when: "The user taps the reps field of set 1, beside the hint."
+    then: "The hint is gone, and the cursor is in that field; at no time were two hints shown."
+  - id: TC-6.3.3
+    verifies: [CP-010/US-6.AC-3]
+    kind: negative
+    level: ui
+    given: "A hint is shown while the user enters the last visible set."
+    when: "They look at the field."
+    then: "The field isn't covered, and what they type arrives in it."
+  - id: TC-6.4.1
+    verifies: [CP-010/US-6.AC-4]
+    kind: positive
+    level: ui
+    given: "A workout with Back Squat and 2 sets, and the icon shown."
+    when: "The user does what is shown."
+    then: "Its name is shown and its action doesn't happen."
+    examples:
+      - { icon: "the link icon of set 2", action: "holds a finger on it", name: "Drop set" }
+      - { icon: "\"Add exercise\"", action: "holds a finger on it", name: "Add exercise" }
+      - { icon: "\"Save workout\", in a window 1280 px wide", action: "rests the mouse on it", name: "Save workout" }
+  - id: TC-6.5.1
+    verifies: [CP-010/US-6.AC-5]
+    kind: positive
+    level: ui
+    given: "Back Squat with 2 sets."
+    when: "A screen reader reads the link icon of the second set, before and after it is chosen."
+    then: "\"Back Squat set 2 is a drop of set 1\", a button, first off, then on."
+  - id: TC-6.6.1
+    verifies: [CP-010/US-6.AC-6]
+    kind: positive
+    level: ui
+    given: "A phone on which only the hint about drop sets was shown."
+    when: "The user fills in the first set of a workout, and closes the hints of the keyboard bar when they come."
+    then: "A hint at that set says \"Swipe to remove. Pull a set to the left and it’s gone.\"; it goes with the first swipe and never comes again."
+  - id: TC-6.6.2
+    verifies: [CP-010/US-6.AC-6]
+    kind: negative
+    level: ui
+    given: "A browser window 1280 px wide, and a device on which only the hint about drop sets was shown."
+    when: "The user fills in the first set."
+    then: "No hint about swiping is shown."
+  - id: TC-6.7.1
+    verifies: [CP-010/US-6.AC-7]
+    kind: positive
+    level: ui
+    given: "A phone on which only the hint about drop sets was shown, and Back Squat with 3 sets."
+    when: "The user taps the reps of set 1, closes the hint that comes, and goes on to set 3."
+    then: "At set 1 a hint at the next icon says \"Next field. From reps to weight, then on to the next set or exercise.\"; at set 3 one at the add icon says \"Add set. Adds one more set to this exercise.\""
+  - id: TC-6.7.2
+    verifies: [CP-010/US-6.AC-7]
+    kind: negative
+    level: ui
+    given: "The phone after TC-6.7.1."
+    when: "The user enters the sets of another exercise."
+    then: "Neither hint is shown again."
+  - id: TC-6.7.3
+    verifies: [CP-010/US-6.AC-7]
+    kind: boundary
+    level: ui
+    given: "A window 1280 px wide, on a device on which only the hint about drop sets was shown."
+    when: "The user enters the last set of an exercise."
+    then: "The hint about adding a set points at the plus below the sets; none about the next field was shown."
+
+  # US-7: At home on the phone
+  - id: TC-7.1.1
+    verifies: [CP-010/US-7.AC-1, CP-010/US-7.AC-3]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone with iOS 26 or later, and a workout with 3 exercises."
+    when: "The user scrolls the sets under the top bar, opens its menu, opens the exercise picker, holds a finger on back and on save, goes back with a swipe from the left edge, and does it all again with \"Reduce Transparency\" turned on."
+    then: "The bar is Apple's; its buttons and its menu have the glass effect; no set can be read through the bar; holding shows \"Back\" and \"Save workout\" and does nothing else; the swipe goes back; with reduced transparency the glass is replaced as in Apple's own apps."
+  - id: TC-7.2.1
+    verifies: [CP-010/US-7.AC-2]
+    kind: positive
+    level: manual
+    manual_reason: human_judgement
+    given: "An iPhone or a simulator with the iOS shown."
+    when: "The user opens a workout and the exercise picker."
+    then: "The bar is Apple's flat one without glass, with back at the left and the menu and save at the right."
+    examples:
+      - { ios: "16" }
+      - { ios: "18" }
+
+  # US-8: Only the current exercise is open
+  - id: TC-8.1.1
+    verifies: [CP-010/US-8.AC-1]
+    kind: positive
+    level: ui
+    given: "A new workout on a phone with Barbell Bench Press and the sets 10 × 82.5 and 8 × 92.5."
+    when: "The user adds Dumbbell Fly."
+    then: "Dumbbell Fly is open; Barbell Bench Press is closed and says \"2 sets · 10 × 82.5, 8 × 92.5\"."
+  - id: TC-8.1.2
+    verifies: [CP-010/US-8.AC-1]
+    kind: boundary
+    level: ui
+    given: "A workout with the exercise shown, and Dumbbell Fly open."
+    when: "The user looks at the closed exercise."
+    then: "It says what is shown."
+    examples:
+      - { exercise: "Lat Pulldown with one empty set", text: "No sets yet" }
+      - { exercise: "Lat Pulldown with 10 × 60 and an empty set", text: "1 set · 10 × 60" }
+      - { exercise: "Pull-Up with 8 reps and no added weight", text: "1 set · 8 reps" }
+  - id: TC-8.2.1
+    verifies: [CP-010/US-8.AC-2]
+    kind: positive
+    level: ui
+    given: "The workout of TC-8.1.1 with 6 sets in Dumbbell Fly, scrolled so that both names are visible."
+    when: "The user taps Barbell Bench Press."
+    then: "It is open with both sets, Dumbbell Fly is closed, and the name Barbell Bench Press is still on the screen."
+  - id: TC-8.3.1
+    verifies: [CP-010/US-8.AC-3]
+    kind: positive
+    level: ui
+    given: "A saved workout on a phone with the exercises shown."
+    when: "The user opens it and goes back."
+    then: "The exercises are as shown, and the workout has no unsaved changes."
+    examples:
+      - { exercises: "4", shown: "all closed, each with its name and its sets" }
+      - { exercises: "1", shown: "open" }
+  - id: TC-8.4.1
+    verifies: [CP-010/US-8.AC-4]
+    kind: positive
+    level: ui
+    given: "A new workout with Barbell Bench Press, Dumbbell Fly and Lat Pulldown, in which Dumbbell Fly is open."
+    when: "The user does what is shown and chooses \"Continue workout\"."
+    then: "Dumbbell Fly is open and the others are closed."
+    examples:
+      - { action: "goes back to Calendar" }
+      - { action: "closes the app and opens it again" }
+  - id: TC-8.4.2
+    verifies: [CP-010/US-8.AC-4]
+    kind: boundary
+    level: ui
+    given: "An unfinished workout with two exercises that was kept by the app version before this change."
+    when: "The user updates the app and chooses \"Continue workout\"."
+    then: "The workout is there as entered, with its last exercise open."
+  - id: TC-8.5.1
+    verifies: [CP-010/US-8.AC-5]
+    kind: positive
+    level: ui
+    given: "Back Squat, closed, with a set of 0 reps, and Lat Pulldown open."
+    when: "The user chooses \"Save workout\"."
+    then: "Back Squat is open, and that set and its message are on the screen."
+  - id: TC-8.6.1
+    verifies: [CP-010/US-8.AC-6]
+    kind: positive
+    level: ui
+    given: "A browser window 1280 px wide."
+    when: "The user opens a workout with 3 exercises."
+    then: "All three are open with their sets."
+
+  # US-9: Sets without numbers, drops that show where they belong
+  - id: TC-9.1.1
+    verifies: [CP-010/US-9.AC-1]
+    kind: positive
+    level: ui
+    given: "Back Squat with 5 × 100, 5 × 105 and 5 × 110."
+    when: "The user saves the workout and opens it and the exercise again."
+    then: "The sets are shown in this order without a number; a screen reader reads \"Back Squat set 2 reps\" for the second one."
+  - id: TC-9.2.1
+    verifies: [CP-010/US-9.AC-2]
+    kind: positive
+    level: ui
+    given: "An exercise with the sets 8 × 60 and 6 × 40 on a phone of the width shown."
+    when: "The user taps the link icon of the second set, and taps it again."
+    then: "After the first tap its previous performance stands further right, a line joins it to the first set, the icon is shown as on, and the fields of both sets start at the same places as before; after the second tap all is as at first."
+    examples:
+      - { width: "440 dp" }
+      - { width: "360 dp" }
+  - id: TC-9.2.2
+    verifies: [CP-010/US-9.AC-2]
+    kind: negative
+    level: ui
+    given: "An exercise with one set."
+    when: "The user looks for a link icon."
+    then: "The first set has none."
+  - id: TC-9.3.1
+    verifies: [CP-010/US-9.AC-3]   # BR-5 of CP-006
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, in which the user finished set 1 of Back Squat at 18:00:00, set 2 at 18:03:20 and set 3 at 18:06:50."
+    when: "They save the workout and open it again."
+    then: "\"3:20 since the last set\" stands between the first and the second set, \"3:30 since the last set\" between the second and the third, and nothing above the first."
+  - id: TC-9.3.2
+    verifies: [CP-010/US-9.AC-3]
+    kind: positive
+    level: ui
+    given: "A saved workout whose last set of Back Squat was finished at 18:06:50 and whose first set of Dumbbell Fly was finished at 18:10:00."
+    when: "The user opens Dumbbell Fly in it."
+    then: "The set shows 3:10 and says that it is since the last set of Back Squat."
+
+open_questions: []
+
+changelog:
+  - version: 1
+    date: 2026-12-29
+    author: "AI (Claude, project thread)"
+    change: Initial test design from CP-010 v2 (cases) and ARCH-010 v1 (strategy and levels)
