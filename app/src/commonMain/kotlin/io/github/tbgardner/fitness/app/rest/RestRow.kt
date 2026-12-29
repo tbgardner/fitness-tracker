@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -95,33 +96,40 @@ internal fun RestRowSlot(keeper: RestKeeper, sight: RestSight, workoutId: String
         rest.exerciseId == exerciseId &&
         number == rest.setNumber.coerceAtMost(setCount)
     ) {
-        // While the row is out of sight the bar stands in for it, and the row leaves the accessibility tree (ARCH-006 §3.2).
+        // While the row is out of sight the bar stands in for it: its place stays as tall as the row, so that it goes on being
+        // measured and the sets don't move, but nothing of the row is composed: it is not drawn, takes no taps and is not in the
+        // accessibility tree, not even the unmerged one (ARCH-006 §3.2).
         DisposableEffect(sight) {
-            sight.placed = true
             onDispose {
-                sight.placed = false
+                sight.measured = false
                 sight.visible = 1f
             }
         }
-        RestRow(
-            rest,
-            keeper,
-            Modifier.onGloballyPositioned { sight.visible = visibleShare(it) }.then(
-                if (sight.outOfSight) Modifier.clearAndSetSemantics {} else Modifier,
-            ),
-        )
+        val measure = Modifier.onGloballyPositioned {
+            sight.visible = visibleShare(it)
+            sight.measured = true
+        }
+        if (sight.rowOutOfSight) {
+            Spacer(measure.fillMaxWidth().height(AppTheme.restTimerRowHeight))
+        } else {
+            RestRow(rest, keeper, measure)
+        }
     }
 }
 
 /**
- * Whether the rest row of the workout is in sight (UXD-006 §3): the share of the row that is visible, and whether the row is in the
- * workout at all. Less than half of it, or no row because its exercise was removed, puts the rest in the bar.
+ * Whether the rest row of the workout is in sight (UXD-006 §3): the share of the row that is visible, once it was measured. Less
+ * than half of it, or no row because its exercise was removed, puts the rest in the bar.
  */
 internal class RestSight {
-    var placed by mutableStateOf(false)
+    var measured by mutableStateOf(false)
     var visible by mutableStateOf(1f)
 
-    val outOfSight: Boolean get() = !placed || visible < SIGHT_MIN
+    /** The row exists and less than half of it is visible. */
+    val rowOutOfSight: Boolean get() = measured && visible < SIGHT_MIN
+
+    /** The bar stands in for the row: [rowExists] says whether the workout has a place for the row at all. */
+    fun outOfSight(rowExists: Boolean): Boolean = !rowExists || rowOutOfSight
 }
 
 /** The least share of the row that keeps it as the row (UXD-006 §3: "less than half of the row is visible"). */
@@ -139,9 +147,9 @@ private fun visibleShare(coordinates: LayoutCoordinates): Float {
  * the keyboard. Nothing is shown while the row is in sight, so that only one of the two is in the accessibility tree.
  */
 @Composable
-internal fun RestBar(keeper: RestKeeper, sight: RestSight, modifier: Modifier = Modifier) {
+internal fun RestBar(keeper: RestKeeper, sight: RestSight, rowExists: Boolean, modifier: Modifier = Modifier) {
     val rest = keeper.rest ?: return
-    if (sight.outOfSight) RestRow(rest, keeper, modifier, inCard = false)
+    if (sight.outOfSight(rowExists)) RestRow(rest, keeper, modifier, inCard = false)
 }
 
 /**

@@ -423,8 +423,14 @@ internal fun LogWorkoutScreen(
     // Whether the rest row is in sight; when it is not, the bar at the bottom stands in for it (UXD-006 §3).
     val restSight = remember { RestSight() }
     val restShown = restKeeper != null && restOffered && restKeeper.timerOn
+
+    // The row stands under a set of an exercise of this workout; without one (its exercise was removed) the bar stands in for it.
+    fun rowExists(): Boolean {
+        val rest = restKeeper?.rest ?: return false
+        return rest.workoutId == draft.id && draft.exercises.any { it.exercise.id == rest.exerciseId && it.sets.isNotEmpty() }
+    }
     val restBar: @Composable (Modifier) -> Unit = { modifier ->
-        if (restKeeper != null && restShown) RestBar(restKeeper, restSight, modifier)
+        if (restKeeper != null && restShown) RestBar(restKeeper, restSight, rowExists(), modifier)
     }
     val restCard: @Composable (Modifier) -> Unit = { modifier ->
         if (restKeeper != null && restOffered) {
@@ -568,7 +574,7 @@ internal fun LogWorkoutScreen(
                     savedWorkoutButtons()
                 }
                 // The bar of the rest, 440 dp wide at the bottom right, above the buttons (UXD-006 §3).
-                if (restShown && restKeeper.rest != null && restSight.outOfSight) {
+                if (restShown && restKeeper.rest != null && restSight.outOfSight(rowExists())) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                         restBar(Modifier.widthIn(max = WideRestBarWidth))
                     }
