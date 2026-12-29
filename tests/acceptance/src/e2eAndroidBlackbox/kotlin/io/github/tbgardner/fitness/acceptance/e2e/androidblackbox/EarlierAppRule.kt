@@ -19,17 +19,22 @@ import kotlin.test.fail
 class EarlierAppRule : ExternalResource() {
     private val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
+    /** The output of one command. No shell runs it (FLC-031), so `&&`, `2>&1` and quotes would be arguments of the command. */
     private fun shell(command: String): String = device.executeShellCommand(command).trim()
+
+    private fun isOnDevice(path: String) = shell("ls $path") == path
 
     override fun before() {
         assertTrue(
-            shell("ls $EARLIER_APP_ON_DEVICE 2>&1") == EARLIER_APP_ON_DEVICE,
+            isOnDevice(EARLIER_APP_ON_DEVICE),
             "the earlier app is not on the device at $EARLIER_APP_ON_DEVICE: the Android run must put the APK of " +
                 ".github/scripts/earlier-app.sh there before the tests start",
         )
         val installed = shell("pm path ${BlackboxApp.APP_PACKAGE}").lineSequence().firstOrNull { it.startsWith("package:") }
             ?.removePrefix("package:") ?: fail("the current app is not installed")
-        assertTrue(shell("cp $installed $CURRENT_APP_COPY && echo copied") == "copied", "the current app was copied to $CURRENT_APP_COPY")
+        shell("rm -f $CURRENT_APP_COPY")
+        shell("cp $installed $CURRENT_APP_COPY")
+        assertTrue(isOnDevice(CURRENT_APP_COPY), "the current app was copied to $CURRENT_APP_COPY")
         shell("pm uninstall ${BlackboxApp.APP_PACKAGE}")
         // -t allows a debug build, -d the older version number of the earlier build
         val result = shell("pm install -t -d $EARLIER_APP_ON_DEVICE")
