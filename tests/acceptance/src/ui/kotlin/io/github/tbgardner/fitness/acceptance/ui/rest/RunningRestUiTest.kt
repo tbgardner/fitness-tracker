@@ -123,7 +123,8 @@ class RunningRestUiTest {
             assertEquals(before - 1, secondsOf(left), "position ${position + 1}: the time left is one second lower than before ($left)")
             assertRestRowButtonsVisible()
             val rowsInView = assertSetColumnsVisible(squat, sets = 5)
-            assertTrue(rowsInView > 0, "position ${position + 1}: at least one set row is in view")
+            // At the very top of a small phone the date, the "Rest timer" card and the exercise's header can fill the view.
+            if (position > 0) assertTrue(rowsInView > 0, "position ${position + 1}: at least one set row is in view")
             before = secondsOf(left)
             offsets += workoutScrollOffsets()
         }
