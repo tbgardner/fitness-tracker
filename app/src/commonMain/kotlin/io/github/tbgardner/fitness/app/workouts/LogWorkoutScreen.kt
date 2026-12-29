@@ -77,6 +77,7 @@ import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.app.resources.workout_first_time
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.RestRowSlot
 import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
 import io.github.tbgardner.fitness.app.rest.RestTimeChip
 import io.github.tbgardner.fitness.app.rest.RestTimerCard
@@ -163,12 +164,29 @@ internal fun LogWorkoutScreen(
             keeper?.unsavedEdit?.let { it.id == existing.id && it.state == UnsavedState.Saving } == true
     }
     val gone = remember { Gone().also { it.value = viewOnly } }
+
+    // A set of a new workout is finished once (ARCH-006 D-2); with the timer on, that starts the rest (CP-006/US-2). A saved workout
+    // has no rest timer (CP-006/BR-1). [set] is the set of [entry] whose field was left.
+    fun finishSetAndStartRest(entry: ExerciseDraft, set: SetDraft) {
+        if (existing != null) return
+        val now = clock.now()
+        val timerOn = restKeeper?.timerOn == true
+        if (draft.finishSet(set, now, timerOn) && timerOn && restKeeper != null) {
+            restKeeper.start(draft.id, entry.exercise.id, entry.exercise.name, entry.sets.indexOf(set) + 1, now)
+        }
+    }
+
+    // The screen is left or the app goes to the background: the field that still has the cursor is left too (ARCH-006 D-2).
+    fun finishAllSets() {
+        draft.exercises.forEach { entry -> entry.sets.toList().forEach { finishSetAndStartRest(entry, it) } }
+    }
     if (kept != null) {
         LaunchedEffect(draft) { snapshotFlow { draft.toStored() }.collect { kept.track(draft) } }
         // The screen is left: what was entered is written at once, unless the workout was saved or discarded.
         DisposableEffect(draft) {
             onDispose {
                 if (!gone.value) {
+                    finishAllSets()
                     kept.track(draft)
                     kept.flush()
                 }
@@ -176,6 +194,7 @@ internal fun LogWorkoutScreen(
         }
         OnAppBackground {
             if (!gone.value) {
+                finishAllSets()
                 kept.track(draft)
                 kept.flush()
             }
@@ -441,6 +460,11 @@ internal fun LogWorkoutScreen(
             // The rest time stands next to the exercise only in a current workout with the rest timer on (CP-006/US-6.AC-9).
             restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
             onRestTime = { seconds -> restKeeper?.setRestTime(entry.exercise.id, seconds) },
+            restSlot = if (restKeeper != null && restOffered && restKeeper.timerOn) {
+                { number -> RestRowSlot(restKeeper, draft.id, entry.exercise.id, number, entry.sets.size) }
+            } else {
+                null
+            },
             onChange = ::changed,
             enabled = !saving && !locked,
             onRemoveSet = if (existing == null) {
@@ -465,7 +489,7 @@ internal fun LogWorkoutScreen(
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
             onLeaveSet = { set ->
                 // A set of a new workout is finished once, here (ARCH-006 D-2); a saved workout has no rest timer (CP-006/BR-1).
-                if (existing == null) draft.finishSet(set, clock.now(), restKeeper?.timerOn == true)
+                finishSetAndStartRest(entry, set)
                 if (draft.addNextSet(entry, set)) changed()
                 // A field was left: what was entered is written at once (ARCH-005 D-5).
                 kept?.let {
@@ -666,6 +690,7 @@ private fun ExerciseEntry(
     full: Boolean,
     restTime: Int?,
     onRestTime: (Int) -> Unit,
+    restSlot: (@Composable (Int) -> Unit)?,
     onChange: () -> Unit,
     onRemove: (() -> Unit)?,
     enabled: Boolean,
@@ -733,6 +758,8 @@ private fun ExerciseEntry(
                     }?.let { remove -> { remove(set) } },
                     nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
                 )
+                // The row stands under the set that started the rest (UXD-006 §5); its own scope reads the rest.
+                restSlot?.invoke(index + 1)
             } else {
                 // A previous set with no set entered yet: its cell alone, in the first column.
                 Row(
@@ -875,6 +902,7 @@ private fun SetRow(
                 errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
                 drawCaption = false,
                 enabled = enabled,
+                leaveOnDone = true,
             )
             LabelledField(
                 if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
@@ -888,6 +916,7 @@ private fun SetRow(
                 errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
                 drawCaption = false,
                 enabled = enabled,
+                leaveOnDone = true,
             )
             // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
             if (number >= 2) {

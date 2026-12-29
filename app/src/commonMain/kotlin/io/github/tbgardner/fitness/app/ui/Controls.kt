@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -59,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -345,7 +348,10 @@ fun LabelledField(
     errorMessage: String? = null,
     drawCaption: Boolean = true,
     enabled: Boolean = true,
+    // The "Done" key closes the keyboard and takes the cursor out of the field, which leaves it (ARCH-006 D-2).
+    leaveOnDone: Boolean = false,
 ) {
+    val focusManager = LocalFocusManager.current
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -357,7 +363,12 @@ fun LabelledField(
         singleLine = true,
         textStyle = AppTheme.bodyStrong.toTextStyle(),
         cursorBrush = SolidColor(AccentColour),
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType,
+            autoCorrectEnabled = false,
+            imeAction = if (leaveOnDone) ImeAction.Done else ImeAction.Default,
+        ),
+        keyboardActions = if (leaveOnDone) KeyboardActions(onDone = { focusManager.clearFocus() }) else KeyboardActions.Default,
         visualTransformation =
         if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
         decorationBox = { input ->
