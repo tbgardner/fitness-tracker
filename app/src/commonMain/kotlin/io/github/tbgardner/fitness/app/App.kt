@@ -21,12 +21,17 @@ import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
 import io.github.tbgardner.fitness.app.rest.LocalRestAlert
+import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.rest.LocalTimerStore
+import io.github.tbgardner.fitness.app.rest.OnAppResume
 import io.github.tbgardner.fitness.app.rest.RestAlert
+import io.github.tbgardner.fitness.app.rest.RestKeeper
 import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
+import io.github.tbgardner.fitness.app.rest.asRestServer
 import io.github.tbgardner.fitness.app.rest.rememberDeviceTimerStore
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
+import io.github.tbgardner.fitness.app.workouts.OnAppBackground
 import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.app.workouts.asWorkoutServer
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
@@ -66,7 +71,7 @@ import kotlin.time.ExperimentalTime
  * default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29).
  * [timerStore] keeps the rest timer's data beside the drafts (ARCH-006 §3.1) and [restAlert] alerts when a rest ends while the app
  * is closed; the defaults are the platform's store and an alert that is not available. They are provided as [LocalTimerStore] and
- * [LocalRestAlert]; no screen uses them yet.
+ * [LocalRestAlert]; the rest keeper of the session uses the store ([RestKeeper]).
  */
 @Composable
 fun App(
@@ -186,26 +191,35 @@ fun App(
                         // The keeper of the unfinished workout lives above the screens, one per signed-in user (ARCH-005 D-6).
                         val keeper = remember(userId, draftStore) { WorkoutKeeper(userId, draftStore, apiClient.asWorkoutServer()) }
                         DisposableEffect(keeper) { onDispose { keeper.close() } }
+                        // The rest keeper of the session, next to it (ARCH-006 §3.1): the rest timer's settings.
+                        val restKeeper =
+                            remember(userId, timerStore) { RestKeeper(userId, timerStore, apiClient.asRestServer(), clock, scope) }
+                        LaunchedEffect(restKeeper) { restKeeper.load() }
+                        DisposableEffect(restKeeper) { onDispose { restKeeper.close() } }
+                        OnAppResume { restKeeper.returned() }
+                        OnAppBackground { restKeeper.flush() }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()
                             onDispose {}
                         }
                         // The shell has its own frame, so that its navigation stays outside the scrolling area.
-                        SignedInShell(
-                            apiClient = apiClient,
-                            allowWide = allowWide,
-                            keeper = keeper,
-                            onSignOut = {
-                                sessionEnd.askedByApp()
-                                scope.launch { cognitoClient.signOut() }
-                            },
-                            // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
-                            onAccountDeleted = { appleAccessRemoved ->
-                                sessionEnd.askedByApp()
-                                if (!appleAccessRemoved) sessionEnd.appleNoteDue()
-                                scope.launch { cognitoClient.signOut() }
-                            },
-                        )
+                        CompositionLocalProvider(LocalRestKeeper provides restKeeper) {
+                            SignedInShell(
+                                apiClient = apiClient,
+                                allowWide = allowWide,
+                                keeper = keeper,
+                                onSignOut = {
+                                    sessionEnd.askedByApp()
+                                    scope.launch { cognitoClient.signOut() }
+                                },
+                                // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
+                                onAccountDeleted = { appleAccessRemoved ->
+                                    sessionEnd.askedByApp()
+                                    if (!appleAccessRemoved) sessionEnd.appleNoteDue()
+                                    scope.launch { cognitoClient.signOut() }
+                                },
+                            )
+                        }
                     }
                 }
             }

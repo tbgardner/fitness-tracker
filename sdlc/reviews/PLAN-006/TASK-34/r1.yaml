@@ -1,0 +1,100 @@
+id: REV-TASK-34-r1
+type: review
+task: PLAN-006/TASK-34
+change_request: "pull request #1092"
+commit: "6a704b526059be42a41c54b5979c5a0edef0be59"
+round: 1
+date: 2026-12-28
+packet: "43574826969e9156a7a01e9e35b84a4700f0ad7e584988c0ea6a0891bb566ee2"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-8.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/privacy-notice-rest-timer.test.ts:15 'TST-006 TC-8.1.1 the notice names the time each set was finished and the rest settings, and is a later version that new accounts accept'"
+        - "Level infra: reads web/privacy/privacy.html through privacyPage() (tests/acceptance/src/infra/support/pages.ts:25), without a running app, as the strategy's infra level says"
+        - "The then, part by part: the full Training data entry of ARCH-006 §3.2 (:9-12, :19), with the set times and rest settings parts (:20-21); a version later than 2026-12-26 (:24-26) and not a fixed date, as the DoD asks; new accounts accept it, through PRIVACY_NOTICE_VERSION equal to the file's version (:29; pages.ts:70)"
+        - "Pipeline job that runs it: infra acceptance (jest) on the pull request; expected to fail until the notice is updated"
+    - id: TC-8.1.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/PrivacyNoticeRestTimerE2eProdTest.kt:15 'tst_006_tc_8_1_2 the notice at the prod address names the set times and the rest settings, with the new version date'"
+        - "Read-only, no account: one GET through PrivacyNotice.read() → ProdDriver.get(ProdAddresses.PRIVACY) (support/PrivacyNotice.kt:31-35); no sign-in or data"
+        - "Asserts the set times (:20), the rest settings (:21-24) and a new version date later than 2026-12-26, with the version line agreeing (:27-30)"
+        - "Level e2e-prod: the post-prod-deployment job; on the pull request it runs against the stand-in"
+    - id: TC-8.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestPrivacyAndDeletionUiTest.kt:61 'tst_006_tc_8_2_1 an account that accepted the notice of 2026-12-26 sees the calendar and is not asked to accept again'"
+        - "Given: the stored version is 2026-12-26 (:65). Then: the calendar is selected (:73) and no node asks to accept the privacy notice (:74-81)"
+        - "The extra check that the account keeps its version (:82) is part of CP-003/US-3.AC-5, which CP-006/US-8.AC-2 points to, and matches TST-003's TC-3.5.1 test (PrivacyNoticeUiTest.kt:96)"
+        - "Level ui: Compose UI test with a faked Cognito"
+    - id: TC-8.3.2
+      verdict: proven
+      evidence:
+        - "RestPrivacyAndDeletionUiTest.kt:88 'tst_006_tc_8_3_2 deleting the account leaves nothing of the rest settings, the set times or the rest on the device'"
+        - "Given, with the case's data: an own rest time of 120 s for back-squat, the timer on (:93); a phone, meaning a rest alert that is available (:96); an unfinished workout with a finished set and a 2:00 rest running (:98-100); preconditions checked in the stores and the alert (:102-106)"
+        - "Then, looked up in the stores themselves as the DoD asks: the timer store is empty — settings, pending changes and rest (:117-121); the draft store has no workout and no set times (:122, UnsavedChangesScreens.kt:144-148). UserTimer leaves out the device flag that ARCH-006 §9 keeps (shared/.../rest/TimerStore.kt:37,44), so expecting UserTimer() matches §9"
+        - "No rest alert: nothing is scheduled, and nothing is shown after the clock moves past the rest's end (:125-126; RestRowScreens.kt:206-211). This fits the strategy's 'asserted as nothing scheduled'"
+    - id: TC-8.3.3
+      verdict: proven
+      evidence:
+        - "RestPrivacyAndDeletionUiTest.kt:130 'tst_006_tc_8_3_3 logging out leaves no copy of the rest settings on the device and logging in brings back 2-00 for Back Squat'"
+        - "Given: the account has 120 s for back-squat (:134) and the device has the same copy (:137-139)"
+        - "Then: after logging out the timer store holds nothing for the user (:146) and the account keeps 2:00 (:147, the CP-006/US-8 edge case); after logging in, Back Squat's rest time is shown as '2:00' (:150-153)"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-8.3.3, RestPrivacyAndDeletionUiTest.kt:137"
+      text: "The precondition reads the timer store right after openAndLogIn, without waiting. ARCH-006 §3.1 says getRestSettings runs at the app's start and 'the screen doesn't wait for it'. The test passes only if the faked API answers on the calling thread before this line runs. A fake that answers later would make the given fail on a correct app."
+      suggestion: "Wait for the copy first (waitUntil { timers.read(...).settings != null }), as the test already does for the deletion at :113."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "PrivacyNoticeRestTimerE2eProdTest.kt:30"
+      text: "assertEquals(version, notice.versionLine) passes the page's meta version as `expected` and the line as `actual`. The check is right, but a failure message would name the two the wrong way round."
+      suggestion: "Swap the arguments, or keep the order and change the message."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-8.2.1"
+      text: "Today the app's PRIVACY_NOTICE_VERSION is still 2026-12-26, so the stored version equals the app's and the test passes without an older version in play. It proves the case only after the implementing task (PLAN-006 TC-8.1.1/TC-8.2.1 task) moves the version forward. The DoD allows a test that already passes."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-8.1.1, privacy-notice-rest-timer.test.ts:19"
+      text: "The full Training data sentence of ARCH-006 §3.2 is asserted word for word. If BRF-007 edits that sentence when it merges second, this test has to follow, which is a new test task. That matches the CP-006/US-8 edge case and needs no change now."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "scope"
+      text: "The diff adds 3 new files under tests/acceptance/src (COMP-11). It changes no implementation code and no existing test or support code, and has no harness fix. It uses no paid service: the ui tests run on fakes, and the e2e-prod test makes one read-only GET."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

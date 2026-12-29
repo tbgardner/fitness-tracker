@@ -1,0 +1,82 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-006/TASK-33's Q-TASK-33-901.
+
+id: FLC-101
+version: 1
+type: maintenance          # one setting of the ui tests' runner: no behaviour, no artifact, no case and no assertion changes
+title: "Give the browser of the ui tests 120 s to report a test"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-28: #1088 merged (83e2950)
+resolves_questions: [PLAN-006/Q-TASK-33-901]
+origin: >
+  PLAN-006/TASK-33's Q-TASK-33-901, found by sdlc/run after the merge of its change request #1083 (43c8293): the pr-pipeline run
+  52328957177 on epic/BRF-006 fails in the job "Acceptance tests (compile all levels, helper, ui)" with ":acceptance:wasmJsBrowserTest
+  exited with errors (exit code: 1)". The decision (hands-off mode): fix it, so that these runs pass on epic/BRF-006 again; keep what
+  TASK-33 built.
+
+  The cause, reproduced on a Mac and not read from the pipeline (the entry has only the end of the job's log, without Karma's own
+  message, and the drafting agent had no access to the run): Karma drops a browser that reports nothing for browserNoActivityTimeout,
+  30 s by default, and then the Gradle task fails. A ui test reports only when it ends. TASK-33's TC-7.1.1 moves the clock by 200 s and
+  210 s, which the Compose test clock plays frame by frame, so the page is silent for 16.5 s on the Mac and for longer on a slower
+  machine. tests/acceptance/build.gradle.kts already raises Karma's other limit, pingTimeout, to 60 s (#911), but not this one.
+
+  Measured at 43c8293 with Playwright's headless Chromium 159, all 263 ui tests. (1) Without the change, at full speed: the run
+  completes, 43 tests fail. (2) Without the change, with the browser's CPU slowed 3 times: "Disconnected , because no message in
+  30000 ms." after 245 tests; the next one is TC-7.1.1. (3) With the change, slowed 3 times: all 263 tests are reported, TC-7.1.1 after
+  51 s. (4) With the change, at full speed, `./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app` as in the pipeline: BUILD
+  SUCCESSFUL, 263 tests, the same number of failures (43) as in (1). check_cases.py on PLAN-006, level ui: 14 required cases pass,
+  none fails; the failing tests are of pending cases. The browser's memory stayed under 0.8 GB, so it is not a crash for lack of memory.
+created: 2026-12-28
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []                    # no case changes; TST-006/TC-7.1.1 is the one whose silence ends the run
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true             # a limit of the test runner, not of the product
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one setting and its comment
+
+artifact_changes: []
+
+task:
+  id: FLC-101/TASK-1
+  title: "Give the browser of the ui tests 120 s to report a test"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "PLAN-006/TASK-33"
+    - "TST-006 TC-7.1.1"
+  change: >
+    In tests/acceptance/build.gradle.kts, task generateKarmaConfig, in the text of compose-resources.js, directly after the line
+    `config.pingTimeout = 60000;`: two comment lines that give the reason, and the line `config.browserNoActivityTimeout = 120000;`.
+
+    Unchanged: pingTimeout (60 s), the 10 s that Mocha gives each test, every test and its support code, the workflows, and the gate.
+    A browser that really hangs still ends the run, 120 s after its last message instead of 30 s.
+  definition_of_done:
+    - "The diff outside this record is the one setting and its two comment lines in tests/acceptance/build.gradle.kts"
+    - "The generated karma.conf.js of the ui tests holds config.browserNoActivityTimeout = 120000"
+    - "With the browser's CPU slowed 3 times, the ui run is cut off before the change (\"no message in 30000 ms\") and reports all 263 tests after it"
+    - "`./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app` ends with BUILD SUCCESSFUL, and check_cases.py on PLAN-006 (level ui) passes"
+    - "ktlintCheck of :acceptance and the sdlc validators pass"
+    - "In this change request's pr-pipeline, and after the merge in the one on epic/BRF-006, the job \"Acceptance tests (compile all levels, helper, ui)\" and pr-pipeline pass, with TASK-33's tests in the run"
+    - "Q-TASK-33-901 is closed on PLAN-006/TASK-33's change request (#1083) as resolved by FLC-101"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

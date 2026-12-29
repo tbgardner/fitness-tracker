@@ -1,0 +1,79 @@
+id: REV-TASK-21-r1
+type: review
+task: PLAN-006/TASK-21
+change_request: "pull request #1067"
+commit: "a2dc3e98dbe199981cbab825855995d0651d9a5c"
+round: 1
+date: 2026-12-28
+packet: "6d579bccf4ebe0b82d3656b26fc5b22719e6d60e7698787c6f7554a7b3fcbb7a"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-1.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:468: a saved workout (existing != null) never calls finishSet. Its restKeeper is null (line 154), so no timer is offered (line 396)."
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:186-193: in a workout that is not current (isCurrent false), nothing is marked and no time is set."
+        - "WorkoutDraft.kt:243: toInput applies the shared keepSetTimes."
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestTimerSwitchUiTest.kt:232, :236 (both TC-1.3.1 examples; the pipeline's ui job runs them)"
+        - "SetTimesDraftTest `a workout that is not current marks nothing and records no set time`"
+  test_cases:
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "RestTimerSwitchUiTest `tst_006_tc_1_3_1 the saved workout of 2026-12-26 offers no rest timer and records no set time` and `tst_006_tc_1_3_1 a new workout from 2026-12-22 on the calendar offers no rest timer and records no set time`. Both use the helper noRestIn (lines 197-229). It sets the timer on, uses now 2026-12-28 18:00 (RestScreens), enters 5 × 100 for Back Squat, leaves the field and saves. It asserts three things: the timer is not offered, no rest or rest alert appears, and every saved set has no finishedAt. That is every part of the case's then, at ui level, with both examples. The test task TASK-14 wrote it, and this diff doesn't change it. The result comes from the pipeline's ui test job, which is pending."
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "The existing field-left function: LogWorkoutScreen.kt:466-468 (onLeaveSet, through leaveWhenFocusLost at :821)."
+        - "Marked once, only when the set is complete and the workout current. The time is set only with the timer on: WorkoutDraft.kt:186-193."
+        - "Optional finished and finishedAt in the stored draft: shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/draft/WorkoutDraft.kt:42-43. Written at WorkoutKeeper.kt:471."
+        - "In a draft from an earlier build, complete sets count as finished: WorkoutKeeper.kt:498."
+        - "A set the app adds starts unmarked: SetDraft default at WorkoutDraft.kt:74. Test `a set added by the app is new and unmarked`."
+        - "Tests: `a set finished with the timer off gets none, also when it is corrected later`, `a corrected set keeps its set time`, `a draft written by an earlier build opens, and its complete sets count as finished`."
+    - id: D-7
+      verdict: met
+      evidence:
+        - "finishedAt is in whole seconds UTC (Instant.fromEpochSeconds): WorkoutDraft.kt:191. It is part of SetDto (:98), not of the performance items."
+        - "The one rule in COMP-1, keepSetTimes, is used when the request is built: WorkoutDraft.kt:243."
+        - "An edited saved workout sends the times it was opened with: WorkoutDraft.kt:267. Test `an edited saved workout sends the times it was opened with, and an added set has none`."
+        - "The keeper's check after an interrupted save compares the sets including finishedAt, with the same rule: WorkoutKeeper.kt:390-396. Tests: `the check after an interrupted save compares the set times too` and `the check finds a workout with other set times not saved`."
+    - id: CP-006/BR-1
+      verdict: met
+      evidence:
+        - "Only a current, new workout marks sets and records times: LogWorkoutScreen.kt:468, WorkoutDraft.kt:188-189 (shared isCurrent)."
+        - "A date moved further back loses its set times on save: WorkoutDraft.kt:243. Test `the date moved far back loses all set times when the request is made`."
+  findings:
+    - id: F-1
+      severity: note
+      about: "DoD: existing ui tests pass unchanged; pull-request pipeline green"
+      text: "The author could not run the Compose ui tests locally (NPE on Build.FINGERPRINT in their JVM setup). So TC-1.3.1 and the existing ui tests have only the pipeline as evidence. This diff changes no ui test."
+      suggestion: "Use the result of the pipeline's ui test job as the evidence for these DoD items."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "WorkoutKeeper.kt:390-392"
+      text: "The check restores the stored draft in UTC and then applies keepSetTimes against the performedAt the server returned. This is correct, but it is not obvious: it copies performedAt in and then back out again. A small helper such as keepSetTimesAgainst(date) would read more clearly."
+      suggestion: "Optional readability change only."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "LogWorkoutScreen.kt:468"
+      text: "finishSet gets restKeeper?.timerOn even when the timer is not offered. This is harmless, because finishSet checks isCurrent itself."
+      suggestion: "None needed."
+      waits_on: null
+  outcome: approved

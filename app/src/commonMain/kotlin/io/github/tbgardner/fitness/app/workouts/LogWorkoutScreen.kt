@@ -76,6 +76,10 @@ import io.github.tbgardner.fitness.app.resources.workout_error_too_many_exercise
 import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.app.resources.workout_first_time
+import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
+import io.github.tbgardner.fitness.app.rest.RestTimeChip
+import io.github.tbgardner.fitness.app.rest.RestTimerCard
 import io.github.tbgardner.fitness.app.ui.BottomBar
 import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.CardTitle
@@ -99,6 +103,7 @@ import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.calculation.setText
+import io.github.tbgardner.fitness.shared.rest.isCurrent
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -145,6 +150,13 @@ internal fun LogWorkoutScreen(
     }
     // A new workout is kept on the device from the first entry (CP-005/US-1.AC-1, ARCH-005 D-5).
     val kept = if (existing == null) keeper else null
+    // The rest timer exists only in a current new workout (CP-006/BR-1): new, and dated at most 12 hours in the past.
+    val restKeeper = if (existing == null) LocalRestKeeper.current else null
+    // The settings are read when a new workout is opened (ARCH-006 D-5).
+    if (restKeeper != null) LaunchedEffect(restKeeper) { restKeeper.opened() }
+    // While the date is not a date and time, as when it is being typed, the card stays as it was.
+    var restOffered by remember { mutableStateOf(true) }
+    draft.performedAt()?.let { restOffered = isCurrent(it.instant, clock.now()) }
     // A saved workout opened while its own changes are being saved can be read, not changed (ARCH-005 Q-1): it keeps nothing.
     val viewOnly = remember {
         existing != null &&
@@ -380,6 +392,11 @@ internal fun LogWorkoutScreen(
         return
     }
 
+    val restCard: @Composable (Modifier) -> Unit = { modifier ->
+        if (restKeeper != null && restOffered) {
+            RestTimerCard(restKeeper.timerOn, { restKeeper.setTimer(!restKeeper.timerOn) }, modifier)
+        }
+    }
     val topMessages: @Composable () -> Unit = {
         if (notSavedLine) {
             // For a date only the server refused, the existing message about the date instead (ARCH-005 §3.2).
@@ -390,16 +407,29 @@ internal fun LogWorkoutScreen(
             }
         }
         if (ownChanges) Message(ScreenLabels.THIS_WORKOUT_HAS_UNSAVED_CHANGES, isError = false)
-        LabelledField(
-            ScreenLabels.DATE_AND_TIME,
-            draft.dateTime,
-            {
-                draft.dateTime = it
-                changed()
-            },
-            KeyboardType.Text,
-            enabled = !locked,
-        )
+        val dateField: @Composable (Modifier) -> Unit = { modifier ->
+            LabelledField(
+                ScreenLabels.DATE_AND_TIME,
+                draft.dateTime,
+                {
+                    draft.dateTime = it
+                    changed()
+                },
+                KeyboardType.Text,
+                modifier = modifier,
+                enabled = !locked,
+            )
+        }
+        if (wide && restKeeper != null && restOffered) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                dateField(Modifier.weight(1f))
+                restCard(Modifier.width(WideRestCardWidth))
+            }
+        } else {
+            dateField(Modifier)
+        }
+        // On phones under "Date and time"; in the wide layout it stands next to the date, above (UXD-006 §3).
+        if (!wide) restCard(Modifier)
     }
     val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
         ExerciseEntry(
@@ -408,6 +438,9 @@ internal fun LogWorkoutScreen(
             firstTime = firstTime,
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
+            // The rest time stands next to the exercise only in a current workout with the rest timer on (CP-006/US-6.AC-9).
+            restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
+            onRestTime = { seconds -> restKeeper?.setRestTime(entry.exercise.id, seconds) },
             onChange = ::changed,
             enabled = !saving && !locked,
             onRemoveSet = if (existing == null) {
@@ -431,6 +464,8 @@ internal fun LogWorkoutScreen(
             },
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
             onLeaveSet = { set ->
+                // A set of a new workout is finished once, here (ARCH-006 D-2); a saved workout has no rest timer (CP-006/BR-1).
+                if (existing == null) draft.finishSet(set, clock.now(), restKeeper?.timerOn == true)
                 if (draft.addNextSet(entry, set)) changed()
                 // A field was left: what was entered is written at once (ARCH-005 D-5).
                 kept?.let {
@@ -535,6 +570,9 @@ internal fun LogWorkoutScreen(
     savedWorkoutButtons()
 }
 
+/** The width of the "Rest timer" card next to the date in the wide workout screen (UXD-006 §3). */
+private val WideRestCardWidth = 240.dp
+
 /** The width of the exercise list in the wide workout screen (ARCH-005 D-9). */
 private val WideListWidth = 304.dp
 
@@ -626,6 +664,8 @@ private fun ExerciseEntry(
     firstTime: String,
     opened: Opened?,
     full: Boolean,
+    restTime: Int?,
+    onRestTime: (Int) -> Unit,
     onChange: () -> Unit,
     onRemove: (() -> Unit)?,
     enabled: Boolean,
@@ -642,8 +682,22 @@ private fun ExerciseEntry(
             addSet.bringIntoView()
         }
     }
+    // Closed again when the rest time goes away, as when the rest timer is turned off.
+    var changingRest by remember(restTime == null) { mutableStateOf(false) }
     Card {
-        CardTitle(name)
+        if (restTime == null) {
+            CardTitle(name)
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { CardTitle(name) }
+                RestTimeChip(name, restTime) { changingRest = !changingRest }
+            }
+            if (changingRest) RestTimeChangeRow(name, restTime, onRestTime)
+        }
         if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
         // The place is as tall as the first-time line needs at this width, in every state, so that the controls below don't move
         // when the answer arrives (FLC-042). What only keeps the place is not in the accessibility tree.

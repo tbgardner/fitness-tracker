@@ -1,0 +1,79 @@
+id: REV-TASK-37-r1
+type: review
+task: PLAN-006/TASK-37
+change_request: "pull request #1097"
+commit: "8fb7be10d30479ed824cb74c42ecb6df3dd47781"
+round: 1
+date: 2026-12-28
+packet: "5161fe49c98adfc4c92656a9a0ac468bb89a13481adaa0d3bcbbdc6afe2ecd1f"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-8.AC-1
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:38-41 the Training data entry is the ARCH-006 §3.2 text word for word"
+        - "web/privacy/privacy.html:12 and :24 version 2026-12-28, later than 2026-12-26"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:36 PRIVACY_NOTICE_VERSION = 2026-12-28, sent at sign-up (:74) and on acceptance (NoticeStep.kt:87)"
+        - "TST-006 TC-8.1.1 the notice names the time each set was finished and the rest settings, and is a later version that new accounts accept (passes locally)"
+    - id: CP-006/US-8.AC-2
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/profile/NoticeGate.kt:16 asks only when the account has no stored version; the change touches no stored version"
+        - "tst_006_tc_8_2_1 an account that accepted the notice of 2026-12-26 sees the calendar and is not asked to accept again (ui job, pending)"
+  test_cases:
+    - id: TC-8.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/privacy-notice-rest-timer.test.ts: name starts with TST-006 TC-8.1.1, level infra; asserts the §3.2 text, the set time, the rest settings, version > 2026-12-26, the Version line equals the meta tag, and PRIVACY_NOTICE_VERSION equals the file's version; passes locally (jest.acceptance.config.js, 1 passed)"
+        - "test file not changed by this diff"
+    - id: TC-8.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestPrivacyAndDeletionUiTest.kt: tst_006_tc_8_2_1, level ui; stored version 2026-12-26, asserts the calendar is selected, no notice request is shown, and the stored version is kept; runs in the pipeline ui job (pending)"
+        - "test file not changed by this diff"
+  architecture_conformance:
+    - id: "ARCH-006 §3.2 Privacy notice / Training data"
+      verdict: met
+      evidence: ["web/privacy/privacy.html:38-41"]
+    - id: "ARCH-006 §3.2 Privacy notice / Version"
+      verdict: met
+      evidence: ["web/privacy/privacy.html:12", "web/privacy/privacy.html:24", "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:36"]
+    - id: "ARCH-006 §10 together with BRF-007"
+      verdict: met
+      evidence: ["origin/epic/BRF-006 has no BRF-007 text in web/privacy/privacy.html, so there was nothing to keep; see F-1"]
+  findings:
+    - id: F-1
+      severity: note
+      about: "ARCH-006 §10, web/privacy/privacy.html"
+      text: "origin/epic/BRF-007 also moves the notice to 2026-12-28 (privacy.html:12, :24). This task is correct on its base. Whichever epic reaches main second must keep the other's text and take a date later than 2026-12-28. Both epics edit the same lines, so the merge conflict will force this, but TC-8.1.1 only checks for a date later than 2026-12-26."
+      suggestion: "When the second epic is merged, set a date later than 2026-12-28 in the meta tag, the Version line and PRIVACY_NOTICE_VERSION."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/PrivacyNoticeLinkTest.kt:15"
+      text: "The coder's own unit test now expects the new constant. It is not an acceptance test, it lies inside COMP-2, and it checks the same thing as before."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

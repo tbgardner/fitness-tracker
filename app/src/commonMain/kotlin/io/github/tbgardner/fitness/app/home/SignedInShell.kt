@@ -28,6 +28,7 @@ import io.github.tbgardner.fitness.app.calendar.SaveView
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.delete_account_warning
+import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.StartButton
@@ -56,6 +57,7 @@ internal fun SignedInShell(
     keeper: WorkoutKeeper,
     onAccountDeleted: (appleAccessRemoved: Boolean) -> Unit = { onSignOut() },
 ) {
+    val restKeeper = LocalRestKeeper.current
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
     // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
@@ -110,6 +112,7 @@ internal fun SignedInShell(
                 // ends (CP-005/US-1.AC-8). A failed deletion keeps them.
                 onDeleted = { appleAccessRemoved ->
                     keeper.clearAll()
+                    restKeeper?.clearAll()
                     onAccountDeleted(appleAccessRemoved)
                 },
                 onCancel = { emailToDelete = null },
@@ -122,6 +125,7 @@ internal fun SignedInShell(
             LogOutConfirmation(
                 onLogOut = {
                     keeper.clearAll()
+                    restKeeper?.clearAll()
                     onSignOut()
                 },
                 onCancel = { confirmingLogOut = false },

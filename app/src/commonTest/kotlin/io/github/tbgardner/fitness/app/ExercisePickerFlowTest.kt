@@ -277,6 +277,9 @@ private class ExerciseApi(listStatus: HttpStatusCode = HttpStatusCode.OK, create
                         ExerciseDto("c-1", input.name, input.mainMuscleGroup, input.secondaryMuscleGroup, ExerciseSource.CUSTOM)
                     respond(ApiJson.encodeToString(ExerciseDto.serializer(), saved), HttpStatusCode.Created, json)
                 }
+            } else if (request.url.encodedPath.trimEnd('/') == "/rest-settings") {
+                // The rest keeper's read of the account's rest settings (ARCH-006 D-5) is not a read of the exercise list.
+                respond("{}", HttpStatusCode.NotFound, json)
             } else {
                 lists++
                 val bench = ExerciseDto("bench-press", "Bench Press", MuscleGroup.CHEST, source = ExerciseSource.CATALOGUE)
