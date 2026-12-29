@@ -2,7 +2,7 @@ id: PLAN-008
 type: plan
 title: Fiare — animations while the app is working
 version: 2
-status: in_review
+status: approved
 parents:
   - id: ARCH-008
     version: 3
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
 updated: '2026-12-29'
-approved_by: null
-approved_at: null
+approved_by: Tiberiu Gradinariu (tech lead, PM)
+approved_at: 2026-12-29
 milestones:
   - id: MS-1
     name: 'Walking skeleton: the two animations and the harnesses'
@@ -1261,4 +1261,4 @@ changelog:
     author: AI (Claude, project thread)
     change: 'In line with BRF-010, the new Log workout screen, which is built first. New TASK-11: the sign in the top bar of iPhones; the old
       TASK-11 to TASK-25 are now TASK-12 to TASK-26 (nothing had started, so no history changes). TASK-1, 2, 6, 10, 20 and 26 name the new screens;
-      Q-1 has the new order. No case moved to another kind of task'
+      Q-1 has the new order. No case moved to another kind of task. Approved on a decision card in the project thread, 2026-12-29'

@@ -1,6 +1,6 @@
 # PLAN-008 v2 — Fiare — animations while the app is working
 
-> Generated from `PLAN-008.yaml` — do not edit. Status: **in_review**. Parent: ARCH-008 v3, TST-008 v2, UXD-008 v2.
+> Generated from `PLAN-008.yaml` — do not edit. Status: **approved**. Parent: ARCH-008 v3, TST-008 v2, UXD-008 v2.
 
 **26 tasks** — 25 agent, 1 human — in 13 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 

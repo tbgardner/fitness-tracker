@@ -3,7 +3,7 @@ id: ARCH-008
 type: architecture
 title: "Fiare — animations while the app is working"
 version: 3
-status: in_review        # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-008
     version: 2           # must be an approved version
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
 updated: 2026-12-29
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu (tech lead, PM)"
+approved_at: 2026-12-29
 ---
 
 # Fiare — animations while the app is working — Architecture
@@ -247,4 +247,4 @@ None.
 |---|---|---|---|
 | 1 | 2026-12-28 | AI (Claude, project thread) | Initial draft from CP-008 v1 and UXD-008 v1. Approved on a decision card in the project thread on 2026-12-28 |
 | 2 | 2026-12-28 | AI (Claude, project thread) | Parent CP-008 v1 → v2: a month is loaded again (D-1). D-8 and §11.2: the three e2e cases also run in the usual deploy run, as the strategy of TST-008 says. Two links in §8 that led nowhere are plain text. No other decision, component or text changed. Both follow from the approval of TST-008 on a decision card in the project thread on 2026-12-28; v1 was approved the same day |
-| 3 | 2026-12-29 | AI (Claude, project thread) | In line with ARCH-010, the new Log workout screen, which is built first: the action of the top bar gets the state working (§3.1, §3.2, D-3), on iPhones with a view in Apple's bar; its tests (D-8) and risk (§13). The other decisions are as approved in v1 and v2 on 2026-12-28 |
+| 3 | 2026-12-29 | AI (Claude, project thread) | In line with ARCH-010, the new Log workout screen, which is built first: the action of the top bar gets the state working (§3.1, §3.2, D-3), on iPhones with a view in Apple's bar; its tests (D-8) and risk (§13). The other decisions are as approved in v1 and v2 on 2026-12-28. Approved on a decision card in the project thread on 2026-12-29 |

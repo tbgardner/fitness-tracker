@@ -7,7 +7,7 @@ id: TST-008
 type: test
 title: "Fiare — animations while the app is working"
 version: 2
-status: in_review        # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-008
     version: 2           # cases are written from this
@@ -18,8 +18,8 @@ drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
 updated: 2026-12-29
 approvals:
-  cases: { by: null, at: null }       # PM
-  strategy: { by: null, at: null }    # tech lead
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-29 }       # PM
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-29 }    # tech lead
 
 strategy:
   levels:
@@ -505,4 +505,5 @@ changelog:
     change: >
       In line with TST-010 and ARCH-008 v3, as the new Log workout screen is built first. TC-6.1.1 gets one more example, "Save" of a new
       exercise with reduced motion; the strategy names Apple's bar. No other case changes: buttons are named by the words that
-      screen readers read, which stay. v1 was approved by Tiberiu Gradinariu on 2026-12-28
+      screen readers read, which stay. v1 was approved by Tiberiu Gradinariu on 2026-12-28.
+      v2 approved on a decision card in the project thread on 2026-12-29
