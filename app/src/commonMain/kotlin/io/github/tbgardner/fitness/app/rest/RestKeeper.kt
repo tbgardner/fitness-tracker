@@ -206,6 +206,15 @@ internal class RestKeeper(
         scope.launch { alertOrder.withLock { alert.schedule(rest.endsAt, rest.exerciseName) } }
     }
 
+    /**
+     * A rest of a workout that the device no longer keeps is dropped, without a flash (ARCH-006 D-1, Consequences).
+     * [keptWorkoutIds] are the ids of the workouts the device keeps.
+     */
+    fun dropIfNotKept(keptWorkoutIds: Set<String>) {
+        val rest = current ?: return
+        if (rest.workoutId !in keptWorkoutIds) skip()
+    }
+
     /** The copy of the last answer of the server, or null on a device that has none. */
     val lastAnswer: RestSettingsDto? get() = copy
 
@@ -229,6 +238,8 @@ internal class RestKeeper(
     fun setTimer(on: Boolean) {
         if (cleared) return
         pending = pending.copy(timer = PendingTimer(on, clock.now()))
+        // Turned off: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-1.AC-4).
+        if (!on) skip()
         changed()
     }
 

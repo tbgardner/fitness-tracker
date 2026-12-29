@@ -130,6 +130,9 @@ internal class WorkoutKeeper(
     /** A save runs, of a new workout or of changes to a saved one: "Log workout" is disabled (CP-005/US-3.AC-7) and an opened saved workout can't be changed (ARCH-005 Q-1). */
     val saving: Boolean by derivedStateOf { kept?.status == DraftStatus.SAVING || keptEdit?.status == DraftStatus.SAVING }
 
+    /** The id of the new workout the device keeps, else null: a rest of any other workout is dropped (ARCH-006 D-1). */
+    val keptWorkoutId: String? get() = kept?.workoutId
+
     /** The new workout that is being saved or is "Not saved", else null. */
     val unsaved: UnsavedWorkout? by derivedStateOf {
         val stored = kept ?: return@derivedStateOf null

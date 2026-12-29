@@ -158,6 +158,8 @@ internal fun LogWorkoutScreen(
     // While the date is not a date and time, as when it is being typed, the card stays as it was.
     var restOffered by remember { mutableStateOf(true) }
     draft.performedAt()?.let { restOffered = isCurrent(it.instant, clock.now()) }
+    // The workout is no longer current: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-1.AC-6).
+    if (restKeeper != null) LaunchedEffect(restKeeper, restOffered) { if (!restOffered) restKeeper.skip() }
     // A saved workout opened while its own changes are being saved can be read, not changed (ARCH-005 Q-1): it keeps nothing.
     val viewOnly = remember {
         existing != null &&
@@ -289,6 +291,8 @@ internal fun LogWorkoutScreen(
                     gone.value = true
                     kept.discard()
                 }
+                // The workout is saved: its rest ends (ARCH-006 D-1, CP-006/US-2.AC-8).
+                restKeeper?.skip()
                 onSaved()
             } catch (e: CancellationException) {
                 throw e
@@ -399,6 +403,8 @@ internal fun LogWorkoutScreen(
             onDiscard = {
                 gone.value = true
                 kept.discard()
+                // The workout is discarded: its rest ends (ARCH-006 D-1, CP-006/US-2.AC-8).
+                restKeeper?.skip()
                 onDiscarded()
             },
             onCancel = { confirmingDiscard = false },
@@ -466,6 +472,8 @@ internal fun LogWorkoutScreen(
                 null
             },
             onChange = ::changed,
+            // A set marked as a drop while it is empty: the rest ends (ARCH-006 D-1, CP-006/US-2.AC-7).
+            onDropMarked = { restKeeper?.skip() },
             enabled = !saving && !locked,
             onRemoveSet = { set ->
                 changed()
@@ -684,6 +692,7 @@ private fun ExerciseEntry(
     onRestTime: (Int) -> Unit,
     restSlot: (@Composable (Int) -> Unit)?,
     onChange: () -> Unit,
+    onDropMarked: () -> Unit,
     onRemove: (() -> Unit)?,
     enabled: Boolean,
     onRemoveSet: ((SetDraft) -> Unit)?,
@@ -743,6 +752,7 @@ private fun ExerciseEntry(
                     set,
                     previousSets.getOrNull(index),
                     onChange,
+                    onDropMarked,
                     { onLeaveSet(set) },
                     enabled,
                     onRemoveSet?.takeIf {
@@ -853,6 +863,7 @@ private fun SetRow(
     set: SetDraft,
     previous: SetDto?,
     onChange: () -> Unit,
+    onDropMarked: () -> Unit,
     onLeave: () -> Unit,
     enabled: Boolean,
     onRemove: (() -> Unit)?,
@@ -914,6 +925,8 @@ private fun SetRow(
             if (number >= 2) {
                 DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop, enabled) {
                     set.drop = !set.drop
+                    // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
+                    if (set.drop && set.isEmpty) onDropMarked()
                     onChange()
                 }
             } else {
