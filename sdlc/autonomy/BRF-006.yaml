@@ -480,3 +480,11 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1114
   status: to_confirm
   risk: unsettled question
+- id: D-38
+  at: '2026-12-29T10:05:08Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-23
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1122
+  status: to_confirm
+  risk: sensitive code
