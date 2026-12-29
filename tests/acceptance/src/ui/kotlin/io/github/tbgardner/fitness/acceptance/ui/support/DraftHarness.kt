@@ -126,6 +126,7 @@ class RestartableApp(
 
     private var running by mutableStateOf<Run?>(null)
     private var composed = false
+    private var fontsLoaded = false
 
     /** Whether the app is open (started and not closed). */
     val isOpen: Boolean get() = running != null
@@ -141,6 +142,7 @@ class RestartableApp(
         if (!composed) {
             composed = true
             test.setContent {
+                fontsLoaded = appFontsLoaded()
                 running?.let { run ->
                     key(run) {
                         AppWindow(
@@ -162,6 +164,7 @@ class RestartableApp(
             }
         }
         test.waitForIdle()
+        test.awaitAppFonts { fontsLoaded }
     }
 
     /** Opens the app and logs in as [email]. */
