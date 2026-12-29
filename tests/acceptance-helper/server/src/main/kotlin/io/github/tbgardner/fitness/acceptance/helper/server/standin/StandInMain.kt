@@ -29,6 +29,9 @@ const val STANDIN_POOL_NAME = "StandIn"
 const val DEFAULT_WEB_PORT = 47620
 const val DEFAULT_COGNITO_PORT = 47621
 
+/** The port `www.fiare.app` leads to in a browser run (http and https), open only with STANDIN_WWW_REDIRECTS=own-origin. */
+const val DEFAULT_WWW_PORT = 47622
+
 /** The address the app calls Cognito at (shared/.../auth/CognitoApi.kt), for the region the run scripts build it with. */
 private const val COGNITO_HOST = "cognito-idp.eu-central-1.amazonaws.com"
 private const val PEM_LINE = 64
@@ -37,12 +40,15 @@ private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0,
 
 /**
  * The local stand-in for the browser e2e level (PLAN-001/TASK-61, README.md). One process, on the loopback address only:
- * - the web app's local build, from STANDIN_WEB_DIR, and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT. Without
+ * - the web app's local build, from STANDIN_WEB_DIR, the pages of `web/` from STANDIN_PAGES_DIR and the layout from STANDIN_LAYOUT
+ *   (home-page, the app in /app/, the default; or root-app, the earlier one: Site.kt, ARCH-007 §3.1), and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT. Without
  *   STANDIN_WEB_DIR there is no web app: every page answers 404 (the Android run needs none);
  * - the Cognito JSON API over https on STANDIN_COGNITO_PORT, with a throwaway self-signed certificate made at start-up (the run
  *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate), and the API again:
  *   the Android app talks https only. STANDIN_CERTIFICATE_FILE names a file that gets the certificate (PEM, never its key), for
  *   the emulator to trust;
+ * - with STANDIN_WWW_REDIRECTS=own-origin (FLC-151), `www.fiare.app` over http and https on STANDIN_WWW_PORT, answering 301 to the web
+ *   app's address above (WwwPort.kt);
  * - the acceptance helper's protocol on HELPER_PORT, backed by the same in-memory state, so codes and account status are the ones
  *   the stand-in made.
  * It holds no real credentials and calls no AWS service. Prints `standin ready` when every listener is up, and never an email,
@@ -54,8 +60,19 @@ fun main() {
         System.err.println("STANDIN_WEB_DIR must be the web app's build folder (with index.html), or unset")
         exitProcess(2)
     }
+    val pagesDir = System.getenv("STANDIN_PAGES_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
+    val layout = SiteLayout.parse(System.getenv("STANDIN_LAYOUT")) ?: run {
+        System.err.println("STANDIN_LAYOUT must be home-page (default) or root-app, or unset")
+        exitProcess(2)
+    }
+    val wwwRedirects = parseWwwRedirects(System.getenv("STANDIN_WWW_REDIRECTS")) ?: run {
+        System.err.println("STANDIN_WWW_REDIRECTS must be own-origin, or unset")
+        exitProcess(2)
+    }
     val webPort = System.getenv("STANDIN_WEB_PORT")?.toIntOrNull() ?: DEFAULT_WEB_PORT
+    val site = Site(layout, webDir, pagesDir, wwwOrigin = if (wwwRedirects) "http://127.0.0.1:$webPort" else null)
     val cognitoPort = System.getenv("STANDIN_COGNITO_PORT")?.toIntOrNull() ?: DEFAULT_COGNITO_PORT
+    val wwwPort = System.getenv("STANDIN_WWW_PORT")?.toIntOrNull() ?: DEFAULT_WWW_PORT
     val helperPort = System.getenv("HELPER_PORT")?.toIntOrNull() ?: HelperProtocol.DEFAULT_PORT
 
     val delay = parseDelay(System.getenv("STANDIN_DELAY_MS")) ?: run {
@@ -83,26 +100,35 @@ fun main() {
         )
 
     val executor = Executors.newVirtualThreadPerTaskExecutor()
+    // ARCH-007 D-8: the headers CloudFront sends with every file; Cognito is reached at its own name, the sign-in address is the Cognito port.
+    val securityHeaders = SecurityHeaders.forPages(
+        pagesDir,
+        listOf("https://$COGNITO_HOST", "https://127.0.0.1:$cognitoPort", "https://localhost:$cognitoPort"),
+    )?.headers.orEmpty()
     val web = HttpServer.create(InetSocketAddress(LOOPBACK, webPort), 0).apply {
-        createContext("/") { exchange -> exchange.guarded { serveWeb(it, webDir, gateway) } }
+        createContext("/") { exchange -> exchange.guarded { serveWeb(it, site, gateway, securityHeaders) } }
         setExecutor(executor)
         start()
     }
+    val tls = selfSignedContext()
     val cognitoServer = HttpsServer.create(InetSocketAddress(LOOPBACK, cognitoPort), 0).apply {
-        httpsConfigurator = HttpsConfigurator(selfSignedContext())
+        httpsConfigurator = HttpsConfigurator(tls)
         createContext("/") { exchange -> exchange.guarded { serveHttps(it, cognito, providers, gateway) } }
         setExecutor(executor)
         start()
     }
+    val www = if (wwwRedirects) WwwPort(site, tls, InetSocketAddress(LOOPBACK, wwwPort)).apply { start() } else null
     thread(isDaemon = true, name = "helper") { serve(helper, loopbackServerSocket(helperPort)) }
     Runtime.getRuntime().addShutdownHook(
         Thread {
             web.stop(0)
             cognitoServer.stop(0)
+            www?.close()
         },
     )
     println(if (delay.last > 0) "standin delay: ${delay.first}-${delay.last} ms per Cognito and API answer" else "standin delay: none")
-    println("standin ready: web http://127.0.0.1:$webPort cognito https://127.0.0.1:$cognitoPort helper 127.0.0.1:$helperPort")
+    val wwwPart = www?.let { " www 127.0.0.1:${it.port}" }.orEmpty()
+    println("standin ready: web http://127.0.0.1:$webPort cognito https://127.0.0.1:$cognitoPort helper 127.0.0.1:$helperPort$wwwPart")
     System.out.flush()
     Thread.currentThread().join()
 }
@@ -173,7 +199,7 @@ private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: 
     }
     // Only a Cognito call names its action in this header; the web app's preflight has it in a list of header names.
     val target = exchange.requestHeaders.getFirst("X-Amz-Target")
-    if (target == null && exchange.requestMethod != "OPTIONS") return serveWeb(exchange, null, gateway)
+    if (target == null && exchange.requestMethod != "OPTIONS") return serveWeb(exchange, Site(SiteLayout.ROOT_APP, null, null), gateway)
     // The app runs on another origin (the web server's port): allow it, and answer its preflight.
     val cors = mapOf(
         "Access-Control-Allow-Origin" to "*",
@@ -196,7 +222,7 @@ private fun serveHttps(exchange: HttpExchange, cognito: FakeCognito, providers: 
 }
 
 /** The API, and the web app's pages when there is a [webDir]. */
-private fun serveWeb(exchange: HttpExchange, webDir: File?, gateway: ApiGateway) {
+private fun serveWeb(exchange: HttpExchange, site: Site, gateway: ApiGateway, securityHeaders: Map<String, String> = emptyMap()) {
     val method = exchange.requestMethod
     val path = exchange.requestURI.path
     // A navigation is the browser opening a page; every other request is the app calling the API.
@@ -212,11 +238,16 @@ private fun serveWeb(exchange: HttpExchange, webDir: File?, gateway: ApiGateway)
             return exchange.reply(response.status, "application/json", response.body.toByteArray())
         }
     }
-    if (webDir == null || (method != "GET" && method != "HEAD")) return exchange.reply(404, "text/plain", "not found".toByteArray())
-    val file = File(webDir, path.trimStart('/')).canonicalFile
-    val inside = file.path.startsWith(webDir.canonicalPath + File.separator)
-    val target = if (inside && file.isFile) file else File(webDir, "index.html")
-    exchange.reply(200, contentType(target.name), Files.readAllBytes(target.toPath()))
+    if (method != "GET" && method != "HEAD") return exchange.reply(404, "text/plain", "not found".toByteArray())
+    val host = exchange.requestHeaders.getFirst("Host").orEmpty()
+    // null: today's layout's fallback for an address nothing answers, the web app's index.html (when there is a web app).
+    val answer = site.answer(host, path, exchange.requestURI.rawQuery)
+    if (answer?.location != null) {
+        return exchange.reply(answer.status, "text/plain", ByteArray(0), mapOf("Location" to answer.location) + securityHeaders)
+    }
+    val target = answer?.file ?: (if (answer == null) site.fallback() else null)
+        ?: return exchange.reply(404, "text/plain", "not found".toByteArray(), securityHeaders)
+    exchange.reply(200, contentType(target.name), Files.readAllBytes(target.toPath()), securityHeaders)
 }
 
 private fun contentType(name: String): String = when (name.substringAfterLast('.', "")) {
@@ -225,6 +256,7 @@ private fun contentType(name: String): String = when (name.substringAfterLast('.
     "wasm" -> "application/wasm"
     "css" -> "text/css; charset=utf-8"
     "json" -> "application/json"
+    "ttf" -> "font/ttf"
     "png" -> "image/png"
     "svg" -> "image/svg+xml"
     "xml" -> "application/xml"
@@ -236,7 +268,7 @@ private fun contentType(name: String): String = when (name.substringAfterLast('.
  * Cognito host and 127.0.0.1, so a client that trusts it (the Android emulator) can check the host name. Valid from yesterday, for an
  * emulator whose clock is behind.
  */
-private fun selfSignedContext(): SSLContext {
+internal fun selfSignedContext(): SSLContext {
     val dir = Files.createTempDirectory("standin-tls")
     val store = dir.resolve("standin.p12").toFile()
     val password = "standin".toCharArray()

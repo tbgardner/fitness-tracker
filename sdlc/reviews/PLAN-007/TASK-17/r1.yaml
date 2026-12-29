@@ -1,0 +1,79 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-007/TASK-17
+change_request: "pull request #1061"
+commit: "d1db407f210ce2d99c0c8f61b220777dd14855d0"
+round: 1
+date: 2026-12-28
+packet: "70adf3f33f825a0a1d59600685c25cddc912381fb9c8a510b87d7ad20cfbae7a"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-007/US-4.AC-7
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:12 and :24: version 2026-12-28 in the meta tag and the Version line. It was 2026-12-26."
+        - "web/privacy/privacy.html:74-75: the 'On your device' text is word for word the ARCH-007 §3.2 text ('... until you log out, for at most 30 days. We use no cookies.'). The tab-session wording is gone."
+        - "web/privacy/privacy.html:69-71: 'confirm by typing DELETE', with the rest of the paragraph unchanged, as §3.2 says"
+        - "Proven by 'TST-007 TC-4.7.1 ...' (tests/acceptance/src/infra/home-page.test.ts:81) and 'TST-007 TC-4.7.2' tc_4_7_2 (RememberedLoginUiTest.kt:133)"
+  test_cases:
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/home-page.test.ts:81 'TST-007 TC-4.7.1 the privacy notice has a later version date, a 30-day browser login, and an account deletion confirmed by typing DELETE'. The test is not changed by this diff and runs at the infra level."
+        - "Against the new file, :85 passes ('2026-12-28' > '2026-12-26'). :86 passes (the Version line equals the meta tag). :89 matches privacy.html:75, :90-91 find no tab-session text, :93 matches privacy.html:69 and :94 no longer finds 'confirm with your email address'."
+        - "The result comes from the pipeline's infra acceptance job"
+    - id: TC-4.7.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/.../ui/login/RememberedLoginUiTest.kt:133 'tc_4_7_2 an account that accepted the notice before this change gets the calendar and keeps its version date'. The test is not changed by this diff and runs at the ui level."
+        - "It stores VERSION_BEFORE_THIS_CHANGE = 2026-12-26 (:192), which is now earlier than the app's 2026-12-28. It asserts that the calendar is shown (:145-146), that no notice prompt or request appears (:149-160), and that the stored version stays the same (:163)."
+        - "The code agrees: backend NoticeGate.kt:9-14 and PreSignUpHandler.kt:46-47 check only that a version is present, never which one, so a new version re-asks nobody"
+        - "The result comes from the pipeline's ui acceptance job"
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "The notice now describes D-3's web login: kept in the browser until logout, for at most 30 days (privacy.html:75). No code behaviour changes."
+        - "ARCH-007 §10: no rest-timer (BRF-006) text is on the branch's privacy.html, so there is nothing to carry over. The new date is later than the branch's earlier one."
+  findings:
+    - id: F-1
+      severity: note
+      about: "web/privacy/privacy.html, app/.../auth/SignUpScreen.kt:36"
+      text: "The meta tag, the Version line and PRIVACY_NOTICE_VERSION are all 2026-12-28. infra/test/web-hosting/fitness-web-hosting.test.ts:161-172 and TST-004 TC-5.6.1 (privacy-notice-providers.test.ts:17) check that they stay the same, and both pass against these values. PrivacyNoticeLinkTest.kt:15 is an app unit test in COMP-2, not an acceptance test."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "ARCH-007 §10, BRF-006"
+      text: "If BRF-006's rest timer notice reaches production first, the Brief that comes second must add its text and a date later than 2026-12-28. That is outside this task."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "second-reviewer checks"
+      text: "Security, data and cost: the change is only static text and one constant. No token, secret, query or stored data is touched, no paid service is used, and stored accept-versions are not overwritten. The diff edits no acceptance test. It touches only COMP-2 (app) and COMP-8 (web)."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

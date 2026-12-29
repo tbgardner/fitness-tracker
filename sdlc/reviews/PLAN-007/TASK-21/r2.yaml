@@ -1,0 +1,73 @@
+id: REV-TASK-21-r2
+type: review
+task: PLAN-007/TASK-21
+change_request: "pull request #1084"
+commit: "bdac01a4e82f1ba71b2187c3a99392859e5f4d3c"
+round: 2
+date: 2026-12-28
+packet: "a54a800817cd4623d3d858277958c58a8821dd1e8222a33315f537a0fac6ab54"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # TASK-21 covers no AC (type test)
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:52 `tst_007_tc_1_1_1 the bare address shows the home page, not the login screen, with a valid certificate`. Checks the certificate on every HTTPS hop (:36-42), that the browser stays at the address, the level-1 heading and no 'Log in' button (:45-48). Same code as round 1."
+        - "Run locally at bdac01a: ./gradlew :acceptance:e2eProdTest -Pacceptance.standinLayout=home-page, then require-passing.sh gives '13 test(s), 0 failed'. On pull requests the step 'Acceptance tests (run e2e-prod against the stand-in, home-page layout)' runs it (pr-pipeline.yml:242-251)."
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:63. Runs the case's three rows exactly (:64). For each row it checks the certificates, the end address https://fiare.app and the home page. It passed in the local run above."
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:76. Opens https://fiare.app/app and checks the login screen, the address under /app and no home-page pictures (:81). It passed in the local run above."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:87. Runs the three rows exactly (:88) and checks the certificates, the login screen and the end address https://fiare.app/app, with or without the slash (:24). It passed in the local run above."
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:103. /about does not lead elsewhere (:111). Compares text, the three pictures (src and alt), links and 'Get started' (:116-122). It passed in the local run above."
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-007-TC-6.3.1.md: the case's given, when and then, the evidence to attach, steps, a record table and a result for the PM. Step 5 now names the evidence file TST-007-TC-6.3.1-google-branding-<date>.png."
+  architecture_conformance:
+    - id: "ARCH-007 §3.1"
+      verdict: met
+      evidence:
+        - "The tests expect / and /about to show the home page, /app to lead to /app/ with the login screen, and www and http to lead to https://fiare.app, as the §3.1 table says. ProdSmokeE2eProdTest.kt:48 opens ProdAddresses.APP (/app/) for the login screen, which meets definition-of-done item 2."
+  findings:
+    - id: F-5
+      severity: note
+      about: "ProdSmokeE2eProdTest.kt, ProdStandIn.kt (second reviewer)"
+      text: "Nothing changed in the edited existing tests since round 1, so F-3 still holds. The smoke test checks what it checked before, and only the login-screen address moved to /app/. The thread pool changes only concurrency, uses daemon threads and is shut down in close(). No secrets, writes, accounts or paid services: only read-only GET requests to 127.0.0.1 on the stand-in. On pull requests, the FLC-153 step falls back to the smoke test only when ProdHomePageE2eProdTest.kt is missing. This branch has that file, so the full level runs and every result must pass."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2

@@ -1,0 +1,86 @@
+id: REV-TASK-20-r2
+type: review
+task: PLAN-007/TASK-20
+change_request: "pull request #1078"
+commit: "f0147d714a63dd9f0694ad8ffc7624679b106048"
+round: 2
+date: 2026-12-28
+packet: "4b7f04a9a55967248c2e5bf98828bbc4c00bea1c460d8363517b6f21c38ae24a"
+agents:
+  author: "implementation-test@7 (as stated in the change request description)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest `tst_007_tc_5_1_1 a provider sign-in that finishes shows the calendar at the app address and never the home page` (ProviderSignInE2eTest.kt:303): rows Google and Apple with the stand-in's returning accounts, each in a fresh visitor"
+        - "Then: seeCalendarAtAppAddress; assertHomePageNeverShown (AppAddressJourney.kt:28-34) checks the tab's page trail (Tabs.kt:189) for the web address and checks that no page drew 'Get started' (assertNeverDrew, RememberedLoginJourney.kt:115), as the TST-007 strategy reads 'at any moment'"
+        - "Level e2e, in the provider part: ProviderSignInE2eTest is listed in tests/acceptance/provider-tests.txt. Runs in deploy.yml 'e2e level in a browser' (provider)"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest `tst_007_tc_5_2_1 cancelling on the provider's page ...` (ProviderSignInE2eTest.kt:324): all four (provider, screen) rows, providerPage.cancel()"
+        - "Then: message auth_error_provider_cancelled; same screen (seeSignUpScreen / seeLoginScreenNotSignUp); assertAtAppAddress; assertHomePageNeverShown; assertNobodyLoggedIn (no fitness.auth.refreshToken and no navigation, AppAddressJourney.kt:37-40). 'No account' is proven as in the TST-004 cases"
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest `tst_007_tc_5_2_2 an error on the provider's page ...` (ProviderSignInE2eTest.kt:359): Google only, screens login and sign-up, providerPage.fail(), message auth_error_provider_failed, same screen, app address, home page never shown, nobody logged in"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "EarlierAppBlackboxE2eTest.tst_007_tc_5_3_1_anEarlierAppSignsInWithApple_onAndroid and ..._WithGoogle_onAndroid (EarlierAppBlackboxE2eTest.kt:39,42). Then: assertLoggedIn and the calendar is seen (:33-34). The iOS rows are the PM's demo (FLC-034), as the strategy says"
+        - "The earlier app now reaches the device: deploy.yml:372-392 builds or restores tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk (earlier-app.sh:24) in the provider part. deploy.yml:483 passes it as EARLIER_APP_APK, and run-android-e2e.sh:136-141 pushes it to /data/local/tmp/earlier-app-debug.apk, the path EarlierAppRule.kt:53 expects (FLC-152)"
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "EarlierAppBlackboxE2eTest.tst_007_tc_5_3_2_anEarlierAppOpensThePrivacyNoticeFromItsSignUpScreen_onAndroid (:45): sign-up screen, then 'Read the notice', then the exact heading 'Privacy notice'; asserts that 'Get started' (home page) and 'Log in' (login screen) are not shown"
+        - "Runs for the same reason as TC-5.3.1 (FLC-152 push)"
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "Not in the task's implements. The web tests assert the return to the app address (AppAddressJourney.kt:20-23) and never to the home page"
+  findings:
+    - id: F-6
+      severity: minor
+      about: "TC-5.1.1 (ProviderSignInE2eTest.kt:314), TC-5.3.1 (EarlierAppBlackboxE2eTest.kt:30)"
+      text: "Carried over from F-3 of round 1 and unchanged. Both tests accept the notice step if it appears, although the Given is an account that has already accepted the notice. This matches the existing TST-004 pattern (ProviderSignInE2eTest.kt:284)."
+      suggestion: "Optionally restore the Given in a fixture and assert that no notice step appears."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "AppAddressJourney.kt:19-22"
+      text: "assertAtAppAddress uses startsWith on the app address without its closing slash, so it would also accept an address such as '/apps'. No such address exists (ARCH-007 §3.1), so this doesn't affect the cases."
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Second-reviewer checks"
+      text: "The edited existing test file, ProviderSignInE2eTest.kt, only gains imports and three new tests. No existing test, assertion or piece of data is changed or weakened. EarlierAppRule uninstalls and reinstalls the app only on the emulator, and puts the current app back in after() and when the install fails. No stored data on dev or prod is touched. No new paid use: the tests use the stand-in's fixed accounts and create no sign-up (ARCH-007 §11.2). No secrets in the code or the logs."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3

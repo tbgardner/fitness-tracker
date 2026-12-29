@@ -6,7 +6,7 @@
     1. The app opens this page with the parameters of the authorize address after `#` (they reach no server and no log).
     2. The page keeps them in session storage, clears its address and goes to https://auth.<its host>/logout, which returns here.
     3. The page takes the parameters out of session storage and goes to https://auth.<its host>/oauth2/authorize with them.
-  With nothing after `#` and nothing stored, it goes to the root address. Only the two fixed paths on `auth.` plus its own host
+  With nothing after `#` and nothing stored, it goes to the web app at /app/ (ARCH-007 D-6). Only the two fixed paths on `auth.` plus its own host
   and only the parameter names of ARCH-004 §3.1 are ever used, so the page is no open redirect.
   Each step replaces the history entry, so the back button returns to the app. The colours are those of UXD-004-theme.yaml.
 -->
@@ -58,7 +58,7 @@
     var fromApp = keep(new URLSearchParams(location.hash.replace(/^#/, '')));
     if (fromApp.length > 0) {
         var client = fromApp.filter(function (pair) { return pair[0] === 'client_id'; })[0];
-        try { sessionStorage.setItem(KEY, JSON.stringify(fromApp)); } catch (e) { /* no storage: the root address below */ }
+        try { sessionStorage.setItem(KEY, JSON.stringify(fromApp)); } catch (e) { /* no storage: the app address below */ }
         history.replaceState(null, '', location.pathname);
         location.replace('https://' + authHost + '/logout?' + encode([['client_id', client ? client[1] : ''], ['logout_uri', own]]));
         return;
@@ -68,7 +68,7 @@
         location.replace('https://' + authHost + '/oauth2/authorize?' + encode(back));
         return;
     }
-    location.replace(location.origin + '/');
+    location.replace(location.origin + '/app/');
 })();
 </script>
 </body>

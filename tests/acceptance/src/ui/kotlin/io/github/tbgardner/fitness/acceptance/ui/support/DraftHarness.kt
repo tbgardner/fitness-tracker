@@ -210,9 +210,10 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     private fun isSave(method: HttpMethod, path: String) =
         (method == HttpMethod.Post && path == "/workouts") || (method == HttpMethod.Put && path.startsWith("/workouts/"))
 
-    fun client(): FitnessApiClient = FitnessApiClient(
+    /** [tokenProvider] gives the access token of each request; a test that has a real Cognito client passes its own (PLAN-007/TASK-4). */
+    fun client(tokenProvider: AccessTokenProvider = AccessTokenProvider { "fake-access-token" }): FitnessApiClient = FitnessApiClient(
         baseUrl = "https://api.example.com",
-        tokenProvider = AccessTokenProvider { "fake-access-token" },
+        tokenProvider = tokenProvider,
         // The test and the app share the browser's one thread, and the helpers never yield it: the fake answers on the calling
         // coroutine, so the answer is there when waitForIdle() returns (as in FakeWorkoutApi).
         engine = MockEngine(

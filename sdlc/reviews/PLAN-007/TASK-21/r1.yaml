@@ -1,0 +1,93 @@
+id: REV-TASK-21-r1
+type: review
+task: PLAN-007/TASK-21
+change_request: "pull request #1084"
+commit: "d075655dc268afa6864178ff7a278dd9af030462"
+round: 1
+date: 2026-12-28
+packet: "a54a800817cd4623d3d858277958c58a8821dd1e8222a33315f537a0fac6ab54"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # TASK-21 covers no AC (type test)
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:52 `tst_007_tc_1_1_1 the bare address shows the home page, not the login screen, with a valid certificate`"
+        - "Checks the certificate on every HTTPS hop (ProdHomePageE2eProdTest.kt:36-42; on live, ProdDriver uses the system trust store with HTTPS endpoint identification). Checks a level-1 heading and no 'Log in' button (:45-48). Live Chromium refuses certificate errors because ignoreHTTPSErrors is not set."
+        - "Run locally on the stand-in with -Pacceptance.standinLayout=home-page: pass. Fails on the default root-app layout (no h1)."
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:63 `tst_007_tc_1_1_2 ...`. It runs the case's three example rows exactly (:64), and for each row checks the certificates, the end address https://fiare.app and the home page."
+        - "browserEntry (:27-33) takes the http hop with the driver only on the stand-in, because the browser there reaches only the HTTPS port. On live the browser opens the address itself."
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:76 `tst_007_tc_3_1_1 ...`: it opens https://fiare.app/app, sees the login screen, stays under /app and shows none of the home page's pictures (:81)."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:87 `tst_007_tc_3_4_1 ...`. It runs the three example rows exactly (:88) and checks the certificates, the login screen and the end address https://fiare.app/app (trailing slash normalised by normal(), :24)."
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "ProdHomePageE2eProdTest.kt:103 `tst_007_tc_6_1_2 ...`. /about does not redirect (:111). It checks 3 pictures on each page and compares text, pictures (src and alt), links and 'Get started' (:116-122)."
+        - "web/about/about.html:83,88,94,99 has one 'Get started' link and exactly three <img>, so the count of 3 matches the real page."
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-007-TC-6.3.1.md: given, when and then as the case states, evidence to attach, steps, a record table and a result for the PM. The TST-007- prefix avoids a clash with TST-004's TC-6.3.1.md."
+  architecture_conformance:
+    - id: "ARCH-007 §3.1"
+      verdict: met
+      evidence:
+        - "The tests expect / and /about to be the home page, /app to lead to /app/ with the login screen, and www and http to lead to https://fiare.app. The stand-in's serveHomeLayout (ProdStandIn.kt:131-140) follows the same table."
+        - "ProdSmokeE2eProdTest.kt:48 looks for the login screen at ProdAddresses.APP (/app/), which meets DoD item 2."
+  findings:
+    - id: F-1
+      severity: major
+      about: "Q-TASK-21-1, .github/workflows/pr-pipeline.yml:243, task description"
+      text: "The task says the five cases run on pull requests, against the level's local stand-in only. The author settled Q-TASK-21-1 alone (option A: keep the `*ProdSmokeE2eProdTest*` filter), so none of the five cases runs on any pull request. That is not a standing answer: the pipeline is seen outside the task, so SA-7 doesn't apply, and no other SA fits. The reason given is also wrong: COMP-11 owns `.github/**` (sdlc/scope.yaml:54-55), and COMP-11 is this task's component. Option B is inside the task's paths."
+      suggestion: "Do option B in this task: run the full e2eProdTest on the stand-in in pr-pipeline.yml with -Pacceptance.standinLayout=home-page, until TASK-23 makes that layout the default, and require the five cases to pass. Alternatively, send Q-TASK-21-1 to the human as a blocking question with both options, and stop listing it as decided."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/manual/TST-007-TC-6.3.1.md step 5"
+      text: "The evidence file name `TC-6.3.1-google-branding-<date>.png` goes into the shared evidence/ folder without the Test design prefix. TST-004 already has a TC-6.3.1, so the file could be taken for that case's evidence."
+      suggestion: "Name it `TST-007-TC-6.3.1-google-branding-<date>.png`, like the checklist."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "ProdSmokeE2eProdTest.kt:28-33, ProdStandIn.kt:62,94-97,188"
+      text: "Second-reviewer comparison of the edited existing tests. The smoke test still checks the http redirect, that the redirect has no web app, the 200 at its target, the certificate, the login screen and /privacy. Only the login-screen address moved from the root to /app/, as ARCH-007 §3.1 and DoD item 2 ask. On the stand-in it uses its own HOME_PAGE stand-in, and on live the real addresses. The stand-in's thread pool changes only concurrency: no answer, case data or assertion changes, and the threads are daemon threads, shut down in close(). Nothing checks less. No secrets, no writes, no paid service: read-only GETs, no account."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ProdHomeLayoutSmokeE2eProdTest"
+      text: "The description says this test was failing before the thread-pool fix. The pull-request pipeline never runs it, because of the same filter, so nothing caught that. If F-1 is fixed with option B, it will run too."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

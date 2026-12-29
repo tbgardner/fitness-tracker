@@ -1,0 +1,98 @@
+id: REV-TASK-20-r1
+type: review
+task: PLAN-007/TASK-20
+change_request: "pull request #1078"
+commit: "725a686a0c3bb5a4558f71944ab3c52752406c83"
+round: 1
+date: 2026-12-28
+packet: "4b7f04a9a55967248c2e5bf98828bbc4c00bea1c460d8363517b6f21c38ae24a"
+agents:
+  author: "implementation-test@7 (as stated in the change request description)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest `tst_007_tc_5_1_1 a provider sign-in that finishes shows the calendar at the app address and never the home page` (tests/acceptance/src/e2eBrowser/.../ProviderSignInE2eTest.kt:303)"
+        - "Examples Google and Apple, in that order, with the stand-in's returning accounts (:306), each in a fresh visitor opened at DevStack.APP_URL (Journey.kt:221)"
+        - "Then: calendar at the app address, seeCalendarAtAppAddress (RememberedLoginJourney.kt:72); home page never shown, assertHomePageNeverShown (AppAddressJourney.kt:28-34): no page in the tab's trail at the web address (query stripped) and no page drew 'Get started' (TST-007 strategy: trail and what each page drew)"
+        - "Level e2e; the class is in tests/acceptance/provider-tests.txt, so it runs in the provider part one after another; job deploy.yml 'e2e level in a browser' (provider)"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest `tst_007_tc_5_2_1 cancelling on the provider's page leads back to the same screen at the app address with no account` (ProviderSignInE2eTest.kt:324)"
+        - "All four (provider, screen) rows, from a visitor with no account (:330-335)"
+        - "Then: cancelled message auth_error_provider_cancelled; same screen (seeSignUpScreen / seeLoginScreenNotSignUp); app address (:351); home page never in the trail (:352); nobody logged in: no fitness.auth.refreshToken in localStorage and no navigation entry (AppAddressJourney.kt:37-40). 'No account is created' asserted as the TST-004 cases do it (a cancel issues no account id; ProviderSignInE2eTest.kt:87-93)"
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest `tst_007_tc_5_2_2 an error on the provider's page leads back to the same screen at the app address with no account` (ProviderSignInE2eTest.kt:359)"
+        - "Google only, screens login and sign-up (:362); providerPage.fail(); message auth_error_provider_failed; same screen; app address (:380); home page never shown (:381); nobody logged in (:382)"
+    - id: TC-5.3.1
+      verdict: not_proven
+      evidence:
+        - "EarlierAppBlackboxE2eTest.tst_007_tc_5_3_1_anEarlierAppSignsInWithApple_onAndroid (:39) and tst_007_tc_5_3_1_anEarlierAppSignsInWithGoogle_onAndroid (:42): rows, data and 'calendar shown' assertion (:33-34) are right; iOS rows by the PM's demo (FLC-034), as the strategy says"
+        - "Cannot run: EarlierAppRule.before (EarlierAppRule.kt:25-29) needs /data/local/tmp/earlier-app-debug.apk on the emulator, and no step puts it there: F-2 (waits_on Q-TASK-20-1)"
+    - id: TC-5.3.2
+      verdict: not_proven
+      evidence:
+        - "EarlierAppBlackboxE2eTest.tst_007_tc_5_3_2_anEarlierAppOpensThePrivacyNoticeFromItsSignUpScreen_onAndroid (:45): opens the sign-up screen, presses 'Read the notice' (the label at the earlier commit a09c78e1, ScreenLabels.kt:184), sees the exact heading 'Privacy notice' (web/privacy/privacy.html:23; the earlier sign-up checkbox is 'I accept the privacy notice', so an exact By.text match can't be met by the sign-up screen), and asserts no 'Get started' and no 'Log in'"
+        - "Cannot run for the same reason as TC-5.3.1: F-2 (waits_on Q-TASK-20-1)"
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "Not in the task's implements. The web tests assert the return to the app address (AppAddressJourney.kt:20-23) and never to the home page, which is what D-6 has the tests check; the earlier app returns through fiare://auth/callback, which is outside what the test can see"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Q-TASK-20-1 (Decided by standing answer)"
+      text: "Q-TASK-20-1 is marked 'answered, blocking: no' under SA-4, but SA-4 doesn't match it. SA-4 covers code the Architecture puts in another component, written once inside the task's own paths and moved later by a fast-lane change. Here nothing was written inside the task's paths. The missing piece, a step that puts the earlier APK on the emulator, can only go into COMP-11's workflow or scripts. Without it, EarlierAppRule.before fails, and so do the three Android tests on every dev run. Today the behaviour already exists (the earlier app signs in on dev before TASK-23), so this breaks DoD item 1 ('fails only because its feature is missing, or passes where the behaviour exists already'). With blocking: no, sdlc/run doesn't stop for the fast-lane change, and the post-deployment run will report three failing cases until someone notices."
+      suggestion: "Raise it as `- **Q-TASK-20-1** (status: open, blocking: yes, needs_change_in: [COMP-11])`. Keep the proposed exact change: in deploy.yml's provider part, inside the android-emulator-runner script before run-android-e2e.sh runs the blackbox module (or in run-android-e2e.sh when MODULES=acceptance-android-blackbox), run `adb push tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk /data/local/tmp/earlier-app-debug.apk`. Then remove it from 'Decided by standing answer' and list it under Open questions, so the task waits for the fast-lane change."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-5.3.1, TC-5.3.2; EarlierAppRule.kt:25-29"
+      text: "No step places the earlier APK on the device. deploy.yml:367-392 builds and caches it on the runner only (tests/acceptance-android-blackbox/build/earlier-app), and run-android-e2e.sh pushes nothing. The tests can't run until a COMP-11 change does that. A test task may change acceptance-test paths only (check_change.py rule 2), so this task can't fix it."
+      suggestion: "The fast-lane change of Q-TASK-20-1 (see F-1)."
+      waits_on: Q-TASK-20-1
+    - id: F-3
+      severity: minor
+      about: "TC-5.1.1 (ProviderSignInE2eTest.kt:314), TC-5.3.1 (EarlierAppBlackboxE2eTest.kt:30)"
+      text: "Both tests accept the notice step when it appears. The Given is an account that has already accepted the notice. If the step appears for such an account by mistake, the test hides it instead of failing. Other provider tests do reset these accounts (ProviderSignInE2eTest.kt:284, ProviderSignUpLoginE2eTest.kt:36), so this matches the existing TST-004 pattern."
+      suggestion: "Optionally restore the Given in a fixture (mark the notice accepted through the helper) and assert that no notice step appears."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-5.1.1 Given"
+      text: "The case's address is https://fiare.app/app (no slash), read as the dev one. The test opens DevStack.APP_URL, which per ARCH-007 §3.1 is the app address (/app/). The 301 from /app is proven by other cases, so this is fine."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Q-TASK-20-2"
+      text: "Q-TASK-20-2 does match SA-7: putting the web cases into ProviderSignInE2eTest is an internal layout choice, and it keeps them in the provider part without changing provider-tests.txt."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

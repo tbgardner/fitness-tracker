@@ -1,0 +1,66 @@
+id: REV-TASK-5-r2
+type: review
+task: PLAN-007/TASK-5
+change_request: "pull request #981"
+commit: "b7ddab317ee8c10f7dc4ac414daa294f07e53d7f"
+round: 2
+date: 2026-12-28
+packet: "814a6eb98e64338972812f7fdcf502f02224a3a92d7ddcaa70242a18854b218e"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance: []
+  findings:
+    - id: F-6
+      severity: note
+      about: "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/support/ProdBrowser.kt:90-91"
+      text: >-
+        servesWebApp matches the entry script only in the form src="...app.js" with double quotes. That is exactly what
+        app/src/wasmJsMain/resources/index.html:16 has today, and the smoke test reads that file
+        (ProdHomeLayoutSmokeE2eProdTest.kt:31-32). So if the entry script's form changes, the smoke test fails first
+        and points at the helper. A single-quoted or unquoted src would not match. No change is needed now.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/support/ProdBrowser.kt:55"
+      text: >-
+        The KDoc of seesHeading(level) says "a level-1 heading", but the function takes any level. This is a wording
+        fix only.
+      suggestion: "Say \"a heading of [level]\"."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-5-1"
+      text: >-
+        Carried over from round 1. Option A (root-app stays the default of ProdStandIn.Layout.configured, and the move's
+        task flips it) fits ARCH-007 §13 and keeps TST-003 TC-1.1.1 unchanged. Since F-2 is fixed, the switch now works
+        from Gradle. The human should still confirm it.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3

@@ -1,0 +1,38 @@
+id: GATE-PLAN-007-v3-r1
+type: gate
+artifact: PLAN-007
+version: 3
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: planning@10
+outcome: approve
+summary: v3 is a revision from TASK-22's Q-TASK-22-1, and it is the smallest change that answers it. Only TASK-22's definition_of_done
+  item 2, TASK-24's definition_of_done, the header and the changelog change. Parents, scope, coverage, tests, dependencies
+  and numbering stay the same as in v2. The three-browser proof that D-8 needs still runs before prod. TASK-22 now checks
+  Chromium plus a header probe in three browsers against the stand-in, and the full Firefox and WebKit run is TASK-24's release
+  matrix against dev, which runs before the production step. That matches ARCH-007 D-8 (Consequences), the §13 risk row and
+  TST-007's release matrix. No test case checks less than before. There is no new cost, account, secret or production step.
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TASK-24 / runbooks/TASK-24.md step 5
+  text: TASK-24's new definition_of_done item says no browser shows a policy message during the release matrix against dev
+    with the D-8 headers deployed. Runbook step 5 doesn't yet tell the human to make sure the newest dev deployment carries
+    the headers, or where to see the console messages of each browser (the matrix's artifacts, or opening the site in each
+    browser).
+  fix: 'Optional. In a later Plan version, or when TASK-24 is done, add one line to step 5: check that the newest dev deployment
+    has the D-8 headers, and look for policy messages in the matrix artifacts or in each browser''s console.'
+- id: G-2
+  severity: note
+  where: changelog v3
+  text: 'The Q-TASK-22-1 question and its answer live in TASK-22''s change request, not in this repository. I judged the answer
+    from the changelog and the commit: option (a), with the three-browser proof in the release matrix. Both stay inside ARCH-007
+    v1 and TST-007 v2. .github/workflows/release-matrix.yml runs the e2e-browser job against dev in chromium, firefox, webkit
+    and msedge, so TASK-24''s new item can be met.'
+  fix: None needed.
+earlier_findings: []
+needs_human: null

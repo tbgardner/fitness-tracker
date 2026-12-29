@@ -13,10 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.app.auth.AuthFlow
+import io.github.tbgardner.fitness.app.auth.LocalNoticeRequired
 import io.github.tbgardner.fitness.app.auth.NoticeStep
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.auth.ProviderStart
 import io.github.tbgardner.fitness.app.auth.SigningInScreen
+import io.github.tbgardner.fitness.app.auth.isNoticeRequired
 import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
@@ -24,9 +26,9 @@ import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
 import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.app.workouts.asWorkoutServer
+import io.github.tbgardner.fitness.app.workouts.reporting
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiException
-import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -34,7 +36,10 @@ import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.auth.StorageChange
 import io.github.tbgardner.fitness.shared.draft.DraftStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
@@ -57,7 +62,9 @@ import kotlin.time.ExperimentalTime
  * opened by the return of the provider sheet (ARCH-004 D-7): the app shows "Signing you in" while it completes the sign-in, then
  * goes on as after any provider sign-in. [onProviderStart] tells the platform which screen a provider sign-in starts from, so
  * that a page that leaves can be brought back to it. [draftStore] keeps the drafts of workouts (ARCH-005 D-5), the platform's by
- * default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29).
+ * default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29). The web entry
+ * point emits on [storageChanges] when another tab may have changed the remembered login (ARCH-007 D-4): the client reads it
+ * again; a login that is gone ends the session as it is, and another user's login calls [onOtherUserLogin] (the page loads again).
  */
 @Composable
 fun App(
@@ -70,6 +77,8 @@ fun App(
     providerCallback: ProviderCallback? = null,
     onProviderStart: (fromSignUp: Boolean) -> Unit = {},
     draftStore: DraftStore = rememberDeviceDraftStore(),
+    storageChanges: Flow<Unit> = emptyFlow(),
+    onOtherUserLogin: () -> Unit = {},
 ) {
     CompositionLocalProvider(LocalDraftStore provides draftStore) {
         ProvideAppTheme {
@@ -81,10 +90,25 @@ fun App(
                             if (providerCallback?.startedFromSignUp == true) it.providerStarted(ProviderStart.SignUp)
                         }
                     }
+                val keeperOfSession = remember(cognitoClient) { KeeperOfSession() }
+                LaunchedEffect(cognitoClient, storageChanges) {
+                    storageChanges.collect {
+                        // Set in the same step that ends the session, so that it is known when the signed-in screens are left.
+                        when (cognitoClient.storageChanged()) {
+                            // Before any screen is left: a screen that is disposed writes its draft at once, and that other
+                            // tab's log-out has removed the drafts of the user.
+                            StorageChange.SignedOut -> keeperOfSession.keeper?.closeWithoutWriting()
+                            StorageChange.OtherUser -> onOtherUserLogin()
+                            StorageChange.Unchanged -> Unit
+                        }
+                    }
+                }
                 // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
                 val scope = rememberCoroutineScope()
                 val firstGate = if (providerCallback != null) ProviderGate.Completing else ProviderGate.None
                 var gate by remember(cognitoClient) { mutableStateOf(firstGate) }
+                // True when the app starts with a login already stored: that login is checked before the signed-in screens.
+                var restoring by remember(cognitoClient) { mutableStateOf(cognitoClient.session.value is SessionState.SignedIn) }
                 // Set before the sign-in starts, so that the session turning signed in never shows the shell first.
                 val gatedSignIn =
                     remember(providerSignIn) {
@@ -134,6 +158,24 @@ fun App(
                             )
                         }
                     }
+                    restoring -> {
+                        // A login remembered by the browser is checked before any screen of the account is drawn or any data is
+                        // asked for: a refused refresh ends the session first (CP-007/US-4.AC-5).
+                        ScreenFrame { SigningInScreen() }
+                        LaunchedEffect(cognitoClient) {
+                            // The session that ends from here on, without the app asking for it, has expired.
+                            sessionEnd.started()
+                            try {
+                                cognitoClient.accessToken()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                                // A client that can't answer: the screens ask again, as they always have.
+                            } finally {
+                                restoring = false
+                            }
+                        }
+                    }
                     gate == ProviderGate.Checking || gate == ProviderGate.Completing -> {
                         ScreenFrame { SigningInScreen() }
                         LaunchedEffect(session) {
@@ -143,7 +185,7 @@ fun App(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: ApiException) {
-                                if (e.status == FORBIDDEN && e.error?.code == ErrorCode.PRIVACY_NOTICE_REQUIRED) {
+                                if (e.isNoticeRequired()) {
                                     gate = ProviderGate.NoticeRequired
                                 } else {
                                     // On the app's scope: the session ending leaves this effect.
@@ -173,33 +215,52 @@ fun App(
                     else -> {
                         val userId = (session as SessionState.SignedIn).userId
                         // The keeper of the unfinished workout lives above the screens, one per signed-in user (ARCH-005 D-6).
-                        val keeper = remember(userId, draftStore) { WorkoutKeeper(userId, draftStore, apiClient.asWorkoutServer()) }
-                        DisposableEffect(keeper) { onDispose { keeper.close() } }
+                        // Any request of the signed-in screens answered 403 PRIVACY_NOTICE_REQUIRED puts the notice step in their
+                        // place, also after a start with a remembered login (ARCH-007 D-5, CP-007/US-4.AC-6).
+                        val noticeRequired: (Throwable) -> Unit = { if (it.isNoticeRequired()) gate = ProviderGate.NoticeRequired }
+                        val keeper =
+                            remember(userId, draftStore) {
+                                WorkoutKeeper(userId, draftStore, apiClient.asWorkoutServer().reporting { noticeRequired(it) })
+                            }
+                        DisposableEffect(keeper) {
+                            keeperOfSession.keeper = keeper
+                            onDispose {
+                                keeperOfSession.keeper = null
+                                keeper.close()
+                            }
+                        }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()
                             onDispose {}
                         }
                         // The shell has its own frame, so that its navigation stays outside the scrolling area.
-                        SignedInShell(
-                            apiClient = apiClient,
-                            allowWide = allowWide,
-                            keeper = keeper,
-                            onSignOut = {
-                                sessionEnd.askedByApp()
-                                scope.launch { cognitoClient.signOut() }
-                            },
-                            // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
-                            onAccountDeleted = { appleAccessRemoved ->
-                                sessionEnd.askedByApp()
-                                if (!appleAccessRemoved) sessionEnd.appleNoteDue()
-                                scope.launch { cognitoClient.signOut() }
-                            },
-                        )
+                        CompositionLocalProvider(LocalNoticeRequired provides noticeRequired) {
+                            SignedInShell(
+                                apiClient = apiClient,
+                                allowWide = allowWide,
+                                keeper = keeper,
+                                onSignOut = {
+                                    sessionEnd.askedByApp()
+                                    scope.launch { cognitoClient.signOut() }
+                                },
+                                // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
+                                onAccountDeleted = { appleAccessRemoved ->
+                                    sessionEnd.askedByApp()
+                                    if (!appleAccessRemoved) sessionEnd.appleNoteDue()
+                                    scope.launch { cognitoClient.signOut() }
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** The workout keeper of the signed-in screens that are shown now, for the step that ends the session (ARCH-007 D-4). */
+private class KeeperOfSession {
+    var keeper: WorkoutKeeper? = null
 }
 
 /** Where a provider sign-in stands once the session is signed in (ARCH-004 D-4). */
@@ -210,8 +271,6 @@ private enum class ProviderGate { None, Completing, Checking, NoticeRequired }
  * of the page; [startedFromSignUp] is the screen the sign-in started from, where a failure is shown.
  */
 class ProviderCallback(val startedFromSignUp: Boolean, val complete: suspend () -> AuthResult<AuthSuccess.SignedIn>)
-
-private const val FORBIDDEN = 403
 
 /**
  * getProfile failed for another reason than the notice: nobody is left signed in on a screen with no way on, so the session
