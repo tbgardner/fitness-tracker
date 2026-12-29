@@ -204,7 +204,7 @@ fun App(
                                 restKeeper.close()
                                 // The session ended by itself (it expired): the rest ends without a flash, its alert with it
                                 // (ARCH-006 D-1). Closing the app keeps the session, so a rest then goes on.
-                                if (cognitoClient.session.value !is SessionState.SignedIn) restKeeper.skip()
+                                if (cognitoClient.session.value !is SessionState.SignedIn) restKeeper.sessionEnded()
                             }
                         }
                         // A rest of a workout that the device no longer keeps is dropped, once both keepers have read the device.

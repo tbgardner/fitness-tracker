@@ -237,4 +237,44 @@ class RestKeeperRestTest {
         assertNull(store.read("u1").rest)
         assertEquals(1, alert.cancels)
     }
+
+    @Test
+    fun `workoutEnded ends the rest, empties the store and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.workoutEnded()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `dateMovedOut ends the rest, empties the store and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.dateMovedOut()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `dropMarked ends the rest, empties the store and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.dropMarked()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
+
+    @Test
+    fun `sessionEnded ends the rest, empties the store and cancels the alert`() = runTest {
+        val (keeper, store, alert) = running()
+        keeper.sessionEnded()
+        runCurrent()
+        assertNull(keeper.rest)
+        assertNull(store.read("u1").rest)
+        assertEquals(1, alert.cancels)
+    }
 }

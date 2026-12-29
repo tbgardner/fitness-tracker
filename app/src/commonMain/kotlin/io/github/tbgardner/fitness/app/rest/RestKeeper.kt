@@ -189,6 +189,18 @@ internal class RestKeeper(
         scope.launch { alertOrder.withLock { alert.cancel() } }
     }
 
+    /** The workout is saved or discarded: its rest ends without a flash (ARCH-006 D-1, CP-006/US-2.AC-8). */
+    fun workoutEnded() = skip()
+
+    /** The workout's date was moved out of the 12 hours: the rest ends (ARCH-006 D-1, CP-006/US-1.AC-6). */
+    fun dateMovedOut() = skip()
+
+    /** The next set was marked as a drop: the rest ends when that set is empty and goes on otherwise (CP-006/US-2.AC-7). */
+    fun dropMarked() = skip()
+
+    /** The session ended by itself: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-2.AC-8). */
+    fun sessionEnded() = skip()
+
     /**
      * Set [number] of [exerciseId] in [workoutId] was removed (UXD-006 §5): the rest after a set below it moves up with it, so
      * that the row stays under the same set. The rest after the removed set itself stays in its place.
