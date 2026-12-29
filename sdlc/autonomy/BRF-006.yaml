@@ -532,3 +532,18 @@ entries:
     is closed on PLAN-006/TASK-22''s change request (#1114) as resolved by FLC-104'
   link: '#1133 merged (f00d36e)'
   status: to_confirm
+- id: D-43
+  at: '2026-12-29T18:59:53Z'
+  kind: gate_approval
+  subject: FLC-105 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1–7 and the fastlane@3
+    Musts, and judged its change (git diff origin/epic/BRF-006...HEAD) the way the reviewer card asks. Type bug fits: CP-006
+    §2 says "Leaving a field" includes "closing the keyboard", and US-2.AC-1 starts the rest when the user leaves the field.
+    The app left the field only on the "Done" key. TC-3.6.2''s Android row is the case that fails before the fix, so no case
+    is missing and the PM''s approval is not needed. Every eligibility check holds. The diff touches only Controls.kt, KeyboardClosing.kt
+    (new) and KeyboardClosingTest.kt (new), all inside COMP-2/COMP-3, and does what `change` says and nothing more. No acceptance
+    test, text or layout changes. There is no cost, account, secret, identity or data change. I ran ktlintCheck, the 4 tests
+    of KeyboardClosingTest and the wasmJs and iOS-simulator compiles here: all passed. Approved.'
+  link: sdlc/reviews/gates/FLC-105-v1-r1.yaml
+  status: to_confirm
+  task: TASK-23

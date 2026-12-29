@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -353,15 +354,18 @@ fun LabelledField(
     errorMessage: String? = null,
     drawCaption: Boolean = true,
     enabled: Boolean = true,
-    // The "Done" key closes the keyboard and takes the cursor out of the field, which leaves it (ARCH-006 D-2).
+    // Closing the keyboard, with its "Done" key or in another way, takes the cursor out of the field, which leaves it (ARCH-006 D-2).
     leaveOnDone: Boolean = false,
 ) {
     val focusManager = LocalFocusManager.current
+    var hasCursor by remember { mutableStateOf(false) }
+    if (leaveOnDone && hasCursor) WhenKeyboardCloses { focusManager.clearFocus() }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .onFocusChanged { hasCursor = it.isFocused }
             // Without a drawn caption (a set's fields, under column headings) the label is the field's accessibility name.
             .then(if (drawCaption) Modifier.fieldName(label) else Modifier.semantics { contentDescription = label })
             .semantics { if (errorMessage != null) error(errorMessage) },

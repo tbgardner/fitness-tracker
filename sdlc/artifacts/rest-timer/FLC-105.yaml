@@ -1,0 +1,101 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-006/TASK-23's Q-TASK-23-901.
+
+id: FLC-105
+version: 1
+type: bug                  # closing the keyboard with Android's back key does not leave a set's field, so no rest starts (CP-006/US-2.AC-1)
+title: "Leave a set's field when the keyboard is closed, not only with its Done key"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-006/Q-TASK-23-901]
+origin: >
+  PLAN-006/TASK-23's Q-TASK-23-901, found by sdlc/run in the local tests on epic/BRF-006 at 63b8c25: the Android row of TST-006/TC-3.6.2
+  fails. The decision (hands-off mode): find out whether the code or the test is wrong against the approved case, and fix that one; a
+  test may never check less than its case.
+
+  The app is wrong, the test is right. The case's Given needs a rest. The test types 5 × 100 in set 1, closes the keyboard with
+  Android's back key and taps "Add set to Back Squat". CP-006 §2 defines "Leaving a field" as "Moving to another field or screen,
+  closing the keyboard, …", TC-2.1.1 names "closes the keyboard" as one of the ways, and CP-006/US-2.AC-1 starts the rest when the weight
+  field is left. The app leaves the field only on the keyboard's "Done" key (Controls.kt, leaveOnDone, PLAN-006/TASK-22). The back key
+  closes the keyboard and keeps the cursor in the field, and a tap on "Add set" doesn't move it, so no rest starts. The ui test of
+  TC-2.1.1 closes the keyboard with its "Done" action, so it can't see this; the review of TASK-16 noted that closing it with Back is
+  not proven at the ui level.
+
+  Measured on the local emulator (API 34) against the local stand-in, class RestComeBackBlackboxE2eTest (3 tests), on epic/BRF-006 at
+  8812738f, which has TASK-23's work (#1122, ffc7f14e) and FLC-104. Before the change: TC-3.6.2 fails with "the rest row "Rest, time
+  left" shows no time left"; the saved screen shows set 1 with 5 × 100, an empty set 2 and no rest. Both TC-2.2.2 tests pass. With the
+  change all three pass, in two runs out of two.
+
+  The whole Android black-box suite with the change: 26 tests, 6 fail, all of them also in the question's list. EarlierAppBlackboxE2eTest needs
+  an APK that the local run doesn't put on the device. The five tests of RestAlertBlackboxE2eTest (TC-5.1.2, TC-5.2.1) now fail with "0
+  notification(s) instead of 1": the app has no Android rest alert yet.
+
+  Not measured: iOS, where the shared code compiles, and Android versions other than API 34.
+created: 2026-12-29
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-006/US-2.AC-1, CP-006/US-3.AC-6]
+  rules: []
+  nfrs: []
+  test_cases: [TST-006/TC-3.6.2]    # its Android row fails before the fix, so no case is missing
+
+eligibility:
+  no_new_story_or_capability: true          # CP-006 §2 already says that closing the keyboard is leaving the field
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # ARCH-006 D-2 stays as it is: leaving a field runs the same one function
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one text field of the app
+
+artifact_changes: []
+
+task:
+  id: FLC-105/TASK-1
+  title: "Leave a set's field when the keyboard is closed, not only with its Done key"
+  type: mobile
+  executor: agent
+  size: S
+  review: two_ai             # hands-off run mode (Review rule 6)
+  covers: [CP-006/US-2.AC-1, CP-006/US-3.AC-6]
+  tests: [TST-006/TC-3.6.2]
+  writes_tests: []
+  components: [COMP-2, COMP-3]              # app/src/commonMain and commonTest, which both own
+  context:
+    - "CP-006 §2, \"Leaving a field\""
+    - "CP-006/US-2.AC-1, CP-006/US-3.AC-6"
+    - "ARCH-006 §4 D-2"
+    - "TST-006 TC-2.1.1, TC-3.6.2"
+    - "PLAN-006/TASK-22, PLAN-006/TASK-23"
+  change: >
+    In app/src/, package io.github.tbgardner.fitness.app:
+
+    1. commonMain, ui/KeyboardClosing.kt (new): WhenKeyboardCloses calls its argument when the keyboard goes from shown to not shown
+    while the app's window is in front. It reads the height that the keyboard takes from the window (WindowInsets.ime) and whether the
+    window has the focus. The rule itself is the small class KeyboardClosing: a keyboard that is still to come was not closed, and
+    neither was one that goes because the window is no longer in front (the app's pause already handles that).
+
+    2. commonMain, ui/Controls.kt, LabelledField: a field with leaveOnDone (the reps and weight fields of a set, no other field)
+    remembers whether it has the cursor and, while it has it, uses WhenKeyboardCloses to clear the focus. That is what its "Done" key
+    already does. The comment on leaveOnDone says so.
+
+    3. commonTest, KeyboardClosingTest.kt (new): four tests of the rule.
+
+    What follows from leaving the field is unchanged and now also happens after the back key: the set is finished and its rest starts
+    (ARCH-006 D-2), the next empty set appears (CP-005/US-2.AC-1), and the draft is written. In a saved workout only the last two apply.
+
+    Unchanged: every acceptance test, its data and its assertions; every other text field; the "Done" key; "Add set"; texts and layout.
+  definition_of_done:
+    - "The diff outside this record is Controls.kt, KeyboardClosing.kt and KeyboardClosingTest.kt; no acceptance test changes"
+    - "The Android test of TC-3.6.2 in RestComeBackBlackboxE2eTest failed before the change and passes after it, on the local emulator against the local stand-in; both TC-2.2.2 tests still pass"
+    - "KeyboardClosingTest and the app's other tests pass; the ui level has no failure that it doesn't have without the change"
+    - "ktlintCheck and the sdlc validators pass"
+    - "On epic/BRF-006 with this change, the local tests that sdlc/run starts for TASK-23 report no failure of TC-3.6.2, or one for another reason than a rest that didn't start"
+    - "Q-TASK-23-901 is closed on PLAN-006/TASK-23's change request (#1122) as resolved by FLC-105"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-29 }   # always
+  # pm: not needed for a bug whose case exists
+
+links:
+  reviews: []
+  release: null
