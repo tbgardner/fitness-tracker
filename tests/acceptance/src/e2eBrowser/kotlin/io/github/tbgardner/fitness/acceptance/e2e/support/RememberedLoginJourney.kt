@@ -9,6 +9,9 @@ import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkoutExercise
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.regex.Pattern
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -37,14 +40,18 @@ private fun appAddress(): String = DevStack.APP_URL.trimEnd('/')
 /** The key of the stored end of a login (ARCH-007 §3.1, "The remembered login"). */
 private const val STORED_END_KEY = "fitness.auth.endsAt"
 
-/** One workout of [workout] dated [isoDate], logged through the acceptance helper (TST-007 test_data). The account was prepared before. */
+/**
+ * One workout of [workout] dated [isoDate], logged through the acceptance helper (TST-007 test_data). The account was prepared before.
+ * It is logged at the start of the day, in the time zone the browser has too: the API refuses a time in the future, so a later hour of
+ * today would fail in every run before that hour.
+ */
 suspend fun Accounts.logWorkoutOn(email: String, password: String, isoDate: String, workout: DotWorkout) {
     helper.logWorkout(
         email,
         password,
         HelperWorkout(
-            dateTime = "${isoDate}T10:00",
-            offset = "+00:00",
+            dateTime = "${isoDate}T00:00",
+            offset = LocalDate.parse(isoDate).atStartOfDay(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("xxx")),
             exercises = listOf(HelperWorkoutExercise(workout.exerciseId, listOf(HelperSet(5, 100.0)))),
         ),
     )
