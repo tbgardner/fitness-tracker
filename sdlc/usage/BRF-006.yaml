@@ -3028,3 +3028,183 @@ entries:
   cost: 0.8135328
   unit: usd_estimate
   outcome: done
+- kind: agent
+  at: '2026-12-29T12:53:51Z'
+  phase: implementation
+  subject: BRF-006
+  round: null
+  role: coder@7
+  runtime: Claude Code 2.1.358
+  packet: 3727a2ef19b9ae50835e1674e584fd7440d53d06abaa19986bb82910aa73e015
+  duration_s: 72
+  models:
+    claude-sonnet-5-5:
+      input: 31
+      output: 6307
+      cache_read: 762851
+      cache_write: 47451
+  cost: 0.32922109999999993
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T13:10:01Z'
+  phase: implementation
+  subject: BRF-006
+  round: null
+  role: coder@7
+  runtime: Claude Code 2.1.358
+  packet: 94cf7903f8528bed560c487a44347f6b74cdeff6ab9912178e2734161eef1fda
+  duration_s: 85
+  models:
+    claude-sonnet-5-5:
+      input: 40
+      output: 7027
+      cache_read: 1301253
+      cache_write: 70328
+  cost: 0.4817873
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T13:21:43Z'
+  phase: implementation
+  subject: BRF-006
+  round: null
+  role: coder@7
+  runtime: Claude Code 2.1.358
+  packet: 3108f93c871719cc9a40bf429435d9d06b52fa901c6a234ac677b75f55ae6907
+  duration_s: 121
+  models:
+    claude-sonnet-5-5:
+      input: 51
+      output: 7146
+      cache_read: 1647006
+      cache_write: 68445
+  cost: 0.5100426
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T16:39:07Z'
+  phase: review
+  subject: BRF-006
+  round: null
+  role: reviewer@9
+  runtime: Claude Code 2.1.358
+  packet: aa92951918760345404eaccce30817abefdc92e03fc833e8f0642864a9521682
+  duration_s: 88
+  models:
+    claude-opus-5-5:
+      input: 28
+      output: 5955
+      cache_read: 694899
+      cache_write: 60604
+  cost: 0.7430237999999999
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T16:40:36Z'
+  phase: implementation
+  subject: BRF-006
+  round: null
+  role: coder@7
+  runtime: Claude Code 2.1.358
+  packet: 0c463b618421d72f36965212f478ca3fac604a084f0ec85a6a4b87c7b528d87c
+  duration_s: 88
+  models:
+    claude-sonnet-5-5:
+      input: 34
+      output: 5550
+      cache_read: 795803
+      cache_write: 42124
+  cost: 0.3036443000000001
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T17:00:41Z'
+  phase: implementation
+  subject: BRF-006
+  round: null
+  role: coder@7
+  runtime: Claude Code 2.1.358
+  packet: 92a855ff5e31a847d5bddc9b8864cf51c844a27c10c281bc8ff979bfc1f17a90
+  duration_s: 465
+  models:
+    claude-sonnet-5-5:
+      input: 83
+      output: 20668
+      cache_read: 3443565
+      cache_write: 106951
+  cost: 0.9790065
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T17:24:41Z'
+  phase: review
+  subject: BRF-006
+  round: null
+  role: reviewer@9
+  runtime: Claude Code 2.1.358
+  packet: fc699d77487cc6d5dd466f9a5cb67e63dd485804461e3640f1dc954082ec1dd0
+  duration_s: 91
+  models:
+    claude-opus-5-5:
+      input: 38
+      output: 6529
+      cache_read: 1150715
+      cache_write: 68698
+  cost: 0.910459
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T18:05:55Z'
+  phase: fastlane
+  subject: PLAN-006/TASK-22
+  round: null
+  role: fastlane@3
+  runtime: Claude Code 2.1.358
+  packet: 77efdf92e09eb7670d683cd99894974bea5f4fd4260de6b00465fa6325575dd1
+  duration_s: 802
+  models:
+    claude-opus-5-6:
+      input: 40
+      output: 19030
+      cache_read: 2610930
+      cache_write: 181468
+  cost: 2.3546899999999997
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T18:07:16Z'
+  phase: fastlane
+  subject: PLAN-006/TASK-22
+  round: null
+  role: gate-reviewer@3
+  runtime: Claude Code 2.1.358
+  packet: b4bae4d601c0b49ac1eaba8bb91246ac9587ce0f918bf4a24312fb504d663af2
+  duration_s: 62
+  models:
+    claude-opus-5-5:
+      input: 16
+      output: 3989
+      cache_read: 292842
+      cache_write: 35615
+  cost: 0.4233324
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-29T18:08:28Z'
+  phase: fastlane
+  subject: PLAN-006/TASK-22
+  round: null
+  role: gate-reviewer@3
+  runtime: Claude Code 2.1.358
+  packet: 21059979a3cc59a1a8ada39b4e76d14ae5fef21460313d7f3783734aa6f6abd3
+  duration_s: 72
+  models:
+    claude-opus-5-5:
+      input: 21
+      output: 5387
+      cache_read: 441997
+      cache_write: 41450
+  cost: 0.5278233999999999
+  unit: usd_estimate
+  outcome: done

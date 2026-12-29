@@ -521,3 +521,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-22
+- id: D-42
+  at: '2026-12-29T18:20:15Z'
+  kind: flc_done
+  subject: FLC-104
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is RestRow.kt
+    only; no test, data, assertion or tolerance changes; Both TC-2.2.2 tests of RestComeBackBlackboxE2eTest failed before
+    the change and pass after it, on the local emulator against the local stand-in; ktlintCheck and the sdlc validators pass;
+    On epic/BRF-006 with this change, the local tests that sdlc/run starts for TASK-22 report no failure of TC-2.2.2; Q-TASK-22-901
+    is closed on PLAN-006/TASK-22''s change request (#1114) as resolved by FLC-104'
+  link: '#1133 merged (f00d36e)'
+  status: to_confirm
