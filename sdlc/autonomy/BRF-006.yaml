@@ -389,3 +389,39 @@ entries:
     human-review component. TASK-23 is not merged. Round 1''s G-1 is resolved. Approve.'
   link: sdlc/reviews/gates/PLAN-006-v4-r2.yaml
   status: to_confirm
+- id: D-33
+  at: '2026-12-29T06:02:13Z'
+  kind: decision
+  subject: PLAN-006/TASK-16
+  text: '(agent) **Q-TASK-16-2** (status: answered, blocking: no): how a test closes the keyboard in TC-2.1.1. Options: the
+    field''s IME "Done" action, a tap outside the fields, or the Back key. Pick: IME "Done" via `performImeAction()`. It is
+    the only closing action the Compose test API can send to a field. A tap outside or the Back key doesn''t clear focus in
+    Compose, so those tests could never pass. Consequence: the implementing task must give the fields a Done action and treat
+    it as leaving the field. Today the field has `ImeAction.Default`, so the test fails with "Failed to perform IME action".'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1110
+  status: to_confirm
+- id: D-34
+  at: '2026-12-29T06:02:13Z'
+  kind: decision
+  subject: PLAN-006/TASK-16
+  text: 'Q-TASK-16-1: - **Q-TASK-16-1 (remove set in a new workout) stays open and blocking.** TC-2.8.2 needs a control that
+    doesn''t exist in a new workout. Adding it is a change to the Plan, and possibly the Change proposal. Both options below
+    are Plan changes. I can''t make that choice inside this task. - **Recommended: add the control.** The implementing task
+    adds "Remove <exercise> set <n>" to new workouts, and the Plan gives that to a task. The test already uses this label.
+    - **Alternative: change the case.** The test-design agent would rewrite TC-2.8.2 to start from an edited saved workout.
+    That breaks CP-006'' — decided: Keep TC-2.8.2 and its test as written in commit 918839d5, including the existing label
+    "Remove Back Squat set 2". Close Q-TASK-16-1 as answered; TASK-16 changes nothing more. PLAN-006/TASK-23, which already
+    owns TC-2.8.2 in COMP-2/COMP-3, adds the control: in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt
+    it stops setting onRemoveSet (line 413) and onRemove (line 424) to null when existing == null, so a new (current) workout
+    shows the existing remove-set and remove-exercise buttons with their existing labels and behaviour. The drop rule for
+    removals (ARCH-005 D-3) and draft keeping work as they do for edited workouts. Removing the set that started the rest
+    leaves the rest running, and "Skip" ends it (CP-006 US-2 edge cases, UXD-006 §5, ARCH-006 D-1). No new screen text.. Why:
+    The approved CP-006 (US-2 edge cases, BR-1), UXD-006 §5 and ARCH-006 D-1 all expect a set or exercise to be removable
+    in a current workout, which is a new workout. Only the code is missing it. The Plan already gives TC-2.8.2 to TASK-23
+    in the app components, and its definition of done makes it pass. So no artifact needs a new version. Rejected: Rewriting
+    TC-2.8.2 to start from an edited saved workout breaks the case: a saved workout is never current under CP-006/BR-1, so
+    no rest would run. A Plan change that moves the control to another task is a bigger change than needed: TASK-23 already
+    has the case, the components and the definition of done.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1110
+  status: to_confirm
+  risk: unsettled question
