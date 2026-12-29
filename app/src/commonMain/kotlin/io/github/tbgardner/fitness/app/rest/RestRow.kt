@@ -1,0 +1,111 @@
+@file:OptIn(ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.app.rest
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.tbgardner.fitness.app.LocalClock
+import io.github.tbgardner.fitness.app.ui.theme.AppTextStyle
+import io.github.tbgardner.fitness.app.ui.theme.AppTheme
+import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
+import io.github.tbgardner.fitness.shared.rest.Rest
+import io.github.tbgardner.fitness.shared.rest.remainingSeconds
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/** The words of the rest row (ARCH-006 §3.2). */
+internal object RestRowLabels {
+    const val TIME_LEFT = "Rest, time left"
+}
+
+/** How often the screen reads the time again: the time left is always the end moment minus now (ARCH-006 D-1), never counted down. */
+private const val TICK_MS = 100L
+
+/** The time of now, read from the app's clock again every [TICK_MS] while the caller is on screen. */
+@Composable
+internal fun rememberNow(): Instant {
+    val clock = LocalClock.current
+    var now by remember { mutableStateOf(clock.now()) }
+    LaunchedEffect(clock) {
+        while (true) {
+            now = clock.now()
+            delay(TICK_MS.milliseconds)
+        }
+    }
+    return now
+}
+
+/** The part of the line that is left: the time left over the rest's length, between 0 and 1. */
+internal fun lineLeft(rest: Rest, now: Instant): Float {
+    val total = rest.lengthSeconds * 1000f
+    if (total <= 0f) return 0f
+    return ((rest.endsAt - now).inWholeMilliseconds / total).coerceIn(0f, 1f)
+}
+
+/**
+ * The rest row (UXD-006 §3, ARCH-006 §3.2): a thin line at the top edge that shrinks to the left, and the time left as "m:ss",
+ * rounded up, over the full width of its card. The group "Rest, time left" carries the time as its value.
+ */
+@Composable
+internal fun RestRow(rest: Rest, modifier: Modifier = Modifier) {
+    // The row opens one frame after the tap that left the field has done its work, so that a tap on the next set's field reaches that
+    // field and not what the row moved there (UXD-006 §5). The rest itself runs from its start moment.
+    var open by remember(rest.startedAt) { mutableStateOf(false) }
+    LaunchedEffect(rest.startedAt) {
+        withFrameNanos {}
+        open = true
+    }
+    if (!open) return
+    val now = rememberNow()
+    val left = rest.remainingSeconds(now)
+    val text = restTimeText(left)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(AppTheme.restTimerRowHeight)
+            .background(AppTheme.restTimerRowFill)
+            .semantics(mergeDescendants = true) {
+                contentDescription = RestRowLabels.TIME_LEFT
+                stateDescription = text
+            },
+    ) {
+        Box(Modifier.fillMaxWidth().height(AppTheme.restTimerProgressHeight).background(AppTheme.restTimerProgressTrack)) {
+            Box(Modifier.fillMaxWidth(lineLeft(rest, now)).fillMaxHeight().background(AppTheme.restTimerProgressFill))
+        }
+        BasicText(
+            text,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+            style = restTimeStyle().toTextStyle(AppTheme.text),
+        )
+    }
+}
+
+private fun restTimeStyle() = AppTextStyle(
+    role = AppTheme.restTimerTimeFamily,
+    size = AppTheme.restTimerTimeSize,
+    weight = AppTheme.restTimerTimeWeight,
+    lineHeight = (AppTheme.restTimerTimeSize.value * AppTheme.restTimerTimeLineHeight).sp,
+    upperCase = false,
+    tracking = 0.sp,
+)

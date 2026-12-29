@@ -14,9 +14,11 @@ import io.github.tbgardner.fitness.shared.api.RestTimerInputDto
 import io.github.tbgardner.fitness.shared.rest.PendingRestChanges
 import io.github.tbgardner.fitness.shared.rest.PendingRestTime
 import io.github.tbgardner.fitness.shared.rest.PendingTimer
+import io.github.tbgardner.fitness.shared.rest.Rest
 import io.github.tbgardner.fitness.shared.rest.TimerStore
 import io.github.tbgardner.fitness.shared.rest.UserTimer
 import io.github.tbgardner.fitness.shared.rest.restTimeOf
+import io.github.tbgardner.fitness.shared.rest.startRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -87,12 +89,18 @@ internal class RestKeeper(
     private val clock: Clock,
     // The app's scope, which outlives the signed-in screens, so that a clear at "Log out" is not cancelled with them.
     private val scope: CoroutineScope,
+    // The rest alert of ARCH-006 §3.1: scheduled, replaced and cancelled with the rest.
+    private val alert: RestAlert = UnavailableRestAlert,
 ) {
     private var copy by mutableStateOf<RestSettingsDto?>(null)
     private var pending by mutableStateOf(PendingRestChanges())
 
-    // Of the account's timer data, the part that belongs to the rest itself: kept as it was read (a later task fills it).
+    // Of the account's timer data, the part the rest keeper's settings half doesn't write: kept as it was read.
     private var kept: UserTimer = UserTimer()
+
+    // The one rest of the account on this device (ARCH-006 D-1, CP-006/BR-2); written to the store at every change.
+    private var current by mutableStateOf<Rest?>(null)
+    private val alertOrder = Mutex()
 
     // Counts the answers to a change: a read that began before one must not replace the newer copy.
     private var answers = 0
@@ -132,6 +140,21 @@ internal class RestKeeper(
         return restTimeOf(exerciseId, ownTimes, predefined)
     }
 
+    /** The rest that is running or over, or null. The screen shows its end moment minus now (ARCH-006 D-1). */
+    val rest: Rest? get() = current
+
+    /**
+     * A set was finished (ARCH-006 D-2, CP-006/BR-2): a rest with the rest time of [exerciseId] starts at [now], the set time, and
+     * replaces the one before it. Its alert replaces the alert scheduled before.
+     */
+    fun start(workoutId: String, exerciseId: String, exerciseName: String, setNumber: Int, now: Instant) {
+        if (cleared) return
+        val rest = startRest(workoutId, exerciseId, exerciseName, setNumber, restTimeOf(exerciseId), now)
+        current = rest
+        persist()
+        scope.launch { alertOrder.withLock { alert.schedule(rest.endsAt, rest.exerciseName) } }
+    }
+
     /** The copy of the last answer of the server, or null on a device that has none. */
     val lastAnswer: RestSettingsDto? get() = copy
 
@@ -144,6 +167,7 @@ internal class RestKeeper(
         // What was changed before the read finished stays over what was kept.
         if (copy == null) copy = timer.settings
         if (pending.timer == null && pending.times.isEmpty()) pending = timer.pending
+        if (current == null) current = timer.rest
         ready = true
         startSender()
         refresh()
@@ -185,6 +209,10 @@ internal class RestKeeper(
         copy = null
         pending = PendingRestChanges()
         kept = UserTimer()
+        if (current != null) {
+            current = null
+            scope.launch { alertOrder.withLock { alert.cancel() } }
+        }
         scope.launch { order.withLock { store.clear(userId) } }
     }
 
@@ -211,7 +239,7 @@ internal class RestKeeper(
         scope.launch {
             order.withLock {
                 // Written from the state of the moment the lock is held, so that a late write never replaces a newer one.
-                if (!cleared) store.write(userId, kept.copy(settings = copy, pending = pending))
+                if (!cleared) store.write(userId, kept.copy(settings = copy, pending = pending, rest = current))
             }
         }
     }
