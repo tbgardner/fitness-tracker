@@ -16,6 +16,7 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.LocalSystemTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.SystemTheme
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.LifecycleOwner
 import io.github.tbgardner.fitness.app.App
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.resources.Res
@@ -134,13 +136,18 @@ fun ComposeUiTest.setAppContent(
     draftStore: DraftStore? = null,
     timerStore: TimerStore? = null,
     restAlert: RestAlert? = null,
+    lifecycleOwner: LifecycleOwner? = null,
 ) {
     setContent {
-        AppWindow(cognito, api, widthDp, allowWide, clock, timeZone, appearance, heightDp, uriHandler, draftStore, timerStore, restAlert)
+        AppWindow(
+            cognito, api, widthDp, allowWide, clock, timeZone, appearance, heightDp, uriHandler, draftStore, timerStore, restAlert,
+            lifecycleOwner,
+        )
     }
 }
 
 /** What [setAppContent] shows, so that [RestartableApp] can show it again in a new composition. */
+@Suppress("DEPRECATION")
 @Composable
 internal fun AppWindow(
     cognito: CognitoClient,
@@ -155,10 +162,13 @@ internal fun AppWindow(
     draftStore: DraftStore? = null,
     timerStore: TimerStore? = null,
     restAlert: RestAlert? = null,
+    lifecycleOwner: LifecycleOwner? = null,
 ) {
     val system = if (appearance == DeviceAppearance.Light) SystemTheme.Light else SystemTheme.Dark
     val handler = uriHandler ?: LocalUriHandler.current
-    CompositionLocalProvider(LocalSystemTheme provides system, LocalUriHandler provides handler) {
+    // The lifecycle a case moves (DeviceLifecycle), when it gives one; else the platform's own.
+    val owner = lifecycleOwner ?: LocalLifecycleOwner.current
+    CompositionLocalProvider(LocalSystemTheme provides system, LocalUriHandler provides handler, LocalLifecycleOwner provides owner) {
         if (widthDp == null) {
             AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert)
         } else {

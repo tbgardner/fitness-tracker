@@ -115,6 +115,9 @@ class RestartableApp(
     /** The rest alert of the device the app runs on. */
     val alert: FakeRestAlert get() = onDevice.alert
 
+    /** The lifecycle of the device the app runs on: the test puts the app in the background and brings it back. */
+    val lifecycle: DeviceLifecycle get() = onDevice.lifecycle
+
     /** Moves to another device, with stores of its own; the app must be closed. */
     fun switchTo(other: Device) {
         check(!isOpen) { "the app is open: close it first" }
@@ -152,6 +155,7 @@ class RestartableApp(
                             draftStore = run.device.drafts,
                             timerStore = run.device.timers,
                             restAlert = run.device.alert,
+                            lifecycleOwner = run.device.lifecycle,
                         )
                     }
                 }
