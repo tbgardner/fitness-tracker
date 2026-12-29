@@ -42,8 +42,7 @@ class RestComeBackE2eTest {
             sleepUntil(start + CLOSE_AFTER_MS)
             visitor.closeTab()
             sleepUntil(start + OPEN_AT_MS)
-            visitor.openAppInNewTab()
-            visitor.logIn(email, password)
+            visitor.openAppInNewTab() // the login is remembered: the app opens signed in
             visitor.seeSignedIn()
             visitor.continueWorkout()
 
