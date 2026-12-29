@@ -389,3 +389,12 @@
 {"at": "2026-12-28T17:19:51Z", "subject": "TASK-37", "phase": "agent", "name": "reviewer", "seconds": 54.1, "brief": "BRF-006", "task": "PLAN-006/TASK-37", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-28T17:24:06Z", "subject": "TASK-37", "phase": "pipeline_wait", "name": "#1097", "seconds": 254.5, "brief": "BRF-006", "task": "PLAN-006/TASK-37", "result": "pass"}
 {"at": "2026-12-28T17:33:07Z", "subject": "PLAN-006", "phase": "branch_wait", "name": "epic/BRF-006 after 647627a", "seconds": 532.1, "brief": "BRF-006", "task": "PLAN-006/TASK-37"}
+{"at": "2026-12-28T17:34:08Z", "subject": "Records: PLAN-006/TASK-37 (#1099)", "phase": "pipeline_wait", "name": "#1099", "seconds": 53.4, "brief": "BRF-006", "task": "PLAN-006/TASK-37", "result": "pass"}
+{"at": "2026-12-29T02:31:25Z", "subject": "TASK-16", "phase": "agent", "name": "implementation-test", "seconds": 2.0, "brief": "BRF-006", "task": "PLAN-006/TASK-16", "work": "answers", "result": "fail"}
+{"at": "2026-12-29T02:31:35Z", "subject": "TASK-16", "phase": "agent", "name": "implementation-test", "seconds": 1.0, "brief": "BRF-006", "task": "PLAN-006/TASK-16", "work": "implementation", "result": "fail"}
+{"at": "2026-12-29T04:54:32Z", "subject": "TASK-16", "phase": "agent", "name": "implementation-test", "seconds": 12.4, "brief": "BRF-006", "task": "PLAN-006/TASK-16", "work": "answers", "result": "pass"}
+{"at": "2026-12-29T04:55:00Z", "subject": "TASK-16", "phase": "agent", "name": "planning", "seconds": 26.0, "brief": "BRF-006", "task": "PLAN-006/TASK-16", "work": "planning", "result": "pass"}
+{"at": "2026-12-29T04:56:46Z", "subject": "PLAN-006", "phase": "agent", "name": "gate-reviewer", "seconds": 90.6, "brief": "BRF-006", "task": "PLAN-006/TASK-16", "work": "planning", "result": "pass"}
+{"at": "2026-12-29T04:57:18Z", "subject": "TASK-16", "phase": "agent", "name": "planning", "seconds": 31.1, "brief": "BRF-006", "task": "PLAN-006/TASK-16", "work": "planning", "result": "pass"}
+{"at": "2026-12-29T04:57:51Z", "subject": "TASK-16", "phase": "agent", "name": "planning", "seconds": 24.5, "brief": "BRF-006", "task": "PLAN-006/TASK-16", "work": "planning", "result": "pass"}
+{"at": "2026-12-29T05:37:59Z", "subject": "PLAN-006", "phase": "agent", "name": "gate-reviewer", "seconds": 167.2, "brief": "BRF-006", "work": "planning", "result": "pass"}

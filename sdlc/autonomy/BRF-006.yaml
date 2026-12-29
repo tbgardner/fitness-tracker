@@ -375,3 +375,17 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1097
   status: to_confirm
   risk: sensitive code
+- id: D-32
+  at: '2026-12-29T05:37:59Z'
+  kind: gate_approval
+  subject: PLAN-006 v4
+  text: 'approved by the AI gate in place of the tech_lead: PLAN-006 v4 is a revision from TASK-16''s Q-TASK-16-1. The diff
+    from v3 (14b2b6c4..f7372560) changes only the header, TASK-23''s description, one new definition_of_done item for TASK-23,
+    the changelog entry, and the regenerated view. TASK-23 already owns TC-2.8.2 and holds COMP-2 and COMP-3, which own app/src/commonMain/**
+    with LogWorkoutScreen.kt in it. The code claim holds: LogWorkoutScreen.kt:446-463 sets onRemoveSet and onRemove to null
+    when existing == null. The behaviour is in the parents: CP-006''s US-2 edge case "Removing the set that started the rest:
+    the rest goes on, and Skip ends it" (a current workout is new by CP-006''s glossary and BR-1), TC-2.8.2, UXD-006 §5 and
+    ARCH-006 D-1 "Place". There is no new screen text, no new dependency, and no change to coverage, numbering, cost or any
+    human-review component. TASK-23 is not merged. Round 1''s G-1 is resolved. Approve.'
+  link: sdlc/reviews/gates/PLAN-006-v4-r2.yaml
+  status: to_confirm
