@@ -2,8 +2,8 @@
 id: ARCH-008
 type: architecture
 title: "Fiare — animations while the app is working"
-version: 2
-status: approved         # draft | in_review | approved | superseded
+version: 3
+status: in_review        # draft | in_review | approved | superseded
 parents:
   - id: CP-008
     version: 2           # must be an approved version
@@ -14,9 +14,9 @@ ui_components: [COMP-2, COMP-3, COMP-8]
 owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
-updated: 2026-12-28
-approved_by: "Tiberiu Gradinariu (tech lead, PM)"
-approved_at: 2026-12-28
+updated: 2026-12-29
+approved_by: null
+approved_at: null
 ---
 
 # Fiare — animations while the app is working — Architecture
@@ -25,9 +25,9 @@ approved_at: 2026-12-28
 Everything happens in the app's screens and in two web pages; the API, the database and the login service don't change. One small piece of common code decides when a sign is visible, one draws the barbell and one draws the moving shapes, and all 23 waits use them. The web app's start page and the page on the way to Apple or Google draw the same barbell with plain HTML and CSS, before the app itself runs. No new library, no new AWS resource, $0 of added cost.
 
 ## 2. Inputs and constraints
-- Change proposal: CP-008 v2 (parent Brief BRF-008 v1); screens: UXD-008 v1. Constraints carried forward: tests add no cost, reduced motion is respected, the web app's download grows by at most 1%.
-- **A delta on ARCH-001 to ARCH-007.** Components keep their IDs; there is no new one.
-- **Built on top of BRF-006 and BRF-007**, once both have landed. This Architecture is written against their code on 2026-12-28: BRF-007 moves the web app to `/app/`, adds the security headers and shows "Signing you in" while a remembered login is checked; BRF-006 changes the workout screen. The Plan checks the list of waits again on `main` before the first task.
+- Change proposal: CP-008 v2 (parent Brief BRF-008 v1); screens: UXD-008 v2. Constraints carried forward: tests add no cost, reduced motion is respected, the web app's download grows by at most 1%.
+- **A delta on ARCH-001 to ARCH-007 and ARCH-010.** Components keep their IDs; there is no new one.
+- **Built on top of BRF-006, BRF-007 and BRF-010**, once all three have landed. BRF-010 rebuilds the workout and exercise screens and gives them a top bar, on iPhones Apple's (ARCH-010/D-1). For the first two, this Architecture is written against their code on 2026-12-28, for BRF-010 against ARCH-010 v1: BRF-007 moves the web app to `/app/`, adds the security headers and shows "Signing you in" while a remembered login is checked; BRF-006 changes the workout screen. The Plan checks the list of waits again on `main` before the first task.
 - Constitution CON v3 applies without an exception. P-3: no new dependency; the animation classes are in the Compose version the app has. P-4: no business rule moves into a screen; BR-1 to BR-3 of CP-008 are rules of display and stand once, in [D-1](#d-1).
 
 ## 3. Components
@@ -47,6 +47,7 @@ Everything happens in the app's screens and in two web pages; the API, the datab
 | working sign | Draws the barbell in one of the sizes and colours of UXD-008-theme.yaml; still with reduced motion |
 | loading shape | A grey shape of a given size and corner; before the 300 ms it takes its place but isn't drawn |
 | button with a wait | The app's primary, provider and text buttons get one more state: working, with the words for it |
+| action of the top bar | The one action that a screen gives the bar (ARCH-010 §3.1) gets the same state: working, with the words for it |
 | announcement | Says a text once to screen readers ([D-5](#d-5)) |
 
 **Between the web page and the app:** the start page has two elements, `app`, which the app draws into, and `starting`, which holds the sign. The app removes `starting` when its first screen is drawn.
@@ -66,7 +67,7 @@ Only the rows this change adds; every other word stays. "Working" means that the
 | Forgot password | "Change password", working | "Changing password…" |
 | Notice step | "Continue", working | "Saving…" |
 | Notice step | "Already have an account? Log in with your email", working | "Logging out…" |
-| Create exercise | "Save", working | "Saving…" |
+| Create exercise | "Save", the check mark of the top bar, working | "Saving…": as the bar's title, in place of "Create exercise". The name of the check mark stays "Save" |
 | Delete workout, confirmation | "Confirm deletion", working | "Deleting…" |
 | Delete account, confirmation | "Confirm deletion", working | "Deleting…", until the login screen is there |
 | Profile | "Log out", working | "Logging out…" |
@@ -98,6 +99,7 @@ Only the rows this change adds; every other word stays. "Working" means that the
 ### <a id="d-3"></a>D-3: A button has three states: ready, busy, working
 - **Decision:** The shared buttons get an optional "working" with its words. Ready and busy look as today. Working keeps the button's fill dimmed and draws the sign and the words over it at full strength, so the dimming is applied to the fill and no longer to the whole button in this state. The button stays disabled from the press until the wait ends, so a second press reaches nothing ([CP-008/US-1.AC-5](CP-008.md#us-1-ac-5)); its size doesn't change.
   - A screen with several buttons remembers which one was pressed, so that only that one works and the others are only busy. Today they share one "busy".
+  - **"Save" of a new exercise** is the check mark of the top bar. Working, the sign takes the place of the check mark on the dimmed button. An icon has no words, so with reduced motion the bar's title shows them. On iPhones, where the bar is Apple's, the bar button shows a small view of its own meanwhile, which draws the five rectangles and moves them with iOS's own animations, from the same theme values: the shared drawing can't be laid over Apple's bar. The check mark of a workout itself needs no sign: saving leads to the calendar at once, and the card there has it.
   - On success the button stays working until the next screen is there: also after a deletion of the account, whose log-out follows, and after a verification, whose login follows.
 - **Alternatives:** A sheet over the whole screen (hides what the user did, and isn't "at the button"); the sign in place of the words (the words would be gone, and the button's width would jump).
 - **Consequences:** Every screen of §3.2 changes by a few lines.
@@ -130,6 +132,7 @@ Only the rows this change adds; every other word stays. "Working" means that the
 - **Decision:** Compose's test framework stops infinite animations while its clock runs by itself, so a test that waits until the screen is idle isn't held up; the ring in the day's cell already relies on that. The 300 ms run on the same test clock, so a test moves the clock and says exactly when a sign appears.
   - **Presence:** a fake login client or API that answers when the test says so; the clock is moved by 200, 300 and 500 ms.
   - **Movement:** one test for the sign and one for the shapes stop the clock from running by itself, take two pictures some hundred milliseconds apart and compare them; with reduced motion the two are equal. For this, reduced motion can be set from outside in tests.
+  - **Apple's bar:** the shared tests use the bar that the app draws, as in ARCH-010. A unit test in the iOS part holds the state and the values of the bar's sign, and the PM looks at it on the iPhone.
   - **The two web pages:** a browser test on the local stand-in delays the app's files, and the answer of the sign-in address. The same tests run in the usual deploy run, where the browser holds these answers back.
 - **Alternatives:** Real waits in end-to-end tests against dev (slow, unsteady, and they need the shared environment).
 - **Consequences:** The tests of this change need no round on dev beyond the usual ones.
@@ -185,7 +188,7 @@ No operation is added, changed or removed (`ARCH-008.openapi.yaml` is empty on p
 | dev | The usual end-to-end run after the merge | The web app and the pages, in the existing deploy run |
 | prod | Users | The same run after the approval. New builds for Android and iOS |
 
-Order of the work: (1) the theme blocks and the generator; (2) the clock, the sign, the shapes and the announcement; (3) the buttons and the log-out state; (4) the sign-in screens; (5) the loading shapes of each screen and the saving card; (6) the two web pages. Steps 3 to 6 don't depend on each other, apart from `App.kt`, which 3 and 4 both change. No secret and no console step.
+Order of the work: (1) the theme blocks and the generator; (2) the clock, the sign, the shapes and the announcement; (3) the buttons, the top bar's action and the log-out state; (4) the sign-in screens; (5) the loading shapes of each screen and the saving card; (6) the two web pages. Steps 3 to 6 don't depend on each other, apart from `App.kt`, which 3 and 4 both change. No secret and no console step.
 
 **Together with the Brief for the lock screen (BRF-009):** if both are built at the same time, both may change the workout screen; this Brief touches only the place of the previous performance and the loading of a saved workout there.
 
@@ -220,7 +223,8 @@ Order of the work: (1) the theme blocks and the generator; (2) the clock, the si
 | The web app draws into an element of its own instead of the page's body | Typing, scrolling or a browser test behaves differently | It is the first task of the web pages; the whole local browser suite runs on it before anything else is built on it |
 | Existing tests look at loading shapes or buttons right after a press | Tests fail that prove nothing wrong | Shapes keep their place from the first frame, and buttons keep their names; the ui suite runs after the clock and the buttons are in |
 | The browser stops the animation while it compiles the app | The sign stands still for a moment on slow computers | Only positions and opacity are animated ([D-6](#d-6)); looked at once with a slowed-down browser |
-| BRF-006 or BRF-007 changes once more before it lands | A wait is missed or has moved | The Plan's first task compares the list of BRF-008 §1 with `main` |
+| BRF-006, BRF-007 or BRF-010 changes once more before it lands | A wait is missed or has moved | The Plan's first task compares the list of BRF-008 §1 with `main` |
+| The sign in Apple's bar is drawn a second time, by iOS | It looks or moves differently from the other signs | All its values come from the theme; compared side by side in the demo on the iPhone |
 
 ## 14. Open questions
 None.
@@ -243,3 +247,4 @@ None.
 |---|---|---|---|
 | 1 | 2026-12-28 | AI (Claude, project thread) | Initial draft from CP-008 v1 and UXD-008 v1. Approved on a decision card in the project thread on 2026-12-28 |
 | 2 | 2026-12-28 | AI (Claude, project thread) | Parent CP-008 v1 → v2: a month is loaded again (D-1). D-8 and §11.2: the three e2e cases also run in the usual deploy run, as the strategy of TST-008 says. Two links in §8 that led nowhere are plain text. No other decision, component or text changed. Both follow from the approval of TST-008 on a decision card in the project thread on 2026-12-28; v1 was approved the same day |
+| 3 | 2026-12-29 | AI (Claude, project thread) | In line with ARCH-010, the new Log workout screen, which is built first: the action of the top bar gets the state working (§3.1, §3.2, D-3), on iPhones with a view in Apple's bar; its tests (D-8) and risk (§13). The other decisions are as approved in v1 and v2 on 2026-12-28 |

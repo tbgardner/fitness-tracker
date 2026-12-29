@@ -1,11 +1,11 @@
-# UXD-008-theme.yaml — the theme of UXD-008: UXD-006's theme with every value unchanged, plus `working_sign` and `loading_shape`,
+# UXD-008-theme.yaml — the theme of UXD-008: UXD-010's theme with every value unchanged, plus `working_sign` and `loading_shape`,
 # the drawing, sizes and timing of the two animations. The task that builds the sign brings these blocks into contracts/theme.yaml,
 # names the source in contracts/sources.yaml and extends .github/scripts/generate-theme.py with them.
 id: UXD-008-theme
 type: theme
-version: 1
-status: approved
-approved_by: "Tiberiu Gradinariu (PM)"
+version: 2
+status: in_review
+approved_by: null
 
 themes:                  # dark only (CP-002/BR-2)
   dark:
@@ -83,6 +83,28 @@ rest_timer:              # the rest row, the flash and the rest time of an exerc
   flash: { fill: surface, text: accent, count: 4, on_ms: 250, off_ms: 250 }   # the dark phase; 2 a second, 2 s in total (CP-006/US-4.AC-1)
   rest_time_chip: { height: 40, radius: 20, icon: 18 }                  # next to the exercise's name, in a 48 dp touch target
 
+workout_screen:          # the workout screen and the exercise screens (UXD-010); every colour is a role from above
+  margin: 8              # dp at each side, in place of the fixed 400 dp column
+  narrow_below: 400      # dp: a card narrower than this (a 360 dp phone, a column on the web) uses the values under `narrow`
+  card: { padding: 12, gap: 8, narrow: { padding: 8 } }
+  set_row: { height: 48, gap: 8, column_gap: 8, previous: 1.1, reps: 1, weight: 1, drop: 48, field_padding: 12, previous_size: 16, narrow: { column_gap: 6, previous: 1.25, field_padding: 6, previous_size: 15 } }   # dp, sp; previous, reps and weight are shares of the rest
+  remove_column: { width: 48, narrow: { previous: 1.55, reps: 0.8, weight: 1.05, previous_size: 14 } }   # the bin in the row: the wide layout and "Remove sets"
+  drop: { indent: 20, narrow: { indent: 16 }, line: 2, line_radius: 8, line_color: accent, frame: 2 }             # only the previous performance is indented; the fields stay in line
+  swipe: { reveal: 72, remove_from: 180, edge: 24, fill: error, icon: on_accent }         # dp: the bin's width, the way that removes at once, the edge left to the phone
+  closed_exercise: { padding: 12, gap: 12, sets_size: 14, icon: text_secondary }
+  alert: { width: 300, radius: 30, fill: surface_raised, button_height: 48, button: accent }   # Android and web; iPhones use iOS's own
+  icon: { bar: 24, row: 20, drop: 22, keyboard: 26, add_exercise: 28, stroke: 2, fill: text_muted, primary: accent, danger: error }   # each in a 48 dp touch target
+  top_bar:               # iPhones: the system draws the bar, its glass buttons and its menus; the background and the tint are ours
+    ios: { background: bar, border: border, tint: accent, title: text }   # solid; the glass is on the buttons and menus
+    android: { height: 56, fill: bar, border: border, title_size: 20, icon: text, save: accent }   # also a browser window below 1024 px
+  keyboard_bar: { height: 48, fill: bar, border: border, gap: 16 }   # close at the left; add and next at the right
+  add_set: { height: 48, radius: 12, fill: surface_raised, icon: accent }
+  add_exercise: { height: 56, radius: 20, border: 2, dash: text_muted, icon: accent }
+  undo: { height: 52, radius: 14, margin: 8, fill: text, text: on_accent, seconds: 10 }   # 8 dp above the keyboard bar, or above the bottom edge
+  hint: { width: 286, radius: 14, fill: accent, text: on_accent, size: 15, arrow: 16, cross: 22, min_height: 48 }   # the whole hint is the button that closes it
+  menu: { width: 248, entry_height: 52, radius: 12, fill: surface_raised, border: border }   # menus that the app draws itself
+  wide: { save_width: 72, menu_width: 48, height: 48 }                                    # bottom right of the workout, from 1024 px
+
 working_sign:            # "Loading the bar": the logo's barbell, whose plates slide on, stay, and come off again
   appears_after_ms: 300  # from the start of the wait (CP-008/BR-1); the saving card and the web download show it at once
   box: { width: 56, height: 32 }                        # the drawing's own units; it scales with the height below
@@ -94,9 +116,9 @@ working_sign:            # "Loading the bar": the logo's barbell, whose plates s
   slide: 9               # units a plate travels, from its own side, while it fades in; the same way back
   inner: { "on": [0.08, 0.20], "off": [0.84, 0.96] }    # from and to, as parts of the loop
   outer: { "on": [0.28, 0.42], "off": [0.72, 0.84] }
-  heights: { screen: 56, primary_button: 22, text_button: 20, provider_button: 20, card: 24 }   # dp/px
+  heights: { screen: 56, primary_button: 22, text_button: 20, icon_button: 16, provider_button: 20, card: 24 }   # dp/px
   gaps: { button: 10, card: 10, screen: 28 }            # dp/px between the sign and its words
-  colours: { screen: accent, card: accent, text_button: accent, red_text_button: error, primary_button: text, provider_button: "#FFFFFF" }
+  colours: { screen: accent, card: accent, text_button: accent, red_text_button: error, primary_button: text, icon_button: text, provider_button: "#FFFFFF" }
   dimmed_opacity: 0.4    # a control that waits, as every disabled control today; the sign and the pressed button's words keep full strength
 
 loading_shape:           # the grey shapes in the place of content, and the light band that passes over them

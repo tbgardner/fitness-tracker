@@ -1,21 +1,21 @@
 id: PLAN-008
 type: plan
 title: Fiare — animations while the app is working
-version: 1
-status: approved
+version: 2
+status: in_review
 parents:
   - id: ARCH-008
-    version: 2
+    version: 3
   - id: TST-008
-    version: 1
+    version: 2
   - id: UXD-008
-    version: 1
+    version: 2
 owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-28'
-updated: '2026-12-28'
-approved_by: Tiberiu Gradinariu (tech lead, PM)
-approved_at: 2026-12-29
+updated: '2026-12-29'
+approved_by: null
+approved_at: null
 milestones:
   - id: MS-1
     name: 'Walking skeleton: the two animations and the harnesses'
@@ -41,8 +41,8 @@ tasks:
     review: two_ai
     description: Copy the blocks working_sign and loading_shape of UXD-008-theme.yaml into contracts/theme.yaml, name the source in contracts/sources.yaml,
       and let generate-theme.py write their values into the app's theme object, with its check mode. Build the web app before any other change
-      of this Plan and commit its size in bytes. Compare the list of waits in BRF-008 §1 with the code after BRF-006 and BRF-007, and report each
-      difference in the change request.
+      of this Plan and commit its size in bytes. The rest of the theme is in contracts/theme.yaml already, from BRF-010. Compare the list of waits
+      in BRF-008 §1 with the code after BRF-006, BRF-007 and BRF-010, and report each difference in the change request.
     covers: []
     implements:
       operations: []
@@ -83,7 +83,8 @@ tasks:
     review: ai
     description: 'Extend the ui harness: the faked API and login client answer, or fail, at a moment of the test''s own clock and count their
       requests, for every request of the 23 waits; the clock moves by exact steps; two pictures of one place, 0.3 s apart on the stopped clock,
-      are compared; the words given to live regions are recorded in order; the reduced motion switch that exists is reused.'
+      are compared; the words given to live regions are recorded in order; the reduced motion switch and the shared helpers of BRF-010 for the
+      top bar, the menus and the hints are reused.'
     covers: []
     implements:
       operations: []
@@ -251,8 +252,9 @@ tasks:
     executor: agent
     size: M
     review: ai
-    description: 'Turn the cases of the pressed button into executable tests: login, sign-up, codes, forgotten password, notice step, custom exercise
-      and deletion of a workout, a second press, a failure, the time limit of 30 s, and the moments 0.2, 0.3 and 0.5 s after the press.'
+    description: 'Turn the cases of the pressed button into executable tests: login, sign-up, codes, forgotten password, notice step, "Save" of
+      a custom exercise in the top bar and deletion of a workout, a second press, a failure, the time limit of 30 s, and the moments 0.2, 0.3
+      and 0.5 s after the press.'
     covers: []
     implements:
       operations: []
@@ -427,9 +429,11 @@ tasks:
     executor: agent
     size: M
     review: ai
-    description: Use the state working on the code screens ("Verify", "Send a new code"), Forgot password, "Continue" on the notice step, "Save"
-      of a custom exercise and "Confirm deletion" of a workout. Each screen remembers which button was pressed, and that button stays working
-      until the next screen or message is there, also from a verification to the login that follows it.
+    description: 'Use the state working on the code screens ("Verify", "Send a new code"), Forgot password, "Continue" on the notice step and
+      "Confirm deletion" of a workout. The action of the top bar gets the same state for "Save" of a custom exercise: in the bar that the app
+      draws, the sign takes the place of the check mark, and with reduced motion the title says "Saving…". Each screen remembers which button
+      was pressed, and that button stays working until the next screen or message is there, also from a verification to the login that follows
+      it.'
     covers:
       - CP-008/US-1.AC-3
       - CP-008/US-1.AC-4
@@ -465,10 +469,58 @@ tasks:
     definition_of_done:
       - 'Test cases pass: TC-1.3.1, TC-1.4.1, TC-1.5.1'
       - The size and place of every button is the same before, during and after the wait
+      - The check mark keeps its name "Save", and the check mark of a workout looks as before
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
   - id: TASK-11
+    title: 'iOS: show the wait in Apple''s own top bar'
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: S
+    review: ai
+    description: 'The bar that the iPhone app hands in learns the state working of its action: the bar button shows a small view of its own that
+      draws the barbell in the place of the check mark, from the values of the generated theme, moved by iOS''s own animations and still with
+      reduced motion. Button size, name and the rest of the bar stay as they are.'
+    covers:
+      - CP-008/US-6.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+      decisions:
+        - D-3
+        - D-8
+    verifies_nfr:
+      - CP-008/NFR-4
+    components:
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-10
+    context:
+      - ARCH-008 §3.1
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-3
+      - ARCH-008 §4 D-2
+      - ARCH-008 §4 D-8
+      - ARCH-008 §13
+      - UXD-008 §3
+      - UXD-008-theme.yaml
+      - CP-008/US-1
+    definition_of_done:
+      - Tests in app/src/iosTest hold the state working, the way back to the check mark, the title with reduced motion, and that the view's sizes,
+        moments and colours are those of the theme
+      - The iOS jobs of the pipeline pass, for iOS 16 to 18 and from iOS 26 on
+      - The shared tests still use the bar that the app draws
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-12
     title: Make logging out a state of the app and show it
     milestone: MS-2
     type: mobile
@@ -526,7 +578,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-12
+  - id: TASK-13
     title: Show the working sign on "Signing you in"
     milestone: MS-2
     type: mobile
@@ -560,7 +612,7 @@ tasks:
     writes_tests: []
     depends_on:
       - TASK-8
-      - TASK-11
+      - TASK-12
     context:
       - ARCH-008 §4 D-1
       - ARCH-008 §3.2
@@ -573,7 +625,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-13
+  - id: TASK-14
     title: Write the ui cases of the calendar and of saving a workout
     milestone: MS-3
     type: test
@@ -618,7 +670,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-14
+  - id: TASK-15
     title: Write the ui cases of loading shapes on the other screens
     milestone: MS-3
     type: test
@@ -661,7 +713,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-15
+  - id: TASK-16
     title: Write the ui cases of quick answers, reduced motion and screen readers
     milestone: MS-3
     type: test
@@ -706,7 +758,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-16
+  - id: TASK-17
     title: Show loading shapes in the calendar
     milestone: MS-3
     type: mobile
@@ -741,7 +793,7 @@ tasks:
     writes_tests: []
     depends_on:
       - TASK-5
-      - TASK-13
+      - TASK-14
     context:
       - ARCH-008 §4 D-1
       - ARCH-008 §4 D-2
@@ -756,7 +808,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-17
+  - id: TASK-18
     title: Show the working sign on the card of a workout that is being saved
     milestone: MS-3
     type: mobile
@@ -789,7 +841,7 @@ tasks:
       - TC-4.2.1
     writes_tests: []
     depends_on:
-      - TASK-16
+      - TASK-17
     context:
       - ARCH-008 §4 D-1
       - ARCH-008 §3.2
@@ -802,7 +854,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-18
+  - id: TASK-19
     title: Show loading shapes in PRs and Profile
     milestone: MS-3
     type: mobile
@@ -837,8 +889,8 @@ tasks:
       - TC-5.1.2
     writes_tests: []
     depends_on:
-      - TASK-11
-      - TASK-14
+      - TASK-12
+      - TASK-15
     context:
       - ARCH-008 §4 D-1
       - ARCH-008 §4 D-5
@@ -852,16 +904,16 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-19
+  - id: TASK-20
     title: Show loading shapes in a saved workout, the exercise picker and the previous performance
     milestone: MS-3
     type: mobile
     executor: agent
     size: M
     review: ai
-    description: Show the loading shapes in the place of the exercises of a saved workout and of the exercise picker, where nothing or a plain
-      block is shown today, and one in the place of the previous performance of an exercise just added, without words. What the user types meanwhile
-      stays.
+    description: Show the loading shapes in a saved workout, one for "Date and time" and two as large as closed exercises, and in the exercise
+      picker below its search and filters, and one in the place of the previous performance of an exercise just added, in its open card, without
+      words. What the user types meanwhile stays.
     covers:
       - CP-008/US-3.AC-2
       - CP-008/US-3.AC-3
@@ -887,8 +939,8 @@ tasks:
       - TC-3.6.1
     writes_tests: []
     depends_on:
-      - TASK-16
-      - TASK-18
+      - TASK-17
+      - TASK-19
     context:
       - ARCH-008 §4 D-1
       - ARCH-008 §4 D-5
@@ -899,12 +951,12 @@ tasks:
       - CP-008/US-3
     definition_of_done:
       - 'Test cases pass: TC-3.2.1, TC-3.3.1, TC-3.6.1'
-      - 'Nothing else on the workout screen changes: the rest timer and its row stay as they are'
+      - 'Nothing else on the workout screen changes: the top bar, the open exercise, the hints and the rest row stay as they are'
       - A failed load shows today's message on each of the seven places of TC-3.6.1
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-20
+  - id: TASK-21
     title: Prove quick answers, reduced motion and the words on every screen
     milestone: MS-3
     type: mobile
@@ -944,10 +996,11 @@ tasks:
       - TC-6.3.2
     writes_tests: []
     depends_on:
-      - TASK-12
-      - TASK-15
-      - TASK-17
-      - TASK-19
+      - TASK-11
+      - TASK-13
+      - TASK-16
+      - TASK-18
+      - TASK-20
     context:
       - ARCH-008 §3.2
       - ARCH-008 §4 D-1
@@ -963,7 +1016,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-21
+  - id: TASK-22
     title: Write the e2e cases of the two web pages
     milestone: MS-4
     type: test
@@ -1005,7 +1058,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-22
+  - id: TASK-23
     title: Let the web app draw into its own element
     milestone: MS-4
     type: web
@@ -1029,9 +1082,9 @@ tasks:
     tests: []
     writes_tests: []
     depends_on:
-      - TASK-12
-      - TASK-20
+      - TASK-13
       - TASK-21
+      - TASK-22
     context:
       - ARCH-008 §3.1
       - ARCH-008 §4 D-6
@@ -1045,7 +1098,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-23
+  - id: TASK-24
     title: Show the working sign while the web app is downloaded
     milestone: MS-4
     type: web
@@ -1077,7 +1130,7 @@ tasks:
       - TC-2.4.1
     writes_tests: []
     depends_on:
-      - TASK-22
+      - TASK-23
     context:
       - ARCH-008 §3.1
       - ARCH-008 §3.2
@@ -1095,7 +1148,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-24
+  - id: TASK-25
     title: Show the working sign on the way to Apple and Google, and compare the download size
     milestone: MS-4
     type: web
@@ -1128,7 +1181,7 @@ tasks:
       - TC-6.1.2
     writes_tests: []
     depends_on:
-      - TASK-23
+      - TASK-24
     context:
       - ARCH-008 §3.2
       - ARCH-008 §4 D-6
@@ -1148,7 +1201,7 @@ tasks:
       - The pull-request pipeline is green
       - Lint, type checks and existing tests pass
       - sdlc validators pass
-  - id: TASK-25
+  - id: TASK-26
     title: Try the result on phones and a computer, and deploy to production
     milestone: MS-4
     type: setup
@@ -1175,16 +1228,16 @@ tasks:
     tests: []
     writes_tests: []
     depends_on:
-      - TASK-24
+      - TASK-25
     context:
-      - runbooks/TASK-25.md
+      - runbooks/TASK-26.md
       - CP-008/NFR-3
       - CP-008/NFR-4
       - CP-008/NFR-5
       - ARCH-008 §10
       - ARCH-008 §11
     definition_of_done:
-      - The Outputs table of runbooks/TASK-25.md is filled in
+      - The Outputs table of runbooks/TASK-26.md is filled in
       - The signs and shapes are seen on an Android phone, an iPhone and a computer, also with reduced motion
       - The release matrix is green
       - The daily AWS costs since the first deployment to dev show no new service and no rise from this Brief
@@ -1196,10 +1249,16 @@ open_questions:
     affects:
       - TASK-1
     status: answered
-    answer: Once BRF-006 and BRF-007 have both landed on main, possibly at the same time as BRF-009 (BRF-008 v1 as approved by Tiberiu Gradinariu,
-      2026-12-28).
+    answer: 'Once BRF-006, BRF-007 and BRF-010, the new Log workout screen, have all landed on main (Tiberiu Gradinariu, 2026-12-29: "let''s do
+      it before the animations"; BRF-008 v1 had named the first two). Possibly at the same time as BRF-009.'
 changelog:
   - version: 1
     date: '2026-12-28'
     author: AI (Claude, project thread)
     change: Initial plan from ARCH-008 v2, TST-008 v1 and UXD-008 v1. Approved on a decision card in the project thread, 2026-12-29
+  - version: 2
+    date: '2026-12-29'
+    author: AI (Claude, project thread)
+    change: 'In line with BRF-010, the new Log workout screen, which is built first. New TASK-11: the sign in the top bar of iPhones; the old
+      TASK-11 to TASK-25 are now TASK-12 to TASK-26 (nothing had started, so no history changes). TASK-1, 2, 6, 10, 20 and 26 name the new screens;
+      Q-1 has the new order. No case moved to another kind of task'

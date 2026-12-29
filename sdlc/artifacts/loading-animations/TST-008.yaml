@@ -1,25 +1,25 @@
 # TST-008 — acceptance test design for CP-008
 # Part 1 (test_cases) is written from CP-008 v2 only: no case names a screen part or a decision of the Architecture.
-# Part 2 (strategy and levels) comes from ARCH-008 v2. A business rule that a case proves is named in a comment on `verifies`.
+# Part 2 (strategy and levels) comes from ARCH-008 v3. A business rule that a case proves is named in a comment on `verifies`.
 # "The server takes 2 s" means that every answer of a server, the login service included, comes 2 seconds after its request.
 
 id: TST-008
 type: test
 title: "Fiare — animations while the app is working"
-version: 1
-status: approved         # draft | in_review | approved | superseded
+version: 2
+status: in_review        # draft | in_review | approved | superseded
 parents:
   - id: CP-008
     version: 2           # cases are written from this
   - id: ARCH-008
-    version: 2           # strategy and levels are based on this
+    version: 3           # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 approvals:
-  cases: { by: "Tiberiu Gradinariu", at: 2026-12-28 }       # PM
-  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-28 }    # tech lead
+  cases: { by: null, at: null }       # PM
+  strategy: { by: null, at: null }    # tech lead
 
 strategy:
   levels:
@@ -44,7 +44,8 @@ strategy:
       Cognito and send nothing to the API. They run on a developer's machine against the local stand-in, and again in the
       deploy run that the merge has anyway.
     manual: >
-      No case. The PM looks at the signs on both phones in the demo.
+      No case. The PM looks at the signs on both phones in the demo, and at the one in Apple's own bar on the iPhone, which the
+      shared tests don't reach.
   environments:
     - "pull request: unit and ui, without AWS"
     - "a developer's machine with the local stand-in: e2e"
@@ -415,11 +416,12 @@ test_cases:
     level: ui
     given: "Reduced motion is set on the device. The server takes 2 s."
     when: "The user <action>."
-    then: "The working sign is shown and stands still, and the words <words> are next to it or on the button."
+    then: "The working sign is shown and stands still, and the words <words> are next to it, on the button or in the title of the screen."
     examples:
       - { action: "logs in", words: "\"Logging in…\"" }
       - { action: "logs out", words: "\"Logging out…\"" }
       - { action: "saves a workout", words: "\"Saving workout…\"" }
+      - { action: "saves a new custom exercise", words: "\"Saving…\"" }
       - { action: "presses \"Continue with Apple\"", words: "\"Opening Apple…\"" }
   - id: TC-6.1.2
     verifies: [CP-008/US-6.AC-1]
@@ -497,3 +499,10 @@ changelog:
     date: 2026-12-28
     author: "AI (Claude, project thread)"
     change: Initial test design from CP-008 v1 and ARCH-008 v1; parents moved to v2 with the answer to Q-1. Approved on a decision card in the project thread on 2026-12-28
+  - version: 2
+    date: 2026-12-29
+    author: "AI (Claude, project thread)"
+    change: >
+      In line with TST-010 and ARCH-008 v3, as the new Log workout screen is built first. TC-6.1.1 gets one more example, "Save" of a new
+      exercise with reduced motion; the strategy names Apple's bar. No other case changes: buttons are named by the words that
+      screen readers read, which stay. v1 was approved by Tiberiu Gradinariu on 2026-12-28
