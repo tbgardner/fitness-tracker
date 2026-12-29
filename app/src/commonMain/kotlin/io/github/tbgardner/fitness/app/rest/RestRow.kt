@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -46,17 +45,19 @@ internal object RestRowLabels {
 @Composable
 internal fun rememberNow(rest: Rest): Instant {
     val clock = LocalClock.current
-    var now by remember { mutableStateOf(clock.now()) }
+    var tick by remember { mutableStateOf(clock.now()) }
     LaunchedEffect(clock, rest.endsAt) {
         while (true) {
-            now = clock.now()
+            val now = clock.now()
+            tick = now
             val left = (rest.endsAt - now).inWholeMilliseconds
             if (left <= 0) break
             // Until the rounded-up second changes.
             delay((left % 1000).let { if (it == 0L) 1000L else it }.milliseconds + 1.milliseconds)
         }
     }
-    return now
+    // Read at every composition, so that what is drawn is never older than the clock when the row is drawn.
+    return maxOf(tick, clock.now())
 }
 
 /** The part of the line that is left: the time left over the rest's length, between 0 and 1. */
@@ -72,14 +73,6 @@ internal fun lineLeft(rest: Rest, now: Instant): Float {
  */
 @Composable
 internal fun RestRow(rest: Rest, modifier: Modifier = Modifier) {
-    // The row opens one frame after the tap that left the field has done its work, so that a tap on the next set's field reaches that
-    // field and not what the row moved there (UXD-006 §5). The rest itself runs from its start moment.
-    var open by remember(rest.startedAt) { mutableStateOf(false) }
-    LaunchedEffect(rest.startedAt) {
-        withFrameNanos {}
-        open = true
-    }
-    if (!open) return
     val now = rememberNow(rest)
     val left = rest.remainingSeconds(now)
     val text = restTimeText(left)
