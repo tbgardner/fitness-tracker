@@ -101,6 +101,6 @@ workout_screen:          # the workout screen and the exercise screens (UXD-010)
   add_set: { height: 48, radius: 12, fill: surface_raised, icon: accent }
   add_exercise: { height: 56, radius: 20, border: 2, dash: text_muted, icon: accent }
   undo: { height: 52, radius: 14, margin: 8, fill: text, text: on_accent, seconds: 10 }   # 8 dp above the keyboard bar, or above the bottom edge
-  hint: { width: 286, radius: 14, fill: accent, text: on_accent, size: 15, arrow: 16 }
+  hint: { width: 286, radius: 14, fill: accent, text: on_accent, size: 15, arrow: 16, cross: 22, min_height: 48 }   # the whole hint is the button that closes it
   menu: { width: 248, entry_height: 52, radius: 12, fill: surface_raised, border: border }   # menus that the app draws itself
   wide: { save_width: 72, menu_width: 48, height: 48 }                                    # bottom right of the workout, from 1024 px
