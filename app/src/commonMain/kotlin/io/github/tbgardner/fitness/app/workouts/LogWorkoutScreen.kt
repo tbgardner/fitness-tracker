@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -77,7 +78,9 @@ import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.app.resources.workout_first_time
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.RestBar
 import io.github.tbgardner.fitness.app.rest.RestRowSlot
+import io.github.tbgardner.fitness.app.rest.RestSight
 import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
 import io.github.tbgardner.fitness.app.rest.RestTimeChip
 import io.github.tbgardner.fitness.app.rest.RestTimerCard
@@ -417,6 +420,12 @@ internal fun LogWorkoutScreen(
         return
     }
 
+    // Whether the rest row is in sight; when it is not, the bar at the bottom stands in for it (UXD-006 §3).
+    val restSight = remember { RestSight() }
+    val restShown = restKeeper != null && restOffered && restKeeper.timerOn
+    val restBar: @Composable (Modifier) -> Unit = { modifier ->
+        if (restKeeper != null && restShown) RestBar(restKeeper, restSight, modifier)
+    }
     val restCard: @Composable (Modifier) -> Unit = { modifier ->
         if (restKeeper != null && restOffered) {
             RestTimerCard(restKeeper.timerOn, { restKeeper.setTimer(!restKeeper.timerOn) }, modifier)
@@ -467,7 +476,7 @@ internal fun LogWorkoutScreen(
             restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
             onRestTime = { seconds -> restKeeper?.setRestTime(entry.exercise.id, seconds) },
             restSlot = if (restKeeper != null && restOffered && restKeeper.timerOn) {
-                { number -> RestRowSlot(restKeeper, draft.id, entry.exercise.id, number, entry.sets.size) }
+                { number -> RestRowSlot(restKeeper, restSight, draft.id, entry.exercise.id, number, entry.sets.size) }
             } else {
                 null
             },
@@ -558,6 +567,12 @@ internal fun LogWorkoutScreen(
                     messages()
                     savedWorkoutButtons()
                 }
+                // The bar of the rest, 440 dp wide at the bottom right, above the buttons (UXD-006 §3).
+                if (restShown && restKeeper.rest != null && restSight.outOfSight) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        restBar(Modifier.widthIn(max = WideRestBarWidth))
+                    }
+                }
                 // The buttons at the bottom right of the workout, outside the scrolling (UXD-005 §3).
                 Row(
                     Modifier.fillMaxWidth(),
@@ -590,12 +605,20 @@ internal fun LogWorkoutScreen(
     discardWorkout()
     messages()
     // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
-    BottomBar(saveButton)
+    BottomBar {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            restBar(Modifier)
+            saveButton()
+        }
+    }
     savedWorkoutButtons()
 }
 
 /** The width of the "Rest timer" card next to the date in the wide workout screen (UXD-006 §3). */
 private val WideRestCardWidth = 240.dp
+
+/** The width of the bar of the rest at the bottom right of the wide workout screen (UXD-006-theme `rest_timer.row.wide_bar_width`). */
+private val WideRestBarWidth = AppTheme.restTimerRowWideBarWidth
 
 /** The width of the exercise list in the wide workout screen (ARCH-005 D-9). */
 private val WideListWidth = 304.dp

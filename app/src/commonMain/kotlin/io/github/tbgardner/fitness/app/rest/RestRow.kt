@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +40,10 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -85,14 +89,59 @@ internal object RestRowLabels {
  * starts or changes recomposes these small places and not the sets.
  */
 @Composable
-internal fun RestRowSlot(keeper: RestKeeper, workoutId: String, exerciseId: String, number: Int, setCount: Int) {
+internal fun RestRowSlot(keeper: RestKeeper, sight: RestSight, workoutId: String, exerciseId: String, number: Int, setCount: Int) {
     val rest = keeper.rest ?: return
     if (rest.workoutId == workoutId &&
         rest.exerciseId == exerciseId &&
         number == rest.setNumber.coerceAtMost(setCount)
     ) {
-        RestRow(rest, keeper)
+        // While the row is out of sight the bar stands in for it, and the row leaves the accessibility tree (ARCH-006 §3.2).
+        DisposableEffect(sight) {
+            sight.placed = true
+            onDispose {
+                sight.placed = false
+                sight.visible = 1f
+            }
+        }
+        RestRow(
+            rest,
+            keeper,
+            Modifier.onGloballyPositioned { sight.visible = visibleShare(it) }.then(
+                if (sight.outOfSight) Modifier.clearAndSetSemantics {} else Modifier,
+            ),
+        )
     }
+}
+
+/**
+ * Whether the rest row of the workout is in sight (UXD-006 §3): the share of the row that is visible, and whether the row is in the
+ * workout at all. Less than half of it, or no row because its exercise was removed, puts the rest in the bar.
+ */
+internal class RestSight {
+    var placed by mutableStateOf(false)
+    var visible by mutableStateOf(1f)
+
+    val outOfSight: Boolean get() = !placed || visible < SIGHT_MIN
+}
+
+/** The least share of the row that keeps it as the row (UXD-006 §3: "less than half of the row is visible"). */
+private const val SIGHT_MIN = 0.5f
+
+/** The share of the height of the row at [coordinates] that is inside what clips it: the scrolling area and the keyboard. */
+private fun visibleShare(coordinates: LayoutCoordinates): Float {
+    val height = coordinates.size.height
+    if (height <= 0 || !coordinates.isAttached) return 1f
+    return (coordinates.boundsInWindow().height / height).coerceIn(0f, 1f)
+}
+
+/**
+ * The bar that stands for the rest row while it is out of sight (UXD-006 §3): the same row, above "Save workout" or directly above
+ * the keyboard. Nothing is shown while the row is in sight, so that only one of the two is in the accessibility tree.
+ */
+@Composable
+internal fun RestBar(keeper: RestKeeper, sight: RestSight, modifier: Modifier = Modifier) {
+    val rest = keeper.rest ?: return
+    if (sight.outOfSight) RestRow(rest, keeper, modifier, inCard = false)
 }
 
 /**
@@ -130,17 +179,17 @@ internal fun lineLeft(rest: Rest, now: Instant): Float {
  * time is zero the row is lime and says "Rest over", with the restart button only (still without the flash).
  */
 @Composable
-internal fun RestRow(rest: Rest, keeper: RestKeeper, modifier: Modifier = Modifier) {
+internal fun RestRow(rest: Rest, keeper: RestKeeper, modifier: Modifier = Modifier, inCard: Boolean = true) {
     val clock = LocalClock.current
     val now = rememberNow(rest)
     val left = rest.remainingSeconds(now)
     if (left == 0) {
-        RestOverRow(modifier) { RestIconButton(RestRowLabels.RESTART, RestIcon.Restart) { keeper.restart(clock.now()) } }
+        RestOverRow(modifier, inCard) { RestIconButton(RestRowLabels.RESTART, RestIcon.Restart) { keeper.restart(clock.now()) } }
         return
     }
     Box(
         modifier
-            .acrossCard()
+            .acrossCard(inCard)
             .height(AppTheme.restTimerRowHeight)
             .background(AppTheme.restTimerRowFill),
     ) {
@@ -178,19 +227,23 @@ internal fun RestRow(rest: Rest, keeper: RestKeeper, modifier: Modifier = Modifi
 private val CardPadding = 16.dp
 
 /** Measures the row [CardPadding] wider on each side than the space it is given, and places it across the card's full width. */
-private fun Modifier.acrossCard(): Modifier = layout { measurable, constraints ->
-    val extra = CardPadding.roundToPx() * 2
-    val width = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+private fun Modifier.acrossCard(inCard: Boolean): Modifier {
+    // The bar at the bottom stands in no card: it is as wide as the space it is given.
+    if (!inCard) return fillMaxWidth()
+    return layout { measurable, constraints ->
+        val extra = CardPadding.roundToPx() * 2
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+    }
 }
 
 /** The row after the end (UXD-006 §3): lime, "Rest over" in the colour on lime, announced once as an alert, and [button]. */
 @Composable
-private fun RestOverRow(modifier: Modifier, button: @Composable () -> Unit) {
+private fun RestOverRow(modifier: Modifier, inCard: Boolean, button: @Composable () -> Unit) {
     Row(
         modifier
-            .acrossCard()
+            .acrossCard(inCard)
             .height(AppTheme.restTimerRowHeight)
             .background(AppTheme.restTimerOverFill)
             .padding(start = 12.dp, end = 8.dp),
