@@ -453,3 +453,30 @@ entries:
     Q-TASK-22-1 is closed on PLAN-006/TASK-22''s change request (#1114) as resolved by FLC-102'
   link: '#1117 merged (5cc65ee)'
   status: to_confirm
+- id: D-37
+  at: '2026-12-29T08:57:53Z'
+  kind: decision
+  subject: PLAN-006/TASK-22
+  text: 'Q-TASK-22-1: - **Q-TASK-22-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): Should the ui-test limit
+    in `tests/acceptance/build.gradle.kts:238` be raised from `timeout: 10000` to `30000`, with the comment above it updated?
+    - **Option A (recommended):** raise it to 30000 ms. This is the same kind of change as FLC-010. TC-2.6.1 and TC-2.8.3
+    then have about 3 times their local time. It changes no test and no assertion. - **Option B:** leave the limit and shorten
+    the cases. That means changing how `moveClock` or the tests advance time, which is test code, so it would need a Test
+    design change. I — decided: Option A, through a fast-lane change (FLC) for COMP-11. In tests/acceptance/build.gradle.kts,
+    in the generated compose-resources.js Karma configuration, change `config.client.mocha = Object.assign(config.client.mocha
+    || {}, { timeout: 10000 });` to `{ timeout: 30000 }`. Replace the comment above it with: "Each ui test gets 30 s instead
+    of Mocha''s 2 s default: TC-4.10.1''s Given adds 40 exercises through the screen (FLC-010), and TC-2.6.1 (230 s of test
+    clock) and TC-2.8.3 (50 sets) of TST-006 take 6 to 9 s on a fast machine (FLC-<new id>)." Change nothing else: pingTimeout
+    stays 60000 and browserNoActivityTimeout stays 120000, which is above 30 s. Change no test, case data, assertion or moveClock.
+    Once the FLC is done, TASK-22''s agent re-runs the pull-request pipeline on its unchanged commit f89c2edf. If TC-2.6.1
+    or TC-2.8.3 still fails, it reads their failure messages from the JUnit XML and reports them as a new question. It does
+    not raise the limit again.. Why: No approved case or NFR sets a speed for ui tests. The Mocha limit is a harness setting,
+    so raising it makes no case easier to pass. The same change was made before, in FLC-010 (10 s) and FLC-101 (Karma''s no-activity
+    limit, 120 s). The local timings (8.8 s and about 6.5 s against a 10 s limit) and the base-commit comparison both point
+    to the limit, not to the task''s code. It is a one-line change that can be undone. Rejected: Option B (shorten the cases
+    or change how moveClock advances time) changes acceptance-test code and needs a new Test design version. That is a bigger
+    change, and it fixes a limit no case depends on. Leaving everything as it is keeps the task blocked on a limit that isn''t
+    part of any approved case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1114
+  status: to_confirm
+  risk: unsettled question
