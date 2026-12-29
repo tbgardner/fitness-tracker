@@ -445,3 +445,12 @@
 {"at": "2026-12-29T08:14:37Z", "subject": "FLC-102", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.6, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
 {"at": "2026-12-29T08:15:51Z", "subject": "FLC-102", "phase": "agent", "name": "gate-reviewer", "seconds": 67.2, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "work": "fastlane", "result": "pass"}
 {"at": "2026-12-29T08:26:16Z", "subject": "FLC-102/TASK-1: Give each ui test 30 s instead of 10 s (#1117)", "phase": "pipeline_wait", "name": "#1117", "seconds": 617.4, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T08:27:27Z", "subject": "Mark FLC-102 done (#1118)", "phase": "pipeline_wait", "name": "#1118", "seconds": 58.7, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T08:33:45Z", "subject": "TASK-22", "phase": "agent", "name": "coder", "seconds": 372.1, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "work": "answers", "result": "pass"}
+{"at": "2026-12-29T08:33:46Z", "subject": "TASK-22", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T08:33:52Z", "subject": "TASK-22", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 6.0, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T08:33:54Z", "subject": "TASK-22", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 1.5, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T08:33:56Z", "subject": "TASK-22", "phase": "push", "name": "git push", "seconds": 1.9, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T08:36:12Z", "subject": "TASK-22", "phase": "agent", "name": "reviewer", "seconds": 132.4, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-29T08:44:31Z", "subject": "TASK-22", "phase": "pipeline_wait", "name": "#1114", "seconds": 498.4, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T08:57:49Z", "subject": "PLAN-006", "phase": "branch_wait", "name": "epic/BRF-006 after 67fcdb4", "seconds": 788.9, "brief": "BRF-006", "task": "PLAN-006/TASK-22"}
