@@ -87,9 +87,9 @@ workout_screen:          # the workout screen and the exercise screens (UXD-010)
   margin: 8              # dp at each side, in place of the fixed 400 dp column
   narrow_below: 400      # dp: a card narrower than this (a 360 dp phone, a column on the web) uses the values under `narrow`
   card: { padding: 12, gap: 8, narrow: { padding: 8 } }
-  set_row: { height: 48, gap: 8, column_gap: 8, previous: 1.1, reps: 1, weight: 1, drop: 48, field_padding: 12, previous_size: 16, narrow: { column_gap: 6, field_padding: 6, previous_size: 15 } }   # dp, sp; previous, reps and weight are shares of the rest
-  remove_column: { width: 48, narrow: { previous: 1.35, reps: 0.8, weight: 1.05, previous_size: 14 } }   # the bin in the row: the wide layout and "Remove sets"
-  drop: { indent: 24, line: 2, line_radius: 8, line_color: accent, frame: 2 }             # a drop under the set it belongs to
+  set_row: { height: 48, gap: 8, column_gap: 8, previous: 1.1, reps: 1, weight: 1, drop: 48, field_padding: 12, previous_size: 16, narrow: { column_gap: 6, previous: 1.25, field_padding: 6, previous_size: 15 } }   # dp, sp; previous, reps and weight are shares of the rest
+  remove_column: { width: 48, narrow: { previous: 1.55, reps: 0.8, weight: 1.05, previous_size: 14 } }   # the bin in the row: the wide layout and "Remove sets"
+  drop: { indent: 20, narrow: { indent: 16 }, line: 2, line_radius: 8, line_color: accent, frame: 2 }             # only the previous performance is indented; the fields stay in line
   swipe: { reveal: 72, remove_from: 180, edge: 24, fill: error, icon: on_accent }         # dp: the bin's width, the way that removes at once, the edge left to the phone
   closed_exercise: { padding: 12, gap: 12, sets_size: 14, icon: text_secondary }
   alert: { width: 300, radius: 30, fill: surface_raised, button_height: 48, button: accent }   # Android and web; iPhones use iOS's own
