@@ -4,7 +4,7 @@ id: FLC-157
 version: 1
 type: maintenance          # the test data of browser e2e tests; no product, artifact or case changes
 title: "Log a browser test's workout of today at the start of the day"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-29: #1115 merged (a14058e)
 resolves_questions: []
 origin: >
   TST-007/TC-3.2.2 failed in the dev test runs 52457385764 (05:33 UTC) and 52467077907 (06:46 UTC) of 2026-12-29 and passed in 52381301770
