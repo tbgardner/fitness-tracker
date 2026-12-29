@@ -1,0 +1,145 @@
+# UXD-009-theme.yaml — the theme of UXD-009: UXD-008's theme (version 2, PR 1094) with every value unchanged, plus `workout_view`,
+# the sizes and roles of the workout on the lock screen. On an iPhone the widget extension reads them; Android draws its notifications itself.
+id: UXD-009-theme
+type: theme
+version: 1
+status: draft
+approved_by: null
+
+themes:                  # dark only (CP-002/BR-2)
+  dark:
+    background: "#0E1013"      # every screen
+    surface: "#181B20"         # cards, the month, the day panel, set rows; muscle-group dots sit on it (ARCH-002/D-7)
+    surface_raised: "#22262D"  # inputs, secondary buttons, a day cell that has workouts
+    bar: "#14171B"             # the navigation bar and the bottom action bar
+    border: "#2C313A"          # input and card outlines, dividers
+    text: "#F2F4F5"
+    text_muted: "#A3ABB6"      # secondary lines, labels, weekday headers
+    text_secondary: "#C9CED6"  # previous performance, legend names
+    accent: "#C8F03C"          # primary actions, the current navigation entry, the selected day (filled)
+    on_accent: "#0E1013"       # text and icons on the accent
+    error: "#FF8A80"
+    focus: "#C8F03C"           # the keyboard focus ring, and the today ring (a 2 dp outline, ARCH-002/D-6)
+    categories:                # muscle groups, in the order of CP-001/BR-5; each also named in the legend and labels
+      chest: "#E8552A"
+      back: "#3D8BFF"
+      legs: "#2ED47A"
+      shoulders: "#F08FE0"
+      arms: "#F7C948"
+      core: "#ECECEC"
+
+typography:
+  families: { display: "Barlow Condensed", body: "Inter" }   # both SIL Open Font License, bundled (ARCH-002/D-11)
+  scale:                 # name, size (sp/px), weight, line height; display styles are upper case
+    - { name: display, family: display, size: 40, weight: 700, line_height: 1.0, case: upper }        # screen titles
+    - { name: headline, family: display, size: 32, weight: 700, line_height: 1.0, case: upper }       # sub-screen titles
+    - { name: title, family: display, size: 22, weight: 600, line_height: 1.15, case: upper }         # month, exercise names
+    - { name: action, family: display, size: 20, weight: 700, line_height: 1.0, case: upper }         # primary buttons
+    - { name: body, family: body, size: 16, weight: 400, line_height: 1.4 }
+    - { name: body_strong, family: body, size: 16, weight: 600, line_height: 1.4 }                    # inputs, numbers
+    - { name: small, family: body, size: 14, weight: 400, line_height: 1.4 }
+    - { name: label, family: body, size: 12, weight: 600, line_height: 1.3, case: upper, tracking: 0.08 }
+    - { name: caption, family: body, size: 12, weight: 400, line_height: 1.3 }
+  numbers: tabular       # fixed-width figures for weights, reps, scores and dates
+
+spacing: [4, 8, 12, 16, 20, 24, 32]   # dp/px steps
+shapes: { small: 10, medium: 12, large: 20, pill: 28 }      # corner radii: inputs, buttons, cards, the start button
+touch_target_min: 48     # dp; CP-001/NFR-7, CP-002/NFR-2
+today_ring: 2            # dp, the outline of today's day cell in `focus` (ARCH-002/D-6)
+dot: 6                   # dp, a muscle-group dot in a day cell; 8 in the legend and lists
+
+provider_buttons:        # "Continue with Apple" and "Continue with Google"; only these two buttons use these values
+  height: 48             # dp, the same for both (Apple's button is no smaller than another sign-in button)
+  fill: "#FFFFFF"        # Apple's "white" style, the one Apple allows on a dark background; Google's "light" theme
+  apple: { title: "#000000" }                        # logo and title in the same black; no outline
+  google: { title: "#1F1F1F", stroke: "#747775" }    # a 1 dp stroke inside; the "G" keeps its own colours
+  title: { family: "Google Sans", size: 21, weight: 500 }   # sp; 43% of the height, Apple's proportion. SIL Open Font License
+  logo_box: 24           # dp, the width kept for each logo, so that both logos and both titles start at the same place
+  logo_gap: 10           # dp between that box and the title
+
+muscle_picture:          # the body outline on an exercise card, front and back side by side
+  height: 84             # dp on phones; 64 in the wide layout's exercise list
+  neutral: "#3A414C"     # every part the exercise doesn't work
+  secondary_opacity: 0.42   # the secondary muscle group: its own colour at this opacity; the main one is at full strength
+
+home_page:               # the public page at fiare.app and /about (px); everything else on it uses the values above
+  content_width: 1080    # the widest the content gets, centred; 20 at each side at least
+  columns_from: 768      # window width from which the three pictures stand side by side; below it, one under the other
+  headline: { family: display, size_min: 44, size_max: 72, weight: 700, line_height: 1.0, case: upper }   # 6% of the window width in between
+  section_title: { family: display, size: 32, weight: 700, line_height: 1.05, case: upper }
+  feature_title: { family: display, size: 28, weight: 700, line_height: 1.05, case: upper }
+  intro: { family: body, size: 18, weight: 400, line_height: 1.6 }
+  text: { family: body, size: 16, weight: 400, line_height: 1.6 }
+  gaps: { columns: 32, stacked: 48, section: 56 }
+  picture: { ratio: "39:70", radius: 20, border: 1 }   # app pictures: 780 x 1400 px files, border in `border`
+
+rest_timer:              # the rest row, the flash and the rest time of an exercise; every colour is a role from above
+  row: { height: 68, fill: surface_raised, wide_bar_width: 440 }        # dp; as wide as its card; the same row is the bar at the bottom
+  time: { family: display, size: 40, weight: 700, line_height: 1.0 }    # sp; "10:00" fits next to the four buttons at 360 dp
+  progress: { height: 4, fill: accent, track: border }                  # the line at the top of the row; it shrinks to the left
+  button: { size: 48, fill: surface, gap: 6, icon: 24, step_label: 16 }   # dp, sp; "−15", "+15", restart and skip
+  over: { fill: accent, text: on_accent, size: 32 }                     # the row once the rest is over
+  flash: { fill: surface, text: accent, count: 4, on_ms: 250, off_ms: 250 }   # the dark phase; 2 a second, 2 s in total (CP-006/US-4.AC-1)
+  rest_time_chip: { height: 40, radius: 20, icon: 18 }                  # next to the exercise's name, in a 48 dp touch target
+
+workout_screen:          # the workout screen and the exercise screens (UXD-010); every colour is a role from above
+  margin: 8              # dp at each side, in place of the fixed 400 dp column
+  narrow_below: 400      # dp: a card narrower than this (a 360 dp phone, a column on the web) uses the values under `narrow`
+  card: { padding: 12, gap: 8, narrow: { padding: 8 } }
+  set_row: { height: 48, gap: 8, column_gap: 8, previous: 1.1, reps: 1, weight: 1, drop: 48, field_padding: 12, previous_size: 16, narrow: { column_gap: 6, previous: 1.25, field_padding: 6, previous_size: 15 } }   # dp, sp; previous, reps and weight are shares of the rest
+  remove_column: { width: 48, narrow: { previous: 1.55, reps: 0.8, weight: 1.05, previous_size: 14 } }   # the bin in the row: the wide layout and "Remove sets"
+  drop: { indent: 20, narrow: { indent: 16 }, line: 2, line_radius: 8, line_color: accent, frame: 2 }             # only the previous performance is indented; the fields stay in line
+  swipe: { reveal: 72, remove_from: 180, edge: 24, fill: error, icon: on_accent }         # dp: the bin's width, the way that removes at once, the edge left to the phone
+  closed_exercise: { padding: 12, gap: 12, sets_size: 14, icon: text_secondary }
+  alert: { width: 300, radius: 30, fill: surface_raised, button_height: 48, button: accent }   # Android and web; iPhones use iOS's own
+  icon: { bar: 24, row: 20, drop: 22, keyboard: 26, add_exercise: 28, stroke: 2, fill: text_muted, primary: accent, danger: error }   # each in a 48 dp touch target
+  top_bar:               # iPhones: the system draws the bar, its glass buttons and its menus; the background and the tint are ours
+    ios: { background: bar, border: border, tint: accent, title: text }   # solid; the glass is on the buttons and menus
+    android: { height: 56, fill: bar, border: border, title_size: 20, icon: text, save: accent }   # also a browser window below 1024 px
+  keyboard_bar: { height: 48, fill: bar, border: border, gap: 16 }   # close at the left; add and next at the right
+  add_set: { height: 48, radius: 12, fill: surface_raised, icon: accent }
+  add_exercise: { height: 56, radius: 20, border: 2, dash: text_muted, icon: accent }
+  undo: { height: 52, radius: 14, margin: 8, fill: text, text: on_accent, seconds: 10 }   # 8 dp above the keyboard bar, or above the bottom edge
+  hint: { width: 286, radius: 14, fill: accent, text: on_accent, size: 15, arrow: 16, cross: 22, min_height: 48 }   # the whole hint is the button that closes it
+  menu: { width: 248, entry_height: 52, radius: 12, fill: surface_raised, border: border }   # menus that the app draws itself
+  wide: { save_width: 72, menu_width: 48, height: 48 }                                    # bottom right of the workout, from 1024 px
+
+working_sign:            # "Loading the bar": the logo's barbell, whose plates slide on, stay, and come off again
+  appears_after_ms: 300  # from the start of the wait (CP-008/BR-1); the saving card and the web download show it at once
+  box: { width: 56, height: 32 }                        # the drawing's own units; it scales with the height below
+  bar: { x: 3, y: 14.6, width: 50, height: 2.8, radius: 1.4 }
+  inner_plates: { x: [16, 36], y: 10, width: 4, height: 12, radius: 1.8 }      # the short plates, left and right
+  outer_plates: { x: [9.5, 42], y: 5, width: 4.5, height: 22, radius: 1.8 }    # the tall plates
+  loop_ms: 2400          # one loop; ease-in-out between the moments below
+  start_at: 0.25         # the part of the loop it starts at: the short plates are on, the tall ones start to come
+  slide: 9               # units a plate travels, from its own side, while it fades in; the same way back
+  inner: { "on": [0.08, 0.20], "off": [0.84, 0.96] }    # from and to, as parts of the loop
+  outer: { "on": [0.28, 0.42], "off": [0.72, 0.84] }
+  heights: { screen: 56, primary_button: 22, text_button: 20, icon_button: 16, provider_button: 20, card: 24 }   # dp/px
+  gaps: { button: 10, card: 10, screen: 28 }            # dp/px between the sign and its words
+  colours: { screen: accent, card: accent, text_button: accent, red_text_button: error, primary_button: text, icon_button: text, provider_button: "#FFFFFF" }
+  dimmed_opacity: 0.4    # a control that waits, as every disabled control today; the sign and the pressed button's words keep full strength
+
+loading_shape:           # the grey shapes in the place of content, and the light band that passes over them
+  appears_after_ms: 300
+  fill: surface_raised
+  band: { colour: "#3A414C", width: 0.6, angle: 10 }    # part of the shape's width, fading out to both sides; degrees from upright
+  pass_ms: 1800          # one pass from left to right, linear; all shapes on a screen move together
+  text_line: { height: 14, radius: 7 }                  # a shape in the place of one line of text
+
+workout_view:            # the workout on the lock screen and in the Dynamic Island (UXD-009); every colour is a role from above
+  lock_screen: { fill: surface, padding_x: 16, padding_y: 14, height_max: 160 }   # pt; iOS sets the width and rounds the corners
+  mark: { width: 36, colour: accent }                                    # the barbell of the logo, without a box around it
+  name: { family: display, size: 24, weight: 700, case: upper, colour: text, lines: 1 }   # cut off with "…"
+  set: { family: body, size: 17, weight: 600, colour: text_secondary }
+  time: { family: display, size: 56, weight: 700, colour: text }          # tabular figures; "10:00" fits at 360 pt
+  no_rest: { family: display, size: 40, weight: 700, colour: text }       # "Set 3" takes the place of the time
+  progress: { height: 4, fill: accent, track: border, gap_above: 10, gap_below: 12 }
+  button: { height: 48, radius: 14, gap: 8, fill: border, colour: text, label_size: 18, icon: 24 }   # "+15" and the skip icon
+  over: { fill: accent, text: on_accent, size: 40 }                       # the whole view once the rest is over
+  over_dimmed: { fill: surface, text: accent }                            # the same with Always-On, and in the Dynamic Island on its own black
+  larger_text: { name_max: 26, set_max: 20 }                              # the largest sizes that keep the view within 160 pt
+  island:
+    compact: { mark_width: 30, value_size: 16, value: accent, no_rest: text }   # the mark at the left, the time or the set at the right
+    expanded: { padding_x: 24, padding_top: 12, padding_bottom: 16, time_size: 40, mark_width: 36 }
+  android: { accent: accent, large_time: 40, small_icon: 24 }             # the colour given to the notification; sizes in sp and dp
