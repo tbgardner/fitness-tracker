@@ -582,3 +582,10 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52599475373
   status: to_confirm
   risk: failing tests
+- id: D-47
+  at: '2026-12-29T22:39:50Z'
+  kind: decision
+  subject: PLAN-006/TASK-30
+  text: (standing answer) SA-7 — `BottomStrip` in `ui/Controls.kt`, a frame slot under any `BottomBar`
+  link: https://github.com/tbgardner/fitness-tracker/pull/1141
+  status: to_confirm
