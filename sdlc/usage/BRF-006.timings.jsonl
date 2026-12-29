@@ -526,3 +526,25 @@
 {"at": "2026-12-29T12:32:44Z", "subject": "TASK-25", "phase": "agent", "name": "reviewer", "seconds": 111.7, "brief": "BRF-006", "task": "PLAN-006/TASK-25", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-29T12:38:44Z", "subject": "TASK-25", "phase": "pipeline_wait", "name": "#1126", "seconds": 360.2, "brief": "BRF-006", "task": "PLAN-006/TASK-25", "result": "pass"}
 {"at": "2026-12-29T12:51:20Z", "subject": "PLAN-006", "phase": "branch_wait", "name": "epic/BRF-006 after 7bf4b58", "seconds": 745.4, "brief": "BRF-006", "task": "PLAN-006/TASK-25"}
+{"at": "2026-12-29T12:52:28Z", "subject": "Records: PLAN-006/TASK-25 (#1130)", "phase": "pipeline_wait", "name": "#1130", "seconds": 59.0, "brief": "BRF-006", "task": "PLAN-006/TASK-25", "result": "pass"}
+{"at": "2026-12-29T12:53:51Z", "subject": "sync-BRF-006", "phase": "agent", "name": "coder", "seconds": 72.0, "brief": "BRF-006", "work": "implementation", "result": "pass"}
+{"at": "2026-12-29T13:08:27Z", "subject": "BRF-006", "phase": "pipeline_wait", "name": "#1131", "seconds": 872.4, "brief": "BRF-006", "result": "fail"}
+{"at": "2026-12-29T13:10:01Z", "subject": "sync-BRF-006", "phase": "agent", "name": "coder", "seconds": 85.7, "brief": "BRF-006", "work": "implementation", "result": "pass"}
+{"at": "2026-12-29T13:19:33Z", "subject": "BRF-006", "phase": "pipeline_wait", "name": "#1131", "seconds": 562.9, "brief": "BRF-006", "result": "fail"}
+{"at": "2026-12-29T13:21:43Z", "subject": "sync-BRF-006", "phase": "agent", "name": "coder", "seconds": 121.1, "brief": "BRF-006", "work": "implementation", "result": "pass"}
+{"at": "2026-12-29T13:31:03Z", "subject": "BRF-006", "phase": "pipeline_wait", "name": "#1131", "seconds": 551.9, "brief": "BRF-006", "result": "fail"}
+{"at": "2026-12-29T16:37:38Z", "subject": "BRF-006", "phase": "pipeline_wait", "name": "#1131", "seconds": 2.1, "brief": "BRF-006", "result": "pass"}
+{"at": "2026-12-29T16:39:07Z", "subject": "sync-BRF-006", "phase": "agent", "name": "reviewer", "seconds": 87.8, "brief": "BRF-006", "work": "review", "result": "pass"}
+{"at": "2026-12-29T16:40:36Z", "subject": "sync-BRF-006", "phase": "agent", "name": "coder", "seconds": 88.8, "brief": "BRF-006", "work": "implementation", "result": "pass"}
+{"at": "2026-12-29T16:52:49Z", "subject": "BRF-006", "phase": "pipeline_wait", "name": "#1131", "seconds": 723.9, "brief": "BRF-006", "result": "fail"}
+{"at": "2026-12-29T17:00:41Z", "subject": "sync-BRF-006", "phase": "agent", "name": "coder", "seconds": 465.1, "brief": "BRF-006", "work": "implementation", "result": "pass"}
+{"at": "2026-12-29T17:00:45Z", "subject": "BRF-006", "phase": "pipeline_wait", "name": "#1131", "seconds": 1.9, "brief": "BRF-006", "result": "fail"}
+{"at": "2026-12-29T17:23:08Z", "subject": "BRF-006", "phase": "pipeline_wait", "name": "#1131", "seconds": 2.0, "brief": "BRF-006", "result": "pass"}
+{"at": "2026-12-29T17:24:41Z", "subject": "sync-BRF-006", "phase": "agent", "name": "reviewer", "seconds": 91.4, "brief": "BRF-006", "work": "review", "result": "pass"}
+{"at": "2026-12-29T17:52:29Z", "subject": "PLAN-006/MS-2", "phase": "local_check", "name": "local tests", "seconds": 1656.1, "brief": "BRF-006", "result": "fail"}
+{"at": "2026-12-29T18:05:55Z", "subject": "TASK-22", "phase": "agent", "name": "fastlane", "seconds": 802.1, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-29T18:06:06Z", "subject": "FLC-104", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.4, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T18:06:08Z", "subject": "FLC-104", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 1.9, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}
+{"at": "2026-12-29T18:07:16Z", "subject": "FLC-104", "phase": "agent", "name": "gate-reviewer", "seconds": 62.2, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-29T18:08:29Z", "subject": "FLC-104", "phase": "agent", "name": "gate-reviewer", "seconds": 71.9, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-29T18:20:05Z", "subject": "FLC-104/TASK-1: Read the time left beside its name in TC-2.2.2's Android tests (#1133)", "phase": "pipeline_wait", "name": "#1133", "seconds": 688.3, "brief": "BRF-006", "task": "PLAN-006/TASK-22", "result": "pass"}

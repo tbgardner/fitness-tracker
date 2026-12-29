@@ -4,7 +4,7 @@ id: FLC-104
 version: 1
 type: maintenance          # how an Android test reads the rest row: no behaviour, no artifact, no case and no assertion changes
 title: "Read the time left beside its name in TC-2.2.2's Android tests"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-29: #1133 merged (f00d36e)
 resolves_questions: [PLAN-006/Q-TASK-22-901]
 origin: >
   PLAN-006/TASK-22's Q-TASK-22-901, found by sdlc/run in the local tests on epic/BRF-006 at 63b8c25: both tests of TST-006/TC-2.2.2
