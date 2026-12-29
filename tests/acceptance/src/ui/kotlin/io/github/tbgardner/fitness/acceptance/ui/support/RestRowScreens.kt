@@ -143,7 +143,8 @@ fun ComposeUiTest.assertSetColumnsVisible(lift: Lift, sets: Int) {
     for (set in 1..sets) {
         val reps = onAllNodes(hasSetField(lift.reps(set))).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
         val weight = onAllNodes(hasSetField(lift.weight(set))).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
-        if (reps == null || weight == null || reps.top < window.top || reps.bottom > window.bottom) continue
+        // A field scrolled out of the list's view reports an empty rectangle (its bounds are clipped away): it is not in view.
+        if (reps == null || weight == null || reps.isEmpty || reps.top < window.top || reps.bottom > window.bottom) continue
         inView++
         assertTrue(reps.insideWindow(window), "the reps column of set $set is visible: $reps")
         assertTrue(weight.insideWindow(window), "the weight column of set $set is visible: $weight")
