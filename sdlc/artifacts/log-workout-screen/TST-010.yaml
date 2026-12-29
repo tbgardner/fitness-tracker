@@ -7,7 +7,7 @@ id: TST-010
 type: test
 title: "Fiare — a better Log workout screen"
 version: 1
-status: in_review        # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-010
     version: 2           # cases are written from this
@@ -18,8 +18,8 @@ drafted_by: "AI (Claude, project thread)"
 created: 2026-12-29
 updated: 2026-12-29
 approvals:
-  cases: { by: null, at: null }       # PM
-  strategy: { by: null, at: null }    # tech lead
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-29 }       # PM
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-29 }    # tech lead
 
 strategy:
   levels:
