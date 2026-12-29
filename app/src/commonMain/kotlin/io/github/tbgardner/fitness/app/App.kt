@@ -193,7 +193,9 @@ fun App(
                         DisposableEffect(keeper) { onDispose { keeper.close() } }
                         // The rest keeper of the session, next to it (ARCH-006 §3.1): the rest timer's settings.
                         val restKeeper =
-                            remember(userId, timerStore) { RestKeeper(userId, timerStore, apiClient.asRestServer(), clock, scope) }
+                            remember(userId, timerStore, restAlert) {
+                                RestKeeper(userId, timerStore, apiClient.asRestServer(), clock, scope, restAlert)
+                            }
                         LaunchedEffect(restKeeper) { restKeeper.load() }
                         DisposableEffect(restKeeper) { onDispose { restKeeper.close() } }
                         OnAppResume { restKeeper.returned() }
