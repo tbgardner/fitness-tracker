@@ -51,11 +51,10 @@ class EarlierAppBlackboxE2eTest {
 
         // When the user opens the privacy-notice link after the change is deployed
         app.press(READ_THE_NOTICE)
-        // (the emulator's browser can ask its first-run questions before the page)
-        FIRST_RUN.filter { app.isShown(it) }.forEach { app.press(it) }
 
         // Then the privacy notice is shown, not the home page and not the login screen
-        app.see(PRIVACY_NOTICE_HEADING)
+        // (the emulator's browser can ask its first-run questions before the page)
+        app.seeInBrowser(PRIVACY_NOTICE_HEADING, questions = FIRST_RUN)
         assertFalse(app.isShown(HOME_PAGE_BUTTON), "the home page is not shown")
         assertFalse(app.isShown(ScreenText.LOG_IN), "the login screen is not shown")
         app.screenshot("TC-5.3.2", "privacy-notice")
