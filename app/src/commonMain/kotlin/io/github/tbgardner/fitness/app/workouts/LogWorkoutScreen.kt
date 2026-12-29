@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -479,9 +480,12 @@ internal fun LogWorkoutScreen(
         // On phones under "Date and time"; in the wide layout it stands next to the date, above (UXD-006 §3).
         if (!wide) restCard(Modifier)
     }
+    // The times between sets stand in a saved workout only, worked out here from the set times (ARCH-006 D-7, CP-006/US-7).
+    val timesShown = if (existing != null) draft.timesBetweenSetsShown() else null
     val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
         ExerciseEntry(
             entry,
+            timesBetween = timesShown?.getOrNull(draft.exercises.indexOf(entry)).orEmpty(),
             previous = previous(apiClient, draft, entry, excludeWorkoutId),
             firstTime = firstTime,
             opened = opened?.takeIf { it.entry === entry },
@@ -716,6 +720,7 @@ private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun ExerciseEntry(
     entry: ExerciseDraft,
+    timesBetween: List<String?>,
     previous: PreviousState,
     firstTime: String,
     opened: Opened?,
@@ -778,6 +783,8 @@ private fun ExerciseEntry(
         repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
             val set = entry.sets.getOrNull(index)
             if (set != null) {
+                // The time since the set before stands above the set; for a first set, under the headings (UXD-006 §3).
+                timesBetween.getOrNull(index)?.let { TimeBetweenSets(it) }
                 SetRow(
                     name,
                     index + 1,
@@ -827,6 +834,12 @@ private val NUMBER_CLEARANCE = 12.dp
 
 /** The gap between the three columns of a set row. */
 private val COLUMN_GAP = 8.dp
+
+/** The time since the set before (ARCH-006 §3.2): one small line above the set it belongs to. */
+@Composable
+private fun TimeBetweenSets(text: String) {
+    BasicText(text, modifier = Modifier.padding(start = NUMBER_WIDTH), style = AppTheme.small.toTextStyle(AppTheme.textSecondary))
+}
 
 /** A previous-performance text, in the secondary text colour; it wraps to a second line instead of being clipped (D-8). */
 @Composable
