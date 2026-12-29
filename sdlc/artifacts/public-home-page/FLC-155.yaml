@@ -4,7 +4,7 @@ id: FLC-155
 version: 1
 type: maintenance          # setup of an Android e2e test; no product, artifact or case changes
 title: "Copy the current Android app without a shell in the earlier app's test setup"
-status: in_review             # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   Dev test run 52381301770 (2026-12-28, epic/BRF-007 with every agent task merged) gave no result for TST-007/TC-5.3.1 and TC-5.3.2.
@@ -59,7 +59,7 @@ task:
     - "After the merge: a dev test run of epic/BRF-007 has a result for TC-5.3.1 and TC-5.3.2 on Android"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: Tibi, at: 2026-12-29 }   # always
 
 links:
   reviews: []
