@@ -147,18 +147,23 @@ private val LocalBottomBar = compositionLocalOf<MutableState<(@Composable () -> 
  * in the frame's bar slot while this is part of the screen.
  */
 @Composable
-fun BottomBar(content: @Composable () -> Unit) {
+fun BottomBar(above: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val host = LocalBottomBar.current
     val latest = rememberUpdatedState(content)
+    val latestAbove = rememberUpdatedState(above)
     DisposableEffect(host) {
         host.value = {
-            Box(
-                modifier = Modifier.fillMaxWidth().background(
-                    AppTheme.bar,
-                ).border(1.dp, AppTheme.border).padding(horizontal = 16.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.widthIn(max = 400.dp)) { latest.value() }
+            Column {
+                // What stands over the bar, across its full width and without its padding, so that it takes no more room than its own.
+                latestAbove.value?.invoke()
+                Box(
+                    modifier = Modifier.fillMaxWidth().background(
+                        AppTheme.bar,
+                    ).border(1.dp, AppTheme.border).padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.widthIn(max = 400.dp)) { latest.value() }
+                }
             }
         }
         onDispose { host.value = null }

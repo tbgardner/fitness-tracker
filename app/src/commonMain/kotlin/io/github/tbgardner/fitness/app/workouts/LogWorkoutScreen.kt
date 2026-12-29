@@ -611,12 +611,7 @@ internal fun LogWorkoutScreen(
     discardWorkout()
     messages()
     // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
-    BottomBar {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            restBar(Modifier)
-            saveButton()
-        }
-    }
+    BottomBar(above = { restBar(Modifier) }, content = saveButton)
     savedWorkoutButtons()
 }
 
