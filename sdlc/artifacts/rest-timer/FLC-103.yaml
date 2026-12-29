@@ -4,7 +4,7 @@ id: FLC-103
 version: 1
 type: maintenance          # an acceptance test and its support code; no product, artifact or case changes
 title: "Check every set row's columns in TC-3.1.1, in the app's own fonts"
-status: in_review             # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   TST-006/TC-3.1.1 at 360 × 640 dp passed or failed by chance, and stopped BRF-006's run twice on 2026-12-29 while main was being
@@ -58,7 +58,7 @@ task:
     - "The pull request's pipeline passes, with TC-3.1.1 in both windows"
 
 approvals:
-  tech_lead: null            # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-29 }   # always
 
 links:
   reviews: []
