@@ -1,0 +1,117 @@
+id: REV-TASK-16-r1
+type: review
+task: PLAN-007/TASK-16
+change_request: "pull request #1059"
+commit: "01405b4586c6b348e80b514e834d9016aad447c6"
+round: 1
+date: 2026-12-28
+packet: "9f697a266c3d49b345a143ab22615ef088c66b22d7d742e2b7866f9789b32ad7"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-007/US-1.AC-2
+      verdict: met
+      evidence:
+        - "web/about/about.html:81-83 (intro: 'Fiare is a workout log for people who lift weights.')"
+        - "web/about/about.html:87-108 (features: log workouts, compare with last time, training days, records)"
+        - "web/about/about.html footer: href=/privacy and mailto:contact@fiare.app"
+        - "TST-007 TC-1.2.1 (tests/acceptance/src/infra/home-page.test.ts), passes locally"
+    - id: CP-007/US-1.AC-5
+      verdict: met
+      evidence:
+        - "web/about/about.html: no store, Google Play or install text, alt text or link target"
+        - "TST-007 TC-1.5.1, passes locally"
+    - id: CP-007/US-2.AC-3
+      verdict: met
+      evidence:
+        - "web/about/about.html:83 '<a class=\"button\" href=\"/app/\">Get started</a>', the only button; the header's 'Log in' link removed"
+        - "TST-007 TC-2.3.1, passes locally"
+    - id: CP-007/US-6.AC-2
+      verdict: met
+      evidence:
+        - "web/about/about.html:105-110 'Your account' with the UXD-007 §5 text word for word; link /privacy"
+        - "TST-007 TC-6.2.1, passes locally"
+  test_cases:
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "TST-007 TC-1.2.1 the home page names Fiare, says what it is and what a user can do, and links the privacy notice and the contact address: level infra, asserts each part of the then, written by TASK-14; passes locally (jest -c jest.acceptance.config.js)"
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "TST-007 TC-1.5.1 nothing on the home page mentions or links the App Store, Google Play or an app to install: covers text, alt text and hrefs; passes locally"
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "TST-007 TC-2.3.1 \"Get started\" is there once and is the only button ...: passes locally"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "TST-007 TC-6.2.1 the page says why Fiare asks for a Google account ...: compares the privacy link with https://fiare.app/privacy; passes locally"
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "web/about/about.html:21-32: inline script in the head, before the styles; acts only when pathname is '/', reads only fitness.auth.endsAt, hides documentElement and calls location.replace('/app/'); try/catch covers unreadable storage"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts: 'script:' tests with a faked browser (root with a login, past its end, none or broken storage, /about and /about/ with a login, no token read); the web-hosting suite passes locally, 57 tests"
+        - "same test file: exactly one script, which is inline; no http-equiv; no other host"
+        - "pictures are 780 x 1400 with width and height attributes and aspect-ratio 39/70, so their space is reserved"
+    - id: CP-007/BR-1
+      verdict: met
+      evidence:
+        - "web/about/about.html:24-28 (root plus an unexpired endsAt leads to /app/; otherwise the home page shows)"
+    - id: CP-007/BR-4
+      verdict: met
+      evidence:
+        - "one file for both addresses; the script returns at once unless the path is '/', so /about never leads elsewhere (test 'script: at /about with a login, it does nothing')"
+    - id: CP-007/NFR-2
+      verdict: met
+      evidence:
+        - "Reviewer's own check in Chromium (Chrome for Testing 1255, headless, page served locally): scrollWidth equals innerWidth at 360 px (360/360, through a 360 px iframe) and at 1280 px (1280/1280). In the screenshots it is one column at 360 and three columns at 1280, nothing is clipped."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "web/about/about.html:52-60 (.intro and section rules)"
+      text: "The new 'section { border-top }' rule now comes after '.intro', and '.intro' no longer sets 'border: 0'. So the intro section gets a top border at its own max-width of 46rem. At 1280 px a 736 px line, centred, sits under the header, narrower than the 1080 px content and the other dividers (seen in the 1280 px screenshot)."
+      suggestion: "Give '.intro' 'border-top: 0' again, or move the 'section' rule above '.intro'."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Definition of done: screenshots at 360 and 1280 px"
+      text: "The author couldn't look at the page. The reviewer took the screenshots and measured the scroll width with the Playwright Chromium in ~/Library/Caches/ms-playwright, and found no sideways scroll. A local Chromium was there, so the author could have run this check."
+      suggestion: null
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "UXD-007 §5 text alternatives"
+      text: "The author said they didn't adapt the alternatives. I compared them with workout.webp, calendar.webp and records.webp, and they already match: Lat Pulldown with the previous sets, December 2026 with dots and the sets of 25 December, Back Squat 5 × 105 kg. No change needed."
+      suggestion: null
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/infra/home-page.test.ts TC-4.7.1"
+      text: "TC-4.7.1 fails, because web/privacy/privacy.html still has version 2026-12-26. It isn't this task's case. check_cases.py in the pipeline decides whether that matters for this change request."
+      suggestion: null
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

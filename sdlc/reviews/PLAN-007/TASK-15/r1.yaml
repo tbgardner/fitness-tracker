@@ -1,0 +1,70 @@
+id: REV-TASK-15-r1
+type: review
+task: PLAN-007/TASK-15
+change_request: "pull request #1053"
+commit: "cf95869854794d5dbcbc5f861a8296bd8c3d09d4"
+round: 1
+date: 2026-12-28
+packet: "ffd8529d00eac9f473dd378eafcfe6fffc8264af3615a32e90bc34970583dabc"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-007/US-1.AC-3
+      verdict: met
+      evidence:
+        - "This task's part of AC-3 is the three pictures: logging a workout, the calendar and the records. The page, its text alternatives and its img tags belong to the later page task, as the plan says."
+        - "app/src/wasmJsTest/kotlin/io/github/tbgardner/fitness/app/AppPicturesTest.kt:78-111: workoutPicture, calendarPicture and recordsPicture draw the real App() with a MockEngine API (madeUpApi, :287-306) and made-up data (:195-284)."
+        - "AppPicturesTest.kt:119 and :127-136: assertNoAtSign walks the whole unmerged semantics tree (EditableText, ContentDescription, Text) and fails on any '@'."
+        - "web/about/workout.webp, calendar.webp, records.webp: I opened all three. They show only the made-up data and no email address. The workout picture shows Lat Pulldown with the previous sets 10 × 60, 10 × 60, 8 × 65. The calendar shows December 2026 with dots and the sets of 25 December. The records show Back Squat 5 × 105 kg."
+  test_cases: []
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "The three files are WebP (VP8X). I read their headers: each is 780 × 1400 pixels."
+        - "Sizes: 29678 B, 38160 B and 32338 B, about 100 kB together, well under the 800 kB of the DoD."
+        - "They are taken by a ui test in Chromium. AppPicturesTest.kt:113-125 uses runSkikoComposeUiTest at 780 × 1400 px and density 2. AppPicturesTest.kt:314-328: Chromium's OffscreenCanvas.convertToBlob turns the capture into WebP, and the test fails if the browser returns another type."
+        - "They are committed in web/about/ and published: infra/lib/web-hosting/fitness-web-hosting.ts:150. infra/test/web-hosting/fitness-web-hosting.test.ts:138-140 lists them as published."
+        - "The test runs only when asked for. app/build.gradle.kts:68 and :83-106 add the client flag and the middleware only with -Pfitness.pictures=true. app/build.gradle.kts:148-149 then runs only that test. AppPicturesTest.kt:115 returns at once without the flag."
+        - "The font and the size in the page belong to the page task. This diff does not touch about.html."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "web/about/workout.webp, AppPicturesTest.kt:91"
+      text: "The workout picture shows a text cursor after '62.5' in the weight field of set 2, because that field keeps focus after the last performTextReplacement. A published marketing picture would look cleaner without it. The cursor is a blinking caret, so later runs may or may not show it, and the files would not be reproducible byte for byte."
+      suggestion: "Before the capture, clear the focus (for example, a click outside the fields or LocalFocusManager.clearFocus), then take the pictures again."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/lib/web-hosting/fitness-web-hosting.ts:150"
+      text: "Excluding '*.md' and adding three files changes the web/about CDK asset. If .github/scripts/check-cdk-diff.py in the deploy job flags the change, it needs the usual entry in sdlc/approved-infra-changes.txt. The author's hand-over says so too."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "UXD-007 §3 'the same crop'"
+      text: "The pictures are the full phone screen. The author could not see the boards. The page task should compare the crop with the boards."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

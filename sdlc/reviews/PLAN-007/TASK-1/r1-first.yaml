@@ -1,0 +1,82 @@
+id: REV-TASK-1-r1
+type: review
+task: PLAN-007/TASK-1
+change_request: "pull request #984"
+commit: "fb7a37a2ba85fc1d8b56ed5fee0c4793be831631"
+round: 1
+date: 2026-12-28
+packet: "3b123c52295c960bf8bb2efbb33d0f531873fefb1134d3dd54531c12ddfb68e7"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-007/D-7
+      verdict: met
+      evidence:
+        - "infra/lib/config.ts:67 webAppAddress(env) returns https://<webHost>/ (today's value: the root, with a slash)"
+        - "infra/lib/fitness-stack.ts:169 CfnOutput AppUrl = webAppAddress(props.environmentName); WebAppUrl (line 167) unchanged = webHosting.origin"
+        - ".github/workflows/deploy.yml:279 and :671 jq carries appUrl: .AppUrl into dev-stack.json / prod-stack.json via stack-config.sh"
+        - ".github/scripts/dev-stack-properties.sh (unchanged): the generic to_entries rule emits -Pacceptance.appUrl=<value>, and leaves it out when it is missing or null (safe filter)"
+        - "tests/acceptance/build.gradle.kts:52 APP_URL <- acceptance.appUrl"
+        - "tests/acceptance-helper/run-browser-e2e-local.sh:77 passes -Pacceptance.appUrl=http://127.0.0.1:$web_port/"
+        - "infra/test/app-redirects.test.ts 'web app address' tests: webAppAddress dev/prod values; AppUrl and WebAppUrl outputs of fitness-dev and fitness-prod (ran locally: 5 passed)"
+    - id: ARCH-007/§3.1 App address
+      verdict: met
+      evidence:
+        - "Names match §3.1: webAppAddress(env) in infra/lib/config.ts, output AppUrl, setting appUrl, DevStack.APP_URL"
+        - "WebAppUrl keeps the address without a path: hasOutput('WebAppUrl', { Value: 'https://<host>' }) in infra/test/app-redirects.test.ts"
+  definition_of_done:
+    - item: "DevStack.APP_URL is https://dev.fiare.app/ on dev; no address that a user sees changed"
+      evidence: "webAppAddress('dev') == 'https://dev.fiare.app/' (app-redirects.test.ts); AppUrl output -> deploy.yml jq -> dev-stack-properties.sh -> build.gradle.kts:52. The diff leaves WebAppUrl, webRedirectAddress, the privacy links and the API origin unchanged."
+    - item: "Script tests cover appUrl, also when it is missing"
+      evidence: "test-dev-stack-properties.sh checks 'appUrl gives acceptance.appUrl', 'no appUrl, no acceptance.appUrl', 'no appUrl, the other settings stay'; test-stack-config.sh asserts appUrl in dev-stack.json/prod-stack.json and the old-dev-stack.json case (lacks acceptance.appUrl). Both pass locally."
+    - item: "The pull-request pipeline is green"
+      evidence: "pending (pipeline running)"
+    - item: "Lint, type checks and existing tests pass"
+      evidence: "tsc --noEmit clean locally; full suites: pending in the pipeline"
+    - item: "sdlc validators pass"
+      evidence: "pending in the pipeline (author reports check_change.py passed)"
+  scope:
+    evidence: "All 8 changed files fall inside COMP-11's paths in sdlc/scope.yaml:55-63 (.github/**, infra/lib/*, infra/test/*, tests/acceptance/build.gradle.kts, tests/acceptance-helper/**). Nothing under tests/acceptance/src/** changed. No harness fixes, no standing answers, no new dependencies."
+  findings:
+    - id: F-1
+      severity: note
+      about: "ARCH-007/D-7, browser tests"
+      text: "D-7 also says the browser tests should open the app through the new setting. That is not part of this task: PLAN-007 assigns it to a later task (PLAN-007.yaml:107), and tests/acceptance/src/** is read-only for COMP-11. The browser tests still use DevStack.WEB_APP_URL (for example browser/WebApp.kt:73, support/Journey.kt:199)."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/lib/config.ts:67"
+      text: "webAppAddress and webRedirectAddress have the same body today. That is what D-7 wants: they split when the later task adds /app/. When that happens, decide whether webRedirectAddress follows webAppAddress or stays at the root (an Architecture question, outside this task)."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "CDK diff"
+      text: "The new AppUrl output appears in the CDK diff of fitness-dev and fitness-prod. It only adds an output and touches no stored data, so it should need no line in sdlc/approved-infra-changes.txt. The pipeline's check-cdk-diff job confirms this."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

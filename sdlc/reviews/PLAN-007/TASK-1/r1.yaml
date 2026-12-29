@@ -1,0 +1,74 @@
+id: REV-TASK-1-r1
+type: review
+task: PLAN-007/TASK-1
+change_request: "pull request #984"
+commit: "fb7a37a2ba85fc1d8b56ed5fee0c4793be831631"
+round: 1
+date: 2026-12-28
+packet: "3b123c52295c960bf8bb2efbb33d0f531873fefb1134d3dd54531c12ddfb68e7"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-007/D-7
+      verdict: met
+      evidence:
+        - "infra/lib/config.ts:67 webAppAddress(env) returns https://<webHost>/ (today's value: the root with a slash)"
+        - "infra/lib/fitness-stack.ts:169 CfnOutput AppUrl = webAppAddress(props.environmentName); WebAppUrl at :167 unchanged (this.webHosting.origin)"
+        - ".github/workflows/deploy.yml:279 and :671 put appUrl: .AppUrl in the dev and prod stack configuration; .github/scripts/stack-config.sh merges it unchanged"
+        - ".github/scripts/dev-stack-properties.sh:15 passes every safe key as -Pacceptance.<key>, so appUrl becomes -Pacceptance.appUrl; deploy.yml:410, dev-destructive.yml:124 and release-matrix.yml:198 all use DEV_STACK_PROPERTIES"
+        - "tests/acceptance/build.gradle.kts:52 APP_URL from acceptance.appUrl; the generated constant goes through the same character check (:116)"
+        - "tests/acceptance-helper/run-browser-e2e-local.sh:77 passes -Pacceptance.appUrl=http://127.0.0.1:$web_port/ to the local stand-in run"
+        - "infra/test/app-redirects.test.ts 'web app address' > 'is the root of the web host, with a slash' and 'the stacks output it as AppUrl, and WebAppUrl stays without a path' (dev and prod templates): pass locally"
+    - id: ARCH-007 §3.1 (App address)
+      verdict: met
+      evidence:
+        - "webAppAddress(env) in infra/lib/config.ts, output AppUrl, appUrl in dev-stack.json, DevStack.APP_URL: each as listed for D-7"
+        - "WebAppUrl keeps its meaning: fitness.webUrl still comes from webAppUrl (dev-stack-properties.sh:19, release-prepare.sh:33); asserted in test-dev-stack-properties.sh:26 and test-stack-config.sh:41,46"
+  definition_of_done:
+    - item: "DevStack.APP_URL is https://dev.fiare.app/ on dev; no address that a user sees changed"
+      evidence: "app-redirects.test.ts asserts the dev AppUrl output https://dev.fiare.app/. The diff leaves WebAppUrl, webRedirectAddress, the privacy links and the CORS origin unchanged. The only infra change is a new stack output: no resources change."
+    - item: "test-stack-config.sh and test-dev-stack-properties.sh cover appUrl, also when it is missing"
+      evidence: "test-dev-stack-properties.sh:25-28 (present, missing); test-stack-config.sh:32-33, 40-46 (dev/prod stack files, an older file without appUrl). Both pass locally."
+    - item: "The pull-request pipeline is green"
+      evidence: "pending: the pull-request pipeline of fb7a37a"
+    - item: "Lint, type checks and existing tests pass"
+      evidence: "tsc --noEmit is clean and app-redirects.test.ts passes locally; the full run is in the pipeline"
+    - item: "sdlc validators pass"
+      evidence: "pending: the pipeline's sdlc validators job; the author reports check_change.py passed"
+  findings:
+    - id: F-1
+      severity: note
+      about: ".github/scripts/dev-stack-properties.sh"
+      text: "A dev-stack.json written before this change has no appUrl, so DevStack.APP_URL is empty. That is harmless now, because no test reads APP_URL yet. Once the later task moves the browser tests to APP_URL, a run against an older artifact (for example the nightly iOS run, which keeps the artifact 90 days) would get an empty address."
+      suggestion: "In the task that switches the tests to APP_URL, fail clearly when APP_URL is empty, or make sure the next dev deployment refreshes the artifact first."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/lib/config.ts"
+      text: "webAppAddress and webRedirectAddress have the same body today. That is intended by D-7: a later task sets webAppAddress to /app/."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

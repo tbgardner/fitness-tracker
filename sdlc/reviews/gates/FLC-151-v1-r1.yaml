@@ -1,0 +1,44 @@
+id: GATE-FLC-151-v1-r1
+type: gate
+artifact: FLC-151
+version: 1
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/agents/fastlane.md), drafted from PLAN-007/TASK-9's Q-TASK-9-1
+outcome: approve
+summary: 'Checked the record against the Fast lane rules (conventions: Fast lane 1-7), the template''s fields and eligibility,
+  and its change (git diff origin/epic/BRF-007...HEAD) as the review agent would. Type maintenance holds: only the local stand-in
+  and its run script change (COMP-11, tests/acceptance-helper/**), no acceptance test, case, pipeline, artifact or product
+  code. The diff does what the record''s change items 1-5 say and nothing else; with STANDIN_WWW_REDIRECTS unset the stand-in
+  behaves as before. It adds no cost, account, secret, platform setting or identity/permission change, and COMP-11 is not
+  a review: human component. I ran :acceptance-helper-server:test and ktlintCheck: SiteTest 11/11 and WwwPortTest 3/3 pass,
+  ktlint clean. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: WwwPort.kt start()
+  text: 'The accept loop catches only SocketException; any other IOException from accept() would end the listener thread silently.
+    Harmless for a local test port (a later www request would fail visibly as connection refused/reset), so no change is asked.
+
+    '
+  fix: 'Optional, in a later harness change: catch IOException in the accept loop and log its class.'
+- id: G-2
+  severity: note
+  where: origin; TST-007 strategy (TC-4.1.2)
+  text: 'The strategy says the www rows run on the local stand-in "with the real address rules". With the setting on, www
+    leads to the stand-in''s own web address instead of https://fiare.app; the address rules after the redirect (ARCH-007
+    §3.1) are still the ones Site applies, and the deployed behaviour stays the default and keeps its unit test unchanged
+    (SiteTest''s existing www test). This is option A of the answer to Q-TASK-9-1, so it stays inside the parents. The record
+    also says plainly that the case stays not proven until PLAN-007/TASK-11, and that the browser upgraded http://www.fiare.app
+    to https by itself, so plain HTTP is proven only by WwwPortTest; both are honest and need no change.
+
+    '
+  fix: None.
+earlier_findings: []
+needs_human: null

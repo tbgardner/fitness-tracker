@@ -26,6 +26,10 @@ object ProdAddresses {
     const val WEB_HTTP = "http://$WEB_HOST"
     const val WWW_HTTP = "http://$WWW_HOST"
     const val PRIVACY = "$WEB/privacy"
+    const val ABOUT = "$WEB/about"
+
+    /** The web app's address in the new layout (ARCH-007 §3.1). */
+    const val APP = "$WEB/app/"
     const val API = "https://$API_HOST"
 }
 

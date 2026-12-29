@@ -1,0 +1,60 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-007/TASK-6
+change_request: "pull request #998"
+commit: "9100dc8dc7bc6692d78fa66a065ef41d9f21458a"
+round: 1
+date: 2026-12-28
+packet: "d36c91bd701ca8af45d78149db6a454ff505826b61199083b2b3c3edd53d1261"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: note
+      about: "DoD: No test names one of the retired cases"
+      text: "Met. The retired cases have no tests left. These were removed: tst_003_tc_1_1_1 (ProdAddressesE2eProdTest.kt), tst_003_tc_1_3_1, tc_6_1_1, tc_6_1_2 and tc_6_2_1 (CustomDomainE2eTest.kt), and the describe block 'TST-003 TC-6.2.2' (domain-addresses.test.ts). A search of tests/acceptance/src for the six ids finds no test name with TST-003. Only comments still mention them: tests/acceptance/src/infra/support/domain.ts:3 (TC-6.2.2) and e2eprod/support/ProdBrowser.kt:15 (TC-1.1.1)."
+      suggestion: "Update those two support comments in a later test task. This is not required here."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD: No test of a case that is not retired was removed or weakened"
+      text: "Met. The remaining tests are unchanged: tst_003_tc_7_2_1 and tc_7_2_2 in CustomDomainE2eTest.kt; tc_1_2_1 and the other cases in ProdAddressesE2eProdTest.kt; TC-5.2.1, 5.3.1, 7.1.1 and 7.3.1 in domain-addresses.test.ts. The removed helpers (benchWorkout, assertAtDevWebAddress) and imports (pageAddress, showMonthOf, HelperSet, HelperWorkout, HelperWorkoutExercise) were used only by the retired tests. The helpers the remaining tests still use stay: assertResolves, assertNotServed, screenshotOfAddress, normal, prodBrowser, ProdDriver.certificate, and in TS flatten, outputValue, resourcesOf, workflowStepText. No support code changed."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/CustomDomainE2eTest.kt:27"
+      text: "No test uses the private const DEV_WEB any more. This gives a compiler warning only: the build sets no warningsAsErrors, and the repository has no detekt or ktlint config."
+      suggestion: "Remove the constant when this file is next touched."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance-helper/dev-only-cases.txt:5"
+      text: "The file still lists TST-003/TC-1.3.1, 6.1.1, 6.1.2 and 6.2.1, which have no test now. The author noticed this too. local_results.py only uses the list to leave tests out of the local results, so stale entries do no harm. The file is outside COMP-11's test paths for this task. Also, the TC-6.2.2 test was the only check of PreventUserExistenceErrors and the per-environment CORS origins. Per the task, the new cases of TASK-18 and TASK-21 (CP-007/US-3.AC-7) take over that proof."
+      suggestion: "Clean up the stale entries with a fast-lane change, or in TASK-18 or TASK-21."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

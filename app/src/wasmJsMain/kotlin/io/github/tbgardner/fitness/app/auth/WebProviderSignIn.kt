@@ -25,7 +25,8 @@ private fun sessionRemove(key: String): Unit = js("globalThis.sessionStorage.rem
 
 private fun pageHref(): String = js("globalThis.location.href")
 
-private fun pageOrigin(): String = js("globalThis.location.origin")
+/** The page's own folder with a slash at the end (ARCH-007 D-6): the fallback return address, `<origin>/app/` when the app is served there. */
+private fun pageFolder(): String = js("globalThis.location.origin + globalThis.location.pathname.replace(/[^/]*\$/, '')")
 
 private fun pageSearch(): String = js("globalThis.location.search")
 
@@ -117,7 +118,7 @@ internal class WebProviderSignIn private constructor(
                     ProviderSignInConfig(
                         authDomain = BuildConfigurationValues.AUTH_DOMAIN,
                         clientId = BuildConfigurationValues.APP_CLIENT_ID,
-                        redirectUri = BuildConfigurationValues.REDIRECT_URL.ifEmpty { pageOrigin() + "/" },
+                        redirectUri = BuildConfigurationValues.REDIRECT_URL.ifEmpty { pageFolder() },
                         identityProviderNames = identityProviderNames(),
                         startPage = signInStartPage(BuildConfigurationValues.AUTH_DOMAIN),
                     ),

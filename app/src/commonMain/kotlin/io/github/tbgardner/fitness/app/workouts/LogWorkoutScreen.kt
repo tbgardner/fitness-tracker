@@ -65,6 +65,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.exercises.ExercisePicker
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
@@ -284,6 +285,8 @@ internal fun LogWorkoutScreen(
         picking = false
     }
 
+    val noticeRequired = rememberNoticeReport()
+
     fun send(input: WorkoutInputDto) {
         saving = true
         scope.launch {
@@ -299,6 +302,7 @@ internal fun LogWorkoutScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
+                noticeRequired(e)
                 // The server's clock decides too (DES-001 D-8); any other refusal is unexpected.
                 if (e.error?.code == ErrorCode.FUTURE_DATE) {
                     problems = listOf(WorkoutProblem.FutureDate)

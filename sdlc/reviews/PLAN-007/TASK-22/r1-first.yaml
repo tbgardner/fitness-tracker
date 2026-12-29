@@ -1,0 +1,81 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-007/TASK-22
+change_request: "pull request #1100"
+commit: "9913150b75269f5aba2b6718f138f7d0c8b0c216"
+round: 1
+date: 2026-12-28
+packet: "7e9908a41d0fd2a3cc7f17133ff562529d945c398ea6d2972a4b352b477101fd"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-007/D-8
+      verdict: met
+      evidence:
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:131-135: one ResponseHeadersPolicy on the default behaviour, and the distribution has no other cache behaviour (test 'the distribution sends the one policy with every file (the default behaviour)')"
+        - "infra/lib/web-hosting/security-headers.ts:46-61: script-src 'self' 'wasm-unsafe-eval' plus the hashes; style-src allows 'unsafe-inline'; img-src and font-src are 'self' data: blob:; connect-src is 'self' plus the origins; frame-src, frame-ancestors and object-src are 'none'; form-action is 'self'"
+        - "infra/lib/web-hosting/security-headers.ts:66-74: nosniff, no-referrer and HSTS, each with override set"
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:69-72 and security-headers.ts:13-35: the hashes are computed when the CDK runs, from web/about/about.html and web/sign-in/sign-in-start.html. These are the files that BucketDeployment uploads (fitness-web-hosting.ts:166-167). privacy.html has no inline script (checked)"
+        - "infra/lib/fitness-stack.ts:96-102: connect-src holds the API host, cognito-idp.eu-central-1.amazonaws.com and the auth host. This matches shared/.../CognitoApi.kt:51 and the auth host the sign-in start page uses"
+        - "infra/test/web-hosting/security-headers.test.ts: each directive, exact connect-src for the dev and prod stacks as built by buildApp, and 'a changed inline script changes its hash; a script with src is not hashed'. Reviewer re-ran Jest: 293 of 293 pass; tsc clean"
+        - "Stand-in: tests/acceptance-helper/server/.../standin/SecurityHeaders.kt:16-71 and StandInMain.kt:103-107, 246-250, proven by SecurityHeadersTest ('the four headers, with the policy's parts', 'a changed inline script changes its hash')"
+    - id: CP-007/NFR-3
+      verdict: met
+      evidence:
+        - "security-headers.ts:46-61: default-src, img-src, font-src and connect-src allow no other hosts except the API, Cognito and the sign-in address. This holds the home page to 0 requests to other hosts. The NFR's own browser test belongs to the cases of other tasks"
+        - "Author's probe: 0 cookies on /, /about and /app/ in Chromium, Firefox and WebKit against the stand-in"
+  findings:
+    - id: F-1
+      severity: note
+      about: "infra/lib/web-hosting/security-headers.ts:63-74 (HSTS)"
+      text: "HSTS is max-age=31536000; includeSubDomains, with no preload. D-8 names the header but not its value. On prod, browsers will then use only HTTPS for every *.fiare.app host for a year. All hosts the Architecture lists today are HTTPS (web, www, api, auth, dev). The author listed this under Other choices and asked for confirmation. It is a hard-to-undo setting that browsers apply, so it is more than an internal choice."
+      suggestion: "The human should confirm the value in the end-of-run confirmation. If confirmed, a later ARCH-007 version can record it in D-8."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Redirects from the CloudFront viewer-request function (fitness-web-hosting.ts:28-65)"
+      text: "The 301s that the viewer-request function generates (www to the apex, /app to /app/) may not carry the response headers policy's headers. The stand-in's www redirect (WwwPort.kt) sends none either. D-8 speaks of files, and a redirect has no content, so this is not a deviation. It does mean HSTS is not set on www.fiare.app by its own response."
+      suggestion: "Check the headers of these redirects on dev and prod as part of TASK-24, as the author's Noticed already says."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "infra/test/web-hosting/security-headers.test.ts, test 'the hashes are those of the files: SHA-256 of the script text, base64'"
+      text: "The test hashes the extracted text with the same algorithm as scriptHash, so it can't show that the hash matches what a browser computes. It only checks that the extraction finds the first script. The browser probe (no policy console message on / and /app/) covers this, but no check in the pipeline repeats it."
+      suggestion: "Optional: pin one known script/hash pair, or let TASK-24's release matrix (the console check) be the lasting proof."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "tests/acceptance-helper/server/.../standin/SecurityHeaders.kt:55-68 versus infra/lib/web-hosting/security-headers.ts:46-61"
+      text: "The stand-in rebuilds the policy by hand, and only comments say to keep the two in step. Today both list the same directives and sources (checked line by line). A later change to one would not fail any test."
+      suggestion: "No change needed in this task. A later harness fix could compare the stand-in's policy with the synthesized one."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Definition of done item 2 (local browser e2e with and without the headers)"
+      text: "I did not re-run the browser e2e level, so I rely on the author's comparison. It reports the same 18 failures in root-app layout and the same 61 in home-page layout, with and without the headers. The DoD asks that no case fails only with the headers, and the reported runs show that. The failures fit unfinished work: TASK-23 ('Move the web app to /app/ and open fiare.app with the home page') builds the home-page layout, and the TST-007 cases belong to later tasks. The recorded answer mentions 8 HomePageE2eTest failures, while the description reports 18 and 61. These numbers come from different run sets, not from a conflict about the headers."
+      suggestion: "The dev deploy's browser e2e run and TASK-24's release matrix confirm this against the real headers."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

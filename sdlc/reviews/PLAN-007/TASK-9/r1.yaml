@@ -1,0 +1,143 @@
+id: REV-TASK-9-r1
+type: review
+task: PLAN-007/TASK-9
+change_request: "pull request #1035"
+commit: "8c8d04f813c7acb8f1093d45a922dd8a8f537dfd"
+round: 1
+date: 2026-12-28
+packet: "45b133b57e5402ea5074f9a4142b174c3c81ae094f9fbf0f560b4b31707e038f"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.5
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_1_1_5 a browser that deleted what the site kept shows the home page (RememberedLoginE2eTest.kt:42)"
+        - "8 days by the page's clock, then local and session storage, IndexedDB, caches and cookies are cleared on /privacy, a page with no app script (RememberedLoginJourney.kt:147)"
+        - "seeHomePage asserts Get started at the web address, no navigation and no page under the app address on the way (RememberedLoginJourney.kt:97)"
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_3_3_1 ... (RememberedLoginE2eTest.kt:59): both rows (reload, bookmark of the app address), 1 hour later, at the app address"
+        - "seeCalendarWithWorkout asserts the signed-in calendar at the app address, no Log in button, and the workout's dot (RememberedLoginJourney.kt:72)"
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.tst_007_tc_4_1_1 ... (ProviderSignInE2eTest.kt:237): six rows; email (fixed Ana), Apple and Google (the stand-in's returning accounts, data reset); tab via closeTabAndOpen, whole browser via restartBrowser on the same profile"
+        - "workout 2 days before the login, opened 1 day after the login, as 01-04 / 01-06 / 01-07; nothing tapped before the signed-in calendar"
+        - "ProviderSignInE2eTest is listed in provider-tests.txt, so the provider rows run one after another (TST-004)"
+    - id: TC-4.1.2
+      verdict: not_proven
+      evidence:
+        - "F-2: the www rows (RememberedLoginE2eTest.kt:90-91) can't pass on the local stand-in even once the feature exists"
+        - "the dev http:// row is fine (RememberedLoginE2eTest.kt:87); locally that row equals the stand-in's own http web address, so it proves no redirect there"
+    - id: TC-4.1.3
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_1_3 ... (RememberedLoginE2eTest.kt:114): daily reloads until login + 30 d - 5 min, taken from the page clock at the login, then a new tab at the web address shows the calendar at the app address"
+    - id: TC-4.1.4
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_1_4 ... (RememberedLoginE2eTest.kt:133): log-out at day 6, log-in at day 6 + 1 h, opened at day 30 + 5 min; calendar at the app address, no Log in"
+    - id: TC-4.2.1
+      verdict: not_proven
+      evidence:
+        - "F-1: the end is read from storage (RememberedLoginE2eTest.kt:167) and never compared with the login time, so 'exactly 30 days after she logged in' is not asserted"
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_3_1 ... (RememberedLoginE2eTest.kt:183): after log-out, a new tab at the web address shows the home page (seeHomePage), then the app address shows the login screen with no navigation (seeLoginScreenAtAppAddress)"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_4_1 ... (RememberedLoginE2eTest.kt:203): tab 2 shows the workout, then after the log-out in tab 1 it shows Log in within 5000 ms and no Calendar day cells (RememberedLoginE2eTest.kt:221); see F-3 for when the 5 s start"
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_4_2 ... (RememberedLoginE2eTest.kt:228): Ana 2 days ago, Ben 1 day ago (01-04 / 01-05); Ben logs in in tab 1; tab 2 reloaded shows Ben's Bench press dot, no Log in, no Ana squat dot in the same month, no Ana email text"
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.tst_007_tc_4_6_1 ... (ProviderSignInE2eTest.kt:275): Apple (new-apple) and Google (new-provider1), fixed stand-in accounts with the notice reset, no new user; after the tab is closed, the web address shows the notice step's controls, no navigation, and no page drew Get started or Profile"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-4.2.1; tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/RememberedLoginE2eTest.kt:167"
+      text: >-
+        The case is 'exactly 30 days after she logged in'. The test sets the clock to whatever end the web stored
+        (fitness.auth.endsAt) and never checks that this end is 30 days after the login. A login kept for 31 or 60 days
+        would still pass: the home page and the login screen show at the stored end. So the 30-day limit of
+        CP-007/US-4.AC-2 is not proven. TC-4.1.3 only proves the login is still there at 30 d - 5 min. Q-TASK-9-2 chose
+        to read the key, which is fine to hit the millisecond, but the anchor to the login time was lost.
+      suggestion: >-
+        Take the page clock just before the Log in tap and just after the signed-in screen shows. Assert that the stored
+        end lies in [before + 30 d, after + 30 d]. Then keep using the stored end for the exact moment. This changes only
+        the test and its support code.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-4.1.2; RememberedLoginE2eTest.kt:84-92; tests/acceptance-helper/run-browser-e2e-local.sh:61; Q-TASK-9-1"
+      text: >-
+        TST-007 says the www rows run on the local stand-in with the real address rules. On the stand-in, WEB_APP_URL is
+        http://127.0.0.1:47620, so wwwExists is true and the rows open the real https://www.fiare.app and
+        http://www.fiare.app. The browser wrapper maps those hosts to ~NOTFOUND. Mapping them to the stand-in, the
+        follow-up Q-TASK-9-1 proposes, is not enough either. The real rules redirect to https://fiare.app, a different
+        site from 127.0.0.1, which holds none of the stand-in's stored login. So these rows fail for a harness reason, not
+        a missing feature, against DoD item 1. Q-TASK-9-1 is also answered by the author itself, and no standing answer
+        in §2a covers it. Its needs_change_in names COMP-11, which is this task's own component: the stand-in and the
+        wrapper are in tests/acceptance-helper/**.
+      suggestion: >-
+        Make the www rows runnable on the stand-in inside COMP-11. For example, the stand-in answers the www and http
+        hosts with the address rules aimed at its own web address, and the wrapper maps those hosts to it. Otherwise,
+        raise Q-TASK-9-1 as a real open question for the human, with these options and what each changes. Don't
+        self-answer it.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-4.4.1; RememberedLoginE2eTest.kt:216-221"
+      text: >-
+        The 5 seconds start once tab 1 shows its login screen (after signOut and seeLoginScreen), not at the log-out tap.
+        That adds the time tab 1 takes to the limit of CP-007/US-4.AC-4.
+      suggestion: "Start the 5 s timer at the Log out tap, for example by taking the deadline before clicking and waiting on tab 2 for the time left."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-4.1.2; run-browser-e2e-local.sh:61"
+      text: >-
+        The local wrapper passes --ignore-certificate-errors, so 'no certificate error' can only be proven by the dev
+        run. On dev, a refused certificate makes the navigation throw, so the status != null check is enough there.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Decided by standing answer (SA-7)"
+      text: >-
+        The listed choices match SA-7: test-internal choices nobody outside the task sees. The fixed password, the
+        workout dates relative to the run and the deletion on /privacy follow the TST-007 test_data. 'Get started' as the
+        home page's button follows ARCH-007 §3.2.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -519,3 +519,40 @@ class WorkoutKeeperTest {
         assertNotNull(store.read("u2").new)
     }
 }
+
+/** ARCH-007 D-4: a keeper closed because another tab logged out writes nothing back. */
+class WorkoutKeeperClosedByAnotherTabTest {
+    private val zone = TimeZone.UTC
+    private val now = Instant.parse("2026-12-25T18:05:00Z")
+    private val squat = ExerciseDto("back-squat", "Back Squat", MuscleGroup.LEGS, null, ExerciseSource.CATALOGUE, false)
+
+    @Test
+    fun `a draft that was cleared at the log-out is not written again`() = runTest {
+        val store = InMemoryDraftStore()
+        val keeper = WorkoutKeeper("u1", store, NoServer)
+        keeper.load()
+        val draft = WorkoutDraft(now, zone)
+        draft.addExercise(squat)!!.sets += SetDraft().apply { reps = "5" }
+        keeper.track(draft)
+        keeper.flush()
+        store.clear("u1") // the other tab's log-out
+
+        keeper.closeWithoutWriting()
+        keeper.track(draft) // a screen that is left reports its draft once more
+        keeper.flush()
+
+        assertNull(store.read("u1").new)
+    }
+
+    @Test
+    fun `a closed keeper writes the waiting draft, as before`() = runTest {
+        val store = InMemoryDraftStore()
+        val keeper = WorkoutKeeper("u1", store, NoServer)
+        keeper.load()
+        val draft = WorkoutDraft(now, zone)
+        draft.addExercise(squat)!!.sets += SetDraft().apply { reps = "5" }
+        keeper.track(draft)
+        keeper.close()
+        assertNotNull(store.read("u1").new)
+    }
+}

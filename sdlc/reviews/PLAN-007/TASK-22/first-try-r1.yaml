@@ -1,0 +1,79 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-007/TASK-22
+change_request: "pull request #1089"
+commit: "1bac6ea2b3c2ea8337dab618fbd83653f8e46021"
+round: 1
+date: 2026-12-28
+packet: "978a2195524ef6694e83f283f609cf67ab504ffb521f61e93c700fae2fd97a07"
+agents:
+  author: "coder@7 (agent runtime / model not stated in the change request)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-007/D-8
+      verdict: met
+      evidence:
+        - "infra/lib/web-hosting/security-headers.ts:45-60: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' plus the two hashes; style-src with 'unsafe-inline'; img-src and font-src 'self' data: blob:; connect-src 'self' plus the given origins; frame-src, frame-ancestors and object-src 'none'; form-action 'self'"
+        - "infra/lib/web-hosting/security-headers.ts:66-74: CSP, nosniff, no-referrer and HSTS, each with override"
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:69-72 and 132-135: the hashes of about.html and sign-in-start.html are computed at synth time, and the policy is on the default (only) behaviour"
+        - "infra/lib/fitness-stack.ts:98-102: the API (with the domain), cognito-idp.eu-central-1 and the auth host"
+        - "infra/test/web-hosting/security-headers.test.ts: 12 of 12 pass (run here with jest), including the exact connect-src of the deployed dev and prod stacks and a changed script changing its hash"
+        - "Stand-in: standin/SecurityHeaders.kt:16-71 and StandInMain.kt:104-109 and 246-250; SecurityHeadersTest passes (run here with gradle)"
+    - id: CP-007/NFR-3
+      verdict: met
+      evidence:
+        - "The policy only narrows what a page may load or connect to. The home page's script (web/about/about.html:21-32) only calls location.replace('/app/'). NFR-3 itself is proven by its browser test, not by this task"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done item 2 (local browser tests in Chromium, Firefox and WebKit with no policy message)"
+      text: "The item is not met as written. The local e2e run fails here (the author says it fails the same way without the headers), and the evidence given is direct probes, not the browser tests. The author closed the item with their own decision (Q-TASK-22-1, option a), and no answer is recorded on the change request. Changing what an approved Plan's definition of done accepts is not the author's choice and not a standing answer (_shared.md §2a, 'Never a standing answer')."
+      suggestion: "Have the human (or the deciding agent) answer Q-TASK-22-1. Option (a) probably needs changes_artifact: [PLAN-007] to move the proof to TASK-23's DoD or the post-deploy dev run (deploy.yml e2eBrowserTest), as D-8's Consequences describe. Option (b) is a fast-lane fix of the local run."
+      waits_on: Q-TASK-22-1
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance-helper/server/src/test/kotlin/.../standin/SecurityHeadersTest.kt"
+      text: "The stand-in test does not check default-src or base-uri, so the 'keep in step' promise with the CDK policy is only partly tested. Nothing tests that serveWeb really adds the headers to responses."
+      suggestion: "Assert all eleven directives, or compare the full policy line against one fixture shared in spirit with the CDK test. Add one request-level check against the web port."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "tests/acceptance-helper/server/src/main/kotlin/.../standin/WwwPort.kt:63"
+      text: "The stand-in's www.fiare.app 301 is sent without the security headers. serveWeb's redirects carry them (StandInMain.kt:246). Whether CloudFront adds the policy to redirects made by the viewer-request function is still open (author's noticed F-4), so the stand-in may differ from production either way."
+      suggestion: "Settle the CloudFront behaviour on dev, then make WwwPort match it."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "infra/lib/web-hosting/security-headers.ts:72 (HSTS)"
+      text: "max-age one year with includeSubDomains on the apex fiare.app covers api., auth., dev. and www. All of them are https only today. A browser keeps the setting for a year, so it is hard to take back. D-8 gives no value; the author listed it under SA-7 for confirmation."
+      suggestion: "The human confirms the value when answering Q-TASK-22-1."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Hashing in security-headers.ts:13-21 and SecurityHeaders.kt:50-52"
+      text: "The hashes come from the raw file text. A checkout with CRLF line endings, or the text '<script>' inside an HTML comment, would give hashes the browser doesn't compute. The CI runners are Linux and the pages have neither today, and inlineScriptHashes rejects a page without a script."
+      suggestion: "None needed now. A .gitattributes 'eol=lf' for web/*.html would remove the first risk."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

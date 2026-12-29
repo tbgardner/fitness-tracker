@@ -11,6 +11,8 @@ root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.pat
 WORD = re.compile(r'Provider(?!Exception\b)|StandIn')
 COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
 CLASS = re.compile(r'^(?:@\w+(?:\([^\n]*\))?\s+)*(?:internal )?class (\w+)', re.M)
+# Listed before the task that writes the class is merged (PLAN-007/TASK-8, FLC-150). Any other listed class must exist.
+EXPECTED = {'NoticeStepRefusedTest'}
 
 
 def tests(level):
@@ -40,8 +42,10 @@ for level in ('integration', 'e2eBrowser'):
         # Cognito's own SDK package is called cognitoidentityprovider: lower case, so it doesn't count
         missing = [n for n in names if n not in listed] if WORD.search(code) else []
         errors += [f'{path}: {n} uses the provider accounts but is not in provider-tests.txt' for n in missing]
-errors += [f'provider-tests.txt: there is no test class {n}' for n in sorted(listed - known)]
+errors += [f'provider-tests.txt: there is no test class {n}' for n in sorted(listed - known - EXPECTED)]
 errors += [f'{path}: uses the provider accounts; that belongs in src/e2eAndroidBlackbox, which runs with the other provider tests'
            for path, code in tests('e2eAndroid') if WORD.search(code)]
-print('\n'.join(errors) if errors else f'provider tests: {len(listed)} classes listed, all found, none missing')
+waiting = sorted((listed & EXPECTED) - known)
+found = f'not written yet: {", ".join(waiting)}' if waiting else 'all found'
+print('\n'.join(errors) if errors else f'provider tests: {len(listed)} classes listed, {found}, none missing')
 sys.exit(1 if errors else 0)

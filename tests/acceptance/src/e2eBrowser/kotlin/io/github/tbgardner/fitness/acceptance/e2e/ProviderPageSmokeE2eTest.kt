@@ -32,11 +32,11 @@ class ProviderPageSmokeE2eTest {
     @Test
     fun `smoke the provider page the browser follows the authorize address through the stand-in's page to the callback address`() =
         runBlocking {
-            if (DevStack.AUTH_DOMAIN.isEmpty() || DevStack.WEB_APP_URL.isEmpty()) {
-                fail("the dev stack has no AuthDomain or web address (acceptance.authDomain, acceptance.webAppUrl)")
+            if (DevStack.AUTH_DOMAIN.isEmpty() || DevStack.APP_URL.isEmpty()) {
+                fail("the dev stack has no AuthDomain or app address (acceptance.authDomain, acceptance.appUrl)")
             }
             val account = ProviderAccounts.returningGoogle // the shared returning-google account: no billed user beyond the ten fixed ones
-            val callback = DevStack.WEB_APP_URL.trimEnd('/') + "/"
+            val callback = DevStack.APP_URL.trimEnd('/') + "/"
             val state = randomToken()
             val verifier = randomToken()
             val challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
