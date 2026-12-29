@@ -110,7 +110,8 @@ fun ScreenFrame(
     content: @Composable () -> Unit,
 ) {
     val bottomBar = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
-    CompositionLocalProvider(LocalBottomBar provides bottomBar) {
+    val bottomStrip = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+    CompositionLocalProvider(LocalBottomBar provides bottomBar, LocalBottomStrip provides bottomStrip) {
         Column(
             modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier),
         ) {
@@ -132,6 +133,7 @@ fun ScreenFrame(
                 }
             }
             bottomBar.value?.invoke()
+            bottomStrip.value?.invoke()
         }
     }
 }
@@ -142,6 +144,22 @@ private val FrameVerticalPadding = 24.dp
 internal val LocalViewportHeight = compositionLocalOf { 600.dp }
 
 private val LocalBottomBar = compositionLocalOf<MutableState<(@Composable () -> Unit)?>> { mutableStateOf(null) }
+
+private val LocalBottomStrip = compositionLocalOf<MutableState<(@Composable () -> Unit)?>> { mutableStateOf(null) }
+
+/**
+ * Something that stands at the very bottom of the screen, under any [BottomBar], outside the scrolling area and without a frame of
+ * its own (PLAN-006/TASK-30: "Rest over" at the bottom of the exercise picker). It stays while a screen shown in its place sets a [BottomBar].
+ */
+@Composable
+fun BottomStrip(content: @Composable () -> Unit) {
+    val host = LocalBottomStrip.current
+    val latest = rememberUpdatedState(content)
+    DisposableEffect(host) {
+        host.value = { latest.value() }
+        onDispose { host.value = null }
+    }
+}
 
 /**
  * A bar at the bottom of the screen, outside the scrolling area (UXD-002 §3, "Save" of Create exercise): [content] is shown

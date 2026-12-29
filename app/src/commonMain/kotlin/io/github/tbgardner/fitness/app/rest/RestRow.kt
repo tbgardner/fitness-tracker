@@ -4,6 +4,7 @@ package io.github.tbgardner.fitness.app.rest
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -151,6 +152,23 @@ private fun visibleShare(coordinates: LayoutCoordinates): Float {
 internal fun RestBar(keeper: RestKeeper, sight: RestSight, rowExists: Boolean, modifier: Modifier = Modifier) {
     val rest = keeper.rest ?: return
     if (sight.outOfSight(rowExists)) RestRow(rest, keeper, modifier, inCard = false)
+}
+
+/**
+ * The bar of an over rest on the screens that are not the workout (UXD-006 §3, ARCH-006 §3.2): Calendar, PRs, Profile and the
+ * exercise picker. While the rest runs, nothing is shown. Once it is over, one lime button "Rest over" flashes like the row does
+ * and opens the workout through [onOpen]. It is announced once as an alert.
+ */
+@Composable
+internal fun RestOverBar(keeper: RestKeeper, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    val rest = keeper.rest ?: return
+    val now = rememberNow(rest)
+    if (rest.remainingSeconds(now) != 0) return
+    RestOverRow(
+        modifier.clickable(role = Role.Button, onClick = onOpen),
+        inCard = false,
+        flashFrom = keeper.reachedZeroAt(rest),
+    ) {}
 }
 
 /**

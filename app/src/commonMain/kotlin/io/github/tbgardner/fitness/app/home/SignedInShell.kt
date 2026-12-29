@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +30,7 @@ import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.delete_account_warning
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.RestOverBar
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.StartButton
@@ -145,6 +147,15 @@ internal fun SignedInShell(
                 coversNavigation = false
             }
         }
+        // "Rest over" opens the workout as "Continue workout" does (UXD-006 §4).
+        val openWorkout = {
+            shown = HomeScreen.Calendar
+            returnedTo = null
+            recoveredUsed = true
+            openedWorkout = null
+            coversNavigation = false
+            loggingWorkout = true
+        }
         val screen: @Composable (Modifier) -> Unit = { modifier ->
             Box(modifier) {
                 val onCalendar = shown == HomeScreen.Calendar && !loggingWorkout && openedWorkout == null
@@ -252,6 +263,22 @@ internal fun SignedInShell(
                         alignStart = wideWorkout,
                     ) { content() }
                 }
+                // Only on Calendar, PRs and Profile: not in the workout, nor in a saved workout opened from the calendar (UXD-006 §3).
+                val restOverShown = restKeeper != null && !loggingWorkout && openedWorkout == null
+                // "Rest over" of the current workout, at the bottom right of a wide window, above "Continue workout" on the calendar
+                // (UXD-006 §3). Phones show it above the navigation bar, below.
+                if (mode == LayoutMode.Wide && restKeeper != null && restOverShown) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                        RestOverBar(
+                            restKeeper,
+                            Modifier.padding(
+                                end = 16.dp,
+                                bottom = if (onCalendar) AboveStartButton else 16.dp,
+                            ).width(AppTheme.restTimerRowWideBarWidth),
+                            onOpen = openWorkout,
+                        )
+                    }
+                }
                 // "Log workout" floats bottom right, outside the scrolling area, above the navigation bar (UXD-002 §3).
                 if (onCalendar && !wideCalendar) {
                     // The button sits at the bottom right of the content column, not of the whole window.
@@ -279,11 +306,17 @@ internal fun SignedInShell(
         } else {
             Column(Modifier.fillMaxSize()) {
                 screen(Modifier.weight(1f).fillMaxWidth())
+                if (restKeeper != null && !loggingWorkout && openedWorkout == null && !coversNavigation) {
+                    RestOverBar(restKeeper, onOpen = openWorkout)
+                }
                 if (!coversNavigation) navigation()
             }
         }
     }
 }
+
+/** The space under a bar that stands above "Continue workout": the 24 dp of the screen frame and its 16 dp margin under the button, its 48 dp height and 12 dp between the two. */
+private val AboveStartButton = 100.dp
 
 private val PhoneColumn = 400.dp
 private val WideColumn = 560.dp
