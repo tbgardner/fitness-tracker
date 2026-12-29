@@ -7,16 +7,17 @@ to change the priorities; remove an item once its Brief is approved.
 | # | Feature | Status |
 |---|---|---|
 | 1 | [Show an animation while the app is working](#1-show-an-animation-while-the-app-is-working) | Idea |
-| 2 | [Show the workout on the lock screen](#2-show-the-workout-on-the-lock-screen) | Idea, after BRF-006 |
-| 3 | [Remove an exercise while logging a workout](#3-remove-an-exercise-while-logging-a-workout) | Idea |
-| 4 | [Import workouts from a handwritten notebook with the camera](#4-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 5 | [Link to the apps in the stores from the home page](#5-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
-| 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
-| 7 | [Translate the app into Romanian](#7-translate-the-app-into-romanian) | Idea |
-| 8 | [Push notifications](#8-push-notifications) | Idea |
-| 9 | [Schedule workouts and get reminders](#9-schedule-workouts-and-get-reminders) | Idea |
-| 10 | [Weekly and monthly recap](#10-weekly-and-monthly-recap) | Idea |
-| 11 | [Leaderboards](#11-leaderboards) | Idea |
+| 2 | [Improve the Log workout screen](#2-improve-the-log-workout-screen) | Idea, after BRF-006 |
+| 3 | [Show the workout on the lock screen](#3-show-the-workout-on-the-lock-screen) | Idea, after BRF-006 |
+| 4 | [Remove an exercise while logging a workout](#4-remove-an-exercise-while-logging-a-workout) | Being built in BRF-006 (PLAN-006/TASK-23) |
+| 5 | [Import workouts from a handwritten notebook with the camera](#5-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
+| 6 | [Link to the apps in the stores from the home page](#6-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
+| 7 | [Send feedback from the app](#7-send-feedback-from-the-app) | Idea |
+| 8 | [Translate the app into Romanian](#8-translate-the-app-into-romanian) | Idea |
+| 9 | [Push notifications](#9-push-notifications) | Idea |
+| 10 | [Schedule workouts and get reminders](#10-schedule-workouts-and-get-reminders) | Idea |
+| 11 | [Weekly and monthly recap](#11-weekly-and-monthly-recap) | Idea |
+| 12 | [Leaderboards](#12-leaderboards) | Idea |
 
 ## 1. Show an animation while the app is working
 
@@ -42,7 +43,49 @@ question where else it is missing. Ranked first because Tibi picked it as the ne
   moment before it appears, so that it doesn't flash when the answer is quick; and what is shown with reduced motion set
   on the device, where the ring of a save stands still today.
 
-## 2. Show the workout on the lock screen
+## 2. Improve the Log workout screen
+
+Make logging a workout quick and comfortable on a phone. It is one of the app's main features, so it is worth getting right
+(Tibi, 2026-12-29, with screenshots of a saved workout opened on an iPhone). A new workout uses the same screen.
+
+What Tibi reported, and what the code says about it:
+
+- **The navigation bar stands above the keyboard.** This screen doesn't need it, and it takes height where there is least.
+  Together with the bar of "Save workout" it takes about a fifth of the space above the keyboard.
+- **There is no way back on the screen.** The only way out without saving is to tap "Calendar" in the navigation bar, and the
+  app doesn't handle Android's back button here either. Tibi suggests a bar at the top with a back button. The workout is
+  kept when the user leaves (UXD-005 §4), so going back needs no question.
+- **Too many buttons are words.** "Remove Barbell Bench Press set 2" stands on a line of its own under every set and takes
+  more than half of the set's height. Tibi wants a delete button with an icon, next to the set.
+- **"Remove Barbell Bench Press" at the top of the card.** It takes the exercise out of the workout (CP-001/US-10.AC-1).
+  That has to stay possible, but not in such a prominent place.
+- **"Add set" is hard to reach.** It stands under all the sets, those of the previous workout included, so the user has to
+  scroll to it. The next set appears by itself once the last one is filled in and left (CP-005/US-2), but the screen doesn't
+  scroll to it.
+
+Also seen in the screenshots:
+
+- After a field is tapped, the screen can be pushed up too far on an iPhone: the content runs under the status bar, and a gap
+  is left between the navigation bar and the keyboard. Probably both iOS and the app make room for the keyboard; to be
+  confirmed on an iPhone.
+- The numbers stand at the top of their boxes instead of the middle.
+- The date of the previous workout breaks over two lines, because it only gets the width of the "Previous" column, and it has
+  an empty space under it, kept for the longer "First time logging this exercise".
+
+For the Brief:
+
+- BRF-006 changes this screen first: it shows the same long "Remove" buttons in a new workout too (PLAN-006/TASK-23), a rest
+  time next to each exercise's name, a row for the running rest, and a bar for it above "Save workout" or the keyboard. The
+  new design has to make room for all of them. BRF-008 changes what the screen shows while it waits.
+- Changes approved designs: "Save workout" in a bar at the bottom (UXD-002 §3), and the layout of the workout screen
+  (UXD-005 §3).
+- Screen readers and the tests find the buttons by their names, so an icon keeps the full name.
+- Questions: where "Save workout" goes, for example into the top bar; where "Drop" and the delete button fit in a row on a
+  phone 360 dp wide; whether removing a set or an exercise can be undone; where removing an exercise moves to; how "Add set"
+  stays in reach while typing; whether the keyboard gets a "next" button to go from field to field; and whether the wide web
+  layout changes too.
+
+## 3. Show the workout on the lock screen
 
 During a workout, show the current exercise, the set and the rest countdown on the phone's lock screen, so the user can
 follow them without unlocking it (Tibi, 2026-12-28). Ranked high
@@ -60,7 +103,7 @@ because it builds on the rest timer of [BRF-006](sdlc/artifacts/rest-timer/BRF-0
   is running, and when the rest timer is off; when it starts and ends, also for a workout that is left open; what it shows
   after a rest ends while the app isn't running; and whether the user can turn it off.
 
-## 3. Remove an exercise while logging a workout
+## 4. Remove an exercise while logging a workout
 
 Let the user take an exercise out of a workout that isn't saved yet (user feedback, passed on by Tibi, 2026-12-28).
 Ranked here because it is small and the missing button can cost a user a whole workout's entries.
@@ -76,7 +119,7 @@ Ranked here because it is small and the missing button can cost a user a whole w
 - Questions for the Brief: whether sets get the button too; whether removing an exercise that already has sets asks first
   or can be undone; and what happens to a running rest timer (BRF-006) when its exercise is removed.
 
-## 4. Import workouts from a handwritten notebook with the camera
+## 5. Import workouts from a handwritten notebook with the camera
 
 Photograph pages of a paper training notebook and turn them into logged workouts, so past training history comes into
 the app without typing it in.
@@ -85,7 +128,7 @@ the app without typing it in.
   text recognition or a cloud service, and what that costs), how the user checks and corrects what was read before it is
   saved, and how exercises written in the notebook are matched to the app's exercises.
 
-## 5. Link to the apps in the stores from the home page
+## 6. Link to the apps in the stores from the home page
 
 Once the apps are published, link to them in the App Store and Google Play from the public home page at
 https://fiare.app, so visitors can install them (Tibi, 2026-12-27). It completes the home
@@ -96,7 +139,7 @@ page of BRF-007, but it can only be done after the apps are launched.
 - Questions for whoever picks it up: whether the links also go on `/about`, and whether a visitor on a phone sees only the
   store of that phone.
 
-## 6. Send feedback from the app
+## 7. Send feedback from the app
 
 A "Send feedback" link in the app, for example in Profile, that lets people write to `contact@fiare.app` (agreed by Tibi,
 2026-12-23). Today the app has no way to send feedback. Ranked here because it is small and helps most once people use
@@ -107,7 +150,7 @@ the app.
   what happens on a device without an email app, and whether the message is filled in with the app version and platform,
   which the user should see before sending.
 
-## 7. Translate the app into Romanian
+## 8. Translate the app into Romanian
 
 Show the app in Romanian as well as English (Tibi, 2026-12-28). Ranked here because the features after it add many new
 texts, which are easier to write in both languages from the start.
@@ -125,14 +168,14 @@ texts, which are easier to write in both languages from the start.
   included, the privacy notice above all; whether deleting an account still asks for the word "DELETE"; and who checks the
   translations.
 
-## 8. Push notifications
+## 9. Push notifications
 
 Let the server send notifications to the user's devices, as a shared base for the features that need it (Tibi,
 2026-12-24). Today the app has no notifications of any kind.
 
-- Who may need it: workout reminders (item 9), if the phone can't set them itself, and rest timer alerts on the web
-  (BRF-006 leaves them out). The rest timer on Android and iOS can do without it. The leaderboard results (item 11) do need a server, and
-  the recap (item 10) may. Pick this item up together with the first feature that really needs a server, so that it isn't
+- Who may need it: workout reminders (item 10), if the phone can't set them itself, and rest timer alerts on the web
+  (BRF-006 leaves them out). The rest timer on Android and iOS can do without it. The leaderboard results (item 12) do need a server, and
+  the recap (item 11) may. Pick this item up together with the first feature that really needs a server, so that it isn't
   built for nothing.
 - Involves: Firebase Cloud Messaging for Android and Apple's push service for iOS, a place on the server for each user's
   devices, asking for permission, a way to turn notifications off, and a check of the privacy notice.
@@ -140,7 +183,7 @@ Let the server send notifications to the user's devices, as a shared base for th
   Screen), which service sends them and what it costs, and what happens to a device's registration when the user logs out
   or deletes the account.
 
-## 9. Schedule workouts and get reminders
+## 10. Schedule workouts and get reminders
 
 Plan a workout for a coming day, with its exercises and sets, and get a push notification that reminds you of it (Tibi,
 2026-12-23).
@@ -152,20 +195,20 @@ Plan a workout for a coming day, with its exercises and sets, and get a push not
 - Questions for scheduling: whether a planned set needs both reps and weight, whether a workout can repeat weekly or be
   planned from an earlier one (close to routines, which BRF-001 Q-8 left out), how the calendar tells it apart from a
   logged one, how the planned sets become the logged ones when the user trains, and what happens to one that is missed.
-- Questions for the reminders: whether the phone can set them itself or a server has to send them (item 8), whether
+- Questions for the reminders: whether the phone can set them itself or a server has to send them (item 9), whether
   the web app gets them too, how long before the workout they come, and how the user turns them off.
 - Builds on the unfinished workout and the calendar of BRF-005.
 
-## 10. Weekly and monthly recap
+## 11. Weekly and monthly recap
 
 A "wrapped" at the end of each week and month: a few screens that sum up the user's own training and new records, with a
-notification when it is ready (Tibi, 2026-12-24). Kept apart from the leaderboards (item 11) because it uses only the
+notification when it is ready (Tibi, 2026-12-24). Kept apart from the leaderboards (item 12) because it uses only the
 user's own data, so it works from the first user on and shows nothing to anyone else.
 
 - What it could show, all from data the app already has: the number of workouts, the total volume (weight × reps, added
   up) and the volume per muscle group, the heaviest set, the new PRs, and the change from the week or month before. Every
   exercise already has a main muscle group, so "chest volume" needs no new data from the user.
-- The recap itself doesn't need push notifications (item 8): it can be a screen that opens from the app. A notification
+- The recap itself doesn't need push notifications (item 9): it can be a screen that opens from the app. A notification
   that only says the recap is ready could perhaps be set by the phone; one with results in it, such as "3 new PRs this
   week", more likely needs a server.
 - If leaderboards are built, the user's ranks become one more screen of the recap, and one notification covers both.
@@ -176,11 +219,11 @@ user's own data, so it works from the first user on and shows nothing to anyone 
   edited afterwards; what someone who didn't train sees, and whether they are notified at all; whether earlier recaps can
   be opened again; whether it can be shared as an image; and how the user turns the notification off.
 
-## 11. Leaderboards
+## 12. Leaderboards
 
 Weekly and monthly rankings against other users, with a push notification at the end of the period, such as "You ranked
 8th in bench press weight and 3rd in chest volume" (Tibi, 2026-12-24). Ranked last because a ranking means little until
-enough people use the app, and because it builds on push notifications (item 8) and the recap (item 10).
+enough people use the app, and because it builds on push notifications (item 9) and the recap (item 11).
 
 - Changes an approved decision: each user sees only their own data (BRF-001 CAP-1), and social features, with
   leaderboards named, are out of scope (BRF-001 non-goals, CP-001).
