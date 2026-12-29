@@ -470,6 +470,25 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         if (!shown) failWithScreen("not shown: $text")
     }
 
+    /**
+     * Waits until the page the app opened in the browser shows [text]. A browser whose data was cleared can ask its first-run [questions]
+     * at any moment before the page, so they are answered for as long as the page isn't shown, not looked for once.
+     */
+    fun seeInBrowser(text: String, questions: List<String>) {
+        val deadline = System.currentTimeMillis() + BROWSER_TIMEOUT
+        while (System.currentTimeMillis() < deadline) {
+            if (waitToFindAny(listOf(By.text(text), By.desc(text)), SHORT_TIMEOUT) != null) return
+            for (question in questions) {
+                try {
+                    device.findObject(By.text(question))?.click()
+                } catch (e: StaleObjectException) {
+                    // The question has just left the screen; looked for again in the next round.
+                }
+            }
+        }
+        failWithScreen("not shown in the browser: $text")
+    }
+
     /** True when the text or label [text] is shown now. */
     fun isShown(text: String): Boolean = device.hasObject(By.text(text)) || device.hasObject(By.desc(text))
 
@@ -538,6 +557,9 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         private const val DEFAULT_BROWSER = "com.android.chrome"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
+
+        /** The browser's first start, its questions and the page. */
+        private const val BROWSER_TIMEOUT = 30_000L
 
         /** Above the 15 s after which the app itself gives a save up (ARCH-005 Q-2). */
         private const val SAVE_TIMEOUT = 20_000L
