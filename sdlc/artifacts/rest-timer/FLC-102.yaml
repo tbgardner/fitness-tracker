@@ -4,7 +4,7 @@ id: FLC-102
 version: 1
 type: maintenance          # one setting of the ui tests' runner: no behaviour, no artifact, no case and no assertion changes
 title: "Give each ui test 30 s instead of 10 s"
-status: draft                 # draft | in_review | approved | done | rejected
+status: approved                 # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-006/Q-TASK-22-1]
 origin: >
   PLAN-006/TASK-22's Q-TASK-22-1 (needs_change_in COMP-11), on its change request #1114. The ui tests' limit in
@@ -85,7 +85,7 @@ task:
     - "Q-TASK-22-1 is closed on PLAN-006/TASK-22's change request (#1114) as resolved by FLC-102"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-29 }   # always
   # pm: not needed for maintenance
 
 links:
