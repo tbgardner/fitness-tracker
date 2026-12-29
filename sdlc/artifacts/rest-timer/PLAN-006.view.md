@@ -50,12 +50,12 @@ The row flashes and the phone vibrates with the app open; a locked Android phone
 | Task | Title | Who | Size | Review | Wave | Depends on | ACs |
 |---|---|---|---|---|---|---|---|
 | TASK-26 | Write the ui cases of the end of a rest and of the notifications | agent | M | ai | 6 | TASK-6 | 0 |
-| TASK-27 | Write the e2e cases of the rest alert and the checklist for real phones | agent | M | ai | 4 | TASK-8 | 0 |
-| TASK-28 | Flash, say and vibrate when the rest is over | agent | M | ai | 13 | TASK-25, TASK-26 | 5 |
-| TASK-29 | Explain and ask for notifications at the right moment | agent | M | ai | 14 | TASK-24, TASK-26, TASK-28 | 3 |
-| TASK-30 | Show "Rest over" on the other screens | agent | S | ai | 14 | TASK-26, TASK-28 | 1 |
-| TASK-31 | Android: the rest alert | agent | M | two_ai | 15 | TASK-27, TASK-29, TASK-28 | 2 |
-| TASK-32 | iOS: the rest alert | agent | M | two_ai | 15 | TASK-29, TASK-28 | 1 |
+| TASK-27 | Flash, say and vibrate when the rest is over | agent | M | ai | 13 | TASK-25, TASK-26 | 5 |
+| TASK-28 | Explain and ask for notifications at the right moment | agent | M | ai | 14 | TASK-24, TASK-26, TASK-27 | 3 |
+| TASK-29 | Write the e2e cases of the rest alert and the checklist for real phones | agent | M | ai | 4 | TASK-8 | 0 |
+| TASK-30 | Show "Rest over" on the other screens | agent | S | ai | 14 | TASK-26, TASK-27 | 1 |
+| TASK-31 | Android: the rest alert | agent | M | two_ai | 15 | TASK-27, TASK-28, TASK-29 | 2 |
+| TASK-32 | iOS: the rest alert | agent | M | two_ai | 15 | TASK-27, TASK-28 | 1 |
 
 ## MS-4: Times between sets and the PM's checks
 

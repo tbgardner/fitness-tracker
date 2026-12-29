@@ -794,7 +794,7 @@ tasks:
   definition_of_done:
   - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
     behaviour exists already
-  - On Android both permissions are given before the app starts, so that the explanation added in TASK-29 never stands in the way
+  - On Android both permissions are given before the app starts, so that the explanation added in TASK-28 never stands in the way
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
@@ -1232,45 +1232,6 @@ tasks:
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-27
-  title: Write the e2e cases of the rest alert and the checklist for real phones
-  milestone: MS-3
-  type: test
-  executor: agent
-  size: M
-  review: ai
-  description: Turn TC-5.1.2 and TC-5.2.1 into tests on Android, and write TC-5.1.1 as a checklist in tests/acceptance/src/manual with a table
-    for ten rests per phone.
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components:
-  - COMP-11
-  tests: []
-  writes_tests:
-  - TC-5.1.1
-  - TC-5.1.2
-  - TC-5.2.1
-  depends_on:
-  - TASK-8
-  context:
-  - TST-006 strategy
-  - TST-006 cases in writes_tests
-  - CP-006/US-5
-  - ARCH-006 §3.2
-  - ARCH-006 §4 D-3
-  definition_of_done:
-  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
-    behaviour exists already
-  - TC-5.1.2 asserts exactly one notification in each of the four states
-  - The checklist says how to film the rests, and which settings are on
-  - The pull-request pipeline is green
-  - Lint, type checks and existing tests pass
-  - sdlc validators pass
-- id: TASK-28
   title: Flash, say and vibrate when the rest is over
   milestone: MS-3
   type: mobile
@@ -1325,7 +1286,7 @@ tasks:
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-29
+- id: TASK-28
   title: Explain and ask for notifications at the right moment
   milestone: MS-3
   type: mobile
@@ -1363,7 +1324,7 @@ tasks:
   depends_on:
   - TASK-24
   - TASK-26
-  - TASK-28
+  - TASK-27
   context:
   - UXD-006 §3
   - UXD-006 §5
@@ -1376,6 +1337,45 @@ tasks:
   - 'Test cases pass: TC-5.2.2, TC-5.3.1, TC-5.3.2, TC-5.3.3, TC-5.4.1, TC-5.4.2'
   - 'One line at a time: the late one only when notifications are allowed'
   - Nothing asks on the web or at another moment
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-29
+  title: Write the e2e cases of the rest alert and the checklist for real phones
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn TC-5.1.2 and TC-5.2.1 into tests on Android, and write TC-5.1.1 as a checklist in tests/acceptance/src/manual with a table
+    for ten rests per phone.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-5.1.1
+  - TC-5.1.2
+  - TC-5.2.1
+  depends_on:
+  - TASK-8
+  context:
+  - TST-006 strategy
+  - TST-006 cases in writes_tests
+  - CP-006/US-5
+  - ARCH-006 §3.2
+  - ARCH-006 §4 D-3
+  definition_of_done:
+  - Each case is an executable test named after TST-006 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - TC-5.1.2 asserts exactly one notification in each of the four states
+  - The checklist says how to film the rests, and which settings are on
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
@@ -1404,7 +1404,7 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-26
-  - TASK-28
+  - TASK-27
   context:
   - UXD-006 §3
   - UXD-006 §5
@@ -1449,8 +1449,8 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-27
-  - TASK-29
   - TASK-28
+  - TASK-29
   context:
   - ARCH-006 §4 D-3
   - ARCH-006 §3.1
@@ -1493,7 +1493,7 @@ tasks:
   tests: []
   writes_tests: []
   depends_on:
-  - TASK-29
+  - TASK-27
   - TASK-28
   context:
   - ARCH-006 §4 D-4
@@ -1783,8 +1783,8 @@ tasks:
 renumbered:
 - plan_version: 5
   map:
-    TASK-28: TASK-29
-    TASK-29: TASK-28
+    TASK-27: TASK-29
+    TASK-29: TASK-27
 open_questions:
 - id: Q-1
   question: When can the first agent task start, with the public home page (BRF-007) built at the same time?
@@ -1836,4 +1836,4 @@ changelog:
 - version: 5
   date: '2026-12-29'
   author: Claude (planning agent, sdlc/run revise), for the tech lead
-  change: 'TASK-28''s Q-TASK-28-1 (old numbering) was answered with option A: the notification-explanation task depends_on now adds the flash task, so TC-5.4.1 runs against the flash that task builds. That task waits until the flash task has merged to epic/BRF-006, then merges origin/epic/BRF-006 in (a merge commit, no rebase), reruns RestAlertUiTest and confirms TC-5.4.1 passes. It builds no flash of its own and RestAlertUiTest is not changed. Because a task may not depend on a higher number (Plan rule 13), the two tasks swap numbers: the flash task (was TASK-29) is now TASK-28 and the notification-explanation task (was TASK-28) is now TASK-29, depends_on [TASK-24, TASK-26, TASK-28]; see renumbered. Nothing else in either task changes; no change to parents, scope, coverage or test assignment. v4 was approved on 2026-12-29 by AI gate (gate-reviewer@3, claude-opus-5-5).'
+  change: 'TASK-28''s Q-TASK-28-1 (old numbering) was answered with option A: the notification-explanation task depends_on now adds the flash task, so TC-5.4.1 runs against the flash that task builds. That task waits until the flash task has merged to epic/BRF-006, then merges origin/epic/BRF-006 in (a merge commit, no rebase), reruns RestAlertUiTest and confirms TC-5.4.1 passes. It builds no flash of its own and RestAlertUiTest is not changed. Because a task may not depend on a higher number (Plan rule 13), the flash task is renumbered so that the started notification-explanation task keeps TASK-28: the flash task (was TASK-29) is now TASK-27, depends_on [TASK-25, TASK-26], and the e2e case-writing task (was TASK-27, merged in #1069) is now TASK-29, depends_on [TASK-8]. The notification-explanation task stays TASK-28, depends_on [TASK-24, TASK-26, TASK-27]; TASK-30, TASK-31 and TASK-32 follow the map (see renumbered). A finished task may be renumbered under rule 13. Nothing else in either task changes; no change to parents, scope, coverage or test assignment. v4 was approved on 2026-12-29 by AI gate (gate-reviewer@3, claude-opus-5-5).'
