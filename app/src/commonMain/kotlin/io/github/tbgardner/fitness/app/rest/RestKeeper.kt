@@ -195,7 +195,7 @@ internal class RestKeeper(
     /** The workout's date was moved out of the 12 hours: the rest ends (ARCH-006 D-1, CP-006/US-1.AC-6). */
     fun dateMovedOut() = skip()
 
-    /** The next set was marked as a drop: the rest ends when that set is empty and goes on otherwise (CP-006/US-2.AC-7). */
+    /** An empty set was marked as a drop; the screen calls this only for an empty set (CP-006/US-2.AC-7). */
     fun dropMarked() = skip()
 
     /** The session ended by itself: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-2.AC-8). */
