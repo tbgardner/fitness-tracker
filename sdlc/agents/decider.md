@@ -1,6 +1,6 @@
 ---
 card: decider
-version: 1
+version: 2
 step: 5–6, open questions (hands-off run mode only)
 status: ready
 ---
@@ -27,8 +27,11 @@ question refers to, the code included, before you answer. Nothing else is a sour
    `sdlc/scope.yaml`, or `acceptance_tests` for an existing acceptance test. `changes_artifact` names the Architecture, the Test
    design or the Plan when your option needs a new version of it. The question may name the component of an option you rejected:
    don't copy it. Leave both empty when the task's own agent can do it inside its paths; say then exactly what it does.
-5. An acceptance test may be corrected only to match its approved case. It never checks less than the case says.
-6. Answer in a way that can be carried out without another question: the file, the value, the behaviour.
+5. **Work that another task of the Plan does anyway goes to that task.** When your answer says that a later task builds it, name that
+   task in `given_to`: its agent and its reviewers get the question and your answer with their packet, and no separate change is
+   made for it. It must not have started, and the change must lie in its components. Leave `needs_change_in` empty then.
+6. An acceptance test may be corrected only to match its approved case. It never checks less than the case says.
+7. Answer in a way that can be carried out without another question: the file, the value, the behaviour.
 
 ## What you never decide
 `decision: set_aside`, with the reason in `why`, when every option that works would:
@@ -51,6 +54,7 @@ decisions:
     rejected: ""                # the other options, and why not
     needs_change_in: []         # [COMP-n] or [acceptance_tests]
     changes_artifact: []        # [ARCH-nnn, TST-nnn, PLAN-nnn]
+    given_to: []                # [TASK-n]: the later task that does it
 ```
 
 ## Must not

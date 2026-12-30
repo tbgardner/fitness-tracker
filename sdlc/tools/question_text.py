@@ -211,3 +211,9 @@ def closes(answer):
     said = split_answer(answer)[1]
     return bool(re.match(r'(?:already\s+|now\s+|is\s+)*(?:resolved|closed|done)\b', said, re.I) or
                 re.search(r'\bresolved (?:by|in|with) \S*(?:[A-Z]+-\d+|#\d+)', said))
+
+
+def given_to(answer):
+    """The tasks an answer gives the work to ("Q-…: the remove button. given_to: [TASK-23]")."""
+    said = re.search(r'\bgiven[_ -]to\s*[:=]\s*\[?((?:[\s,`]*TASK-\d+\b)+)', answer, re.I)
+    return re.findall(r'TASK-\d+', said.group(1).upper()) if said else []

@@ -1,15 +1,16 @@
 """sdlc/run's task steps S1–S7 (sdlc/tools/run.py): status, start, implement, pr, adopt, review, fix, merge, records and
 rerun. `sdlc/run task` (run_task.py) runs them in order."""
 import datetime, glob, json, os, re, shlex, subprocess, sys, tempfile, time, yaml
+import question_text
 from sdlc_lib import FIRST_TASK, brief_of, load_scope, matches, task_from_title
 from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PLAN_REL, QID, REMOTE, ROOT, STATE_DIR,
     TASKS, _await_head, _decided_items, _digest_add, _digest_count, _finish_bookkeeping, _local_check, _timing,
-    _usage_entries, _wait_pipeline, autonomy_for, card_version, changed_paths, conflicted, drop_pending,
-    git_hint, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, open_tasks, pending_digest, platform, progress, report, role_for, run_agent, save_state, sh, still_running,
+    _usage_entries, _wait_pipeline, autonomy_for, card_version, changed_paths, conflicted, drop_pending, failure_logs,
+    git_hint, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, note_failure, open_tasks, pending_digest, platform, progress, report, role_for, run_agent, save_state, sh, still_running,
     stop_on_agent_error, write_tmp)
 from run_revise import _artifact_questions, _cancel_revisions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
 from run_questions import (_agent_status, _artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
-    name_answers, note_answers, stop_on_outside_blockers)
+    cant_take, name_answers, note_answers, stop_on_outside_blockers, tell, told)
 from run_flc import _flc_is_done, _flcs, _queue_flcs
 from run_worktrees import drop_worktree, in_the_way, worktree_path
 
@@ -182,8 +183,17 @@ def cmd_implement(a):
     cmd = [sys.executable, os.path.join(ROOT, CFG['adapters']['agent']), '--packet', st['packet'],
            '--packet-hash', st['packet_hash'], '--worktree', st['worktree'], '--subject', f'{PLAN_ID}/{a.task}',
            '--phase', 'implementation', '--role', st['role'], '--summary-out', summary]
+    extra = ''
     if st.get('first_try'):   # hands-off mode: a fresh start with what the first try left (run_task.py, start_over)
-        cmd += ['--extra', st['first_try']['notes']]
+        extra = open(st['first_try']['notes'], encoding='utf-8').read()
+    if told(a.task):
+        extra = told(a.task) + ('\n' + extra if extra else '')
+    if extra:
+        notes = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}.extra.md')
+        os.makedirs(os.path.dirname(notes), exist_ok=True)
+        with open(notes, 'w', encoding='utf-8') as f:
+            f.write(extra)
+        cmd += ['--extra', notes]
     model = (CFG.get('models') or {}).get(role)
     if model:
         cmd += ['--model', model]
@@ -350,6 +360,10 @@ def cmd_pr(a):
                       'checks': [{'name': n, 'result': r, 'link': l} for n, r, l in checks]}
     st['last_failure'] = None if passed else {
         'kind': 'conflict' if conflicted(checks) else 'pipeline', 'checks': [n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral')]}
+    if passed:
+        st.pop('failures', None)
+    elif not conflicted(checks):
+        note_failure(plat, st, a.task, head)
     save_state(a.task, st)
     report(f"S3 Change request — {a.task}: local checks passed, pushed, {cr['url']}\n"
            f"             pipeline {'PASSED' if passed else 'FAILED'}:\n" +
@@ -530,6 +544,7 @@ def _judge(st, t, plat, cr, ahead=False):
               f"## Change request description\n\n{cr['body']}\n\n"
               f"## Answers recorded on the change request (by the human or, in the hands-off mode, the deciding agent; they "
               f"count as recorded answers)\n\n{answered}\n\n"
+              f"{told(task) and told(task) + chr(10)}"
               f"## Earlier rounds\n\n" + ('\n\n'.join(earlier) or 'none (this is round 1)') + "\n\n"
               f"{since}"
               f"## Diff ({REMOTE}/{BASE}...{cr['sha'][:7]})\n\n```diff\n{diff}\n```\n\n"
@@ -849,7 +864,17 @@ def cmd_fix(a):
             said += [x for line in message.splitlines() if (x := re.sub(r'^\s*[-*]\s+', '', line)) not in answers
                      and re.match(r'[*`]*' + QID + r'[*`]*\s*:\s*\S', x)]
             said = [re.sub(r'^[*`]*(' + QID + r')[*`]*\s*:[*`]*', r'\1:', x) for x in said]
-        flcq = _queue_flcs(st, a.task, said)
+        given = {m.group(1): (to, x) for x in said if (to := question_text.given_to(x)) and (m := re.match(r'\s*(' + QID + r')', x))}
+        cant = [f'{q}: {why}' for q, (to, _) in given.items() for t2 in to if (why := cant_take(a.task, t2))]
+        if cant:
+            report(f'nothing: {a.task}: an answer gives work to a task that can\'t take it, so nothing was sent.', found=cant,
+                   nxt='name another task, or `needs_change_in: [COMP-n]` for a change of its own', waiting='your answers', ok=False)
+        asked = question_text.read_all(open(f, encoding='utf-8').read() for f in _task_reports(a.task))
+        for q, (to, x) in given.items():
+            for t2 in to:
+                tell(a.task, t2, q, (asked.get(q) or {}).get('text') or '(the question is in its report only)', x)
+            print(f"{', '.join(to)} gets the answer to {q} with its packet.", flush=True)
+        flcq = _queue_flcs(st, a.task, said, only_named=by_agent)
         if flcq:
             save_state(a.task, st)
             print(f"The answer to {', '.join(r['question'] for r in flcq)} needs a change in "
@@ -861,7 +886,8 @@ def cmd_fix(a):
                 save_state(a.task, st)
                 print(f"Cancelled, not drafted yet: {'; '.join(_rev_label(r) for r in dropped)} "
                       f"({', '.join(r['question'] for r in dropped)}).", flush=True)
-        queued = [] if getattr(a, 'no_revise', False) else _queue_revisions(st, a.task, said, getattr(a, 'revise', False))
+        queued = [] if getattr(a, 'no_revise', False) else _queue_revisions(st, a.task, said, getattr(a, 'revise', False),
+                                                                                         only_named=by_agent)
         if queued:
             save_state(a.task, st)
             for r in queued:   # say which artifacts, and who drafts them (PLAN-001/TASK-54: an Architecture change was
@@ -871,7 +897,11 @@ def cmd_fix(a):
                        if not other else f"{', '.join(other)} comes from its owning step (the PM's), so `sdlc/run "
                        f"revise` will stop until that version is approved.") +
                       f" If it needs none, answer again with `--no-revise`.", flush=True)
-        note_answers(st, said, {r['question'] for r in flcq + queued}, getattr(a, 'no_revise', False))
+        note_answers(st, said, {r['question'] for r in flcq + queued}, getattr(a, 'no_revise', False),
+                     {q: (e['needs'] or []) + (e['arts'] or []) for q, e in asked.items()} if by_agent else None)
+        for q, (to, _) in given.items():
+            message += (f"\n\n{q}: {', '.join(to)} does this and has the answer; leave it out of your change. Close the question in your "
+                        f"report (\"resolved: given to {', '.join(to)}\"); it no longer blocks {a.task}.")
         save_state(a.task, st)
         if not getattr(a, 'no_post', False):   # on record where the reviewer looks
             how = ' and '.join(f for f, on in (('--answer', answers), ('--message', getattr(a, 'message', None))) if on)
@@ -902,7 +932,7 @@ def cmd_fix(a):
         if lf.get('kind') == 'local check':
             what = f"A local check failed before pushing: {lf['name']}.\n\n```\n{lf['output']}\n```"
         else:
-            logs = plat.failed_check_logs(st['change_request']['number'])
+            logs = failure_logs(plat, st['change_request']['number'], a.task)
             if not logs.strip():   # the head has no failed check (a newer commit's pipeline is running or passed)
                 report(f"nothing: no failed check on {a.task}'s change request head; its pipeline may still be running "
                        f"or have passed since. Nothing for the agent to fix.",
@@ -1328,6 +1358,10 @@ def cmd_rerun(a):
                           'checks': [{'name': c, 'result': r, 'link': l} for c, r, l in checks]}
         if passed and st['steps'][-1] == 'S3-failed':
             st['steps'].append('S3'); st['last_failure'] = None
+        if passed:
+            st.pop('failures', None)
+        elif not conflicted(checks):
+            note_failure(plat, st, a.target, cr['sha'])
         save_state(a.target, st)
     nxt = (f'sdlc/run review {a.target}' if st is not None and passed else
            f'sdlc/run fix {a.target}' if st is not None else

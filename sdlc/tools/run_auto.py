@@ -1,10 +1,11 @@
 """sdlc/run's autonomous run mode and its drivers (sdlc/tools/run.py; sdlc/design/autonomy.md): `use` (this checkout's
 Plan), `wave` (one start signal for a Plan wave), `auto` (one Brief from approved to accepted milestones) and `digest`
 (what agents decided and AI gates approved, for the human to confirm)."""
-import datetime, glob, os, re, subprocess, sys, time, yaml
+import atexit, contextlib, datetime, glob, os, re, shutil, signal, subprocess, sys, time, yaml
 from concurrent.futures import ThreadPoolExecutor
 from run_core import (ASIDE, AUTO, AUTO_DIR, BASE, BRIEF, CFG, GATE_DIR, HALT, PARALLEL, PLAN, PLAN_ID, PLAN_REL, PLAN_SOURCE, REMOTE,
-    LIMIT_RE, ROOT, RUN_PY, STATE_DIR, TASKS, USE_FILE, _auto_save, _auto_state, _digest_count,
+    LIMIT_RE, MAIN, ROOT, RUN_PY, STATE_DIR, TASKS, USE_FILE, _auto_save, _auto_state, _digest_count,
+    drop_lock, lock_holder, take_lock,
     agent_error, autonomy_for, hands_off_for, load_state, merged_tasks, open_tasks, over_cost, pending_digest, platform, report, resolve_plan, role_for, set_aside, sh,
     still_running, tasks_aside)
 from run_gates import (STEP_ROLE, _approved, _artifact_file, _artifact_meta, _chain, _gate_findings_text, _open_qids,
@@ -14,6 +15,7 @@ from run_questions import _outside_blockers
 from run_flc import _flc_waits, _flcs
 from run_task import _step
 from run_handsoff import digest_change, hands_off_next, notify
+from run_parallel import brief_folder, to_paste
 from run_worktrees import kept_lines, leftovers, owes_records, start_blockers
 from sdlc_lib import consolidation, dropped_tasks
 
@@ -111,13 +113,9 @@ def cmd_wave(a):
                ok=not (blocked or parked))
 
     lock = os.path.join(ROOT, '.sdlc', 'wave.lock')
-    os.makedirs(os.path.dirname(lock), exist_ok=True)
-    try:
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        report(f'nothing: another wave is running ({open(lock).read().strip()}).',
-               found=[f'if it is not, delete {os.path.relpath(lock, ROOT)}'], ok=False)
-    os.write(fd, f'pid {os.getpid()}, wave {n}, since {datetime.datetime.now():%H:%M}\n'.encode()); os.close(fd)
+    holder = take_lock(lock, f'wave {n}')
+    if holder:
+        report(f'nothing: another wave is running ({holder}).', ok=False)
     os.makedirs(STATE_DIR, exist_ok=True)
     log_path = os.path.join(STATE_DIR, f'{PLAN_ID}-wave-{n}.log')
     log = open(log_path, 'a', encoding='utf-8', buffering=1)   # by line: it can be followed
@@ -126,7 +124,7 @@ def cmd_wave(a):
         _wave_run(n, ready, par_cfg, log, log_path, list(parked))
     finally:
         log.close()
-        os.unlink(lock)
+        drop_lock(lock)
 
 
 def _wave_groups(unstarted, par):
@@ -671,10 +669,75 @@ def cmd_use(a):
            nxt='`sdlc/run use PLAN-nnn` to change it, or `sdlc/run --plan PLAN-nnn <command>` for one command')
 
 
+def _on_a_terminal():
+    """Whether this process belongs to a terminal, whose end would end it too."""
+    try:
+        os.close(os.open('/dev/tty', os.O_RDWR | os.O_NOCTTY))
+        return True
+    except OSError:
+        return False
+
+
+def _follow(out_path, pid, running, start=0):
+    """Show what the run in the background (process `pid`) prints, from byte `start` on, until it has ended. Ctrl-C ends the run as well, as if it
+    ran here; a terminal that closes ends only this."""
+    def show():
+        nonlocal start
+        with open(out_path, 'rb') as f:
+            f.seek(start)
+            new = f.read()
+        start += len(new)
+        sys.stdout.buffer.write(new)
+        sys.stdout.flush()
+    while running():
+        try:
+            show()
+            time.sleep(0.5)
+        except KeyboardInterrupt:
+            with contextlib.suppress(ProcessLookupError):   # ended just now
+                (os.killpg if os.getpgid(pid) == pid else os.kill)(pid, signal.SIGINT)
+    show()
+
+
+def _auto_lock(brief):
+    return os.path.join(AUTO_DIR, f'{brief}.lock')
+
+
+def _own_plan():
+    """Before `auto` starts anew: a Plan that only run.yaml chose is chosen again by the new process."""
+    if PLAN_SOURCE == 'run.yaml':
+        os.environ.pop('SDLC_PLAN', None)
+
+
+def _in_background(brief):
+    """`auto` on a terminal: the run gets a session of its own, so that a dropped connection or a closed window doesn't end it
+    (L-097), and this process shows its output. Where the Brief's run is under way already, it shows that one."""
+    out_path = os.path.join(AUTO_DIR, f'{brief}.out')
+    holder = lock_holder(_auto_lock(brief))
+    if holder:
+        print(f'auto: the run of {brief} is under way ({holder}); this shows it. Ctrl-C ends the run, closing the terminal does not.\n',
+              flush=True)
+        if not os.path.isfile(out_path):   # started without a terminal, by a schedule or another program
+            out_path = os.path.join(AUTO_DIR, f'{brief}.log')
+        _follow(out_path, int(re.match(r'pid (\d+)', holder).group(1)), lambda: lock_holder(_auto_lock(brief)),
+                max(0, os.path.getsize(out_path) - 4000))
+        sys.exit(0)
+    os.makedirs(AUTO_DIR, exist_ok=True)
+    print(f'auto: the run goes on when this terminal closes; `sdlc/run auto {brief}` shows it again. Ctrl-C ends it.', flush=True)
+    _own_plan()
+    with open(out_path, 'wb') as out:
+        run = subprocess.Popen([sys.executable, RUN_PY, 'auto', brief], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out,
+                               stderr=subprocess.STDOUT, start_new_session=True, env={**os.environ, 'PYTHONUNBUFFERED': '1'})
+    if shutil.which('caffeinate'):   # macOS: the one the human may have started ends with the terminal
+        subprocess.Popen(['caffeinate', '-i', '-w', str(run.pid)], start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _follow(out_path, run.pid, lambda: run.poll() is None)
+    sys.exit(run.returncode if run.returncode >= 0 else 1)
+
+
 def _restart(brief):
     """This process again, with the settings and tools as they are in the checkout now."""
-    if PLAN_SOURCE == 'run.yaml':   # its own choice, which run.yaml may have changed
-        os.environ.pop('SDLC_PLAN', None)
+    _own_plan()
     print('auto: the protected branch is in; the run goes on with its settings and tools.', flush=True)
     os.execv(sys.executable, [sys.executable, RUN_PY, 'auto', brief])
 
@@ -684,14 +747,22 @@ def cmd_auto(a):
     if BRIEF and a.brief != BRIEF:
         report(f'nothing: this folder is for {BRIEF}.', ok=False)
     if not BRIEF and a.brief in PARALLEL:
+        there = os.path.isfile(os.path.join(brief_folder(a.brief), '.sdlc', 'brief'))
         report(f'nothing: {a.brief} runs beside other Briefs, in a folder of its own (sdlc/run.yaml → parallel_briefs).',
-               nxt=f'`sdlc/run parallel start {a.brief}` makes the folder, or names it when it is there', ok=False)
+               nxt=to_paste(a.brief) if there else f'`sdlc/run parallel start {a.brief}` makes that folder', ok=False, plan=False)
     if autonomy_for(a.brief) != a.brief:
         report(f'nothing: the autonomous run mode is not on for {a.brief} (sdlc/run.yaml → autonomy: mode autonomous '
                f'or hands_off, briefs).', ok=False)
     if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() != BASE:
         report(f'nothing: `sdlc/run auto` runs from {BASE} (it pulls after every merge).', nxt=f'`git checkout {BASE}`',
                ok=False)
+    if not a.dry_run:
+        if _on_a_terminal():
+            _in_background(a.brief)
+        holder = take_lock(_auto_lock(a.brief), f'auto {a.brief}')
+        if holder:
+            report(f'nothing: the run of {a.brief} is under way ({holder}).', nxt=f'its log: .sdlc/auto/{a.brief}.log', ok=False)
+        atexit.register(drop_lock, _auto_lock(a.brief))
     os.makedirs(AUTO_DIR, exist_ok=True)
     log_path = os.path.join(AUTO_DIR, f'{a.brief}.log')
     log = open(log_path, 'a', encoding='utf-8', buffering=1)
@@ -797,7 +868,8 @@ def cmd_auto(a):
         if effects.get('drafted'):
             st.setdefault('drafted', {})[effects['drafted']] = True
         _auto_save(a.brief, st)
-        if args[:2] == ['parallel', 'sync']:   # run.yaml and sdlc/run itself may be new
+        if args[:2] == ['parallel', 'sync'] or args[0] == 'devtest' and BASE != MAIN:   # it may have brought the protected branch in,
+            # so run.yaml and sdlc/run itself may be new
             log.close()
             _restart(a.brief)
         if effects.get('stop_after'):

@@ -1,7 +1,10 @@
 """GitHub platform adapter for sdlc/run: change requests and pipeline checks through the GitHub CLI's REST calls
 (`gh api`), signed in as the human. Run from inside the repository ({owner}/{repo} come from its remote).
 Another git platform provides a module with the same functions (e.g. adapters/gitlab/platform.py)."""
-import json, re, subprocess, time
+import json, os, re, subprocess, sys, time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'sdlc', 'tools'))
+from failing_cases import listing  # noqa: E402
 
 REPO = 'repos/{owner}/{repo}'
 
@@ -177,33 +180,52 @@ def _job_log(job_id):
     return ANSI.sub('', p.stdout)
 
 
-def failed_check_logs(number, max_lines=150):
+def _failed_runs(number):
+    """(the failed check runs on the change request's head commit, the ids of their workflow runs)"""
+    checks, runs = [], []
+    for r in _latest_check_runs(_cr(_api(f'{REPO}/pulls/{number}'))['sha']):
+        if r.get('conclusion') in ('failure', 'timed_out', 'cancelled'):
+            checks.append(r)
+            m = re.search(r'/actions/runs/(\d+)', r.get('details_url') or '')
+            if m and m.group(1) not in runs:
+                runs.append(m.group(1))
+    return checks, runs
+
+
+def failed_check_logs(number, max_lines=150, order=None):
     """Log tails of the failed checks on the change request's head commit (GitHub Actions jobs), then the failing test
-    cases with their messages from the runs' JUnit XML artifacts (`test-results-*`). A job log names a failed test but
-    not why it failed, so without the XML an agent can only guess (PLAN-001/TASK-46 guessed twice at TC-8.4.1)."""
-    sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
-    out, runs = [], []
-    for r in _latest_check_runs(sha):
-        if r.get('conclusion') not in ('failure', 'timed_out', 'cancelled'):
-            continue
+    cases with their messages from the runs' JUnit XML artifacts (`test-results-*`), sorted by
+    `order(name)`, lowest first. A job log names a failed test but not why it failed, so without the XML an agent can only guess
+    (PLAN-001/TASK-46 guessed twice at TC-8.4.1)."""
+    checks, runs = _failed_runs(number)
+    out = []
+    for r in checks:
         lines = [LOG_TIME.sub('', l) for l in _job_log(r['id']).splitlines()]
         out.append(f"### {r['name']} ({r['conclusion']})\n" + '\n'.join(lines[-max_lines:]))
-        m = re.search(r'/actions/runs/(\d+)', r.get('details_url') or '')
-        if m and m.group(1) not in runs:
-            runs.append(m.group(1))
-    cases = _failed_test_cases(runs)
+    cases = _failed_test_cases(runs, order)
     if cases:
         out.append('### Failing test cases (JUnit XML from the test-results artifacts)\n' + cases)
     return '\n\n'.join(out)
 
 
-def _failed_test_cases(runs, max_cases=20, stack_lines=12, max_chars=12000):
-    """The failed and errored test cases of these workflow runs, read from their `test-results-*` artifacts: one entry
-    per case with its class, name, message and the first lines of its stack trace. An empty string when the runs have
-    no such artifacts; a one-line note when they can't be downloaded."""
-    import glob, os, shutil, tempfile
+def failed_tests(number):
+    """The failing tests of the failed checks on the change request's head commit: [{'class', 'name', 'kind', 'message',
+    'stack'}]; empty when the runs have no test results or they can't be read."""
+    return _read_failed_tests(_failed_runs(number)[1])[0]
+
+
+def _failed_test_cases(runs, order=None):
+    """The failing tests of these workflow runs as text (failing_cases.listing), and a one-line note for a run whose results
+    can't be downloaded; an empty string when the runs have none."""
+    tests, notes = _read_failed_tests(runs)
+    return '\n'.join(x for x in (listing(tests, order), *notes) if x)
+
+
+def _read_failed_tests(runs):
+    """([test], [note]) from the `test-results-*` artifacts (JUnit XML) of these workflow runs."""
+    import glob, shutil, tempfile
     import xml.etree.ElementTree as ET
-    entries, notes = [], []
+    tests, notes = [], []
     for run in runs:
         tmp = tempfile.mkdtemp(prefix=f'sdlc-run-{run}-')
         try:
@@ -221,19 +243,13 @@ def _failed_test_cases(runs, max_cases=20, stack_lines=12, max_chars=12000):
                     continue
                 for tc in root.iter('testcase'):
                     for bad in [*tc.findall('failure'), *tc.findall('error')]:
-                        stack = [l for l in (bad.text or '').strip().splitlines() if l.strip()][:stack_lines]
-                        entries.append(f"- {tc.get('classname', '?')} › {tc.get('name', '?')}\n"
-                                       f"  {bad.tag}: {(bad.get('message') or '').strip()[:500]}\n" +
-                                       ''.join(f'    {l.rstrip()}\n' for l in stack))
+                        tests.append({'class': tc.get('classname', '?'), 'name': tc.get('name', '?'), 'kind': bad.tag,
+                                      'message': (bad.get('message') or '').strip(),
+                                      'stack': [l for l in (bad.text or '').strip().splitlines() if l.strip()]})
                         break
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-    text = ''.join(entries[:max_cases])
-    if len(entries) > max_cases:
-        text += f'- … and {len(entries) - max_cases} more failing case(s)\n'
-    if len(text) > max_chars:
-        text = text[:max_chars].rstrip() + '\n- … (cut)\n'
-    return (text + '\n'.join(notes)).strip()
+    return tests, notes
 
 
 def run_info(run_id):

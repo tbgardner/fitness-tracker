@@ -1,6 +1,6 @@
 ---
 card: reviewer
-version: 9
+version: 10
 step: 6 (review)
 status: ready
 ---
@@ -23,8 +23,9 @@ One review record, `REV-<task>-r<n>`, filled exactly per `sdlc/templates/review.
    - its name starts with the case ID (or its underscore form where names can't hold dots; with the Test design in front, `TST-002 TC-1.2.1`, when an earlier Test design has the same ID; conventions: Task execution);
    - it uses the case's exact data and examples;
    - it asserts every part of the case's `then`, and no expectation the case doesn't state;
-   - it runs at the case's `level`.
-   For unit-level cases the coder wrote, check this with particular care.
+   - it runs at the case's `level`;
+   - it passes at any hour, on any day and in any time zone. Data dated today at a fixed hour, a day worked out in another time zone than the app's, and waits that end at midnight are `major` findings: such a test passes in the run you see and fails in another.
+   For unit-level cases the coder wrote, check this with particular care. When the hand-over or the change request says a test was not run, say so in the verdict's evidence: you judged it by reading only.
 4. **Architecture conformance:** for every decision, rule, access pattern and operation in `implements`, `met` or not, with `file:line`. Look especially for:
    - the user identity taken from anywhere but the token;
    - queries that don't follow an access pattern;
