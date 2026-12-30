@@ -7,7 +7,7 @@ id: TST-009
 type: test
 title: "Fiare — the workout on the lock screen"
 version: 1
-status: draft            # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-009
     version: 3           # cases are written from this
@@ -18,8 +18,8 @@ drafted_by: "AI (Claude, project thread)"
 created: 2026-12-30
 updated: 2026-12-30
 approvals:
-  cases: { by: null, at: null }       # PM
-  strategy: { by: null, at: null }    # tech lead
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-30 } # PM
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-30 } # tech lead
 
 strategy:
   levels:
@@ -70,7 +70,7 @@ strategy:
     CP-009/NFR-5: "TC-2.1.4 counts the requests during a rest."
     CP-009/NFR-6: "The estimate of ARCH-009 §11 and the monthly cost review; the e2e cases use the fixed accounts. No case."
   automation_target: 95
-  automation_exception: "PROPOSED, the tech lead decides: 84% instead of 95%. 11 of the 73 cases stay manual, because they judge what a real phone's lock screen shows over time, mostly the iPhone's, which the project's test tools can't reach. What the phone is told in these cases is automated at ui level."
+  automation_exception: "84% (Tiberiu Gradinariu, 2026-12-30) instead of 95%. 11 of the 73 cases stay manual, because they judge what a real phone's lock screen shows over time, mostly the iPhone's, which the project's test tools can't reach. What the phone is told in these cases is automated at ui level."
   exit_criteria:
     - "A story is accepted when all its cases pass: ui cases on the pull-request pipeline, e2e cases on dev and in the release matrix, manual cases with the PM's note."
     - "A milestone is accepted when its stories are accepted, its NFR checks pass and the PM signs off."
