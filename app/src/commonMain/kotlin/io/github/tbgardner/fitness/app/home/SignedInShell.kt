@@ -250,9 +250,20 @@ internal fun SignedInShell(
                             ProfileScreen(
                                 apiClient,
                                 // With an unfinished workout or unsaved changes the user is asked first (CP-005/US-1.AC-6).
-                                onLogOut = { if (keeper.hasDrafts) confirmingLogOut = true else onSignOut() },
+                                // Without drafts nothing else is cleared, but the rest settings, pending changes and rest go (CP-006/US-8.AC-3).
+                                onLogOut = {
+                                    if (keeper.hasDrafts) {
+                                        confirmingLogOut = true
+                                    } else {
+                                        restKeeper?.clearAll()
+                                        onSignOut()
+                                    }
+                                },
                                 onDeleteAccount = { emailToDelete = it },
-                                onAccountGone = onSignOut,
+                                onAccountGone = {
+                                    restKeeper?.clearAll()
+                                    onSignOut()
+                                },
                             )
                     }
                 }

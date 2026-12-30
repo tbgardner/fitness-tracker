@@ -7,6 +7,7 @@ import io.github.tbgardner.fitness.shared.api.RestSettingsDto
 import io.github.tbgardner.fitness.shared.api.RestTimeInputDto
 import io.github.tbgardner.fitness.shared.api.RestTimerInputDto
 import io.github.tbgardner.fitness.shared.rest.InMemoryTimerStore
+import io.github.tbgardner.fitness.shared.rest.UserTimer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -36,6 +37,7 @@ private class FakeRestServer : RestServer {
     val timeCalls = mutableListOf<Pair<String, RestTimeInputDto>>()
     var reads = 0
     var now: () -> Long = { 0 }
+    var hold: CompletableDeferred<Unit>? = null
 
     fun kept() = RestSettingsDto(timerOn, mapOf("back-squat" to 180), 60, emptyMap())
 
@@ -46,6 +48,7 @@ private class FakeRestServer : RestServer {
 
     override suspend fun setTimer(input: RestTimerInputDto): RestSettingsDto {
         timerCalls += now() to input
+        hold?.await()
         failure?.let { throw it() }
         timerOn = input.on
         return kept()
@@ -241,6 +244,23 @@ class RestKeeperTest {
         assertFalse(f.keeper.timerOn)
         assertEquals(null, f.store.read("u1").settings)
         assertTrue(f.store.read("u1").pending.timer == null)
+    }
+
+    @Test
+    fun `a change on its way when the user logs out writes nothing back to the device`() = runTest {
+        val f = fixture()
+        f.keeper.load()
+        runCurrent()
+        val answer = CompletableDeferred<Unit>()
+        f.server.hold = answer
+        f.keeper.setTimer(true)
+        runCurrent()
+        assertEquals(1, f.server.timerCalls.size, "the change is on its way")
+        f.keeper.clearAll()
+        answer.complete(Unit)
+        runCurrent()
+        assertEquals(UserTimer(), f.store.read("u1"))
+        assertFalse(f.keeper.timerOn)
     }
 
     @Test

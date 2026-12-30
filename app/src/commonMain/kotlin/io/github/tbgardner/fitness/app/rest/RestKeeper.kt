@@ -377,10 +377,9 @@ internal class RestKeeper(
         explaining = false
         pending = PendingRestChanges()
         kept = UserTimer()
-        if (current != null) {
-            current = null
-            scope.launch { alertOrder.withLock { alert.cancel() } }
-        }
+        current = null
+        // Whatever is scheduled is cancelled and a shown alert removed, rest or not (ARCH-006 §9).
+        scope.launch { alertOrder.withLock { alert.cancel() } }
         scope.launch { order.withLock { store.clear(userId) } }
     }
 
