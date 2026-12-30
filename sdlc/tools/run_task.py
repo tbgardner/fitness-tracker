@@ -1,13 +1,15 @@
 """sdlc/run task (sdlc/tools/run.py): the whole task in one command. It runs the steps of run_steps.py as separate
 sdlc/run processes, in order, with fixes, and stops for blocking questions, your review or approval, escalation and
 repeated failures."""
-import datetime, glob, os, shutil, subprocess, sys, yaml
+import datetime, glob, os, re, shutil, subprocess, sys, yaml
+import question_text
 from run_core import (ASIDE, BASE, BROKE, HALT, LIMIT_RE, PLAN_ID, PLAN_PATH, REMOTE, ROOT, RUN_PY, STATE_DIR, agent_error,
-    autonomy_for, changed_paths, conflicted, hands_off_for, load_state, need_task, over_cost, platform, progress, report, runner_only,
+    autonomy_for, changed_paths, conflicted, failure_logs, hands_off_for, load_state, need_task, over_cost, platform, progress, repeated_failures, report, runner_only,
     save_state, set_aside, sh, tasks_aside, write_tmp)
-from run_revise import _queue_revisions, _rev_label, _revisions
+from run_revise import _queue_revisions, _rev_label, _revisions, _task_reports
 from run_questions import (_agent_status, _artifact_now, _round_artifact_version, _waited_artifacts, _waited_questions,
     _outside_blockers, _waiting_report, ignored_answers, stop_on_ignored_answers, stop_on_outside_blockers)
+from run_gates import _snapshot, _undo
 from run_flc import _flc_is_done, _flc_status_on_disk, _flcs, _queue_flcs
 from run_steps import _counted_rounds
 from run_worktrees import drop_worktree
@@ -41,6 +43,56 @@ is a blocking question for the human, with the check's output quoted."""
 DECIDE_FLC = ('No human is available (hands-off mode). Take the option you recommend for every question of yours, record it with '
               'the options in the record\'s `origin`, and make the change. Stay blocked only if it would change the approved Brief, '
               'Change proposal or UX design, cost money, need an account or a secret, touch production or delete stored data.')
+
+
+FIND_CAUSE = """The same tests failed again in the pipeline, so the change made after the last failure did not reach their cause:
+
+{tests}
+
+Don't change the app to make them pass until you know why they fail.
+
+1. Read the messages above and in the log below. A message such as "Timeout of 10000ms exceeded" or a lost browser is the cause
+   itself: the test ran out of time and no assertion failed.
+2. Run exactly these tests here. If they fail here too, find the cause as usual.
+3. If they pass here, the difference is between the two machines: speed and time limits, the time zone and the hour, the browser
+   and its window, the order and number of tests, what another test left behind. Measure how long each test takes here and compare
+   it with its limit. Make the failure appear here (a lower limit, one core, the pipeline's settings), or quote the message that
+   proves it. A guess that fits isn't a cause.
+4. Only with the cause proven: fix it, in new commits, inside your task's paths. If the fix belongs elsewhere (a limit in a build
+   file, a test), change nothing and raise an open question with `needs_change_in: [COMP-n]`. Prefer a shorter or split
+   test to a higher limit.
+5. If you can't prove a cause, change nothing and say what you ruled out and what you would need. A human decides then.
+
+End your reply with this block, next to your hand-over:
+
+```yaml
+diagnosis:
+  local: pass        # pass | fail | not_run: these tests on this machine
+  cause: found       # found | unknown
+  why: ""            # the cause in one or two sentences; for unknown, what you ruled out and what is missing
+  evidence: ""       # the message you quote, or how you made the failure appear here
+```
+
+```
+{logs}
+```"""
+
+
+def _cause(path):
+    """(the agent's `diagnosis:` block, None), or (None, what is wrong with it)."""
+    text = open(path, encoding='utf-8').read() if path and os.path.isfile(path) else ''
+    for b in reversed(re.findall(r'```ya?ml\n(.*?)\n```', text, re.S)):
+        if re.search(r'^diagnosis:', b, re.M):
+            try:
+                d = (yaml.safe_load(b) or {}).get('diagnosis')
+            except yaml.YAMLError as e:
+                return None, f'its `diagnosis:` block is not valid YAML ({str(e).splitlines()[0]})'
+            d = {k: str(d.get(k) or '').strip() for k in ('local', 'cause', 'why', 'evidence')} if isinstance(d, dict) else {}
+            if d.get('cause') not in ('found', 'unknown'):
+                return None, 'its `diagnosis:` block has no `cause: found` or `cause: unknown`'
+            lacks = [k for k in ('why', 'evidence') if not d[k] and (k == 'why' or d['cause'] == 'found')]
+            return (None, f"its `diagnosis:` block has no {' and no '.join(lacks)}") if lacks else (d, None)
+    return None, 'it has no `diagnosis:` block'
 
 
 def _step(task, label, args, log, out=None):
@@ -195,7 +247,7 @@ class _TaskRun:
             report(f'{self.task} is set aside: it could not be started over.', found=found, code=ASIDE)
         new = load_state(self.task)
         new['first_try'] = {'why': why, 'notes': notes, 'rounds': rounds, 'change_request': st.get('change_request')}
-        for k in ('decided', 'deferred', 'answers'):
+        for k in ('decided', 'deferred', 'answers', 'failures'):   # failures: the same tests failing again count from the first try on
             if st.get(k):
                 new[k] = st[k]
         save_state(self.task, new)
@@ -251,12 +303,15 @@ class _TaskRun:
     def late_answers(self, st):
         """An answer can come before the agent says what its question needs ("answered, needs_change_in: [COMP-8]" stands only
         in its reply): queue that change now, from the answer the human gave, instead of asking for it again."""
-        left = {q: r['answer'] for q, r in (st.get('answers') or {}).items() if not r.get('started') and not r.get('closes')}
+        said = question_text.read_all(open(f, encoding='utf-8').read() for f in _task_reports(self.task))
+        named = lambda q: set((said.get(q, {}).get('needs') or []) + (said.get(q, {}).get('arts') or []))
+        left = {q: r['answer'] for q, r in (st.get('answers') or {}).items() if not r.get('started') and not r.get('closes') and
+                not (r.get('declined') and named(q) <= set(r['declined']))}   # the deciding agent knew it when it answered
         if not left:
             return False
         new = _queue_flcs(st, self.task, list(left.values()))
         ignored = {q: x for q, x, _ in ignored_answers(self.task, st)}
-        new += _queue_revisions(st, self.task, [x for q, x in ignored.items() if not st['answers'][q].get('no_revise')], False)
+        new += _queue_revisions(st, self.task, [x for q, x in ignored.items() if q in left and not st['answers'][q].get('no_revise')], False)
         for r in new:
             st['answers'][r['question']]['started'] = True
             print(f"{self.task}: your answer to {r['question']} (\"{r['answer']}\") needs a change in "
@@ -465,6 +520,9 @@ class _TaskRun:
                   f'again once.', flush=True)
             self.run('Re-run of the failed pipeline jobs', ['rerun', self.task])
             return True
+        again = [] if local else repeated_failures(st)
+        if again:
+            return self.find_cause(st, auto, again)
         if auto['pipeline_fixes'] < self.limits['pipeline_fixes']:
             auto['pipeline_fixes'] += 1
             auto['fixed_sha'] = sha
@@ -476,9 +534,53 @@ class _TaskRun:
                   f"{self.limits['pipeline_fixes']} fixes.",
                   nxt=f'look at the failure; `sdlc/run fix {self.task}` or decide')
 
+    def find_cause(self, st, auto, again):
+        """The same tests failed in two pipelines, so the change made for the first failure missed the cause (L-099). The agent looks
+        for the cause before anything else changes. A task whose cause isn't found, or whose tests fail again after it was,
+        goes to the human; a fresh agent would only start guessing anew."""
+        said = [f"{t}: {next(f['tests'][t] for f in reversed(st['failures']) if t in f['tests']) or 'no message'}" for t in again]
+        url = (st.get('change_request') or {}).get('url')
+        nxt = f'`sdlc/run task {self.task} --message <file>` with what the cause is or where to look'
+        if set(again) & set(auto.get('causes') or {}) or auto.get('cause_rounds', 0) >= 2:
+            known = [f'the cause given before: {c}' for c in dict.fromkeys((auto.get('causes') or {}).get(t) for t in again) if c]
+            self.stop(f'task — {self.task}: the same tests still fail in the pipeline, after their cause was looked for.',
+                      found=said + known + [f'change request: {url}'], nxt=nxt, again=False)
+        auto['cause_rounds'] = auto.get('cause_rounds', 0) + 1
+        auto['fixed_sha'] = (st.get('pipeline') or {}).get('sha')
+        save_state(self.task, st)
+        wt, extra = st['worktree'], ''
+        head, before = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip(), _snapshot(wt)
+        logs = failure_logs(platform(), st['change_request']['number'], self.task)
+        for _ in range(2):
+            steps = len(st['steps'])
+            msg = write_tmp(FIND_CAUSE.format(tests='\n'.join(f'- {x}' for x in said), logs=logs) + extra)
+            self.run('S4 Fix — the same tests failed again: find the cause first (agent)',
+                     ['fix', self.task, '--message', msg, '--no-post'], refund='cause_rounds')
+            os.unlink(msg)
+            st = load_state(self.task)
+            if len(st['steps']) == steps:
+                self.stop(f'task — {self.task}: the agent that looks for the cause did not run (see above).')
+            found, problem = _cause(st.get('last_agent_output'))
+            if found and found['cause'] == 'found':
+                st['auto'].setdefault('causes', {}).update({t: found['why'] for t in again})
+                save_state(self.task, st)
+                progress(f"{self.task}: the cause of the repeated failure: {found['why']}")
+                return True
+            _undo(wt, head, before)   # no change without a cause
+            if found:
+                break
+            extra = f'\n\nYour last reply could not be used, and its changes were undone: {problem}.'
+        st['steps'].append('S3-failed')   # nothing changed: the same failure is still the task's last result
+        save_state(self.task, st)
+        self.stop(f'task — {self.task}: the same tests failed twice in the pipeline and the agent did not find out why.',
+                  found=said + [f"what it found: {found['why']}" if found else f'its answer: {problem}',
+                                f"in its own run: {found['local']}" if found else 'no run of its own reported', f'change request: {url}'],
+                  nxt=nxt, again=False)
+
     def review(self, st, auto):
         """S3 passed: the review (S5), unless open questions come first."""
-        auto['pipeline_fixes'] = auto['conflict_fixes'] = 0
+        auto['pipeline_fixes'] = auto['conflict_fixes'] = auto['cause_rounds'] = 0
+        auto.pop('causes', None)
         save_state(self.task, st)
         # Questions first: a review of work that waits on an answer only repeats the question as a finding until
         # round 3 escalates (PLAN-001/TASK-14, TASK-16, TASK-20).

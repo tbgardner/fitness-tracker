@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 16
+version: 19
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -51,7 +51,7 @@ A task goes through these steps. With `checkpoints: per_step`, you stop after ea
    2. Build the packet: `build_context.py <plan> <task> --role implementation-test` for `type: test` with `writes_tests`, otherwise `--role coder`. If the tool exits with an error, stop and report it.
    3. Start a **fresh** agent with only the packet, **through the runtime's agent adapter** (`adapters/<runtime>/run_agent`, configured in `sdlc/run.yaml`). Add nothing else from your own context. Never start agents with an agent tool's built-in subagent feature: the adapter is what logs their usage.
    4. The agent pushes commits and opens one change request titled `PLAN-NNN/TASK-n: <task title>`. If the runtime can't push, the agent commits and you push and open it.
-5. **Pipeline:** build, tests, contract tests, `check_cases.py`, `check_change.py`, the sdlc validators and a security scan. A failing pipeline goes back to the same coding agent. That doesn't count as a review round. A change request that conflicts with the protected branch gets no pipeline (result `conflict`): the same agent merges that branch into it, at most twice in a row, and that counts neither as a fix nor as a review round.
+5. **Pipeline:** build, tests, contract tests, `check_cases.py`, `check_change.py`, the sdlc validators and a security scan. A failing pipeline goes back to the same coding agent, with the reason of each failed test, the task's own cases first. That doesn't count as a review round. When the same tests fail in a second pipeline, the agent finds the cause before anything changes: it runs them on its own machine, and shows the cause with evidence (`diagnosis:`). A change made without one is undone. Without a cause, or when they fail again after it, the human is asked; the task doesn't start over (L-099). A change request that conflicts with the protected branch gets no pipeline (result `conflict`): the same agent merges that branch into it, at most twice in a row, and that counts neither as a fix nor as a review round.
 6. **Review:** when the pipeline passes, start a **fresh** review agent with the `--role reviewer` packet, the diff, the pipeline results and earlier rounds. Its record (`REV-<task>-r<n>`) is a pipeline output plus a summary comment on the change request. It is never committed to the branch. In the hands-off mode with `autonomy.review_during_pipeline`, the review starts while the pipeline runs and counts only once that passed; after a failed pipeline its findings go to the coding agent with the failure, and it is no review round.
 7. **Rounds:** before the first review, the agent's open questions are answered: a review of work that waits on an answer only repeats the question as a finding. With `changes_requested`, send the findings to the coding agent; it may keep its own context across rounds. With `waiting`, the human answers the questions the findings wait on (`sdlc/run fix --answer`), and the answers go to the coding agent with the review record; that round doesn't count. The next round uses a new review agent, which checks the earlier findings and raises new major findings only on the changes since the previous round (reviewer card: Later rounds). After 3 counted rounds without approval, set the outcome to `escalated` and hand the task to the human.
 8. **Merge** only when every merge rule in conventions (Review rule 3) holds:
@@ -126,11 +126,11 @@ twice: for the setup before the first agent task, and for one approval at the en
    | Where the autonomous mode stops | Hands-off mode |
    |---|---|
    | Human review of a sensitive component, of `infra` and `release` tasks, of a harness fix | `review: two_ai`: a second, fresh review agent, told to look for security, data loss, cost and weakened tests; both have to approve. The merge is a digest entry with a risk |
-   | A question still blocking after the agent's own picks | The deciding agent (`agents/decider.md`, another model), inside the approved documents: `sdlc/run decide`. At most 2 times per task |
+   | A question still blocking after the agent's own picks | The deciding agent (`agents/decider.md`, another model), inside the approved documents: `sdlc/run decide`. At most 2 times per task. A fast-lane change or a revision follows only when its answer names the component or artifact; work that a later task does goes to that task (`given_to: [TASK-n]`), whose agent and reviewers get the question and the answer with their packet |
    | A revision or fast-lane record its gate doesn't approve | Its author fixes the findings, at most twice (`sdlc/run redraft`). Two gate reviewers for changed acceptance tests and sensitive components |
-   | An escalated review, a pipeline still failing after 2 fixes, a step that breaks twice | The task starts over once with fresh agents, which read what went wrong the first time; then it is set aside |
+   | An escalated review, a pipeline still failing after 2 fixes (not the same tests twice: see Pipeline above), a step that breaks twice | The task starts over once with fresh agents, which read what went wrong the first time; then it is set aside |
    | A red protected branch after a merge | `sdlc/run watch`: failed jobs run again once, one fast-lane fix, then the merge is reverted and the task set aside. The workflows in `autonomy.watch_later` (e.g. the deployment to dev) aren't waited for: the next task's watch looks at them, and everything has finished before the tests on dev and before the run ends |
-   | A milestone's sign-off | `sdlc/run devtest`, once every task that its cases need is merged (a task set aside keeps the round waiting, not the next milestone): first the project's local tests (`autonomy.local_tests`), where a failing case is fixed at most twice and holds the round back while it fails; then its tests run on dev (`autonomy.dev_tests`), the run repeats once when at most `autonomy.dev_rerun_max` tests failed, failing cases get at most two rounds of fixes, and the next milestone starts |
+   | A milestone's sign-off | `sdlc/run devtest`, once every task that its cases need is merged (a task set aside keeps the round waiting, not the next milestone): first the project's local tests (`autonomy.local_tests`), where a failing case, or one that should have run there and has no result (`local_tests.levels`), is fixed at most twice and holds the round back until then; then its tests run on dev (`autonomy.dev_tests`), the run repeats once when at most `autonomy.dev_rerun_max` tests failed, failing cases get at most two rounds of fixes, and the next milestone starts |
 
 3. **Set aside** means: the task stops, its change request says why, and the run goes on with every task that doesn't depend
    on it. The human decides at the end (`sdlc/run aside`).
@@ -160,7 +160,8 @@ above, on the protected branch.
    a store (a table, a user pool, a bucket, a key, a secret): they share one dev environment. After every merge, `sdlc/run` tries the merge with
    the protected branch and with the other Briefs' branches; files that would newly conflict are named and noted in the digest.
 4. **Keeping up.** `auto` brings the protected branch into the Brief's (`sdlc/run parallel sync`): before a wave when code has arrived there, and
-   before every round of tests on dev and before landing in any case. It is a change request of its own, merged with a merge commit. The coding
+   before every round of tests on dev and before landing in any case, for the tests on dev also right before they start, after the local tests. A
+   round that dev refuses because the protected branch moved while it waited starts again, at most three times in a row. It is a change request of its own, merged with a merge commit. The coding
    agent resolves conflicts and fixes what the pipeline then finds, at most twice; a fresh reviewer compares its work with both sides, and
    it is a digest entry with a risk. When that doesn't work, the whole run stops.
 5. **Landing.** When everything is built and the digest is confirmed, with all of the protected branch in it and the tests on dev repeated for code
