@@ -686,3 +686,45 @@ entries:
     resolved by FLC-122'
   link: '#1150 merged (3c44719)'
   status: to_confirm
+- id: D-55
+  at: '2026-12-30T06:14:23Z'
+  kind: decision
+  subject: PLAN-006/TASK-31
+  text: '(agent) SA-7 choices inside the task: notification small icon `ic_launcher_monochrome`; one 300 ms vibration; `setWindow`
+    length 10 minutes; `AppOnScreen` set in `MainActivity.onResume` and `onPause`; optional `restAlert` and `openWorkoutRequest`
+    parameters on `MobileApp` and `App`, defaulting to none; a tap with no unfinished workout opens nothing.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1152
+  status: to_confirm
+- id: D-56
+  at: '2026-12-30T06:14:23Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-31
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1152
+  status: to_confirm
+  risk: sensitive code
+- id: D-57
+  at: '2026-12-30T06:14:23Z'
+  kind: decision
+  subject: PLAN-006/TASK-31
+  text: 'Q-TASK-31-1: - **Q-TASK-31-1** (status: open, blocking: no, needs_change_in: [COMP-11]): `.github/workflows/pr-pipeline.yml`
+    runs no Android unit tests, because `:app:testDebugUnitTest` fails on the Compose UI tests in `commonTest`, which need
+    Robolectric. So the Android 8/12/13/14 tests in `androidUnitTest` don''t run in the pipeline. - **Recommended:** a fast-lane
+    change that adds `:app:testDebugUnitTest --tests ''io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest''` to the
+    "Unit tests" step. - **Other option:** accept that these tests run only locally. - I can''t decide it here: it changes
+    what the p — decided: Do it as a fast-lane change in COMP-11 (.github/workflows/pr-pipeline.yml). In job `kotlin-unit`,
+    step "Unit tests (shared on JVM, Android and wasmJs; app on wasmJs; backend)", add to the end of the `run` command: `:app:testDebugUnitTest
+    --tests ''io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest''`. Filter by that class name, not by package, so
+    the Robolectric-dependent Compose tests in app/src/commonTest stay out. Extend the FLC-012 comment above the step: only
+    this class of :app:testDebugUnitTest runs here, because it needs no Robolectric (Q-TASK-31-1). Rename the step to say
+    "app on wasmJs and Android (rest alert)". TASK-31 changes nothing in its own paths for this. Its DoD item "The pull-request
+    pipeline is green" counts once that FLC is merged and the pipeline passes with the new tests.. Why: TASK-31''s DoD requires
+    tests that cover Android 8, 12, 13 and 14. Without this change they never run in the pipeline. The class is plain JVM
+    (a fake AlertPlatform), so the filtered run avoids the Robolectric problem that led FLC-012 to leave :app:testDebugUnitTest
+    out. The change adds a check, costs nothing and is easy to undo. Rejected: Running the tests only locally: then the pipeline
+    never checks the Android version rules in the DoD, and a later change could break them unnoticed. Running all of :app:testDebugUnitTest,
+    or filtering by package: either would pull in the Compose UI tests that need Robolectric and turn the pipeline red. Adding
+    Robolectric to the app: a bigger change than this question needs.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1152
+  status: to_confirm
+  risk: unsettled question
