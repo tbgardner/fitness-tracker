@@ -322,8 +322,6 @@ internal fun LogWorkoutScreen(
 
     fun save() {
         changed()
-        // Saving leaves the screen: the field that still has the cursor is left too, so that its set has its set time (ARCH-006 D-2).
-        finishAllSets()
         draft.exercises.forEach { entry -> entry.sets.forEach { it.saveTried = true } }
         problems = draft.problems(clock.now())
         offerDelete = existing != null && draft.exercises.isEmpty()
