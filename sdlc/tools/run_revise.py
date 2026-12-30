@@ -112,29 +112,31 @@ def _changes_artifact(answer, entry):
     return not (only and pick and pick not in only)
 
 
-def _cancel_revisions(st, answers):
-    """--no-revise: the pending (not drafted yet) revisions of the answered questions aren't needed. Returns them."""
+def _cancel_revisions(st, answers, why='answered with --no-revise'):
+    """--no-revise, or work given to another task: the pending (not drafted yet) revisions of the answered questions aren't needed. Returns them."""
     qids = {m.group(1) for x in answers if (m := re.match(r'\s*(' + QID + r')', x))}
     out = [r for r in _revisions(st, 'pending') if r['question'] in qids]
     for r in out:
-        r['status'], r['reason'] = 'not_needed', 'answered with --no-revise'
+        r['status'], r['reason'] = 'not_needed', why
     return out
 
 
-def _queue_revisions(st, task, answers, forced):
+def _queue_revisions(st, task, answers, forced, only_named=False):
     """Record a pending revision for each answer to a question that changes an approved artifact (or every answer, when
-    the human said so with --revise). An answer that picks an option without that change queues none. Returns the new
-    entries."""
+    the human said so with --revise). An answer that picks an option without that change queues none, nor does one that gives
+    the work to another task or, with `only_named`, doesn't name the artifact itself. Returns the new entries."""
     marked = _artifact_questions(task)
     revs = st.setdefault('revisions', [])
     new = []
     for x in answers:
         m = re.match(r'\s*(' + QID + r')', x)
         qid = m.group(1) if m else '?'
+        if question_text.given_to(x) and not question_text.fields(x)['arts'] and not forced:
+            _cancel_revisions(st, [x], 'the work is given to another task')
         arts, entry = marked.get(qid) or ([], '')
         said = question_text.fields(x)['arts']   # the answer itself may name them: "Q-…: a. changes_artifact: [PLAN-001]"
         arts = said or arts
-        if arts and not said and not forced and not _changes_artifact(x, entry):
+        if arts and not said and not forced and (only_named or question_text.given_to(x) or not _changes_artifact(x, entry)):
             continue
         arts = arts or ([PLAN_ID] if forced else [])
         if not arts or any(r['question'] == qid and r['status'] in ('pending', 'open') for r in revs + new):

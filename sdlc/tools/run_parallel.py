@@ -2,13 +2,23 @@
 time, each on its own branch `epic/BRF-nnn` and in its own folder, while the protected branch holds only finished ones.
 `parallel start` makes the branch and the folder, `parallel sync` brings the protected branch in (a hands-off `auto` runs it when
 it is due), `parallel land` merges the finished Brief. note_clashes warns early about files that will conflict."""
-import glob, hashlib, os, re, shutil, yaml
+import glob, hashlib, os, re, shlex, shutil, yaml
 from run_core import (BASE, BRIEF, BRIEF_FILE, CFG, HALT, LANDED, MAIN, PARALLEL, REMOTE, ROOT, _auto_save, _auto_state,
-    _await_head, _wait_pipeline, brief_branch, card_version, conflicted, flc_block, main_news, pend_digest, platform, progress,
+    _await_head, _wait_pipeline, brief_branch, card_version, conflicted, failure_logs, flc_block, main_news, pend_digest, platform, progress,
     report, run_agent, runner_only, sh, write_tmp)
 
 LAND = 'sdlc/run parallel land'
 FIXES = 2     # how often an agent may repair what bringing the protected branch in broke
+
+
+def brief_folder(brief):
+    """The folder of a parallel Brief, next to the main one."""
+    return f'{ROOT}-{brief.lower()}'
+
+
+def to_paste(brief):
+    """What starts a parallel Brief's run from anywhere, as one line of its own to copy."""
+    return f'paste this line:\n\ncd {shlex.quote(brief_folder(brief))} && sdlc/run auto {brief}\n'
 
 
 def _has(ref):
@@ -78,8 +88,9 @@ def _start(brief):
         report(f'nothing: {brief} is on {MAIN} already.', ok=False)
     why = _not_ready(brief)
     if why:
-        report(f'nothing: {brief} can\'t start beside the others yet.', found=why, nxt=f'`sdlc/run parallel start {brief}` again', ok=False)
-    branch, folder = brief_branch(brief), f'{ROOT}-{brief.lower()}'
+        report(f'nothing: {brief} can\'t start beside the others yet.', found=why, nxt=f'`sdlc/run parallel start {brief}` again', ok=False,
+               plan=False)
+    branch, folder = brief_branch(brief), brief_folder(brief)
     url = sh(['git', 'remote', 'get-url', REMOTE]).stdout.strip()
     if os.path.isdir(folder) and os.listdir(folder):
         there = sh(['git', 'remote', 'get-url', REMOTE], cwd=folder, check=False).stdout.strip()
@@ -112,7 +123,7 @@ def _start(brief):
         with open(mark, 'w', encoding='utf-8') as f:
             f.write(brief + '\n')
     report(f'{brief} has its own branch {branch} and folder {folder}.', found=found,
-           nxt=f'`cd {folder}`, then `sdlc/run auto {brief}`; every command for {brief} runs there')
+           nxt=f'every command for {brief} runs there; to start its run, {to_paste(brief)}', plan=False)
 
 
 # ---------------------------------------------------------------- clashes: files that both sides changed and git can't merge
@@ -350,7 +361,7 @@ def _sync(brief):
             plat.rerun_failed_jobs(cr['number'])
             continue
         else:
-            what = f"`{MAIN}` and `{BASE}` are merged, but the pipeline fails:\n\n{plat.failed_check_logs(cr['number'])[-20000:]}"
+            what = f"`{MAIN}` and `{BASE}` are merged, but the pipeline fails:\n\n{failure_logs(plat, cr['number'])[-20000:]}"
         if fixes == FIXES:
             _stop(cr, f'{MAIN} is merged in, but it still fails after {FIXES} fixes.', bad)
         fixes += 1
