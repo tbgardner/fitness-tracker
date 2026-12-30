@@ -70,6 +70,9 @@ class RestHarnessSmokeTest {
     fun `rest harness smoke test the fixture of a fixed account removes its rest items and keeps its profile`() {
         val key = "RestHarnessSmokeTest.fixture"
         apiTestAs("user@example.com", fresh = false, key) {
+            // The API creates a user's profile on the first request that needs it, and putRestItems writes past the API.
+            api.getProfile()
+            assertTrue("PROFILE" in sortKeysOf(sub()), "given: the profile is in the table")
             putRestItems(on = true, times = mapOf("barbell-bench-press" to 150, "deadlift" to 90), changedAt = changedAt)
             assertEquals(3, restSortKeys(sub()).size, "given: the rest items are in the table")
         }
