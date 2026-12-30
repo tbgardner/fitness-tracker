@@ -5,7 +5,7 @@ id: FLC-123
 version: 1
 type: maintenance          # pipeline and a test's fake only: no behaviour, no artifact, no case and no assertion changes
 title: "Run the iOS rest alert's unit tests in the pipeline and count only exercise-list reads in the picker test"
-status: draft                       # draft | in_review | approved | done | rejected
+status: approved                       # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-006/Q-TASK-32-1, PLAN-006/Q-TASK-32-2]
 origin: >
   PLAN-006/TASK-32 (change request #1154), two questions. The human's answers name one fast-lane change each; `sdlc/run flc` gave both
@@ -86,7 +86,7 @@ task:
     - "Q-TASK-32-1 and Q-TASK-32-2 are closed on PLAN-006/TASK-32's change request as resolved by FLC-123"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-30 }   # always
   # pm: not needed for maintenance
 
 links:
