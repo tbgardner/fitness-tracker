@@ -673,3 +673,16 @@ entries:
   link: sdlc/reviews/gates/FLC-122-v1-r1.yaml
   status: to_confirm
   task: TASK-31
+- id: D-54
+  at: '2026-12-30T05:34:13Z'
+  kind: flc_done
+  subject: FLC-122
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is that
+    one step and its comment in .github/workflows/pr-pipeline.yml; On epic/BRF-006 without TASK-31''s work, the step runs
+    the same five tasks as before and passes; With TASK-31''s work, the step also runs :app:testDebugUnitTest with only AndroidRestAlertTest
+    (13 tests at fcccc4ea), and passes; The sdlc validators pass; In this change request''s pr-pipeline, the job "Kotlin unit
+    tests (JVM, Android, wasmJs, backend)" passes; After the merge, TASK-31''s pull-request pipeline runs AndroidRestAlertTest:
+    its result is in the artifact test-results-kotlin-unit; Q-TASK-31-1 is closed on PLAN-006/TASK-31''s change request as
+    resolved by FLC-122'
+  link: '#1150 merged (3c44719)'
+  status: to_confirm
