@@ -11,7 +11,6 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
 import io.github.tbgardner.fitness.acceptance.e2e.support.today
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import org.junit.Test
-import kotlin.test.assertEquals
 
 /** Deleting the account (SPEC-001/US-3.AC-1), the full web app against dev (TST-001 levels: e2e), on the browser's real clock. */
 class AccountE2eTest {
@@ -40,7 +39,7 @@ class AccountE2eTest {
             // and can't log in again
             visitor.logIn(email, "Lift2026")
             visitor.assertNotLoggedIn()
-            assertEquals(AccountStatus.NONE, accounts.helper.accountStatus(email), "the account no longer exists")
+            accounts.awaitStatus(AccountStatus.NONE, email, "the account no longer exists")
             visitor.screenshot("login-refused")
 
             // and their workouts and custom exercise can't be retrieved, with the identity the user had before deletion

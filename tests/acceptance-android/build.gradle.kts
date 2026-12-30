@@ -66,5 +66,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.test)
     implementation(libs.androidx.test.runner)
     implementation(libs.androidx.test.ext.junit)
+    implementation(libs.androidx.test.espresso.core)
     implementation(libs.compose.ui.test.junit4)
 }

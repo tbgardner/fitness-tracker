@@ -28,7 +28,7 @@ class TabsSmokeE2eTest {
             // The tab's trail: the page of the app's address, answered, and what it drew (the signed-in screen)
             val first = visitor.tab
             val appPage = first.pages().first()
-            assertEquals(200, appPage.status, "the app's address is answered")
+            assertAnswered(appPage.status, "the app's address is answered")
             assertTrue(appPage.address.startsWith(DevStack.APP_URL), "the first page is at the app's address (${appPage.address})")
             assertTrue(first.pages().any { it.drewText("Profile") }, "a page of the tab drew the navigation entry \"Profile\"")
             assertTrue(first.pages().flatMap { it.requests }.any { it.isApiRequest() }, "the log-in's API requests are listed")
@@ -48,7 +48,7 @@ class TabsSmokeE2eTest {
             assertEquals("kept", second.page.evaluate("localStorage.getItem('tabs-smoke')"), "local storage is shared by the tabs")
             assertNull(second.page.evaluate("sessionStorage.getItem('tabs-smoke')"), "session storage is the tab's own")
             visitor.waitUntil("the second tab's page drew something") { second.pages().any { it.drew.isNotEmpty() } }
-            assertEquals(200, second.pages().first().status, "the second tab's page is answered")
+            assertAnswered(second.pages().first().status, "the second tab's page is answered")
             visitor.useTab(second)
             visitor.screenshot("second-tab")
             second.close()
@@ -63,14 +63,14 @@ class TabsSmokeE2eTest {
             assertEquals("kept", restarted.page.evaluate("localStorage.getItem('tabs-smoke')"), "local storage stays")
             assertNull(restarted.page.evaluate("sessionStorage.getItem('tabs-smoke')"), "session storage does not")
             assertShifted(restarted.clockNow(), before, "the new browser")
-            assertEquals(200, restarted.pages().first().status, "the new browser's page is answered")
+            assertAnswered(restarted.pages().first().status, "the new browser's page is answered")
             visitor.screenshot("restarted")
 
             // JavaScript off: the page is answered and no script is loaded, so nothing is drawn by it and no API request is made
             val withoutScripts = visitor.restartBrowser(javaScript = false)
             assertEquals("kept", withoutScripts.page.evaluate("localStorage.getItem('tabs-smoke')"), "the same profile is used")
             val pages = withoutScripts.pages()
-            assertEquals(200, pages.first().status, "the page is answered with JavaScript off")
+            assertAnswered(pages.first().status, "the page is answered with JavaScript off")
             val loaded = pages.flatMap { it.requests }
             assertTrue(
                 loaded.none {
@@ -85,6 +85,9 @@ class TabsSmokeE2eTest {
                 visitor.tab.pages().any { it.drew.isNotEmpty() }
             }
         }
+
+    /** 200, or 304: a browser that asks again for a page it holds gets "not modified" (WebKit does, FLC-163). */
+    private fun assertAnswered(status: Int?, what: String) = assertTrue(status in setOf(200, 304), "$what (status $status)")
 
     private fun assertShifted(pageNow: Long, before: Instant, what: String) {
         val moved = Duration.ofMillis(pageNow - before.toEpochMilli())

@@ -4,9 +4,11 @@ import io.github.tbgardner.fitness.acceptance.e2eprod.standin.ProdStandIn
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdAddresses
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdDriver
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.StandInTarget
+import io.github.tbgardner.fitness.acceptance.e2eprod.support.browserReachesStandIn
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.prodBrowser
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.servesWebApp
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.showsLoginScreen
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,6 +22,7 @@ import kotlin.test.assertTrue
 class ProdHomeLayoutSmokeE2eProdTest {
     @Test
     fun `smoke the home layout serves the home page at the top and the login screen only under app`() {
+        assumeTrue("only Chromium and Edge open the stand-in", browserReachesStandIn())
         ProdStandIn(ProdStandIn.Layout.HOME_PAGE).use { standIn ->
             val target = StandInTarget(standIn)
             val root = ProdDriver.get(ProdAddresses.WEB + "/", target)
