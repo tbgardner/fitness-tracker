@@ -33,6 +33,8 @@ actual class SecureTokenStorage(context: Context) : TokenStorage {
 
     actual override suspend fun write(tokens: StoredTokens) = storage.write(tokens)
 
+    actual override suspend fun update(tokens: StoredTokens, usedRefreshToken: String) = storage.update(tokens, usedRefreshToken)
+
     actual override suspend fun clear() = storage.clear()
 }
 

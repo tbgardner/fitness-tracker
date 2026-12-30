@@ -18,11 +18,11 @@ internal fun workoutIdOf(request: ApiRequest): String =
 class GetWorkout(private val visibleExercises: VisibleExercises, private val workouts: WorkoutStore) {
     fun operation() = Operation("getWorkout", "GET /workouts/{workoutId}") { request ->
         val userId = request.caller.userId
-        val workout = workouts.find(userId, workoutIdOf(request)) ?: throw ApiError.notFound()
+        val (workout, setTimes) = workouts.findTimed(userId, workoutIdOf(request)) ?: throw ApiError.notFound()
         val ids = workout.exercises.map { it.exerciseId }
         val exercises = visibleExercises.find(userId, ids)
         // Only while account deletion sweeps the user's data can a custom exercise be gone before the workout that uses it.
         if (!exercises.keys.containsAll(ids)) throw ApiError.notFound()
-        workoutResponse(200, workout, exercises)
+        workoutResponse(200, workout, exercises, setTimes)
     }
 }

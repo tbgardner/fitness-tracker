@@ -1,0 +1,65 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) while BRF-006's run stands still.
+
+id: FLC-103
+version: 1
+type: maintenance          # an acceptance test and its support code; no product, artifact or case changes
+title: "Check every set row's columns in TC-3.1.1, in the app's own fonts"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  TST-006/TC-3.1.1 at 360 × 640 dp passed or failed by chance, and stopped BRF-006's run twice on 2026-12-29 while main was being
+  brought in (PR 1131): "at least one set row is in view", at the very top. With the app's own fonts "First time logging this
+  exercise" wraps, so set 1 starts at 463 dp and the visible area ends at 443 dp. With the substitute font it starts at 421 dp. The
+  result depended on whether the fonts were loaded when the test measured.
+
+  "At least one set row is in view" is a condition of the test code. The case asks for the time left, the four buttons, and that every
+  set row keeps its reps and weight columns. Tiberiu Gradinariu decided on 2026-12-29 that a phone this small may show no set at the
+  very top during a rest: a short scroll brings the sets back.
+created: 2026-12-29
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-006/TC-3.1.1]   # how it is checked; given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test and its support code
+
+artifact_changes: []
+
+task:
+  id: FLC-103/TASK-1
+  title: "Check every set row's columns in TC-3.1.1, in the app's own fonts"
+  type: test
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: [TST-006/TC-3.1.1]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-006/US-3.AC-1"
+    - "TST-006/TC-3.1.1"
+  change: >
+    Under tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/. support/RestRowScreens.kt, assertSetColumnsVisible,
+    checks the reps and weight columns of all five sets at every scroll position; until now only the rows in view were checked.
+    rest/RunningRestUiTest.kt requires a whole set row in view in the middle and at the end, and no longer at the very top. The new
+    support/AppFontsLoaded.kt loads the app's fonts, and RestartableApp in support/DraftHarness.kt waits for them when it opens the app.
+  definition_of_done:
+    - "The pull request's pipeline passes, with TC-3.1.1 in both windows"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-29 }   # always
+
+links:
+  reviews: []
+  release: null

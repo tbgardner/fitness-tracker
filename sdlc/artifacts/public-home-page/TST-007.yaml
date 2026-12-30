@@ -6,7 +6,7 @@
 id: TST-007
 type: test
 title: "Fiare — public home page at fiare.app"
-version: 1
+version: 2
 status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-007
@@ -16,10 +16,10 @@ parents:
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
-updated: 2026-12-28
+updated: '2026-12-28'
 approvals:
   cases: { by: "Tiberiu Gradinariu", at: 2026-12-28 }       # PM
-  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-28 }    # tech lead
+  strategy: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }
 
 strategy:
   levels:
@@ -49,8 +49,13 @@ strategy:
       assertion. "Closes the whole browser" is a new browser process on the same profile folder. Apple and Google are the
       stand-in's pages. "Not shown on the way" and "at any moment" are checked in the list of pages the tab went through and
       in what each one drew. TC-1.1.3 counts 1 MB as 1,000,000 bytes received. TC-4.1.2: dev has no `www` address, so
-      dev runs the `http://` row, and the `www` rows run on the local stand-in with the real address rules; TC-1.1.2 proves the
-      same redirects on prod. TC-5.3.1 and TC-5.3.2 use, on the Android emulator, an app built from the last commit before
+      dev and the pipeline run the `http://` row, and the `www` rows run only on the local stand-in, gated behind
+      `ACCEPTANCE_WWW_ADDRESSES=true`. For these rows the stand-in, started with `STANDIN_WWW_REDIRECTS=own-origin`, opens one
+      more port that takes TLS and plain HTTP (first byte `0x16` is TLS, with the Cognito stand-in's throwaway certificate)
+      and answers a `www.` host with a 301 to its own web address, same path and query; the local run's host rules map
+      `www.fiare.app` to that port before the `*.fiare.app` rule, and every other `*.fiare.app` host, `fiare.app` included,
+      stays unreachable, so a local run cannot reach dev or prod (COMP-11, fast-lane change; no acceptance test changes).
+      TC-1.1.2 proves the same redirects on prod. TC-5.3.1 and TC-5.3.2 use, on the Android emulator, an app built from the last commit before
       the move; the iOS rows are confirmed by the PM's demo (FLC-034).
     e2e-prod: >
       Read-only checks of the prod addresses after the prod deployment, as in TST-003: requests and a headless browser, no
@@ -513,3 +518,11 @@ changelog:
     date: 2026-12-28
     author: "AI (Claude, project thread)"
     change: Initial test cases from CP-007 v2, by an agent that saw no other document; strategy and levels from ARCH-007 v1. Both parts approved on a decision card in the project thread, 2026-12-28
+  - version: 2
+    date: 2026-12-28
+    author: 'Claude (test design agent, sdlc/run revise), for the tech lead'
+    change: >
+      Revision from TASK-9's Q-TASK-9-1. Answer: a fast-lane change in COMP-11 (tests/acceptance-helper/**) lets the `www`
+      rows of TC-4.1.2 run on the local stand-in (setting STANDIN_WWW_REDIRECTS=own-origin, one www port taking TLS and
+      plain HTTP, a host rule for www.fiare.app, ACCEPTANCE_WWW_ADDRESSES=true in the local e2e run). Strategy e2e text
+      updated to say so. The cases are unchanged. v1 was approved on cases: 2026-12-28 by Tiberiu Gradinariu; strategy: 2026-12-28 by Tiberiu Gradinariu

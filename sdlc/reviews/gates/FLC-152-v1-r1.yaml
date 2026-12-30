@@ -1,0 +1,41 @@
+id: GATE-FLC-152-v1-r1
+type: gate
+artifact: FLC-152
+version: 1
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'I checked the record against the Fast lane rules 1-7 and the template. It is type maintenance, every eligibility
+  check holds, it has no artifact_changes and no feature_changes, and it resolves PLAN-007/Q-TASK-20-1 with the answer given
+  (option A). The diff (origin/epic/BRF-007...HEAD) changes only .github/scripts/run-android-e2e.sh and .github/workflows/deploy.yml,
+  both COMP-11, plus the record itself. It does exactly what task.change says. The APK path matches what earlier-app.sh build
+  and the provider-part cache write (deploy.yml lines 375-392). I ran the script with a fake adb and a fake Gradle. All four
+  local definition-of-done items held. It adds no cost, account, secret, platform setting or data change, and no review: human
+  component is touched. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.change 1 / run-android-e2e.sh
+  text: 'A missing earlier app now makes the e2e step exit 1 in the provider part, which fails the job even when check_cases.py
+    would pass. The record says so on purpose. It matches how the script already treats a module that writes no results. The
+    later steps run on !cancelled(), so the results are still uploaded and checked.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: deploy.yml, EARLIER_APP_APK
+  text: 'The path is relative. It resolves because android-emulator-runner runs the script from the workspace root and the
+    script never changes directory. That is the same root the build and cache steps write to.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null

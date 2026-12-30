@@ -1,0 +1,54 @@
+id: GATE-FLC-154-v1-r1
+type: gate
+artifact: FLC-154
+version: 1
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I checked the maintenance record''s fields, its eligibility and resolves_questions against the fast-lane rules and
+  the fastlane card, and its change (git diff origin/epic/BRF-007...HEAD) against the record''s `change` list, item by item.
+  The diff touches only the five named files under tests/acceptance/src/** (acceptance_tests; two are acceptance_support,
+  and review two_ai fits the hands-off mode, Review rule 6). It does what the three answers say and nothing else. No given,
+  when or then of TST-007/TC-3.2.2, TC-4.6.1 or TST-005/TC-1.1.1 changes, and no test checks less than its case. The e2eBrowser
+  sources compile and ktlintCheck passes here. The before/after runs in `origin` cover the definition of done for this branch,
+  and the rest is post-merge work on TASK-23. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: support/HomePageJourney.kt, LoginTrace.assertNoTokenInAddressesOrLogs / withoutProviderCode
+  text: 'The exemption is as narrow as Q-TASK-23-1 option A asks. Only the value of `code` is removed, and only from an address
+    whose host is the sign-in domain''s and whose path is exactly /oauth2/idpresponse. Only the first `code=` is removed,
+    so any other one is still checked. The search for the login''s own tokens and the `named` regex still run on the full
+    address, as typed and decoded, and the console checks are unchanged. The decoded form of other page addresses is now also
+    searched for a JWT. That makes the check stricter, and the record says so (change item 1).
+
+    '
+  fix: none needed
+- id: G-2
+  severity: note
+  where: ProviderSignInE2eTest.kt, tst_007_tc_4_6_1
+  text: 'assertNeverDrew(Texts.PROFILE) (never drawn on the way) becomes "not visible now, and again 2 s later, with the notice
+    step still shown". That is the human''s answer to Q-TASK-23-2 and matches the case''s then ("the notice step is shown,
+    not the calendar"). ARCH-007 D-5 accepts a brief empty calendar frame. seeNoticeStepControls, assertNoNavigation and the
+    GET_STARTED never-drew check stay. So the test does not check less than its approved case.
+
+    '
+  fix: none needed
+- id: G-3
+  severity: note
+  where: support/Journey.kt, ComeBackE2eTest.kt, DraftHarnessSmokeE2eTest.kt
+  text: 'closeTabAndOpenAgain has only the two callers changed here, so ending it with seeSignedIn() changes no other test.
+    closeTabAndLogInAgain has no callers left. In ComeBackE2eTest, `password` is still used elsewhere (lines 41 and 80). The
+    smoke test''s new name and KDoc are declared in change item 5, and its assertions (seeCalendarMonth, screenshot) are unchanged.
+
+    '
+  fix: none needed
+earlier_findings: []
+needs_human: null

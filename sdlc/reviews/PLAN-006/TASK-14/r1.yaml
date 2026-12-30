@@ -1,0 +1,128 @@
+id: REV-TASK-14-r1
+type: review
+task: PLAN-006/TASK-14
+change_request: "pull request #1037"
+commit: "9e5ad3b2f272e7fdae0da44e463c166751f4dad7"
+round: 1
+date: 2026-12-28
+packet: "bae5d0ee6cab482d09cc79c1d73bd7e6862a48f674a47552a87f9981a95377dd"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "RestTimerSwitchUiTest.`tst_006_tc_1_1_1 a user who never turned the rest timer on sees it off, can turn it on, and no rest starts` (RestTimerSwitchUiTest.kt:90)"
+        - "Given: DraftApi() with nothing seeded, so getRestSettings answers timerOn false (RestHarness.kt:132-135). An empty new workout is open (:94)"
+        - "When: adds Back Squat, fills 5 × 100, leaves the weight field (:97-99)"
+        - "Then: offered and off (:102-103), no rest row (:104), nothing scheduled (:105, assertNoRestAlert RestScreens.kt:90-94); it turns on (:106-107)"
+        - "level ui: runComposeUiTest on the shared screens"
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "Example 'the same phone': `tst_006_tc_1_2_1 ... on the same phone` (:144). Example 'the web app, same account': `tst_006_tc_1_2_1 ... on the web app, same account` (:148). Both share rememberedOn (:121)"
+        - "Given: turned on in a workout on the phone (Device() default, alert Allowed) and saved; the calendar is back to 'Log workout' (:126-131)"
+        - "When/Then: on the web the app is closed and opened again on a second Device whose alert is NotAvailable, same api and account (:134-138); a new workout opens; waitForRestTimer(true) and restTimerIsOn (:142-143)"
+    - id: TC-1.2.2
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_1_2_2 a rest timer turned off in the web app is off in the next new workout on the phone` (:152)"
+        - "Given: seeded on, web device, new workout with the switch on (:155-160). When: turned off, set filled so that it can be saved, saved, then the next new workout on the phone (Device()) (:163-170). Then: off (:173-174)"
+    - id: TC-1.2.3
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_1_2_3 a rest timer turned on in a workout with nothing entered is remembered and leaves no unfinished workout` (:177)"
+        - "Given: seeded off, new workout with nothing entered (:180-183). When: turned on, leaveWorkout (PRs, then Calendar), 'Log workout' pressed (:186-190)"
+        - "Then: 'Log workout' was shown and no 'Continue workout' button existed (:188-189, :193); in the new workout the switch is on (:194-195)"
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "Example 'the saved workout of 2026-12-26': `tst_006_tc_1_3_1 the saved workout of 2026-12-26 offers no rest timer and records no set time` (:232). Example 'a new workout from 2026-12-22 on the calendar': `tst_006_tc_1_3_1 a new workout from 2026-12-22 on the calendar ...` (:236). Both share noRestIn (:199)"
+        - "Given: timer seeded on, saved workout of 2026-12-26 18:00, clock at 2026-12-28 18:00 UTC+2 (RestScreens.kt:36, RestTimerSwitchUiTest.kt:201-203)"
+        - "When: the saved workout is opened and a set of 5 × 100 is entered; or openDay('2026-12-22'), then the calendar's 'Log workout', which dates the workout on the selected day (as in TST-005 TC-1.2.1, UnfinishedWorkoutUiTest.kt:183-186). The field is left and the workout saved (:206-219)"
+        - "Then: not offered (:222), no rest shown or scheduled (:223-224); the saved workout from updated or created has sets and every finishedAt is null (:227-229)"
+    - id: TC-1.3.2
+      verdict: proven
+      evidence:
+        - "Example 06:00 offered: `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28 at 06.00, 12 hours are allowed` (:254). Example 05:59 not offered: `tst_006_tc_1_3_2 the rest timer is not offered for a workout dated 2026-12-28 at 05.59` (:258)"
+        - "Given: timer on, now 2026-12-28 18:00, new workout open (:242-245). When: 'Date and time' set to the example's value (:248). Then: restTimerOffered equals the example (:251)"
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_1_4_1 turning the rest timer off ends the rest without a flash or an alert and keeps the set time` (:271)"
+        - "Given: set 1 finished at 18:00:00, rest '3:00'; the clock moves 100 s and the row shows '1:20' (:276-279, :263-268)"
+        - "When: turned off; 8 steps of 15 s, which is 2 minutes; saved (:282-287)"
+        - "Then: at once and at every step there is no rest row and no 'Rest over', drawn or in a live region, so nothing can flash (:79-86). Nothing is scheduled (:283); showDue at 18:03:40, past the old end, shows nothing (:285, :290-291). The saved set times are [18:00:00] (:292)"
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_1_5_1 turning the rest timer on starts no rest, the next finished set starts one and only it has a set time` (:304)"
+        - "Given: seeded off, sets 1 and 2 at 5 × 100 and 5 × 105, set 3 empty (:295-301, :309)"
+        - "When: turned on, no rest and nothing scheduled (:312-314); 1 minute later set 3 is filled with 5 × 110 and left (:315-317)"
+        - "Then: '3:00' (:320); one alert, scheduled 180 s after set 3 (:321-322); saved set times [null, null, 18:01] (:327)"
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_1_5_2 correcting set 1 right after turning the rest timer on starts no rest and gives it no set time` (:332)"
+        - "Given: the workout of TC-1.5.1, turned on just now, set 3 empty (:335-339). When: set 1 corrected to 5 × 102.5 and left (:342-343)"
+        - "Then: no rest shown or scheduled (:346-347); the saved set 1 has a null finishedAt (:350)"
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_1_6_1 changing the date to two days back ends the rest at once and saves the workout without set times` (:354)"
+        - "Given: timer on at 2026-12-28 18:00, two sets finished (the second 30 s later), rest '3:00' running (:357-367)"
+        - "When: 'Date and time' set to 2026-12-26 18:00 (:371), then saved (:379)"
+        - "Then: no rest row or 'Rest over' right after the change and for 1 minute (:374); nothing scheduled (:375); saved set times [null, null], both sets present (:383)"
+  architecture_conformance:
+    - id: ARCH-006 §3.2
+      verdict: met
+      evidence:
+        - "The words used are 'Rest timer', 'Rest, time left' and 'Rest over' (RestScreens.kt:28-32). Earlier products' words are 'Log workout', 'Continue workout' and 'Date and time' from the harness"
+  findings:
+    - id: F-1
+      severity: note
+      about: TC-1.3.1
+      text: "The 2026-12-22 example doesn't check that the opened workout is dated 2026-12-22. Today the test passes either way, because no switch exists. Once the feature exists, a workout dated today would offer the switch and the test would fail, so the example still checks itself."
+      suggestion: "Optionally assert valueOf(WorkoutTexts.DATE_TIME) starts with 2026-12-22, as UnfinishedWorkoutUiTest.newWorkoutOnSelectedDay does."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-1.4.1, TC-1.6.1"
+      text: "'Without a flash' is shown by the absence of any rest row or 'Rest over' at 15 s steps, not with sampleAtSteps. With no row drawn nothing can flash, so this is a valid reading of the TST-006 ui strategy. The author's hand-over reports it under noticed."
+      suggestion: null
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: TC-1.6.1
+      text: "showDue(clock.now()) runs at 18:01:30. That is before the old rest's end at 18:03:30, so `everShown` empty adds nothing. The proof is `scheduled == null` (:375), which is how the strategy asks 'no rest alert' to be asserted."
+      suggestion: "Optionally call showDue after the old end, as TC-1.4.1 does."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: TC-1.5.1
+      text: "`scheduleCalls.size == 1` and the alert's end moment go a little past the case's 'one of 3:00 starts at set 3'. They follow from a rest starting on a phone, and they back up that no rest started for sets 1 and 2. That fits CP-006/US-1.AC-5."
+      suggestion: null
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

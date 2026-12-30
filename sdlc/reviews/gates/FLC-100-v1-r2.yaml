@@ -1,0 +1,45 @@
+id: GATE-FLC-100-v1-r2
+type: gate
+artifact: FLC-100
+version: 1
+part: null
+round: 2
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Second reviewer, because the change touches an existing acceptance test. I checked FLC-100 v1 on my own against
+  the FLC rules (conventions: Fast lane 1, 2, 5, 6), the fastlane template and its change (git diff origin/epic/BRF-006...HEAD:
+  the record plus RestTimerSwitchUiTest.kt, 2 lines). The only test change is the two function names, "06.00" → "06-00" and
+  "05.59" → "05-59". The bodies still call offeredFor("2026-12-28 06:00", offered = true) and offeredFor("2026-12-28 05:59",
+  offered = false), and the shared offeredFor body (given / when / then) is untouched. So the tests check exactly what TST-006/TC-1.3.2
+  asks (its given, when, then and both examples), as much as before. The names keep the tst_006_tc_1_3_2 prefix and now have
+  no dot, so the case can be found by name (Test design rule 8). check_cases.py is unchanged. No other test name under tests/acceptance/src
+  has a dot (grep: 0 matches). There is no security, stored-data, cost, account, secret, platform or identity change. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.definition_of_done items 2, 3 and 5
+  text: 'The JUnit names, the pending case on epic/BRF-006 and the rerun on TASK-19''s branch are shown by browser-test runs.
+    The record reports the author''s measurements of them; this gate did not rerun them. They can be checked: the task''s
+    pipeline and TASK-19''s agent run them.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: tests/acceptance/.../RestTimerSwitchUiTest.kt:254,258
+  text: 'A hyphen in a backticked function name is safe on every target this module builds. The same names already contain
+    "2026-12-28", which compiles and runs today.
+
+    '
+  fix: None needed.
+earlier_findings:
+- id: GATE-FLC-100-v1-r1/G-1
+  resolved: true
+  evidence: A note with no fix asked. This round reaches the same view (G-1 here).
+needs_human: null

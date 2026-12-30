@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.Line
@@ -41,12 +42,14 @@ internal fun OpenedWorkout(
 ) {
     var workout by remember(workoutId) { mutableStateOf<WorkoutDto?>(null) }
     var failed by remember(workoutId) { mutableStateOf(false) }
+    val noticeRequired = rememberNoticeReport()
     LaunchedEffect(workoutId) {
         try {
             workout = apiClient.getWorkout(workoutId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
+            noticeRequired(e)
             // DES-001 maps no message to this failure: its catch-all (standing answer SA-2).
             failed = true
         }

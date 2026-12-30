@@ -174,7 +174,7 @@ class FakeHistoryApi(
                             respond(ApiJson.encodeToString(workouts.first { it.id == id }), headers = json)
                         }
                         id != null && request.method == HttpMethod.Delete -> respond("", HttpStatusCode.NoContent)
-                        else -> respond("[]", headers = json)
+                        else -> respond(otherAnswer(request.method, request.url.encodedPath), headers = json)
                     }
                 }
             },

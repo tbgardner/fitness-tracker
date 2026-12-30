@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -18,7 +19,7 @@ import kotlin.test.assertEquals
 
 /**
  * PLAN-001/TASK-29 DoD: App()'s default Cognito client keeps the tokens in SecureTokenStorage, not InMemoryTokenStorage.
- * On the web SecureTokenStorage keeps the refresh token in the tab's session storage (D-11), which no in-memory storage
+ * On the web SecureTokenStorage keeps the refresh token in the browser's local storage (D-3), which no in-memory storage
  * touches: a sign-in through App() leaves it there, and a session left there is signed in when App() starts. The values are
  * made up, and `fetch` answers for Cognito, so nothing is sent anywhere.
  */
@@ -26,7 +27,7 @@ import kotlin.test.assertEquals
 class DefaultTokenStorageTest {
     @AfterTest
     fun removeTheSessionAndTheFakedCognito() {
-        keys.forEach(::sessionRemove)
+        keys.forEach(::localRemove)
         restoreFetch()
     }
 
@@ -43,17 +44,21 @@ class DefaultTokenStorageTest {
         awaitThat { onAllNodes(hasSetTextAction() and hasText("Code")).fetchSemanticsNodes().isNotEmpty() }
         enter("Code", "123456")
         press("Verify")
-        awaitThat { sessionGet(keys.first()) != null }
+        awaitThat { localGet(keys.first()) != null }
 
-        assertEquals("made-up-refresh-token", sessionGet(keys.first()))
+        assertEquals("made-up-refresh-token", localGet(keys.first()))
     }
 
     @Test
     fun aSessionInSecureTokenStorageIsSignedInWhenAppStarts() = runComposeUiTest {
-        keys.forEach { sessionSet(it, "made-up") }
+        keys.forEach { localSet(it, "made-up") }
+        localSet("fitness.auth.endsAt", "4000000000000")
+        fakeCognito()
 
         setContent { App() }
 
+        // The stored login is checked with a refresh before the signed-in screens are drawn.
+        awaitThat { onAllNodesWithText("Profile").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Profile").assertExists()
         onNodeWithText("Sign up").assertDoesNotExist()
     }
@@ -93,6 +98,7 @@ private suspend fun ComposeUiTest.awaitThat(condition: () -> Boolean) {
 private fun fakeCognito(): Unit = js(
     """{
     const token = (claims) => 'x.' + btoa(JSON.stringify(claims)).replace(/=+$/, '') + '.x';
+    const refreshed = { AuthenticationResult: { AccessToken: token({ exp: 4000000000 }), IdToken: token({ sub: 'user-1', email: 'new.user@example.com' }) } };
     const answers = {
         InitiateAuth: { ChallengeName: 'PASSWORD_VERIFIER', ChallengeParameters: {
             SRP_B: 'ab'.repeat(384), SALT: 'cd'.repeat(16), SECRET_BLOCK: btoa('block'), USER_ID_FOR_SRP: 'user-1' } },
@@ -101,11 +107,15 @@ private fun fakeCognito(): Unit = js(
             RefreshToken: 'made-up-refresh-token' } }
     };
     globalThis.realFetch = globalThis.fetch;
-    globalThis.fetch = (url, init) => {
+    globalThis.fetch = async (url, init) => {
         const request = new Request(url, init);
         // The app's own files, such as its string resources, are fetched as ever.
         if (!request.url.startsWith('https://cognito-idp.')) return globalThis.realFetch(url, init);
         const operation = request.headers.get('X-Amz-Target').split('.')[1];
+        const body = JSON.parse(await request.text());
+        if (operation === 'InitiateAuth' && body.AuthFlow === 'REFRESH_TOKEN_AUTH') {
+            return new Response(JSON.stringify(refreshed), { status: 200 });
+        }
         return Promise.resolve(new Response(JSON.stringify(answers[operation] || {}), { status: 200 }));
     };
     }""",
@@ -113,11 +123,11 @@ private fun fakeCognito(): Unit = js(
 
 private fun restoreFetch(): Unit = js("{ if (globalThis.realFetch) globalThis.fetch = globalThis.realFetch; }")
 
-private fun sessionGet(key: String): String? = js("globalThis.sessionStorage.getItem(key)")
+private fun localGet(key: String): String? = js("globalThis.localStorage.getItem(key)")
 
-/** The session storage keys of the web's SecureTokenStorage (shared module). */
-private val keys = listOf("fitness.auth.refreshToken", "fitness.auth.userId", "fitness.auth.email")
+/** The local storage keys of the web's SecureTokenStorage (shared module). */
+private val keys = listOf("fitness.auth.refreshToken", "fitness.auth.userId", "fitness.auth.email", "fitness.auth.endsAt")
 
-private fun sessionSet(key: String, value: String): Unit = js("globalThis.sessionStorage.setItem(key, value)")
+private fun localSet(key: String, value: String): Unit = js("globalThis.localStorage.setItem(key, value)")
 
-private fun sessionRemove(key: String): Unit = js("globalThis.sessionStorage.removeItem(key)")
+private fun localRemove(key: String): Unit = js("globalThis.localStorage.removeItem(key)")

@@ -1,0 +1,30 @@
+id: GATE-PLAN-006-v2-r1
+type: gate
+artifact: PLAN-006
+version: 2
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: planning@10 (Claude, planning agent via sdlc/run revise)
+outcome: approve
+summary: 'PLAN-006 v2 is a revision from TASK-3''s Q-TASK-3-1, which the tech lead answered with option A. The diff from v1
+  (c52c64e) changes only the parent ARCH-006 from 1 to 2, the header (version 2, draft, updated today, approval cleared),
+  TASK-3''s description and definition_of_done item 2, one changelog entry, and the regenerated view. The new wording matches
+  ARCH-006 v2 D-8 exactly: the shared ApiJson and the contract tests stay strict, and the backend''s request readers keep
+  their tolerance. TASK-3 is the only task that names D-8 in its decisions or context, and it isn''t merged. Scope, coverage,
+  dependencies and numbering don''t change, so no new behaviour, cost, account, secret or platform setting comes in. The parents
+  ARCH-006 v2 (approved by the AI gate in this run), TST-006 v1 and UXD-006 v1 are approved. Approved.'
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: TASK-3 definition_of_done item 2
+  text: 'The item no longer asks for a test that the backend refuses a request with an unknown property. This weakens no approved
+    test case: no TST-006 case asks for that refusal, and the change follows the tech lead''s answer (option A) and ARCH-006
+    v2 D-8. The item can still be checked: a unit test that the client reads an answer with an unknown property, and that
+    the strict ApiJson refuses one.'
+  fix: None needed.
+earlier_findings: []
+needs_human: null

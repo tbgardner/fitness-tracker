@@ -1,0 +1,94 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-006/TASK-32's Q-TASK-32-1 and
+# Q-TASK-32-2.
+
+id: FLC-123
+version: 1
+type: maintenance          # pipeline and a test's fake only: no behaviour, no artifact, no case and no assertion changes
+title: "Run the iOS rest alert's unit tests in the pipeline and count only exercise-list reads in the picker test"
+status: done                           # draft | in_review | approved | done | rejected — done 2026-12-30: #1155 merged (ebbf7f1)
+resolves_questions: [PLAN-006/Q-TASK-32-1, PLAN-006/Q-TASK-32-2]
+origin: >
+  PLAN-006/TASK-32 (change request #1154), two questions. The human's answers name one fast-lane change each; `sdlc/run flc` gave both
+  to this record.
+
+  Q-TASK-32-1 (blocking: yes, needs_change_in COMP-11): the pipeline's job `ios` runs none of :app's iOS tests, so TASK-32's
+  IosRestAlertTest never runs there. The human's answer, option A: in .github/workflows/pr-pipeline.yml, job `ios`, right after "Unit
+  tests (shared on the iOS simulator)" and before "Build the iOS app framework", add the step "Unit tests (app rest alert on the iOS
+  simulator)" with `run: ./gradlew :app:iosSimulatorArm64Test --tests '*IosRestAlertTest'`. The filter stays until Q-TASK-32-2's fix is
+  merged. Nothing else in the job changes; its `if:` stays as FLC-035 set it.
+
+  Both states are accepted: the answer describes the state after TASK-32, but this change merges first, when the class
+  IosRestAlertTest doesn't exist yet and a filter without a match fails. The step therefore has a condition of its own: it runs only
+  when a file IosRestAlertTest.kt exists under app/src. With TASK-32's work it runs exactly the answer's command.
+
+  Q-TASK-32-2 (blocking: no, needs_change_in COMP-2): on iOS, ExercisePickerFlowTest's
+  aCreatedExerciseIsListedAtOnceUnderTheNameTheApiSaved fails because api.lists is 2, not 1. The human's answer: find why and fix it
+  without changing an assertion of lines 57-70; if the second read comes only from the test's own fake, the fix goes there.
+
+  Measured on 2026-12-30 on epic/BRF-006 at 08a409ed with TASK-32's work (5c3a4784) applied, on the iOS simulator: 1 of the class's
+  12 tests fails, that one. The two requests the fake counted are GET /workouts?from=2026-12-01&to=2026-12-31 and GET /exercises. The
+  first is the calendar's read of the month (CalendarScreen), sent on iOS before the test leaves the calendar. The app reads the
+  exercise list once, as the test expects; the fake counts every GET except /rest-settings as a read of it. So the fix is in the fake.
+created: 2026-12-30
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []                    # :app's unit tests are below the acceptance levels; no case changes
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 pipeline, the same job and runner; COMP-2 test code
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one step of one workflow, one branch of one test fake
+
+artifact_changes: []
+
+task:
+  id: FLC-123/TASK-1
+  title: "Run the iOS rest alert's unit tests in the pipeline and count only exercise-list reads in the picker test"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11, COMP-2]
+  context:
+    - "PLAN-006/TASK-32"
+    - "FLC-122 (the same for Android)"
+  change: >
+    1. .github/workflows/pr-pipeline.yml, job `ios`: between "Unit tests (shared on the iOS simulator)" and "Build the iOS app
+    framework", the new step "Unit tests (app rest alert on the iOS simulator)" with
+    `if: hashFiles('app/src/**/IosRestAlertTest.kt') != ''` and
+    `run: ./gradlew :app:iosSimulatorArm64Test --tests '*IosRestAlertTest'`, and a two-line comment above it that says why the
+    condition is there.
+
+    2. app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/ExercisePickerFlowTest.kt, the private class ExerciseApi: the branch
+    that answers GET /rest-settings with 404 and `{}`, without counting it, now does so for every GET whose path is not /exercises. Its
+    condition becomes `request.url.encodedPath.trimEnd('/') != "/exercises"` and its comment names both reads it is there for. Only
+    GET /exercises raises `lists`.
+
+    Unchanged: every other step and job, the job's `if:`, the app's code, and every test and assertion.
+  definition_of_done:
+    - "The diff outside this record is that one step with its comment, and that one branch of the fake with its comment"
+    - "No assertion of ExercisePickerFlowTest.kt changes"
+    - "On epic/BRF-006 without TASK-32's work, :app:wasmJsBrowserTest passes, and the new step is skipped"
+    - "With TASK-32's work, ./gradlew :app:iosSimulatorArm64Test passes without a filter, ExercisePickerFlowTest (12 tests) and IosRestAlertTest among them"
+    - "ktlintCheck and the sdlc validators pass"
+    - "After the merge, TASK-32's branch takes in the protected branch and its pipeline is started by hand (workflow_dispatch): the job \"Kotlin (iOS)\" is green and its step \"Unit tests (app rest alert on the iOS simulator)\" ran"
+    - "Q-TASK-32-1 and Q-TASK-32-2 are closed on PLAN-006/TASK-32's change request as resolved by FLC-123"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-30 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

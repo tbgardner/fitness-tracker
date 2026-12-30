@@ -1,0 +1,100 @@
+id: REV-TASK-9-r2
+type: review
+task: PLAN-007/TASK-9
+change_request: "pull request #1035"
+commit: "2519bd749a276b97831d75663fc8b18121c3bb3a"
+round: 2
+date: 2026-12-28
+packet: "fa46da2d622f05c5b1a09b27e74b2acbc599b68d97540028aa7d6e1c98883d18"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.5
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_1_1_5 a browser that deleted what the site kept shows the home page (RememberedLoginE2eTest.kt:42); unchanged since round 1"
+        - "deleteEverythingTheSiteKept clears local and session storage, IndexedDB, caches and cookies on /privacy (RememberedLoginJourney.kt:147); seeHomePage (RememberedLoginJourney.kt:97)"
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_3_3_1 ... (RememberedLoginE2eTest.kt:60): both rows, 1 hour later, at the app address; seeCalendarWithWorkout asserts the calendar, no Log in button and the workout's dot"
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.tst_007_tc_4_1_1 ...: six rows (email, Apple, Google x tab, whole browser) with the stand-in's fixed returning accounts; ProviderSignInE2eTest is in provider-tests.txt, so the rows run one after another"
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_1_2 ... (RememberedLoginE2eTest.kt:81): the http:// row always runs; the https://www and http://www rows run when ACCEPTANCE_WWW_ADDRESSES=true (RememberedLoginE2eTest.kt:86)"
+        - "FLC-151 is merged: run-browser-e2e-local.sh:38 starts the stand-in with STANDIN_WWW_REDIRECTS=own-origin, :65 maps www.fiare.app to the www port before the *.fiare.app ~NOTFOUND rule, and :82 sets ACCEPTANCE_WWW_ADDRESSES=true. The www rows now reach the stand-in's own address, which holds the stored login (F-2)"
+        - "asserts the calendar with the workout at the app address and an answered first page; 'no certificate error' is held by the dev run (F-4 of round 1)"
+    - id: TC-4.1.3
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_1_3 ... (RememberedLoginE2eTest.kt:115): app used daily until login + 30 d - 5 min, then a new tab at the web address shows the calendar at the app address"
+    - id: TC-4.1.4
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_1_4 ... (RememberedLoginE2eTest.kt:134): log-out on day 6, log-in on day 6 + 1 h, opened on day 30 + 5 min; calendar shown, no Log in"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_2_1 ... (RememberedLoginE2eTest.kt:160): the page clock is read before (:166) and after (:168) the login, and the stored end must lie in [before + 30 d, after + 30 d] (:172-175). A longer or shorter login now fails (F-1)"
+        - "last use at end - 5 min, then the web address at the end shows the home page and the app address the login screen"
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_3_1 ... (RememberedLoginE2eTest.kt:191): after the log-out, seeHomePage at the web address, then seeLoginScreenAtAppAddress"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_4_1 ... (RememberedLoginE2eTest.kt:211): signOutAndNoteTime notes System.nanoTime just before the Log out tap (RememberedLoginJourney.kt:182-187). Tab 2 must show Log in within the 5000 ms left from the tap (RememberedLoginE2eTest.kt:228-230), with no Calendar day cells (F-3)"
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "RememberedLoginE2eTest.tst_007_tc_4_4_2 ... (RememberedLoginE2eTest.kt:237): Ben's workout 1 day ago, Ana's 2 days ago; after Ben's login in tab 1, the reloaded tab 2 shows Ben's dot, no Log in, no Ana dot in the same month, and no Ana email"
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.tst_007_tc_4_6_1 ...: Apple (newApple) and Google (newProvider1) with the notice reset. After the tab is closed, the web address shows the notice step's controls, no navigation, and no page drew Get started or Profile"
+  architecture_conformance: []
+  findings:
+    - id: F-6
+      severity: note
+      about: "RememberedLoginJourney.kt:186"
+      text: >-
+        signOutAndNoteTime writes the literal "Log out" where Visitor.signOut uses the private LOG_OUT_TEXT (Journey.kt:524),
+        so the text is kept in one more place. No behaviour change.
+      suggestion: "Share one constant if the text ever changes."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Decided by the agent: Q-TASK-9-2"
+      text: >-
+        Reading fitness.auth.endsAt (ARCH-007 §3.1, a public interface) to find the exact moment is now anchored to the
+        login time, so the choice no longer weakens TC-4.2.1. It is still listed for the human to confirm.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

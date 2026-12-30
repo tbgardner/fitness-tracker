@@ -26,7 +26,7 @@ const val DEFAULT_DATA_TABLE = "fitness-dev"
  * Starts the helper. Environment: ACCEPTANCE_USER_POOL_ID (required), CODE_TABLE_NAME (default fitness-test-codes-dev),
  * DATA_TABLE_NAME (default fitness-dev, for resetUserData, FLC-046, and the provider resets, FLC-077), SIGN_UP_CAP (default 9000, FLC-047),
  * HELPER_PORT (default [HelperProtocol.DEFAULT_PORT]); AWS credentials (the test role) and AWS_REGION as the AWS SDK reads them.
- * ACCEPTANCE_APP_CLIENT_ID and ACCEPTANCE_API_URL (the mobile app client and the API address) turn on logWorkout (FLC-004);
+ * ACCEPTANCE_APP_CLIENT_ID and ACCEPTANCE_API_URL (the mobile app client and the API address) turn on logWorkout (FLC-004) and setRestSettings (PLAN-006/TASK-8);
  * ACCEPTANCE_APP_CLIENT_ID alone turns on prepareFixedAccount (FLC-046).
  * Prints one line when it listens and, for a failed request, only the error's class: never an email address, a code or a token.
  */
@@ -42,6 +42,7 @@ fun main() {
     val apiUrl = System.getenv("ACCEPTANCE_API_URL").orEmpty()
     val cognitoConfig = appClientId.takeIf { it.isNotBlank() }?.let { CognitoConfig(userPoolId.substringBefore('_'), userPoolId, it) }
     val workouts = if (cognitoConfig != null && apiUrl.isNotBlank()) ApiWorkoutLogger(cognitoConfig, apiUrl) else null
+    val restSettings = if (cognitoConfig != null && apiUrl.isNotBlank()) ApiRestSettingsSetter(cognitoConfig, apiUrl) else null
     val dataTableName = System.getenv("DATA_TABLE_NAME")?.takeIf { it.isNotBlank() } ?: DEFAULT_DATA_TABLE
     val dynamoDb = DynamoDbClient.create()
     val cognito = CognitoIdentityProviderClient.create()
@@ -59,6 +60,7 @@ fun main() {
             signUps,
             secretsManagerAccessCode(),
             CognitoProviderNoticeReset(cognito, userPoolId, dynamoDb, dataTableName),
+            restSettings,
         )
     serve(service, loopbackServerSocket(port))
 }

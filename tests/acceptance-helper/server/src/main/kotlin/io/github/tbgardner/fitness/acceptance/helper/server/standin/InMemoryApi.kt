@@ -19,6 +19,13 @@ import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.NoticeGate
 import io.github.tbgardner.fitness.backend.profile.PrivacyVersionRecorder
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
+import io.github.tbgardner.fitness.backend.rest.GetRestSettings
+import io.github.tbgardner.fitness.backend.rest.KeepResult
+import io.github.tbgardner.fitness.backend.rest.KeptRest
+import io.github.tbgardner.fitness.backend.rest.RestSettingsReader
+import io.github.tbgardner.fitness.backend.rest.RestStore
+import io.github.tbgardner.fitness.backend.rest.SetRestTime
+import io.github.tbgardner.fitness.backend.rest.SetRestTimer
 import io.github.tbgardner.fitness.backend.workout.ChangeResult
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.DeleteWorkout
@@ -36,6 +43,7 @@ import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Profile
 import io.github.tbgardner.fitness.shared.model.Workout
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 
 /**
@@ -47,6 +55,8 @@ class InMemoryApi(private val state: StandInState) {
     private val profiles = HashMap<String, Profile>()
     private val exercises = HashMap<String, MutableList<Pair<String, Exercise>>>()
     private val workouts = HashMap<String, MutableMap<String, Workout>>()
+    private val restTimers = HashMap<String, Pair<Boolean, Instant>>()
+    private val restTimes = HashMap<String, MutableMap<String, Pair<Int, Instant>>>()
 
     private val profileStore =
         object : ProfileStore {
@@ -80,6 +90,30 @@ class InMemoryApi(private val state: StandInState) {
                 own += nameKey to exercise
                 CreateResult.CREATED
             }
+        }
+
+    /** The rest items (ARCH-006 §5.2): a change is kept unless the one kept is newer (AP-2), after the profile check. */
+    private val restStore =
+        object : RestStore {
+            override fun read(userId: String): KeptRest = synchronized(this@InMemoryApi) {
+                KeptRest(restTimers[userId]?.first ?: false, restTimes[userId].orEmpty().mapValues { it.value.first })
+            }
+
+            override fun keepTimer(userId: String, on: Boolean, changedAt: Instant): KeepResult = synchronized(this@InMemoryApi) {
+                if (userId !in profiles) return KeepResult.NO_PROFILE
+                if (restTimers[userId]?.second?.let { it > changedAt } == true) return KeepResult.NEWER_KEPT
+                restTimers[userId] = on to changedAt
+                KeepResult.KEPT
+            }
+
+            override fun keepTime(userId: String, exerciseId: String, seconds: Int, changedAt: Instant): KeepResult =
+                synchronized(this@InMemoryApi) {
+                    if (userId !in profiles) return KeepResult.NO_PROFILE
+                    val own = restTimes.getOrPut(userId) { mutableMapOf() }
+                    if (own[exerciseId]?.second?.let { it > changedAt } == true) return KeepResult.NEWER_KEPT
+                    own[exerciseId] = seconds to changedAt
+                    KeepResult.KEPT
+                }
         }
 
     private val workoutStore =
@@ -133,7 +167,8 @@ class InMemoryApi(private val state: StandInState) {
 
     /** FLC-046: the stand-in's resetUserData: the user's custom exercises and workouts go, the profile stays. */
     fun resetData(userId: String): Int = synchronized(this) {
-        val removed = (exercises.remove(userId)?.size ?: 0) + (workouts.remove(userId)?.size ?: 0)
+        val removed = (exercises.remove(userId)?.size ?: 0) + (workouts.remove(userId)?.size ?: 0) +
+            (if (restTimers.remove(userId) != null) 1 else 0) + (restTimes.remove(userId)?.size ?: 0)
         removed
     }
 
@@ -149,6 +184,8 @@ class InMemoryApi(private val state: StandInState) {
         profiles.remove(userId)
         exercises.remove(userId)
         workouts.remove(userId)
+        restTimers.remove(userId)
+        restTimes.remove(userId)
     }
 
     val router: Router =
@@ -156,6 +193,7 @@ class InMemoryApi(private val state: StandInState) {
             val catalogue = Catalogue.bundled()
             val ensureProfile = EnsureProfile(profileStore, accounts)
             val visible = VisibleExercises(catalogue, exerciseStore)
+            val restSettings = RestSettingsReader(catalogue, restStore)
             apiRouter(
                 GetProfile(ensureProfile),
                 ListExercises(catalogue, exerciseStore),
@@ -168,6 +206,9 @@ class InMemoryApi(private val state: StandInState) {
                 GetPreviousPerformance(visible, workoutStore),
                 ListWorkouts(visible, workoutStore),
                 ListPersonalRecords(visible, workoutStore),
+                GetRestSettings(restSettings),
+                SetRestTimer(restSettings, restStore, ensureProfile),
+                SetRestTime(restSettings, restStore, visible, ensureProfile),
                 AcceptPrivacyNotice(profileStore, accounts, versionRecorder, ensureProfile),
                 NoticeGate(profileStore, accounts),
             )

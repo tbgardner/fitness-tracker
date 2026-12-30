@@ -1,25 +1,45 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
+import com.microsoft.playwright.Page
+import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.acceptance.e2e.support.DotWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
+import io.github.tbgardner.fitness.acceptance.e2e.support.HomeTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.ProviderTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.UserIdentity
+import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStep
 import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStepIfShownAndSeeSignedIn
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertAtAppAddress
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertHomePageNeverShown
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertNeverDrew
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertNobodyLoggedIn
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNotLoggedIn
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNothingRetrievable
 import io.github.tbgardner.fitness.acceptance.e2e.support.chooseLogInWithYourEmail
 import io.github.tbgardner.fitness.acceptance.e2e.support.chooseProvider
+import io.github.tbgardner.fitness.acceptance.e2e.support.closeBrowserAndOpen
+import io.github.tbgardner.fitness.acceptance.e2e.support.closeTabAndOpen
+import io.github.tbgardner.fitness.acceptance.e2e.support.daysAgo
 import io.github.tbgardner.fitness.acceptance.e2e.support.deleteAccount
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
+import io.github.tbgardner.fitness.acceptance.e2e.support.logInAna
+import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutSets
 import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutWithNewCustomExercise
 import io.github.tbgardner.fitness.acceptance.e2e.support.noticeStepIsShown
+import io.github.tbgardner.fitness.acceptance.e2e.support.passTime
 import io.github.tbgardner.fitness.acceptance.e2e.support.profileField
 import io.github.tbgardner.fitness.acceptance.e2e.support.requireDevDestructive
+import io.github.tbgardner.fitness.acceptance.e2e.support.resetNoticeStepAccount
+import io.github.tbgardner.fitness.acceptance.e2e.support.resetReturningAccountData
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeCalendarAtAppAddress
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeCalendarWithWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeLoginScreenNotSignUp
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeNoticeStep
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeNoticeStepControls
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeSignUpScreen
 import io.github.tbgardner.fitness.acceptance.e2e.support.signInWithProvider
 import io.github.tbgardner.fitness.acceptance.e2e.support.strictlyNoWorkoutsOrCustomExercises
@@ -29,6 +49,7 @@ import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -218,7 +239,167 @@ class ProviderSignInE2eTest {
             visitor.screenshot("second-login")
         }
 
+    @Test
+    fun `tst_007_tc_4_1_1 a remembered login opens the calendar with the workout after the tab or the whole browser was closed`() =
+        e2eTest("TC-4.1.1") { accounts, newVisitor ->
+            // examples: (method, what is closed)
+            val rows = listOf(
+                Triple("email", false, "tab"),
+                Triple("email", true, "browser"),
+                Triple("apple", false, "tab"),
+                Triple("apple", true, "browser"),
+                Triple("google", false, "tab"),
+                Triple("google", true, "browser"),
+            )
+            for ((method, wholeBrowser, closed) in rows) {
+                // Given a user with a workout two days before the login logged in with <method> and did not log out
+                val visitor = newVisitor("TC-4.1.1-$method-$closed")
+                val workoutDate = visitor.daysAgo(2)
+                when (method) {
+                    "email" -> visitor.logInAna(accounts, accounts.fixedEmail("ana@example.com"), workoutDate, DotWorkout.SQUAT)
+                    else -> {
+                        val account = if (method == "apple") ProviderAccounts.returningApple else ProviderAccounts.returningGoogle
+                        resetReturningAccountData(accounts.helper, account)
+                        visitor.seeLoginScreen()
+                        visitor.signInWithProvider(account)
+                        visitor.acceptNoticeStepIfShownAndSeeSignedIn()
+                        visitor.logWorkout("Back Squat", 5, "100", HistoryTexts.dateTime(workoutDate, "10:00"))
+                    }
+                }
+
+                // When they close the tab, or the whole browser, and open https://fiare.app in a new tab the day after the login
+                visitor.passTime(Duration.ofDays(1))
+                if (wholeBrowser) visitor.closeBrowserAndOpen(DevStack.WEB_APP_URL) else visitor.closeTabAndOpen(DevStack.WEB_APP_URL)
+
+                // Then the calendar with their workout is shown at the app address, without a tap or a typed field
+                visitor.seeCalendarWithWorkout(workoutDate, DotWorkout.SQUAT)
+                visitor.screenshot("calendar")
+            }
+        }
+
+    @Test
+    fun `tst_007_tc_4_6_1 a new user who left the notice step without accepting comes back to the notice step`() =
+        e2eTest("TC-4.6.1") { accounts, newVisitor ->
+            // examples: provider. The notice-step accounts are the stand-in's new Apple and Google users (TST-004 test_data)
+            for ((row, account) in listOf("apple" to ProviderAccounts.newApple, "google" to ProviderAccounts.newProvider1)) {
+                // Given a new user signed in with <provider> for the first time and closed the tab on the notice step without accepting
+                resetNoticeStepAccount(accounts.helper, account)
+                val visitor = newVisitor("TC-4.6.1-$row")
+                visitor.seeLoginScreen()
+                visitor.signInWithProvider(account)
+                visitor.seeNoticeStepControls()
+
+                // When they open https://fiare.app in a new tab
+                visitor.closeTabAndOpen(DevStack.WEB_APP_URL)
+
+                // Then the notice step is shown, not the calendar and not the home page
+                visitor.seeNoticeStepControls()
+                visitor.assertNoNavigation()
+                visitor.assertNeverDrew(HomeTexts.GET_STARTED, "the home page")
+                // The calendar's empty frame may be seen for a moment before the step (ARCH-007 D-5), so the shown screen is checked,
+                // now and again two seconds later
+                visitor.assertProfileNotVisible()
+                visitor.page.waitForTimeout(NOTICE_STEP_STAYS_MS)
+                assertTrue(visitor.noticeStepIsShown(), "the notice step is still shown")
+                visitor.seeNoticeStepControls()
+                visitor.assertProfileNotVisible()
+                visitor.screenshot("notice-step")
+            }
+        }
+
+    @Test
+    fun `tst_007_tc_5_1_1 a provider sign-in that finishes shows the calendar at the app address and never the home page`() =
+        e2eTest("TC-5.1.1") { _, newVisitor ->
+            // examples: provider. The accounts are the stand-in's returning ones, which accepted the privacy notice
+            for ((row, account) in listOf("google" to ProviderAccounts.returningGoogle, "apple" to ProviderAccounts.returningApple)) {
+                // Given a <provider> account that has accepted the privacy notice, on the login screen at https://fiare.app/app
+                val visitor = newVisitor("TC-5.1.1-$row")
+                visitor.seeLoginScreen()
+                visitor.assertAtAppAddress()
+
+                // When the user chooses <provider> and finishes the provider's page
+                visitor.signInWithProvider(account)
+                visitor.acceptNoticeStepIfShownAndSeeSignedIn() // only when an earlier case reset the account's notice
+
+                // Then the calendar is shown at the app address, and the home page is not shown at any moment on the way
+                visitor.seeCalendarAtAppAddress()
+                visitor.assertHomePageNeverShown()
+                visitor.screenshot("calendar")
+            }
+        }
+
+    @Test
+    fun `tst_007_tc_5_2_1 cancelling on the provider's page leads back to the same screen at the app address with no account`() =
+        e2eTest("TC-5.2.1") { _, newVisitor ->
+            // examples: (provider, screen)
+            val rows = listOf(
+                StandInProvider.GOOGLE to false,
+                StandInProvider.GOOGLE to true,
+                StandInProvider.APPLE to false,
+                StandInProvider.APPLE to true,
+            )
+            for ((provider, fromSignUp) in rows) {
+                val screen = if (fromSignUp) "sign-up" else "login"
+                // Given a visitor without an account who started a sign-in with <provider> on the <screen> screen of the web app
+                val visitor = newVisitor("TC-5.2.1-${provider.label.lowercase()}-$screen")
+                visitor.seeLoginScreen()
+                if (fromSignUp) {
+                    visitor.click(Texts.SIGN_UP)
+                    visitor.seeSignUpScreen()
+                }
+                val providerPage = visitor.chooseProvider(provider)
+
+                // When they cancel it in the provider's page
+                providerPage.cancel()
+
+                // Then they are back on the <screen> screen at the app address, not on the home page. A message says that the
+                // sign-in was cancelled. No account is created (a cancel issues no account id) and nobody is logged in
+                visitor.seeMessage("auth_error_provider_cancelled")
+                if (fromSignUp) visitor.seeSignUpScreen() else visitor.seeLoginScreenNotSignUp()
+                visitor.assertAtAppAddress()
+                visitor.assertHomePageNeverShown()
+                visitor.assertNobodyLoggedIn()
+                visitor.screenshot("cancelled")
+            }
+        }
+
+    @Test
+    fun `tst_007_tc_5_2_2 an error on the provider's page leads back to the same screen at the app address with no account`() =
+        e2eTest("TC-5.2.2") { _, newVisitor ->
+            // examples: screen
+            for (fromSignUp in listOf(false, true)) {
+                val screen = if (fromSignUp) "sign-up" else "login"
+                // Given a visitor without an account who started a sign-in with Google on the <screen> screen of the web app
+                val visitor = newVisitor("TC-5.2.2-$screen")
+                visitor.seeLoginScreen()
+                if (fromSignUp) {
+                    visitor.click(Texts.SIGN_UP)
+                    visitor.seeSignUpScreen()
+                }
+                val providerPage = visitor.chooseProvider(StandInProvider.GOOGLE)
+
+                // When the provider's page finishes with an error
+                providerPage.fail()
+
+                // Then they are back on the <screen> screen at the app address, not on the home page. A message says that the
+                // sign-in failed and to try again or to use email and password. No account is created and nobody is logged in
+                visitor.seeMessage("auth_error_provider_failed")
+                if (fromSignUp) visitor.seeSignUpScreen() else visitor.seeLoginScreenNotSignUp()
+                visitor.assertAtAppAddress()
+                visitor.assertHomePageNeverShown()
+                visitor.assertNobodyLoggedIn()
+                visitor.screenshot("failed")
+            }
+        }
+
+    /** No visible element has the text "Profile", the navigation entry of every signed-in screen. */
+    private fun Visitor.assertProfileNotVisible() {
+        val visible = page.getByText(Texts.PROFILE, Page.GetByTextOptions().setExact(true)).all().count { it.isVisible }
+        assertEquals(0, visible, "no \"${Texts.PROFILE}\" is shown: the notice step is on the screen, not the calendar")
+    }
+
     private companion object {
+        const val NOTICE_STEP_STAYS_MS = 2_000.0
         const val USER_GONE_MS = 60_000L
         const val POLL_MS = 1_000.0
     }

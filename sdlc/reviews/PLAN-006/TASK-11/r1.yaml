@@ -1,0 +1,81 @@
+id: REV-TASK-11-r1
+type: review
+task: PLAN-006/TASK-11
+change_request: "pull request #1017"
+commit: "a0669977c1b57383a5086fef55d0468274379758"
+round: 1
+date: 2026-12-28
+packet: "1086be05aaffec620afc29f77dddd6daf00952ad34633c6216032e1ea1a97a1f"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-006/D-6
+      verdict: met
+      evidence:
+        - "contracts/catalogue.yaml: is the same as sdlc/artifacts/rest-timer/ARCH-006-catalogue.yaml (diff against the source; check-contracts.py run locally: ok)"
+        - "contracts/sources.yaml:5 names ARCH-006-catalogue.yaml as the source of catalogue.yaml"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/exercise/Catalogue.kt:20-25: init refuses an exercise with no rest or a rest outside 180/120/60, so Catalogue.bundled() and the build's tests fail on a gap"
+        - "Catalogue.kt:41-42: rest is held apart in restSeconds; Exercise and listExercises are unchanged"
+        - "CatalogueTest.anEntryWithoutRestIsRefused, CatalogueTest.everyEntryHasARestOf180Or120Or60Seconds, ExerciseContractTest.listExercisesGivesNoRest (run locally: 9/9 and 8/8 pass)"
+    - id: CP-006/BR-4
+      verdict: met
+      evidence:
+        - "Catalogue.kt:29 PREDEFINED_REST_SECONDS = setOf(180, 120, 60), checked at Catalogue.kt:23"
+        - "CatalogueTest.anEntryWithARestOutsideBR4IsRefused (rest: 90 refused)"
+        - "Changing a value needs only an edit of the catalogue and a deployment of the API; no app code reads it here"
+  definition_of_done:
+    - item: "Unit tests: all 60 entries have 180, 120 or 60 seconds; an entry without rest is refused"
+      evidence: "CatalogueTest.everyEntryHasARestOf180Or120Or60Seconds (60 entries, values {180,120,60}, three exact spot checks), CatalogueTest.anEntryWithoutRestIsRefused"
+    - item: "A test shows that id, name, muscle groups and bodyweight mark of every exercise are unchanged"
+      evidence: "CatalogueTest.idNameMuscleGroupsAndBodyweightMarkAreUnchangedFromARCH005 compares the full Exercise list with sdlc/artifacts/logging-and-calendar/ARCH-005-catalogue.yaml"
+    - item: "listExercises gives no rest"
+      evidence: "ExerciseContractTest.listExercisesGivesNoRest; the existing schema-match test of the 200 answer still passes"
+    - item: "The pull-request pipeline is green"
+      evidence: "pending (pr-pipeline)"
+    - item: "Lint, type checks and existing tests pass"
+      evidence: "pending (pr-pipeline); CatalogueTest and ExerciseContractTest pass locally"
+    - item: "sdlc validators pass"
+      evidence: "pending (sdlc validators job); check-contracts.py passes locally"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/exercise/Catalogue.kt:13"
+      text: "The class KDoc still says the catalogue is ARCH-005-catalogue.yaml (ARCH-005 D-3). The bundled file is now ARCH-006-catalogue.yaml with rest (ARCH-006 D-6). The header comment of CatalogueTest.kt:12 has the same old reference."
+      suggestion: "Name ARCH-006-catalogue.yaml and D-6 in both comments."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "ExerciseContractTest.listExercisesGivesNoRest"
+      text: "The test searches the answer's body for the text 'rest'. It proves the DoD item today. A later catalogue name that contains 'rest' would make it fail for no real reason; checking that no exercise object has a 'rest' key would be sturdier."
+      suggestion: "Optional: parse the JSON and assert that no element has a 'rest' key."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "CatalogueTest.withRest"
+      text: "The ARCH-001 and ARCH-005 catalogues have no rest, so the comparison tests add 'rest: 60' to each entry before parsing them. The rewrite touches only one-line '- { ... }' entries and changes no compared field (id, name, muscle groups, bodyweight). It is test support code, not an acceptance test."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

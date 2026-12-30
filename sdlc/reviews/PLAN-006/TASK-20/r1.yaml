@@ -1,0 +1,133 @@
+id: REV-TASK-20-r1
+type: review
+task: PLAN-006/TASK-20
+change_request: "pull request #1064"
+commit: "fd42c3e32f2b1b6885ccaa0c81a9d90535871dea"
+round: 1
+date: 2026-12-28
+packet: "665d16f2ddefe1448d2c88e514f6d3479d2e3f8b796b5da6c5de8d4c062d8775"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending          # by reading: the diff touches only app/src/commonMain/** (COMP-2, COMP-3); no acceptance test changed
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-6.AC-1
+      verdict: met
+      evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:120", "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:442", "RestTimeOfEachExerciseUiTest.tst_006_tc_6_1_1 (pipeline ui job)"]
+    - id: CP-006/US-6.AC-2
+      verdict: met
+      evidence: ["RestKeeper.kt:120 falls back to DEFAULT_REST_SECONDS (shared RestRules.kt:21,33-34)", "RestTimeOfEachExerciseUiTest.tst_006_tc_6_2_1 Sled Push / Sled Pull (pipeline ui job)"]
+    - id: CP-006/US-6.AC-3
+      verdict: met
+      evidence: ["LogWorkoutScreen.kt:443 -> RestKeeper.setRestTime always stores an own time", "RestTimeOfEachExerciseUiTest.tst_006_tc_6_3_2 (pipeline ui job)"]
+    - id: CP-006/US-6.AC-4
+      verdict: met
+      evidence: ["RestKeeper.setRestTime sends via setRestTime (D-5, existing)", "RestTimeOfEachExerciseUiTest.tst_006_tc_6_4_1 web app / second phone (pipeline ui job)"]
+    - id: CP-006/US-6.AC-5
+      verdict: met
+      evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestTimeRow.kt:111-118 (stepRestTime, disabled at MIN/MAX)", "RestTimeOfEachExerciseUiTest.tst_006_tc_6_5_1 four examples (pipeline ui job)"]
+    - id: CP-006/US-6.AC-7
+      verdict: met
+      evidence: ["RestKeeper.kt:120 own over copy.predefined", "RestTimeOfEachExerciseUiTest.tst_006_tc_6_7_1 (pipeline ui job)"]
+    - id: CP-006/US-6.AC-9
+      verdict: met
+      evidence: ["LogWorkoutScreen.kt:154 (no keeper for a saved workout), :158-159 (restOffered = isCurrent), :442 (timerOn)", "LogWorkoutScreen.kt:685-686 plain CardTitle when restTime is null", "RestTimeOfEachExerciseUiTest.tst_006_tc_6_9_1 three examples (pipeline ui job)"]
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence: ["tst_006_tc_6_1_1 the predefined rest times of Back Squat, Lat Pulldown and Dumbbell Fly are 3-00, 2-00 and 1-00: level ui, case data, asserts 3:00/2:00/1:00"]
+    - id: TC-6.2.1
+      verdict: proven
+      evidence: ["tst_006_tc_6_2_1 a custom exercise made before this change has 1-00 - Sled Push", "tst_006_tc_6_2_1 a custom exercise just made from this workout has 1-00 - Sled Pull"]
+    - id: TC-6.3.2
+      verdict: proven
+      evidence: ["tst_006_tc_6_3_2 a time set by hand is their own also when it equals the predefined one: 3:00 -> 2:45 -> 3:00, predefined set to 150, asserts 3:00"]
+    - id: TC-6.4.1
+      verdict: proven
+      evidence: ["tst_006_tc_6_4_1 a rest time changed on the phone is kept on the web app", "tst_006_tc_6_4_1 a rest time changed on the phone is kept on a second phone"]
+    - id: TC-6.5.1
+      verdict: proven
+      evidence: ["tst_006_tc_6_5_1 0-15 more is 0-30", "tst_006_tc_6_5_1 0-15 less is 0-15, it cannot go lower", "tst_006_tc_6_5_1 10-00 less is 9-45", "tst_006_tc_6_5_1 10-00 more is 10-00, it cannot go higher"]
+    - id: TC-6.7.1
+      verdict: proven
+      evidence: ["tst_006_tc_6_7_1 a changed predefined time reaches a user without an own one and leaves the own one: A 120 own, B none, predefined to 150, asserts 2:00 and 2:30"]
+    - id: TC-6.9.1
+      verdict: proven
+      evidence: ["tst_006_tc_6_9_1 no rest time is shown in a current workout with the rest timer off", "tst_006_tc_6_9_1 no rest time is shown in a saved workout of 2026-12-26", "tst_006_tc_6_9_1 no rest time is shown in a new workout dated 2026-12-22"]
+  architecture_conformance:
+    - id: D-6
+      verdict: not_met
+      evidence: ["RestKeeper.kt:120 never reads RestSettingsDto.predefinedCustom (ApiModels.kt:168); see F-1"]
+    - id: CP-006/BR-3
+      verdict: met
+      evidence: ["RestTimeRow.kt:111-118 uses the shared stepRestTime and MIN_REST_SECONDS/MAX_REST_SECONDS (RestRules.kt:16-17,37-38); no rule logic re-implemented"]
+    - id: CP-006/BR-4
+      verdict: not_met
+      evidence: ["Own over predefined is met (RestKeeper.kt:120, shared restTimeOf); a change of the custom predefined time needs an app release; see F-1"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-6, CP-006/BR-4; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:120"
+      text: >-
+        RestKeeper.restTimeOf passes only `own` and `predefined` to the shared restTimeOf, so a custom exercise always gets the
+        built-in DEFAULT_REST_SECONDS (60). The `predefinedCustom` value that getRestSettings returns (contract RestSettings,
+        required; ApiModels.kt:168) is never read. D-6 says getRestSettings gives "the one for custom exercises" and that a changed
+        value reaches the apps with their next read, without an app release. BR-4 says changing a predefined rest time needs no new
+        app version. Today both values are 60, so no case fails. But if the server's predefinedCustom changes (for example to 90),
+        every custom exercise in the app stays at 1:00 until an app release.
+      suggestion: >-
+        In RestKeeper.restTimeOf, use the copy's predefinedCustom for a custom exercise (ExerciseDto source CUSTOM, or any id not
+        in `predefined`). Keep the built-in 60 only when the device has no copy, as D-6 says. Add a commonTest unit test with a
+        predefinedCustom of 90.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestTimeRow.kt:132"
+      text: >-
+        The change row's step buttons use restTimerButtonFill (= surface), but the row sits inside the exercise Card, which is
+        also surface. The round buttons have no visible shape, so only "−15" and "+15" show.
+      suggestion: "Use a fill that stands out on the card (surface_raised, like the chip), or check the change row against the 'Changing a rest time' mockup."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:683,697"
+      text: >-
+        `changingRest` stays true when the chip goes away, for example when the rest timer is turned off. Turning the timer on
+        again shows the change row already open, without a tap on the rest time (UXD-006 §3: a tap opens the row).
+      suggestion: "Reset changingRest when restTime becomes null, or key the remember on restTime == null."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "RestTimeRow.kt:66-98; UXD-006-theme.yaml rest_timer.rest_time_chip.icon"
+      text: "The theme gives the chip an 18 dp icon, but the chip draws only the time. Check it against the 'Rest running' mockup."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-6.7.1; RestKeeper.load"
+      text: >-
+        On a restart, the copy kept on the device (with the old predefined 180) is shown until getRestSettings answers. The test
+        reads the first time it finds, so it depends on that answer arriving while the workout is being started. That follows
+        D-5, but it is a possible source of flakiness if the pipeline shows it.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,54 @@
+id: REV-TASK-19-r2
+type: review
+task: PLAN-007/TASK-19
+change_request: "pull request #1071"
+commit: "ea5cf421c62a4db1bc0a12ad6b7db6d04f1bff30"
+round: 2
+date: 2026-12-28
+packet: "86afaedb37f596260747d361da32d22444744163c4c5f300f303c29b6c342427"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass              # check_change.py run by the reviewer: "PLAN-007/TASK-19: 6 changed paths, type infra / change checks passed"
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests or writes_tests
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - ".github/earlier-app-commit.txt:8 pins a09c78e1, the last commit of main before BRF-007 (checked in round 1), with the reason in lines 1-7"
+        - ".github/workflows/deploy.yml builds it with $DEV_STACK_PROPERTIES (the dev -Pfitness.* settings), and the cache key holds the commit and a hash of those settings"
+        - "a09c78e1:app/build.gradle.kts:162 applicationId io.github.tbgardner.fitness matches the id that installEarlierApp uninstalls (tests/acceptance-android-blackbox/build.gradle.kts:88)"
+  findings:
+    - id: F-5
+      severity: note
+      about: ".github/workflows/pr-pipeline.yml:174-195 (job kotlin-build, timeout-minutes: 30)"
+      text: "When the commit file or the script changes, the job now builds two Android apps (the earlier one in a separate worktree, then the current one) within the same 30-minute limit. Also, fetch-depth: 0 makes every pull request fetch the full history, even when the step skips the build. This run of the pull request (both files are new, so the build runs) will show whether the time is enough."
+      suggestion: "If the job comes close to the limit, raise timeout-minutes, or fetch only the pinned commit (git fetch origin <sha>) instead of the full history."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "tests/acceptance-android-blackbox/build.gradle.kts:82-91"
+      text: "installEarlierApp now uninstalls the app first, so the app's data on the emulator is removed and the current app has to be installed again afterwards. TASK-20 must do both, as F-4 already says. Nothing in this task runs the install yet, so a dev run with a cache hit is still the first real proof."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

@@ -1,0 +1,85 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-006/TASK-10
+change_request: "pull request #1013"
+commit: "9939ca1fab113559192193a69f11b2952c00afc5"
+round: 1
+date: 2026-12-28
+packet: "1ef0b87ab8374dafe7b423e70fb095a87c143f8b96b0a1da0a59e3f39755c4e9"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-7.1.2
+      verdict: proven
+      evidence:
+        - "SetTimesTest.tst_006_tc_7_1_2_aSavedWorkoutKeepsTheSetTimesOfItsSetsForAnotherSession (tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/setTimes/SetTimesTest.kt:38)"
+        - "Level integration: apiTest with a fixed account over HTTP against dev, as the TST-006 strategy says."
+        - "Data: Back Squat (back-squat) 5 × 100, 5 × 105, 5 × 110 with set times 18:00:00, 18:03:20, 18:06:50 (SetTimesTest.kt:40-58). The date is moved from the run day (TST-006 test_data). performedAt 18:10Z keeps the times within 12 hours (D-7)."
+        - "When: another session of the account reads the workout. inSecondSession is a second login with its own tokens and client (SetTimesTest.kt:63, RestSupport.kt:30)."
+        - "Then: the three sets are compared whole (reps, weightKg, drop=false, finishedAt) at SetTimesTest.kt:66. The test asserts nothing the case doesn't state."
+        - "Should fail until the backend stores and returns finishedAt. Runs in the post-deployment integration job on dev."
+    - id: TC-7.2.2
+      verdict: proven
+      evidence:
+        - "SetTimesTest.tst_006_tc_7_2_2_aWorkoutStoredInTheFormOfBeforeThisChangeIsReadWithoutSetTimes (SetTimesTest.kt:78)"
+        - "Given: the workout item and its performance items are put in the form of before this change. putOldFormWorkout in OldFormItems.kt is copied from the store's code, writes no finishedAt, and writes drop only when true (SetTimesTest.kt:82). dayBeforeToday(8) is 2026-12-20 on today's run date, the case's own date; the time is 18:00Z."
+        - "Data: Lat Pulldown 10 × 60 and the drop 10 × 45, then Pull-Up (weighted-pull-up, the catalogue's 'Pull-Up', bodyweight) 8 × 0.0 (SetTimesTest.kt:89-90)."
+        - "Then: date and time :99, date :100, exercises in order :101, sets with reps, weights and the drop :102 and :107, no set time :109."
+        - "Should pass already (CP-006/NFR-5). Runs in the post-deployment integration job on dev."
+    - id: TC-8.3.1
+      verdict: proven
+      evidence:
+        - "SetTimesTest.tst_006_tc_8_3_1_deletingTheDataOfAUserLeavesNoItemOfItsRestSettingsOrSetTimes (SetTimesTest.kt:113)"
+        - "Level and approach match the TST-006 strategy. Items go under a made-up user id (MadeUpUser.PREFIX, requireMadeUp), and the backend's DynamoDbUserData.deleteAll runs from the test JVM (MadeUpUser.kt deleteAll). There is no account and no sign-up."
+        - "Given: own rest times for back-squat (150) and lat-pulldown (90), the rest timer item with on=true, and a workout with set times (finishedAt in the workout item's sets only, per D-7 and ARCH-006 §5.2; MadeUpWorkout.kt:38-74)."
+        - "DoD 'items were there before': the exact sorted list of sort keys (PROFILE, REST#TIMER, two REST#EXERCISE#, WORKOUT#, PERF#) is compared with a consistent query of the partition (SetTimesTest.kt:140)."
+        - "DoD '0 left after': assertEquals(0, remaining.size) at SetTimesTest.kt:146, after deleteAll at :143."
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/MadeUpWorkout.kt:16"
+      text: "MadeUpWorkout.kt copies the sortable-instant formatter and the s()/n() helpers from OldFormItems.kt. It also repeats the build of the workout and performance items, adding only finishedAt."
+      suggestion: "Optional: share the formatter and item builders. This changes no behaviour."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-7.1.2 (SetTimesTest.kt:42)"
+      text: "The 'given: no workouts' check lists only the workouts of the case's day, not the whole account. The fixed account's fixture empties the account before each test, so the case's given still holds."
+      suggestion: null
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-8.3.1 (SetTimesTest.kt:119-121)"
+      text: "putProfile and putWorkoutWithSetTimes refuse an id without the made-up prefix. The existing putRestTimerItem and putRestTimeItem don't check it. They only write, and here they get the id from MadeUpUser.use. Every helper that deletes checks the prefix, so this test can't remove a real user's data."
+      suggestion: null
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-7.1.2, TC-7.2.2 (apiTest)"
+      text: "Each new test method gets its own fixed account (FixedAccounts.callerKey). On the first run that account may be created once, under the existing SignUpCap guard (FLC-046/047). This follows the TST-001 fixed-account practice. It is not a sign-up on every run, and no account is deleted."
+      suggestion: null
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
