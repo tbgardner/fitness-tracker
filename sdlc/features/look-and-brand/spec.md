@@ -4,8 +4,8 @@ feature: look-and-brand
 title: "Look, navigation and brand"
 status: live
 owner: "Tiberiu (PM)"
-updated: 2026-12-21
-change_proposals: [CP-002]
+updated: 2026-12-31
+change_proposals: [CP-002, CP-003]
 ---
 
 # Look, navigation and brand — Feature Spec
@@ -54,7 +54,6 @@ As a lifter, I want to see the name Fiare wherever the product's name shows, so 
 - **CP-002/US-9.AC-1**: Given the app installed on an Android phone and on an iPhone, when the user looks at the name under the app icon, then it reads "Fiare" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
 - **CP-002/US-9.AC-2**: Given the web app open in a browser, when the user looks at the browser tab, then its title is "Fiare" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
 - **CP-002/US-9.AC-3**: Given a user who signs up, or asks for a new code or a password reset code, when the account email arrives, then the product's name in the email's subject is "Fiare", and the text "Fitness tracker" does not appear in the subject ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
-- **CP-002/US-9.AC-5**: Given a user who signs up, or asks for a new code or a password reset code, when the account email arrives, then only the product name in the subject has changed; the sender and the rest of the email are as in CP-001.
 - **CP-002/US-9.AC-6**: Given the web app open in a browser, when the user looks at the icon in the browser tab, then it is the app icon of [CP-002/US-7](../../archive/visual-refresh/CP-002.md#us-7).
 - **CP-002/US-9.AC-7**: Given the published Android app and iOS app, when the Android package name and the iOS bundle id are compared with their values before this Brief, then they are unchanged.
 - **CP-002/US-9.AC-4**: Given the store listing texts of Google Play and the App Store (PLAN-001/TASK-57), when the PM reads the app's name in each, then it is "Fiare" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
@@ -66,6 +65,12 @@ As the PM, I want store screenshots of the restyled screens, so that I can creat
 - **CP-002/US-10.AC-3**: Given the Android and iOS end-to-end runs, when the screenshots are made, then there are three screenshots per store: Calendar, log workout (with previous performance) and PRs, in the sizes Google Play and the App Store require for one phone size each; the web app has none, as it is not in the stores.
 - **CP-002/US-10.AC-2**: Given the screenshots for both stores, when the PM reviews them, then the PM signs off that they show the restyled screens and are good enough to publish ([BRF-003/M-5](../../archive/visual-refresh/BRF-003.md#m-5)).
 
+### Account emails come from Fiare (CP-003/US-4)
+As a new user, I want the code email to come from Fiare, so that I recognise it and don't take it for spam.
+
+- **CP-003/US-4.AC-1**: Given a user on prod who signs up, or asks for a new code or a password reset code, when the account email arrives, then its sender is the name "Fiare" with the address `no-reply@fiare.app`, its subject names "Fiare" as in [CP-002/US-9.AC-3](../../archive/visual-refresh/CP-002.md#us-9-ac-3), and the rest of the email is as in CP-001.
+- **CP-003/US-4.AC-2**: Given a visitor on prod with an email address that was never verified with the email service, when they sign up and enter the 6-digit code from the account email, then the account is verified, as in [CP-001/US-1.AC-3](../../archive/fitness-tracker/CP-001.md#us-1-ac-3).
+
 ## 3. Business rules
 | Rule | Statement | Applies to |
 |---|---|---|
@@ -76,13 +81,19 @@ As the PM, I want store screenshots of the restyled screens, so that I can creat
 | NFR | Requirement | Threshold | Verified by |
 |---|---|---|---|
 | — | No NFR of its own; see platform | — | — |
+| **CP-003/NFR-2** | Daily limit on prod account emails ([BRF-002/M-5](../../artifacts/custom-domain/BRF-002.md#m-5)) (performance) | ≥ 1,000 emails / day | SES sending quota in the AWS console |
+| **CP-003/NFR-4** | A prod account email passes the sender checks of the receiving mail provider (security) | SPF, DKIM and DMARC all "pass" | Message headers of a real sign-up email at acceptance |
 
 ## 5. Out of scope
 - Store listing artwork other than screenshots, such as Google Play's feature graphic.
 - Landscape orientation on phones and tablet layouts, other than the wide and phone layouts.
 - Changing the privacy notice's text.
+- New kinds of email, and any change to the account emails other than the sender.
+- A sender for dev: dev sends no real email.
+- Which folder (inbox or spam) a mail provider puts an account email in.
 
 ## 6. Change log
 - 2026-12-19 CP-002 (BRF-003): dark theme, navigation bar, Liftbook name, app icon, wordmark, store screenshots.
 - 2026-12-21 FLC-058 (CP-002 v4): the product is named Fiare, not Liftbook.
 - 2026-12-26 FLC-078: test case TST-002/TC-2.8.2 starts from the exercise picker that is already open in the wide layout; no behaviour changes.
+- 2026-12-31 CP-003 (BRF-002): account emails come from "Fiare" at `no-reply@fiare.app` (replaces CP-002/US-9.AC-5) and pass the sender checks.

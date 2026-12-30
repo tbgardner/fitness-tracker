@@ -1,8 +1,11 @@
-# Built by sdlc/tools/build_feature.py from the Test designs of CP-001, CP-002: do not edit the cases.
+# The current test cases of this feature (conventions: Feature). Each was copied from its Test design when its
+# Change proposal was consolidated (build_feature.py --consolidating); from then on this file is their source
+# of truth, changed only by a consolidation or a fast-lane change (L-063).
 feature: product
 change_proposals:
 - CP-001
 - CP-002
+- CP-003
 cases:
 - id: TST-001/TC-8.1.3
   verifies:
@@ -60,3 +63,248 @@ cases:
   when: the screen is shown
   then: the navigation bar is at the bottom with the entries "Calendar", "PRs" and "Profile", "Calendar" is marked as the
     current entry, and every entry is at least 48 dp
+- id: TST-003/TC-1.1.1
+  verifies:
+  - CP-003/US-1.AC-1
+  - CP-003/NFR-1
+  kind: positive
+  level: e2e-prod
+  given: the prod deployment, and a visitor who is not logged in, using a supported browser (the examples)
+  when: they open https://fiare.app
+  then: the web app's login screen is shown, the address stays on fiare.app and the browser reports a valid certificate for
+    fiare.app, with no certificate error
+  examples:
+  - browser: Chrome
+  - browser: Safari
+  - browser: Firefox
+  - browser: Edge
+- id: TST-003/TC-1.2.1
+  verifies:
+  - CP-003/US-1.AC-2
+  - CP-003/NFR-1
+  kind: negative
+  level: e2e-prod
+  given: the prod deployment
+  when: a visitor opens http://fiare.app
+  then: the browser is redirected to https://fiare.app, and no page or file of the web app is served in an HTTP response
+- id: TST-003/TC-1.3.1
+  verifies:
+  - CP-003/US-1.AC-3
+  kind: positive
+  level: e2e
+  given: a verified user with a workout on 2026-03-08 with Barbell Bench Press 5 × 100 kg, on the web app at https://fiare.app
+  when: they log in and show March 2026 in the Calendar
+  then: the Calendar shows the workout on 2026-03-08
+- id: TST-003/TC-1.4.1
+  verifies:
+  - CP-003/US-1.AC-4
+  - CP-003/NFR-1
+  kind: positive
+  level: e2e-prod
+  given: the prod deployment
+  when: a visitor opens the address of the examples
+  then: the browser is redirected to https://fiare.app, with no certificate error, and nothing of the web app is served at
+    the www address
+  examples:
+  - address: https://www.fiare.app
+  - address: http://www.fiare.app
+- id: TST-003/TC-1.5.1
+  verifies:
+  - CP-003/US-1.AC-5
+  kind: positive
+  level: e2e-prod
+  given: the prod deployment
+  when: a visitor opens the address of the examples
+  then: the browser is redirected to the expected address, with the same path and query, with no certificate error
+  examples:
+  - address: https://www.fiare.app/privacy?from=link
+    expected: https://fiare.app/privacy?from=link
+  - address: http://www.fiare.app/privacy?from=link
+    expected: https://fiare.app/privacy?from=link
+- id: TST-003/TC-1.5.2
+  verifies:
+  - CP-003/US-1.AC-5
+  kind: boundary
+  level: unit
+  given: the prod deployment
+  when: a visitor opens an address with only a path, only a query, or a query with two parameters and an encoded space (the
+    examples)
+  then: the browser is redirected to the expected address, with the path and query unchanged, with no certificate error
+  examples:
+  - address: https://www.fiare.app/privacy
+    expected: https://fiare.app/privacy
+  - address: https://www.fiare.app/?from=link
+    expected: https://fiare.app/?from=link
+  - address: https://www.fiare.app/privacy?from=a%20link&n=2
+    expected: https://fiare.app/privacy?from=a%20link&n=2
+- id: TST-003/TC-2.1.1
+  verifies:
+  - CP-003/US-2.AC-1
+  - CP-003/NFR-1
+  kind: positive
+  level: e2e-prod
+  given: the prod deployment, and a visitor who is not logged in
+  when: they open https://fiare.app/privacy
+  then: the privacy notice is shown over HTTPS, and the browser reports a valid certificate, with no certificate error
+- id: TST-003/TC-2.1.2
+  verifies:
+  - CP-003/US-2.AC-1
+  - CP-003/NFR-1
+  kind: negative
+  level: e2e-prod
+  given: the prod deployment
+  when: a visitor opens http://fiare.app/privacy
+  then: the text of the privacy notice is not served in an HTTP response
+- id: TST-003/TC-5.1.1
+  verifies:
+  - CP-003/US-5.AC-1
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: fiare.app registered
+  when: the PM looks at its registration in the product's AWS account
+  then: the account holds the registration of fiare.app and its DNS in Route 53, and auto-renew is on
+- id: TST-003/TC-5.2.1
+  verifies:
+  - CP-003/US-5.AC-2
+  kind: positive
+  level: infra
+  given: the certificate of the address of the examples
+  when: the PM looks at it in the AWS account
+  then: it is issued for that address and is eligible for automatic renewal
+  examples:
+  - address: fiare.app
+  - address: www.fiare.app
+  - address: dev.fiare.app
+  - address: the prod API address
+  - address: the dev API address
+- id: TST-003/TC-5.3.1
+  verifies:
+  - CP-003/US-5.AC-3
+  kind: positive
+  level: infra
+  given: the existing cost alert of CP-001/NFR-4
+  when: what the alert's amount counts is checked against AWS charges for the domain's registration and renewal, its DNS and
+    email
+  then: each of these charges counts towards the alert's amount; none is filtered out
+- id: TST-003/TC-5.4.1
+  verifies:
+  - CP-003/US-5.AC-4
+  kind: positive
+  level: infra
+  given: fiare.app registered
+  when: the PM reads the runbook
+  then: it states the domain's renewal date and its yearly fee, and that the cost alert is expected to fire in the month the
+    fee is billed
+- id: TST-003/TC-6.1.1
+  verifies:
+  - CP-003/US-6.AC-1
+  - CP-003/NFR-1
+  kind: positive
+  level: e2e
+  given: the dev deployment, and a dev account with a workout on 2026-03-08 that does not exist in prod
+  when: its user opens https://dev.fiare.app, logs in and shows March 2026 in the Calendar
+  then: the dev web app is shown with a valid certificate, and the Calendar shows the dev account's workout on 2026-03-08
+- id: TST-003/TC-6.1.2
+  verifies:
+  - CP-003/US-6.AC-1
+  - CP-003/NFR-1
+  kind: negative
+  level: e2e
+  given: the dev deployment
+  when: someone opens http://dev.fiare.app
+  then: no page or file of the web app is served in an HTTP response
+- id: TST-003/TC-6.2.1
+  verifies:
+  - CP-003/US-6.AC-2
+  kind: negative
+  level: e2e
+  given: a prod account that does not exist in dev
+  when: someone logs in with its correct email and password at https://dev.fiare.app
+  then: the login fails with the generic error of CP-001/US-2.AC-2
+- id: TST-003/TC-6.2.2
+  verifies:
+  - CP-003/US-6.AC-2
+  kind: negative
+  level: infra
+  given: a dev account that does not exist in prod
+  when: someone logs in with its correct email and password at https://fiare.app
+  then: the login fails with the generic error of CP-001/US-2.AC-2
+- id: TST-003/TC-6.3.1
+  verifies:
+  - CP-003/US-6.AC-3
+  kind: positive
+  level: infra
+  given: a change to the domain's addresses or records that dev also has, deployed to dev
+  when: the dev end-to-end tests run at https://dev.fiare.app and pass
+  then: the change can then be deployed to prod, and the passing run was against the dev address with that change
+- id: TST-003/TC-6.3.2
+  verifies:
+  - CP-003/US-6.AC-3
+  kind: negative
+  level: infra
+  given: a change to the domain's addresses or records that dev also has, deployed to dev, on the pipeline's normal run (no
+    emergency run, Q-1)
+  when: a dev end-to-end test fails at the dev address, or the tests have not run with that change
+  then: the change is not deployed to prod
+- id: TST-003/TC-7.1.1
+  verifies:
+  - CP-003/US-7.AC-1
+  kind: positive
+  level: infra
+  given: a prod build of the app (the examples), and a verified user
+  when: the user logs in, saves a workout dated today with Back Squat 5 × 100 kg and opens the Calendar
+  then: every API request goes to the prod API address, on the domain, over HTTPS, none goes to an execute-api address, and
+    the workout is shown in the Calendar
+  examples:
+  - app: Android
+  - app: iOS
+  - app: web
+- id: TST-003/TC-7.1.2
+  verifies:
+  - CP-003/US-7.AC-1
+  - CP-003/NFR-1
+  kind: negative
+  level: e2e-prod
+  given: the prod API address
+  when: a request is sent to it over plain HTTP
+  then: 'the request is not served: no successful response is returned'
+- id: TST-003/TC-7.2.1
+  verifies:
+  - CP-003/US-7.AC-2
+  kind: positive
+  level: e2e
+  given: a dev build of the app (the examples), and a verified dev user
+  when: the user logs in, saves a workout dated today with Back Squat 5 × 100 kg and opens the Calendar
+  then: every API request goes to the dev API address, on the domain and different from the prod API address, over HTTPS,
+    and the workout is shown in the Calendar
+  examples:
+  - app: Android
+  - app: iOS
+  - app: web
+- id: TST-003/TC-7.2.2
+  verifies:
+  - CP-003/US-7.AC-2
+  - CP-003/NFR-1
+  kind: negative
+  level: e2e
+  given: the dev API address
+  when: a request is sent to it over plain HTTP
+  then: 'the request is not served: no successful response is returned'
+- id: TST-003/TC-7.3.1
+  verifies:
+  - CP-003/US-7.AC-3
+  kind: positive
+  level: infra
+  given: the repository's files that configure, build, publish or document the product, tests and sdlc/ records not counted
+  when: they are searched at acceptance for an address the apps or users are given, including "cloudfront.net" and "execute-api"
+  then: 0 generated addresses are found, and the README names https://fiare.app
+- id: TST-003/TC-7.3.2
+  verifies:
+  - CP-003/US-7.AC-3
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the app's records in the Google Play Console and in App Store Connect
+  when: the addresses given to users in them are read at acceptance
+  then: 0 of them are generated addresses ("cloudfront.net" or "execute-api")

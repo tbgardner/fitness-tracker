@@ -70,3 +70,63 @@
   4. **store ids** ([CP-002/US-9.AC-7](../../archive/visual-refresh/CP-002.md#us-9-ac-7)): fails when the Android `applicationId` or the iOS `PRODUCT_BUNDLE_IDENTIFIER` differs from the values recorded in `.github/store-ids.txt` (both `io.github.tbgardner.fitness` today).
 - **Alternatives:** A ktlint rule or detekt (a new tool for one rule); a Gradle task per check (checks 3 and 4 need the build output and the iOS project file, which a shell step reads directly); a manual review only (the Brief wants 0 colour values as a pipeline check, [BRF-003/M-2](../../archive/visual-refresh/BRF-003.md#m-2)).
 - **Consequences:** Pipeline changes are proven in the pipeline (conventions: Task execution): the step runs on the pull request that adds it, and the script has a test with a fixture that contains a colour literal, in the style of `.github/scripts/fixtures`.
+
+<!-- from: ARCH-003 §3.1 -->
+**Addresses.** `infra/lib/config.ts` is the only place in the infrastructure with host names:
+
+| Setting | dev | prod |
+|---|---|---|
+| Domain | `fiare.app` | `fiare.app` |
+| Web host | `dev.fiare.app` | `fiare.app` (and `www.fiare.app`, redirect only) |
+| API host | `api.dev.fiare.app` | `api.fiare.app` |
+| Contact address | — | `contact@fiare.app` |
+| Sender | — | `Fiare <no-reply@fiare.app>` |
+
+It also holds the hosted zone id of `fiare.app`, which is not a secret.
+
+**Stack outputs.** `ApiUrl` and `WebAppUrl` keep their names; their values become `https://<API host>` and `https://<web host>`. The deploy, release and nightly workflows and the test configuration read these outputs today, so they need no change.
+
+**Forwarding address.** The PM's mailbox address is in the SSM parameter `/fiare/prod/contact-forward-to` (standard tier), written by hand. It is never in the repository, a template or a log.
+
+<!-- from: ARCH-003#d-1 -->
+### <a id="d-1"></a>D-1: One hosted zone, each stack writes its own records
+- **Decision:** Registering `fiare.app` in Route 53 creates its public hosted zone. The CDK app refers to it by id and name (`config.ts`) and never creates or deletes it. `fitness-dev` and its edge stack write only the records under `dev.fiare.app` and `api.dev.fiare.app`. `fitness-prod` and its edge stack write the records of `fiare.app`, `www.fiare.app`, `api.fiare.app` and every mail record. Nothing about the domain goes into `fitness-account`, because that stack deploys on every merge without the prod approval.
+- **Alternatives:** A CDK-created zone (a second zone, and the registrar's name servers changed by hand); a delegated zone for `dev.fiare.app` (stronger separation, $0.50 / month more); a zone lookup at synth time (the pull-request synth then needs AWS access and a context file).
+- **Consequences:** The domain must be registered, and the zone id committed, before the first task that touches DNS merges. The dev deploy role can technically write prod records in the shared zone; only reviewed code from `main` uses it.
+
+<!-- from: ARCH-003#d-2 -->
+### <a id="d-2"></a>D-2: CloudFront certificates in us-east-1 edge stacks
+- exception_to: CON/P-8
+- **Decision:** ACM certificates for CloudFront must be in us-east-1. Two new stacks, `fitness-dev-edge` and `fitness-prod-edge`, in us-east-1, hold one DNS-validated certificate each (prod: `fiare.app` with `www.fiare.app`; dev: `dev.fiare.app`). The environment stacks use them through CDK cross-region references. The API certificates are regional, in eu-central-1, in the environment stacks. The account gets `cdk bootstrap` in us-east-1 once, by hand. The exception: CON/P-8 says 100% of resources are in eu-central-1; the edge stacks, their cross-region reference helpers and the bootstrap resources are in us-east-1 and hold no user data.
+- **Alternatives:** Certificates requested by hand in the us-east-1 console with their ARNs in `config.ts` (no bootstrap, but the ARN carries the account id, which the public repository must not print); the deprecated `DnsValidatedCertificate` construct (deprecated, and it too runs a helper function); no CloudFront, so no us-east-1 (replaces web hosting).
+- **Consequences:** `infra/test/app.test.ts` changes: four stacks, and only the edge stacks outside eu-central-1, each with no data store of user data. The deploy and check roles already cover the us-east-1 bootstrap roles. `cdk deploy fitness-<env>` deploys the edge stack first, as its dependency. The tech lead approved the exception and the bootstrap ([Q-1](../../artifacts/custom-domain/ARCH-003.md#q-1)).
+
+<!-- from: ARCH-003#d-3 -->
+### <a id="d-3"></a>D-3: One distribution serves the web address and redirects www
+- **Decision:** Each distribution gets its web host as an alternate domain name with A and AAAA alias records. The prod distribution also gets `www.fiare.app`. The existing viewer-request function first checks the host: for `www.fiare.app` it answers 301 to `https://fiare.app` with the same path and query string, and otherwise does the `/privacy` rewrite as today. CloudFront's redirect-to-HTTPS stays, so `http://www.fiare.app/…` is redirected twice and keeps path and query. The `*.cloudfront.net` name keeps answering but is given to nobody, and its pages can't call the API (CORS).
+- **Alternatives:** A second distribution with an S3 redirect bucket (keeps any query string byte for byte, but is one more bucket and distribution to run); serving the app on `www` too ([CP-003/US-1.AC-4](../../artifacts/custom-domain/CP-003.md#us-1-ac-4) asks for a redirect).
+- **Consequences:** The function rebuilds the query string from CloudFront's parsed form, without decoding or encoding it. A parameter without a value is written without `=`, and parameters with number-like names may come first. Unit tests run the function as the `/privacy` tests do.
+
+<!-- from: ARCH-003#d-4 -->
+### <a id="d-4"></a>D-4: API custom domains, and the execute-api endpoint off
+- **Decision:** Each environment's HTTP API gets a custom domain name (`api.fiare.app`, `api.dev.fiare.app`) with a regional certificate (TLS 1.2), an API mapping of the `$default` stage and alias records, and `disableExecuteApiEndpoint`. CORS allows only the web address of the same environment. `ApiUrl` and `WebAppUrl` carry the new addresses (§3.1), so app code doesn't change to use them. HTTP APIs have no plain-HTTP listener.
+- **Alternatives:** Keep `execute-api` answering (old internal-testing builds keep working, which [CP-003/Q-5](../../artifacts/custom-domain/CP-003.md#q-5) doesn't require, and a build or test could still use it unnoticed); put the API under the web distribution as `fiare.app/api` (no second name, but changes paths, caching and CORS, and [BRF-002/Q-3](../../artifacts/custom-domain/BRF-002.md#q-3) asks for an address on the domain).
+- **Consequences:** Installed builds from before the move stop working. During the first deploy, the old web app calls the old address until the second upload of the same job (minutes, no users). Acceptance support code that looks for `execute-api` in request addresses must change in the Plan.
+
+<!-- from: ARCH-003 §9 -->
+- The forwarder's role may only read and delete `inbound/*` of its bucket, read the one parameter, send through the `fiare.app` identity, and write its logs. It logs no address, subject or content (CI and function logs: ARCH-001 §9).
+- The receipt rule accepts one recipient; SES can write to the bucket only for this account and rule. Attachments are never opened.
+- Forwarded mail is shown as coming from the contact address, so the display name carries the original sender; header values copied from a message are encoded and stripped of line breaks, so a sender can't add headers.
+- CORS allows one origin per environment. No new OIDC role or permission for GitHub.
+- The domain is registered with registrar privacy protection, transfer lock and auto-renew on. The account that holds it is the product's AWS account.
+- [COMP-4](../../artifacts/custom-domain/ARCH-003.md#comp-4) and [COMP-9](../../artifacts/custom-domain/ARCH-003.md#comp-9) changes are reviewed by a human (CON/P-13).
+
+<!-- from: ARCH-003 §10 -->
+| Environment | Purpose | Deploys |
+|---|---|---|
+| dev | `dev.fiare.app`, `api.dev.fiare.app`; end-to-end tests run there; no mail resources | As ARCH-001 §10: `fitness-dev-edge`, then `fitness-dev` |
+| prod | `fiare.app`, `www.fiare.app`, `api.fiare.app`, mail | As ARCH-001 §10: `fitness-prod-edge`, then `fitness-prod`, after the tech lead's approval |
+
+No workflow logic changes (§3.1). The pull-request pipeline synthesises and diffs the edge stacks too. Rolling back is reverting the change and deploying; the domain, its zone and the SES identity's verification stay.
+
+`infra/README.md` gets a "Domain" section, the runbook of [CP-003/US-5.AC-4](../../artifacts/custom-domain/CP-003.md#us-5-ac-4): the renewal date and yearly fee (written after registration), that the monthly and daily cost alerts and the anomaly alert are expected to fire when the fee is billed, the forwarding parameter, and how to re-run a failed forward.

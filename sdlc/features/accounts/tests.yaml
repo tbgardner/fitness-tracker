@@ -1,7 +1,10 @@
-# Built by sdlc/tools/build_feature.py from the Test designs of CP-001: do not edit the cases.
+# The current test cases of this feature (conventions: Feature). Each was copied from its Test design when its
+# Change proposal was consolidated (build_feature.py --consolidating); from then on this file is their source
+# of truth, changed only by a consolidation or a fast-lane change (L-063).
 feature: accounts
 change_proposals:
 - CP-001
+- CP-003
 cases:
 - id: TST-001/TC-1.1.1
   verifies:
@@ -495,3 +498,103 @@ cases:
   given: the deployed configuration
   when: backup and log retention settings are inspected
   then: no store keeps user data for more than 30 days after deletion
+- id: TST-003/TC-2.1.1
+  verifies:
+  - CP-003/US-2.AC-1
+  - CP-003/NFR-1
+  kind: positive
+  level: e2e-prod
+  given: the prod deployment, and a visitor who is not logged in
+  when: they open https://fiare.app/privacy
+  then: the privacy notice is shown over HTTPS, and the browser reports a valid certificate, with no certificate error
+- id: TST-003/TC-2.1.2
+  verifies:
+  - CP-003/US-2.AC-1
+  - CP-003/NFR-1
+  kind: negative
+  level: e2e-prod
+  given: the prod deployment
+  when: a visitor opens http://fiare.app/privacy
+  then: the text of the privacy notice is not served in an HTTP response
+- id: TST-003/TC-2.2.1
+  verifies:
+  - CP-003/US-2.AC-2
+  kind: positive
+  level: ui
+  given: a prod build of the app (the examples), on the sign-up screen
+  when: the user opens the privacy-notice link
+  then: the browser opens https://fiare.app/privacy
+  examples:
+  - app: Android
+  - app: iOS
+  - app: web
+- id: TST-003/TC-2.3.1
+  verifies:
+  - CP-003/US-2.AC-3
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the app's records in the Google Play Console and in App Store Connect, after the PM set the privacy-policy URL as
+    a human task of this Brief and saved it without submitting anything
+  when: the PM reads the privacy-policy URL of each
+  then: it is https://fiare.app/privacy in both
+- id: TST-003/TC-3.1.1
+  verifies:
+  - CP-003/US-3.AC-1
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the contact address, and a mailbox outside fiare.app that is not the PM's
+  when: that mailbox sends an email to the contact address with the subject "Contact test 2026-12-21"
+  then: the email arrives in the PM's mailbox with that subject
+- id: TST-003/TC-3.1.2
+  verifies:
+  - CP-003/US-3.AC-1
+  - CP-003/NFR-5
+  kind: positive
+  level: infra
+  given: the resources that receive and forward mail sent to the contact address
+  when: they are reviewed
+  then: each is in AWS eu-central-1, and the only mail-handling step outside it is the PM's mailbox
+- id: TST-003/TC-3.2.1
+  verifies:
+  - CP-003/US-3.AC-2
+  kind: positive
+  level: infra
+  given: the prod privacy notice
+  when: a visitor reads it
+  then: the contact for data questions and requests is the contact address, shown as text and as a mail link to the same address,
+    and the personal email address used before appears nowhere on the page, neither as text nor as a link
+- id: TST-003/TC-3.3.1
+  verifies:
+  - CP-003/US-3.AC-3
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the app's records in the Google Play Console and in App Store Connect, after the PM set the contact email fields
+    as a human task of this Brief and saved them without submitting anything
+  when: the PM reads each contact email field that users can see
+  then: each is the contact address
+- id: TST-003/TC-3.4.1
+  verifies:
+  - CP-003/US-3.AC-4
+  kind: positive
+  level: ui
+  given: the prod privacy notice with the contact address, and the version date the notice had before the contact change
+  when: a visitor opens the privacy notice from the sign-up screen of the app (the examples), accepts it and signs up with
+    a new account
+  then: the privacy-notice page shows a version date later than the one before the contact change, and the new account stores
+    that same date
+  examples:
+  - app: Android
+  - app: iOS
+  - app: web
+- id: TST-003/TC-3.5.1
+  verifies:
+  - CP-003/US-3.AC-5
+  kind: negative
+  level: ui
+  given: a verified account that accepted the privacy notice before the contact change
+  when: its user logs in after the change
+  then: the Calendar is shown without any request to accept the privacy notice, and the account keeps the version date it
+    accepted
