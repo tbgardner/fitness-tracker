@@ -4,7 +4,7 @@ id: FLC-122
 version: 1
 type: maintenance          # pipeline only: no behaviour, no artifact, no case and no assertion changes
 title: "Run the Android rest alert's unit tests in the pull-request pipeline"
-status: draft                    # draft | in_review | approved | done | rejected
+status: approved                    # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-006/Q-TASK-31-1]
 origin: >
   PLAN-006/TASK-31's Q-TASK-31-1 (blocking: yes, needs_change_in COMP-11; no change request yet). The pull-request pipeline runs none of
@@ -81,7 +81,7 @@ task:
     - "Q-TASK-31-1 is closed on PLAN-006/TASK-31's change request as resolved by FLC-122"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-30 }   # always
   # pm: not needed for maintenance
 
 links:
