@@ -20,7 +20,7 @@ BRF-006 and BRF-007 are on `main`.
 ## Outputs
 | What | Name | Where |
 |---|---|---|
-| Comparison with `main` | 7d86f67 (2026-12-30): three small differences, in CP-010 v4, UXD-010 v3, ARCH-010 v3, TST-010 v4 and PLAN-010 v3; approval to fill in | this table |
+| Comparison with `main` | 7d86f67 (2026-12-30): three small differences, in CP-010 v4, UXD-010 v3, ARCH-010 v3, TST-010 v4 and PLAN-010 v3, approved 2026-12-30 | this table |
 | Settings of the run | parallel_briefs: BRF-010, fast-lane numbers 200-249 | sdlc/run.yaml |
 | iPhone and iOS version | to fill in | this table |
 | The bar shows the glass | with a background of its own (a) or drawn behind it (b), to fill in | this table |

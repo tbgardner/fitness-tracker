@@ -3,7 +3,7 @@ id: ARCH-010
 type: architecture
 title: "Fiare — a better Log workout screen"
 version: 3
-status: in_review         # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-010
     version: 4           # must be an approved version
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-29
 updated: 2026-12-30
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu"
+approved_at: 2026-12-30
 ---
 
 # Fiare — a better Log workout screen — Architecture
