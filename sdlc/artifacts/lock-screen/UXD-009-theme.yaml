@@ -133,10 +133,10 @@ workout_view:            # the workout on the lock screen and in the Dynamic Isl
   name: { family: display, size: 24, weight: 700, case: upper, colour: text, lines: 1 }   # cut off with "…"
   set: { family: body, size: 17, weight: 600, colour: text_secondary }
   time: { family: display, size: 56, weight: 700, colour: text }          # tabular figures; "10:00" fits at 360 pt
-  no_rest: { family: display, size: 40, weight: 700, colour: text }       # "Set 3" takes the place of the time
+  no_rest: { family: display, size: 28, weight: 700, colour: text }       # "Set 3" takes the place of the time
   progress: { height: 4, fill: accent, track: border, gap_above: 10, gap_below: 12 }
   button: { height: 48, radius: 14, gap: 8, fill: border, colour: text, label_size: 18, icon: 24 }   # "+15" and the skip icon
-  over: { fill: accent, text: on_accent, size: 40 }                       # the whole view once the rest is over
+  over: { fill: accent, text: on_accent, size: 28 }                       # the whole view once the rest is over
   over_dimmed: { fill: surface, text: accent }                            # the same with Always-On, and in the Dynamic Island on its own black
   larger_text: { name_max: 26, set_max: 20 }                              # the largest sizes that keep the view within 160 pt
   island:
