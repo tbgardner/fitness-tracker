@@ -55,7 +55,7 @@ class SetTimesDraftTest {
     }
 
     @Test
-    fun `a set finished with the timer off gets none, also when it is corrected later`() {
+    fun `a set finished with the timer off gets none also when it is corrected later`() {
         val d = draft()
         val set = d.withSet()
         assertTrue(d.finishSet(set, now, timerOn = false))
@@ -128,7 +128,7 @@ class SetTimesDraftTest {
     )
 
     @Test
-    fun `a draft written by an earlier build opens, and its complete sets count as finished`() {
+    fun `a draft written by an earlier build opens and its complete sets count as finished`() {
         val restored = restore(earlierBuild(DraftSet("5", "100"), DraftSet("5", "")), zone).exercises.single().sets
         assertTrue(restored[0].finished)
         assertNull(restored[0].finishedAt)
@@ -156,7 +156,7 @@ class SetTimesDraftTest {
     )
 
     @Test
-    fun `an edited saved workout sends the times it was opened with, and an added set has none`() {
+    fun `an edited saved workout sends the times it was opened with and an added set has none`() {
         val time = Instant.parse("2026-12-28T18:03:20Z")
         val workout = saved(SetDto(5, 100.0, finishedAt = time))
         val d = savedWorkoutDraft(workout, now, zone)

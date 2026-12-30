@@ -58,7 +58,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `a rest starts with the rest time of the exercise, is kept in the store and schedules its alert`() = runTest {
+    fun `a rest starts with the rest time of the exercise is kept in the store and schedules its alert`() = runTest {
         val store = InMemoryTimerStore()
         val alert = Alert()
         val keeper = RestKeeper("u1", store, server, Clk(start), backgroundScope, alert)
@@ -115,7 +115,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `plus 15 moves the end moment and the alert, and changes no rest time`() = runTest {
+    fun `plus 15 moves the end moment and the alert and changes no rest time`() = runTest {
         val alert = Alert()
         val keeper = started(alert, Clk(start))
         val now = start + 100.seconds
@@ -163,7 +163,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `removing a set above the rest moves it up, removing the set itself or one below does not`() = runTest {
+    fun `removing a set above the rest moves it up removing the set itself or one below does not`() = runTest {
         val keeper = started(Alert(), Clk(start))
         keeper.setRemoved("w1", "back-squat", 2)
         assertEquals(2, keeper.rest?.setNumber)
@@ -205,7 +205,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `a rest of a workout the device does not keep is dropped, one of the kept workout stays`() = runTest {
+    fun `a rest of a workout the device does not keep is dropped one of the kept workout stays`() = runTest {
         val (keeper, store, alert) = running()
         keeper.dropIfNotKept(setOf("w1"))
         runCurrent()
@@ -228,7 +228,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `workoutEnded ends the rest, empties the store and cancels the alert`() = runTest {
+    fun `workoutEnded ends the rest empties the store and cancels the alert`() = runTest {
         val (keeper, store, alert) = running()
         keeper.workoutEnded()
         runCurrent()
@@ -238,7 +238,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `dateMovedOut ends the rest, empties the store and cancels the alert`() = runTest {
+    fun `dateMovedOut ends the rest empties the store and cancels the alert`() = runTest {
         val (keeper, store, alert) = running()
         keeper.dateMovedOut()
         runCurrent()
@@ -248,7 +248,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `marking the next set as a drop ends the rest, empties the store and cancels the alert`() = runTest {
+    fun `marking the next set as a drop ends the rest empties the store and cancels the alert`() = runTest {
         val (keeper, store, alert) = running()
         keeper.dropMarked("w1", "back-squat", 2)
         runCurrent()
@@ -258,7 +258,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `marking a set that is not the next one, or of another exercise or workout, as a drop leaves the rest`() = runTest {
+    fun `marking a set that is not the next one or of another exercise or workout as a drop leaves the rest`() = runTest {
         val (keeper, store, alert) = running()
         keeper.dropMarked("w1", "back-squat", 3)
         keeper.dropMarked("w1", "back-squat", 1)
@@ -271,7 +271,7 @@ class RestKeeperRestTest {
     }
 
     @Test
-    fun `sessionEnded ends the rest, empties the store and cancels the alert`() = runTest {
+    fun `sessionEnded ends the rest empties the store and cancels the alert`() = runTest {
         val (keeper, store, alert) = running()
         keeper.sessionEnded()
         runCurrent()

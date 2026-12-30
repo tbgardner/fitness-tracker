@@ -11,7 +11,7 @@ class KeyboardClosingTest {
     private fun look(shown: Boolean, inFront: Boolean = true) = closing.closed(windowInFront = inFront, keyboardShown = shown)
 
     @Test
-    fun `a shown keyboard that goes was closed, once`() {
+    fun `a shown keyboard that goes was closed once`() {
         assertEquals(listOf(false, false, true, false), listOf(look(true), look(true), look(false), look(false)))
     }
 
@@ -21,7 +21,7 @@ class KeyboardClosingTest {
     }
 
     @Test
-    fun `a keyboard that goes with the window was not closed, and neither when the window is back without it`() {
+    fun `a keyboard that goes with the window was not closed and neither when the window is back without it`() {
         assertEquals(listOf(false, false, false), listOf(look(true), look(false, inFront = false), look(false)))
     }
 
