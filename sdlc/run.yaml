@@ -33,7 +33,7 @@ autonomy:
   # Before each round of dev_tests: the web and Android e2e tests against the local stand-in, on this machine (about 13 minutes). The
   # round starts once no case of the milestone fails there; without an emulator it starts as before.
   # levels, dev_only: an e2e case whose code is merged and that has no result there holds the round back too, unless the file lists it
-  # (framework L-098; an older framework ignores both).
+  # (framework L-098).
   local_tests: { cmd: "tests/acceptance-helper/run-e2e-local.sh {results}", minutes: 60, levels: [e2e],
                  dev_only: tests/acceptance-helper/dev-only-cases.txt }
   watch_later: [deploy]         # the run doesn't wait for the deployment to dev after each merge; it looks at it with the next task
