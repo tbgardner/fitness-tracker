@@ -658,3 +658,31 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1144
   status: to_confirm
   risk: unsettled question
+- id: D-53
+  at: '2026-12-30T05:25:48Z'
+  kind: gate_approval
+  subject: FLC-122 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked FLC-122 v1 against conventions Fast lane rules 1-7, the
+    fastlane card''s Musts and its change (git diff origin/epic/BRF-006...HEAD). The type is maintenance. Every eligibility
+    check holds: only one pipeline step in COMP-11 changes, size S, with no artifact, case, assertion or behaviour change.
+    The diff changes only the record and the "Unit tests" step of job kotlin-unit plus its comment in .github/workflows/pr-pipeline.yml,
+    as `change` says line by line. The condition on the file''s presence is how the record accepts both states, as the card
+    requires, and origin says so. At fcccc4ea the class is io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest under
+    app/src/androidUnitTest, with 13 tests and no Robolectric, so the filter matches it. No cost, account, secret, identity
+    or data concern. Approve.'
+  link: sdlc/reviews/gates/FLC-122-v1-r1.yaml
+  status: to_confirm
+  task: TASK-31
+- id: D-54
+  at: '2026-12-30T05:34:13Z'
+  kind: flc_done
+  subject: FLC-122
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is that
+    one step and its comment in .github/workflows/pr-pipeline.yml; On epic/BRF-006 without TASK-31''s work, the step runs
+    the same five tasks as before and passes; With TASK-31''s work, the step also runs :app:testDebugUnitTest with only AndroidRestAlertTest
+    (13 tests at fcccc4ea), and passes; The sdlc validators pass; In this change request''s pr-pipeline, the job "Kotlin unit
+    tests (JVM, Android, wasmJs, backend)" passes; After the merge, TASK-31''s pull-request pipeline runs AndroidRestAlertTest:
+    its result is in the artifact test-results-kotlin-unit; Q-TASK-31-1 is closed on PLAN-006/TASK-31''s change request as
+    resolved by FLC-122'
+  link: '#1150 merged (3c44719)'
+  status: to_confirm
