@@ -4,7 +4,7 @@ id: FLC-122
 version: 1
 type: maintenance          # pipeline only: no behaviour, no artifact, no case and no assertion changes
 title: "Run the Android rest alert's unit tests in the pull-request pipeline"
-status: approved                    # draft | in_review | approved | done | rejected
+status: done                        # draft | in_review | approved | done | rejected — done 2026-12-30: #1150 merged (3c44719)
 resolves_questions: [PLAN-006/Q-TASK-31-1]
 origin: >
   PLAN-006/TASK-31's Q-TASK-31-1 (blocking: yes, needs_change_in COMP-11; no change request yet). The pull-request pipeline runs none of
