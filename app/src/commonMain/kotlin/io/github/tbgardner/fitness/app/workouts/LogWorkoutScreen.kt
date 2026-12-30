@@ -80,6 +80,7 @@ import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.app.resources.workout_first_time
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.NotificationsExplanation
 import io.github.tbgardner.fitness.app.rest.RestBar
 import io.github.tbgardner.fitness.app.rest.RestOverBar
 import io.github.tbgardner.fitness.app.rest.RestRowSlot
@@ -423,6 +424,14 @@ internal fun LogWorkoutScreen(
     }
 
     val restShown = restKeeper != null && restOffered && restKeeper.timerOn
+    // The explanation and then the phone's question, when the timer is on in a current workout and nobody was asked (CP-006/US-5.AC-3).
+    if (restKeeper != null) {
+        LaunchedEffect(restKeeper, restShown, restKeeper.alertState) { if (restShown) restKeeper.askIfNeeded() }
+        if (restKeeper.explaining) {
+            NotificationsExplanation(onContinue = { restKeeper.continueExplanation() })
+            return
+        }
+    }
     if (picking && !wide) {
         // The bar of an over rest stands at the bottom of the picker; choosing it returns to the workout (UXD-006 §3, §4).
         ExercisePicker(apiClient, onChoose = { chosen -> chooseExercise(chosen) }, onClose = { picking = false })
@@ -443,7 +452,13 @@ internal fun LogWorkoutScreen(
     }
     val restCard: @Composable (Modifier) -> Unit = { modifier ->
         if (restKeeper != null && restOffered) {
-            RestTimerCard(restKeeper.timerOn, { restKeeper.setTimer(!restKeeper.timerOn) }, modifier)
+            RestTimerCard(
+                restKeeper.timerOn,
+                { restKeeper.setTimer(!restKeeper.timerOn) },
+                modifier,
+                restKeeper.alertState,
+                restKeeper::openSettings,
+            )
         }
     }
     val topMessages: @Composable () -> Unit = {

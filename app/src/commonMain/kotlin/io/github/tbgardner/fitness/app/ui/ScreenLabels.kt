@@ -33,6 +33,16 @@ object ScreenLabels {
 
     /** The switch of the rest timer on a current workout (ARCH-006 §3.2). */
     const val REST_TIMER = "Rest timer"
+
+    /** The explanation before the phone asks for notifications, and the lines on the "Rest timer" card (ARCH-006 §3.2). */
+    const val EXPLANATION_HEADING = "Know when your rest is over"
+    const val EXPLANATION_TEXT =
+        "Fiare can send you a notification when a rest ends while your phone is locked or you use another app. " +
+            "Your phone asks for permission next."
+    const val NOTIFICATIONS_OFF = "Notifications are off, so there is no alert while the app is closed."
+    const val OPEN_PHONE_SETTINGS = "Open phone settings"
+    const val ALERTS_LATE = "Your phone may show the alert some minutes late."
+    const val ALLOW_ALERTS_ON_TIME = "Allow alerts on time"
     const val CREATE_EXERCISE = "Create exercise"
     const val NAME = "Name"
     const val MAIN_MUSCLE_GROUP = "Main muscle group"
