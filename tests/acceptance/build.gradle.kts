@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import org.jetbrains.kotlin.konan.target.HostManager
+import java.util.Locale
 
 // The acceptance-test harness (PLAN-001/TASK-12, TST-001 strategy). The test sources under src/ belong to the test tasks
 // (sdlc/scope.yaml `acceptance_tests`); this build file is COMP-11's (PLAN-001 Q-9). One source set per level, each compiled
@@ -555,12 +556,12 @@ tasks.named<AbstractTestTask>("wasmJsBrowserTest") {
                 .sortedByDescending { it.first }
 
         fun List<Pair<Double, String>>.text() =
-            joinToString("\n") { (seconds, test) -> "  %.1f s  %s".format(java.util.Locale.ROOT, seconds, test) }
+            joinToString("\n") { (seconds, test) -> "  %.1f s  %s".format(Locale.ROOT, seconds, test) }
         if (tests.isNotEmpty()) logger.lifecycle("The slowest ui tests:\n${tests.take(10).text()}")
         val slow = tests.filter { it.first > limit }
         if (slow.isNotEmpty() && !inCi.get()) {
             throw GradleException(
-                "${slow.size} ui test(s) took over $limit s here. The pipeline's machines are slower, so they may run out of time there:\n" +
+                "${slow.size} ui test(s) took over $limit s here. The pipeline is slower, so they may run out of time there:\n" +
                     "${slow.text()}\nMake them shorter or split them; don't raise the limit (FLC-162).",
             )
         }
