@@ -93,6 +93,11 @@ local_checks:
     cmd: ./gradlew --quiet ktlintCheck :shared:jvmTest :backend:test
     # tests/**: ktlint checks the test modules too, and 9 of 17 failed pull-request pipelines of BRF-004 and BRF-005 were that
     when: ['shared/**', 'backend/**', 'app/**', 'tests/**', '*.gradle.kts', 'gradle/**', 'gradle.properties']
+  # A ui test over the limit in tests/acceptance/build.gradle.kts stops the task here (FLC-162), not on GitHub. Takes seconds
+  # when nothing changed since the agent ran the same command, else about 4.5 minutes.
+  - name: screen (ui) tests, none too slow
+    cmd: ./gradlew --quiet :acceptance:uiTest -Pfitness.webUrl=https://fiare.app
+    when: ['tests/acceptance/src/ui/**', 'tests/acceptance/build.gradle.kts']
   - name: CDK build and tests
     cmd: cd infra && npm ci --silent && npm run build --silent && npm test --silent
     when: ['infra/**']
