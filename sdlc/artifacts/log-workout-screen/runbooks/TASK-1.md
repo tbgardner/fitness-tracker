@@ -22,8 +22,10 @@ BRF-006 and BRF-007 are on `main`.
 |---|---|---|
 | Comparison with `main` | 7d86f67 (2026-12-30): three small differences, in CP-010 v4, UXD-010 v3, ARCH-010 v3, TST-010 v4 and PLAN-010 v3, approved 2026-12-30 | this table |
 | Settings of the run | parallel_briefs: BRF-010, fast-lane numbers 200-249 | sdlc/run.yaml |
-| iPhone and iOS version | to fill in | this table |
-| The bar shows the glass | with a background of its own (a) or drawn behind it (b), to fill in | this table |
-| Reduced transparency | what changes, to fill in | this table |
-| Set done | reached and understood, or what to change, to fill in | this table |
-| The keyboard | result at the top, the middle and the end, and in the two forms, to fill in | this table |
+| iPhone and iOS version | iPhone 17 Pro Max, iOS 27.2.1 (as noted for the rest timer's trial of the same day) | this table |
+| The bar shows the glass | yes, with a background of its own (a); (b) looks the same and isn't needed. Tibi, 2026-12-30: "a and b looks the same. looks ok though". No set can be read through it (simulator, iOS 27.3; nothing else reported on the iPhone) | this table |
+| Reduced transparency | works, but a thin line shows across the top of the bar, below the clock, and the buttons get borders. Tibi: "looks worse, with the lines and borders around the buttons and bar". **For the task that builds the bar:** no line on or around it, in either setting (no shadow line, and the bar's colour goes on behind the clock without an edge). The borders of the buttons are iOS's own look for this setting, as far as known, and stay if iOS offers no way to leave them out | this table |
+| Set done | the rest starts, the icon is easy to reach and understood. Tibi: "yes, rest starts", feels ok | this table |
+| The keyboard | nothing under the clock and no gap, at the top, the middle and the end and in the two forms. Tibi: "no, looks ok" | this table |
+
+The trial: branch `trial/log-workout-bar`, commit a6490975, only on the Mac mini. It isn't merged.
