@@ -1,0 +1,89 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-006/TASK-31's Q-TASK-31-1.
+
+id: FLC-122
+version: 1
+type: maintenance          # pipeline only: no behaviour, no artifact, no case and no assertion changes
+title: "Run the Android rest alert's unit tests in the pull-request pipeline"
+status: draft                    # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-006/Q-TASK-31-1]
+origin: >
+  PLAN-006/TASK-31's Q-TASK-31-1 (blocking: yes, needs_change_in COMP-11; no change request yet). The pull-request pipeline runs none of
+  :app's Android unit tests, so TASK-31's AndroidRestAlertTest (app/src/androidUnitTest) never runs there. FLC-012 left
+  :app:testDebugUnitTest out because the Compose UI tests in app/src/commonTest need Robolectric on Android's local JVM.
+
+  The human's answer: a fast-lane change in COMP-11, .github/workflows/pr-pipeline.yml, job `kotlin-unit`, the "Unit tests" step. Add
+  `:app:testDebugUnitTest --tests 'io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest'` to the end of its command, filtered by
+  that class name so the Robolectric-dependent tests stay out; extend the FLC-012 comment; rename the step to say "app on wasmJs and
+  Android (rest alert)". TASK-31 changes nothing in its own paths for it.
+
+  Both states are accepted: the answer describes the state after TASK-31, but this change merges first, and the class doesn't exist
+  yet. Measured on epic/BRF-006 at 86828105: the answer's task and filter fail with "No tests found for given includes:
+  [io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest](--tests filter)", so the pipeline would fail until TASK-31 merges. The
+  step therefore adds them only when a file AndroidRestAlertTest.kt exists under app/src. With TASK-31's work the command is exactly the
+  answer's, and a filter that matches no test still fails.
+created: 2026-12-30
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []                    # :app's unit tests are below the acceptance levels; no case changes
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 pipeline; the same job and runner
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one step of one workflow
+
+artifact_changes: []
+
+task:
+  id: FLC-122/TASK-1
+  title: "Run the Android rest alert's unit tests in the pull-request pipeline"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "PLAN-006/TASK-31"
+    - "FLC-012 (sdlc/archive/fitness-tracker/FLC-012.yaml)"
+  change: >
+    In .github/workflows/pr-pipeline.yml, job `kotlin-unit`, the step "Unit tests (shared on JVM, Android and wasmJs; app on wasmJs;
+    backend)":
+
+    1. Its name becomes "Unit tests (shared on JVM, Android and wasmJs; app on wasmJs and Android (rest alert); backend)".
+
+    2. Its `run` becomes a script that puts the same five tasks, in the same order, in the array `tasks`; appends
+    `:app:testDebugUnitTest --tests 'io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest'` when
+    `find app/src -name AndroidRestAlertTest.kt` finds a file; and runs `./gradlew` once with the array.
+
+    3. The FLC-012 comment above it says "Not all of :app:testDebugUnitTest" instead of "Not :app:testDebugUnitTest", and two lines
+    follow it: only the class AndroidRestAlertTest runs here, because it needs no Robolectric (FLC-122, Q-TASK-31-1); TASK-31 adds it,
+    and until its file is there the task is left out, as Gradle fails on a filter without a match.
+
+    Unchanged: every other step and job, the job's upload of `**/build/test-results/**/*.xml`, which also collects the new results, the
+    build files and every test.
+  definition_of_done:
+    - "The diff outside this record is that one step and its comment in .github/workflows/pr-pipeline.yml"
+    - "On epic/BRF-006 without TASK-31's work, the step runs the same five tasks as before and passes"
+    - "With TASK-31's work, the step also runs :app:testDebugUnitTest with only AndroidRestAlertTest (13 tests at fcccc4ea), and passes"
+    - "The sdlc validators pass"
+    - "In this change request's pr-pipeline, the job \"Kotlin unit tests (JVM, Android, wasmJs, backend)\" passes"
+    - "After the merge, TASK-31's pull-request pipeline runs AndroidRestAlertTest: its result is in the artifact test-results-kotlin-unit"
+    - "Q-TASK-31-1 is closed on PLAN-006/TASK-31's change request as resolved by FLC-122"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
