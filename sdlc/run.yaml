@@ -43,6 +43,7 @@ autonomy:
 parallel_briefs:
   BRF-006: { flc: 100-149 }     # the workout rest timer
   BRF-007: { flc: 150-199 }     # the public home page
+  BRF-010: { flc: 200-249 }     # the Log workout screen
 parallel_copy: [local.properties]   # files git doesn't know that the new folder needs too (the Android SDK's path)
 
 # `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;

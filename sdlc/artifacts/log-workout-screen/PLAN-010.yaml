@@ -1,0 +1,1765 @@
+# PLAN-010 — implementation plan from ARCH-010, TST-010 and UXD-010. Progress lives in the tracker, not here.
+id: PLAN-010
+type: plan
+title: Fiare — a better Log workout screen
+version: 3
+status: approved
+parents:
+  - id: ARCH-010
+    version: 3
+  - id: TST-010
+    version: 4
+  - id: UXD-010
+    version: 3
+owner: Tiberiu (tech lead)
+drafted_by: AI (Claude, project thread)
+created: '2026-12-29'
+updated: '2026-12-30'
+approved_by: Tiberiu Gradinariu (tech lead)
+approved_at: '2026-12-30'
+milestones:
+  - id: MS-1
+    name: Groundwork and a trial on the iPhone
+    goal: Apple's bar and the keyboard are tried on a real iPhone, and the building blocks and test harnesses are proven. The app still looks as before.
+  - id: MS-2
+    name: Room for the sets and a way back
+    goal: On dev, a workout on a phone has a top bar with back, a menu and save, no navigation bar, compact set rows without numbers, and nothing slides
+      under the clock.
+  - id: MS-3
+    name: Logging without scrolling
+    goal: On dev, only the current exercise is open, a set goes with a swipe and comes back with "Undo", and the next set is reached from the keyboard.
+  - id: MS-4
+    name: Icons that explain themselves, at home on the iPhone
+    goal: Hints, names on holding an icon, the wide layout and Apple's own bar and alert are in place, and the PM has tried and timed the result.
+tasks:
+  - id: TASK-1
+    title: Try Apple's bar and the keyboard on the iPhone
+    milestone: MS-1
+    type: setup
+    executor: human
+    when: setup
+    verify:
+      - test -f sdlc/artifacts/log-workout-screen/runbooks/TASK-1.md && ! grep -q 'to fill in' sdlc/artifacts/log-workout-screen/runbooks/TASK-1.md
+    size: S
+    description: 'Human task, before any agent starts. Claude prepares it in the project thread: a comparison of ARCH-010 with main after BRF-006 and BRF-007
+      have landed, and a throwaway trial build with Apple''s bar, its menu, scrolling sets, the new room for the keyboard and the keyboard bar. The PM tries
+      it on their iPhone and notes the result.'
+    covers:
+      - CP-010/US-1.AC-3
+      - CP-010/US-5.AC-4
+      - CP-010/US-7.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-1
+        - D-2
+        - D-3
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on: []
+    context:
+      - runbooks/TASK-1.md
+      - ARCH-010 §4 D-1
+      - ARCH-010 §4 D-2
+      - ARCH-010 §10
+    definition_of_done:
+      - The Outputs table of runbooks/TASK-1.md is filled in and on the branch of this Brief
+      - 'The differences between ARCH-010 and main are settled: none, or a new approved version of the documents'
+      - It is written down whether Apple's bar shows the glass with a background of its own or needs the colour drawn behind it
+      - The trial code is not merged
+  - id: TASK-2
+    title: Copy the UXD-010 theme and generate the workout screen values
+    milestone: MS-1
+    type: infra
+    executor: agent
+    size: S
+    review: two_ai
+    description: Copy UXD-010-theme.yaml to contracts/theme.yaml, name it in contracts/sources.yaml and extend .github/scripts/generate-theme.py with the
+      block workout_screen, its narrow values below 400 dp included. Every other generated value stays as it is.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-10
+    verifies_nfr:
+      - CP-010/NFR-3
+    components:
+      - COMP-2
+      - COMP-11
+    tests: []
+    writes_tests: []
+    depends_on: []
+    context:
+      - UXD-010 §6
+      - UXD-010-theme.yaml
+      - ARCH-010 §4 D-10
+    definition_of_done:
+      - The generated theme has every value of workout_screen, and no other generated value changed
+      - The generator's own tests cover the new block, also a missing value
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-3
+    title: Keep the open exercise in the draft of a new workout
+    milestone: MS-1
+    type: shared
+    executor: agent
+    size: S
+    review: ai
+    description: Add the optional openExerciseId to the stored draft of a new workout. A draft without it is read as before, and the app opens its last
+      exercise. An id that is no longer in the workout counts as missing. No screen uses it yet.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-4
+    verifies_nfr: []
+    components:
+      - COMP-1
+    tests: []
+    writes_tests: []
+    depends_on: []
+    context:
+      - ARCH-010 §4 D-4
+      - ARCH-010 §5.1
+      - ARCH-010 §5.2
+    definition_of_done:
+      - 'Unit tests: a draft with and without openExerciseId, an id that is not in the workout, and a draft document written by the build before this change'
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-4
+    title: Add the hint rule and the hint store to the shared module
+    milestone: MS-1
+    type: shared
+    executor: agent
+    size: M
+    review: ai
+    description: 'Add shared/hint: the pure rule that gives the one hint to show now, or none, from the hints already shown and what is on the screen; and
+      the store of the hints shown, one JSON document per device, with a version in memory for tests.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns:
+        - AP-1
+      rules:
+        - CP-010/BR-3
+      decisions:
+        - D-7
+    verifies_nfr: []
+    components:
+      - COMP-1
+    tests: []
+    writes_tests: []
+    depends_on: []
+    context:
+      - ARCH-010 §3.1
+      - ARCH-010 §4 D-7
+      - ARCH-010 §5.1
+      - ARCH-010 §5.3
+      - CP-010/US-6
+      - CP-010/BR-3
+    definition_of_done:
+      - 'Unit tests of the rule: every order and moment of D-7, never two hints, none before the one about drop sets was shown'
+      - 'Unit tests of the store: a document that cannot be read counts as empty; adding a name twice changes nothing; it works on Android, iOS and in the
+        browser'
+      - Logging out and deleting the account keep the list
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-5
+    title: Add the icon button, the top bar and the parts that the platforms hand in
+    milestone: MS-1
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: Add to app/ui the one icon button (48 dp, name, optional state, tooltip, focus ring, never taking the cursor when told so) with the vector
+      drawings of UXD-010, and the top bar and the alert that the app draws itself. App() takes the hint store, the top bar, the alert and the height of
+      the keyboard as arguments with today's behaviour as defaults. No screen uses the new parts yet.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-010/BR-2
+      decisions:
+        - D-1
+        - D-9
+        - D-10
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-1
+      - TASK-2
+      - TASK-4
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-1
+      - ARCH-010 §4 D-9
+      - ARCH-010 §4 D-10
+      - CP-010/BR-2
+      - ARCH-010 §3.1
+      - runbooks/TASK-1.md
+    definition_of_done:
+      - 'Unit tests of the icon button: holding shows the name and does nothing else, the mouse shows it too, the state is in the accessibility tree'
+      - A new icon without a name does not compile
+      - No library was added
+      - No screen looks different
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-6
+    title: 'Extend the ui harness: screen size, keyboard, hints and one place for every control'
+    milestone: MS-1
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: The scenario sets the size of the screen and the height of the keyboard, sends the phone's own way back, hands in a hint store (all hints
+      shown by default, an empty one on request), swipes a set, holds an icon, moves the mouse, turns on a screen reader's longer message time, and measures
+      where something is drawn. Shared helpers open a menu or a closed exercise first when there is one, and otherwise press today's button.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    harness_for:
+      - ui
+    depends_on:
+      - TASK-3
+      - TASK-5
+    context:
+      - TST-010 strategy
+      - ARCH-010 §8
+      - ARCH-010 §3.1
+      - ARCH-010 §3.2
+    definition_of_done:
+      - A smoke test proves each new part without any feature of this Brief
+      - Each shared helper works with the screen of today and is written for the one of UXD-010
+      - The accessibility scan can run at 360 dp with the text at 200%
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-7
+    title: Let the existing ui tests use the shared helpers
+    milestone: MS-1
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Existing ui tests that leave a workout through the navigation bar, press "Discard workout", "Discard changes", "Delete workout", "Remove
+      ..." or "Cancel" in the exercise screens, or read a set of an exercise that will be closed, do it through the helpers. What they assert stays.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr:
+      - CP-010/NFR-3
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-6
+    context:
+      - TST-010 strategy
+      - ARCH-010 §3.2
+      - ARCH-010 §8
+    definition_of_done:
+      - All existing ui tests pass on the screen of today
+      - No assertion was removed or weakened; the change request lists every test that changed and why
+      - No ui test finds one of these controls without a helper
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-8
+    title: 'Extend the e2e harness: the phone’s keyboard, a swipe and the way back'
+    milestone: MS-1
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: 'Blackbox suite on Android: find a field above the phone''s real keyboard, swipe a set, use the phone''s back button, close a hint. Browser:
+      a window of 400 px. The e2e helpers of Android, the browser and iOS open menus and closed exercises first, go back with "Back" where it exists, and
+      close a hint when one appears.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    harness_for:
+      - e2e
+    depends_on:
+      - TASK-5
+    context:
+      - TST-010 strategy
+      - ARCH-010 §8
+      - ARCH-010 §3.2
+    definition_of_done:
+      - A smoke test proves each new part on the emulator and in the browser, against the local stand-in
+      - All existing e2e tests pass against the local stand-in with the screen of today
+      - The iOS end-to-end tests compile
+      - No account is signed up for the new parts
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-9
+    title: Write the ui cases of more room for the sets
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the ui cases of US-1 into tests and remove the tests of the two cases that CP-010 retires (the navigation bar inside a workout).
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-1.1.1
+      - TC-1.1.2
+      - TC-1.1.3
+      - TC-1.2.1
+      - TC-1.3.1
+      - TC-1.4.1
+      - TC-1.5.1
+      - TC-1.5.2
+      - TC-1.6.1
+    retires_tests:
+      - TST-002/TC-2.8.1
+      - TST-002/TC-2.8.2
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-1
+      - ARCH-010 §3.2
+      - UXD-010-theme.yaml
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - What a retired test also showed about other screens is kept in a test of its own
+      - Sizes are measured on the drawn screen, not read from the theme
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-10
+    title: Write the ui cases of going back
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the ui cases of US-2 into tests.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-2.1.1
+      - TC-2.1.2
+      - TC-2.1.3
+      - TC-2.1.4
+      - TC-2.2.2
+      - TC-2.3.1
+      - TC-2.3.2
+      - TC-2.4.1
+      - TC-2.5.1
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-2
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-8
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-11
+    title: Write the ui cases of the top bar and the alert
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the ui cases of US-3 into tests.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-3.1.1
+      - TC-3.1.3
+      - TC-3.2.1
+      - TC-3.3.1
+      - TC-3.3.2
+      - TC-3.3.3
+      - TC-3.4.1
+      - TC-3.4.2
+      - TC-3.4.3
+      - TC-3.4.4
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-3
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-9
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-12
+    title: Write the ui cases of sets without numbers
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases of US-9 and the ui cases about the names of the link icon and the plus (TC-5.5.1, TC-6.5.1) into tests, and remove the tests
+      of the cases that CP-010 retires.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-5.5.1
+      - TC-6.5.1
+      - TC-9.1.1
+      - TC-9.2.1
+      - TC-9.2.2
+      - TC-9.3.1
+      - TC-9.3.2
+    retires_tests:
+      - TST-001/TC-4.3.1
+      - TST-005/TC-5.1.1
+      - TST-006/TC-7.1.1
+      - TST-006/TC-7.1.2
+      - TST-006/TC-7.1.3
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-5
+      - CP-010/US-6
+      - CP-010/US-9
+      - ARCH-010 §3.2
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - What a retired test shows and still holds (the server keeps the set times and the order of the sets, no time in the day view) is kept in a test
+        without the retired case ID
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-13
+    title: Write the e2e cases and the checklists for the iPhone
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the e2e cases of TST-010 into tests, four on Android and one on Android and in the browser, and write its four manual cases as checklists
+      in tests/acceptance/src/manual.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-1.3.2
+      - TC-1.3.3
+      - TC-2.2.1
+      - TC-3.1.2
+      - TC-4.1.3
+      - TC-5.1.3
+      - TC-7.1.1
+      - TC-7.2.1
+      - TC-7.3.1
+    depends_on:
+      - TASK-8
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-1
+      - CP-010/US-2
+      - CP-010/US-3
+      - CP-010/US-4
+      - CP-010/US-5
+      - CP-010/US-7
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-1
+      - ARCH-010 §4 D-2
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - The four checklists are named TST-010-TC-….md, name the settings of the iPhone and have a place for the result of each step
+      - No new account is signed up
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-14
+    title: Give a workout a top bar with back, without the navigation bar
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: On phones a workout has the top bar with its title and back, and the navigation bar is gone from it. One function closes what is open in
+      the order of D-8; the bar, Android's back and the iPhone's edge call it. The app returns to the screen the workout was opened from, and to Calendar
+      from a rest alert. A saved workout that is loading or can't be loaded, and the explanation of the notifications, get the bar with back alone. The
+      rail of the wide layout stays.
+    covers:
+      - CP-010/US-1.AC-1
+      - CP-010/US-2.AC-1
+      - CP-010/US-2.AC-2
+      - CP-010/US-2.AC-3
+      - CP-010/US-2.AC-5
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-8
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-1.1.2
+      - TC-1.1.3
+      - TC-2.1.1
+      - TC-2.1.2
+      - TC-2.1.3
+      - TC-2.1.4
+      - TC-2.2.1
+      - TC-2.2.2
+      - TC-2.3.1
+      - TC-2.3.2
+    writes_tests: []
+    depends_on:
+      - TASK-9
+      - TASK-10
+      - TASK-13
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-8
+      - CP-010/US-1
+      - CP-010/US-2
+      - TST-010 cases in tests
+      - UXD-010 §4
+    definition_of_done:
+      - 'Test cases pass: TC-1.1.2, TC-1.1.3, TC-2.1.1, TC-2.1.2, TC-2.1.3, TC-2.1.4, TC-2.2.1, TC-2.2.2, TC-2.3.1, TC-2.3.2'
+      - Unit tests of the order of going back
+      - On Calendar, PRs and Profile back does what it did before
+      - The workout slides in from the right on iPhones, and without sliding with reduced motion
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-15
+    title: Move save, discard and delete into the top bar
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: '"Save workout" is the filled check mark of the top bar; "Discard workout", "Discard changes" and "Delete workout" are entries of its menu,
+      with today''s questions behind them. The text buttons on the phone''s screen go. While a save runs, both are dimmed. The wide layout keeps its buttons
+      until TASK-32.'
+    covers:
+      - CP-010/US-3.AC-1
+      - CP-010/US-3.AC-3
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-1
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-3.1.2
+      - TC-3.1.3
+      - TC-3.3.1
+      - TC-3.3.2
+      - TC-3.3.3
+    writes_tests: []
+    depends_on:
+      - TASK-11
+      - TASK-14
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-1
+      - CP-010/US-3
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-3.1.2, TC-3.1.3, TC-3.3.1, TC-3.3.2, TC-3.3.3'
+      - The buttons it replaces are gone; every name is the one of ARCH-010 §3.2
+      - Back closes the menu and the questions
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-16
+    title: Say in an alert why a workout can’t be saved
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: With a wrong set the screen scrolls to it. Every other reason comes in one alert with "OK"; for a saved workout without exercises also
+      "Delete workout instead". With both, the alert stands over the set.
+    covers:
+      - CP-010/US-3.AC-2
+      - CP-010/US-3.AC-4
+      - CP-010/US-8.AC-5
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-9
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-3.2.1
+      - TC-3.4.1
+      - TC-3.4.2
+      - TC-3.4.3
+      - TC-3.4.4
+    writes_tests: []
+    depends_on:
+      - TASK-15
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-9
+      - CP-010/US-3
+      - CP-010/US-8
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-3.2.1, TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.4.4'
+      - The checks before saving are the ones of today
+      - '"Not saved", "This workout has unsaved changes." and the messages about 50 sets and 40 exercises stay where they are'
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-17
+    title: Bring the top bar to the exercise screens
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'The picker, an exercise''s details and "Create exercise" get the top bar: back instead of "Cancel", a plus for "Create exercise", a check
+      mark for "Save". The navigation bar is gone from them too, and the picker keeps its search text and filter when the details close.'
+    covers:
+      - CP-010/US-1.AC-1
+      - CP-010/US-2.AC-4
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-1
+        - D-8
+        - D-10
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-1.1.1
+      - TC-2.4.1
+    writes_tests: []
+    depends_on:
+      - TASK-14
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-1
+      - ARCH-010 §4 D-8
+      - ARCH-010 §4 D-10
+      - CP-010/US-1
+      - CP-010/US-2
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-1.1.1, TC-2.4.1'
+      - A form that was being filled in is left as "Cancel" left it before
+      - '"Back" and "Back filter" are found by their exact names'
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-18
+    title: Draw the sets as compact rows without numbers
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Set rows after UXD-010: previous performance, reps, weight and the link icon, without a number; the previous performance of a drop stands
+      further in with a line to the set above, the fields stay in line. The plus below the sets, "Add exercise" and the text of a workout without exercises
+      are new. The time between sets says "since the last set". The screen uses the width with 8 dp at each side.'
+    covers:
+      - CP-010/US-1.AC-4
+      - CP-010/US-1.AC-5
+      - CP-010/US-1.AC-6
+      - CP-010/US-5.AC-5
+      - CP-010/US-6.AC-5
+      - CP-010/US-9.AC-1
+      - CP-010/US-9.AC-2
+      - CP-010/US-9.AC-3
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-10
+    verifies_nfr:
+      - CP-010/NFR-2
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-1.4.1
+      - TC-1.5.1
+      - TC-1.5.2
+      - TC-1.6.1
+      - TC-5.5.1
+      - TC-6.5.1
+      - TC-9.1.1
+      - TC-9.2.1
+      - TC-9.2.2
+      - TC-9.3.1
+      - TC-9.3.2
+    writes_tests: []
+    depends_on:
+      - TASK-12
+      - TASK-16
+      - TASK-17
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-10
+      - CP-010/US-1
+      - CP-010/US-5
+      - CP-010/US-6
+      - CP-010/US-9
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-1.4.1, TC-1.5.1, TC-1.5.2, TC-1.6.1, TC-5.5.1, TC-6.5.1, TC-9.1.1, TC-9.2.1, TC-9.2.2, TC-9.3.1, TC-9.3.2'
+      - Rows break into two lines with the text at 200% at 360 dp, and nothing is cut
+      - The fields keep their names with the set number
+      - The rest row, its bar and the rest time of an exercise look as in UXD-006
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-19
+    title: Let only the app make room for the keyboard
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: On iPhones the host view no longer moves the screen; the app alone keeps the height of the keyboard free and scrolls the field with the
+      cursor into view, on every screen with a field. In a phone's browser the height comes from visualViewport, only with a touch screen and from 100 px
+      on. The top bar never moves.
+    covers:
+      - CP-010/US-1.AC-3
+      - CP-010/US-3.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-2
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-3.1.1
+    writes_tests: []
+    depends_on:
+      - TASK-18
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-2
+      - CP-010/US-1
+      - CP-010/US-3
+      - TST-010 cases in tests
+      - runbooks/TASK-1.md
+    definition_of_done:
+      - 'Test cases pass: TC-3.1.1'
+      - 'Unit tests of the height in the browser: a moving address bar is no keyboard, a mouse device has none'
+      - 'A ui test for each other screen with a field (Log in, Sign up, Forgot password, the code, Create exercise, Delete account): the field is visible
+        with the keyboard open'
+      - Existing tests pass; the change request says what could not be tried without an iPhone
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-20
+    title: Write the ui cases of the open exercise
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases of US-8 into tests. The stored workout of TC-8.4.2 is copied from a build before this change.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-8.1.1
+      - TC-8.1.2
+      - TC-8.2.1
+      - TC-8.3.1
+      - TC-8.4.1
+      - TC-8.4.2
+      - TC-8.5.1
+      - TC-8.6.1
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-8
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-4
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-21
+    title: Write the ui cases of removing a set
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the ui cases of US-4 about the swipe, the bins and putting a set back into tests.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-4.1.1
+      - TC-4.1.2
+      - TC-4.1.4
+      - TC-4.2.1
+      - TC-4.2.2
+      - TC-4.2.3
+      - TC-4.4.1
+      - TC-4.6.1
+      - TC-4.7.1
+      - TC-4.7.2
+      - TC-4.8.1
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-4
+      - ARCH-010 §3.2
+      - CP-010/BR-1
+      - ARCH-010 §4 D-6
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - The swipes start and end at the distances of D-6, also just below them
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-22
+    title: Write the ui cases of removing an exercise and of the line with "Undo"
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the other ui cases of US-4 into tests.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-4.3.1
+      - TC-4.3.2
+      - TC-4.5.1
+      - TC-4.5.2
+      - TC-4.5.3
+      - TC-4.5.4
+      - TC-4.5.5
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-4
+      - ARCH-010 §3.2
+      - CP-010/BR-1
+      - ARCH-010 §4 D-5
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - Time passes on the clock of the test, never by waiting
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-23
+    title: Write the ui cases of the next set while typing
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the ui cases of US-5 except TC-5.5.1 into tests.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-5.1.1
+      - TC-5.1.2
+      - TC-5.2.1
+      - TC-5.2.2
+      - TC-5.3.1
+      - TC-5.3.2
+      - TC-5.4.1
+      - TC-5.4.2
+      - TC-5.4.3
+      - TC-5.4.4
+      - TC-5.4.5
+      - TC-5.4.6
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-5
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-3
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - '"The keyboard was open all the time" is asserted as the cursor never leaving the sets'' fields'
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-24
+    title: Keep only the current exercise open
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: On phones at most one exercise is open; the others are one card each with their name and sets, which opens them. A new workout remembers
+      the open one with its draft, a saved workout starts as an overview. A failed save opens the exercise with the wrong set. The rest row of a closed
+      exercise counts as out of sight. The wide layout shows all open.
+    covers:
+      - CP-010/US-8.AC-1
+      - CP-010/US-8.AC-2
+      - CP-010/US-8.AC-3
+      - CP-010/US-8.AC-4
+      - CP-010/US-8.AC-5
+      - CP-010/US-8.AC-6
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-4
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-8.1.1
+      - TC-8.1.2
+      - TC-8.2.1
+      - TC-8.3.1
+      - TC-8.4.1
+      - TC-8.4.2
+      - TC-8.5.1
+      - TC-8.6.1
+    writes_tests: []
+    depends_on:
+      - TASK-3
+      - TASK-19
+      - TASK-20
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-4
+      - CP-010/US-8
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-8.1.1, TC-8.1.2, TC-8.2.1, TC-8.3.1, TC-8.4.1, TC-8.4.2, TC-8.5.1, TC-8.6.1'
+      - Opening an exercise creates no draft, no unsaved changes and no request
+      - The name that was tapped stays where it is; with reduced motion nothing slides
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-25
+    title: Remove a set with a swipe or a bin
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: A set's row follows a finger to the left as in D-6 and uncovers its bin, which is in the accessibility tree of every set. The menu next
+      to an exercise's name has "Remove sets" and "Remove exercise"; the text buttons go. The wide layout draws a bin in every row. Removing the set with
+      the cursor moves the cursor first.
+    covers:
+      - CP-010/US-2.AC-5
+      - CP-010/US-4.AC-1
+      - CP-010/US-4.AC-7
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-6
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-2.5.1
+      - TC-4.1.2
+      - TC-4.1.4
+      - TC-4.7.1
+      - TC-4.7.2
+    writes_tests: []
+    depends_on:
+      - TASK-10
+      - TASK-21
+      - TASK-24
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-6
+      - CP-010/US-2
+      - CP-010/US-4
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-2.5.1, TC-4.1.2, TC-4.1.4, TC-4.7.1, TC-4.7.2'
+      - The buttons it replaces are gone; every name is the one of ARCH-010 §3.2
+      - No library was added for the swipe
+      - Scrolling that starts on a set still scrolls
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-26
+    title: Bring a removed set back with "Undo"
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: After a removal a line says what was removed, with "Undo", for 10 seconds of the app's clock. The last removal is kept in memory with its
+      set time, place, drop marks and the rest's set number, and "Undo" puts exactly that back. It ends as D-5 says.
+    covers:
+      - CP-010/US-4.AC-1
+      - CP-010/US-4.AC-2
+      - CP-010/US-4.AC-4
+      - CP-010/US-4.AC-5
+      - CP-010/US-4.AC-6
+      - CP-010/US-4.AC-8
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-010/BR-1
+      decisions:
+        - D-5
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-4.1.1
+      - TC-4.1.3
+      - TC-4.2.1
+      - TC-4.2.2
+      - TC-4.2.3
+      - TC-4.4.1
+      - TC-4.5.2
+      - TC-4.5.3
+      - TC-4.5.4
+      - TC-4.6.1
+      - TC-4.8.1
+    writes_tests: []
+    depends_on:
+      - TASK-13
+      - TASK-22
+      - TASK-25
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-5
+      - CP-010/US-4
+      - CP-010/BR-1
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-4.1.1, TC-4.1.3, TC-4.2.1, TC-4.2.2, TC-4.2.3, TC-4.4.1, TC-4.5.2, TC-4.5.3, TC-4.5.4, TC-4.6.1, TC-4.8.1'
+      - 'Unit tests of what "Undo" puts back: first, middle and last set of a drop set, a shorter exercise, a full one'
+      - An empty set gets no line
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-27
+    title: Bring a removed exercise back, and give screen readers time
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: S
+    review: ai
+    description: '"Undo" for an exercise: its place, sets and whether it was open. With a screen reader the line stays until it is used or something else
+      ends it, on each platform as D-5 says; it is announced once.'
+    covers:
+      - CP-010/US-4.AC-3
+      - CP-010/US-4.AC-5
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-010/BR-1
+      decisions:
+        - D-5
+    verifies_nfr:
+      - CP-010/NFR-2
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-4.3.1
+      - TC-4.3.2
+      - TC-4.5.5
+    writes_tests: []
+    depends_on:
+      - TASK-26
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-5
+      - CP-010/US-4
+      - CP-010/BR-1
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-4.3.1, TC-4.3.2, TC-4.5.5'
+      - The line goes when the exercise was added again or the workout has 40 exercises
+      - The change request names how each platform reports a screen reader
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-28
+    title: Add the keyboard bar with "Close keyboard" and "Add set"
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: The app draws a bar on the keyboard while a set's field has the cursor, with "Add set" at the left and "Close keyboard" at the right edge,
+      which finishes the set and starts its rest; in "Date and time" only that one. The rest bar and the "Undo" line stand on it. The field with the cursor
+      stays between the top bar and whatever stands above the keyboard. "Next field" follows in TASK-29.
+    covers:
+      - CP-010/US-1.AC-2
+      - CP-010/US-1.AC-3
+      - CP-010/US-4.AC-5
+      - CP-010/US-5.AC-2
+      - CP-010/US-5.AC-4
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-3
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-1.2.1
+      - TC-1.3.1
+      - TC-1.3.3
+      - TC-4.5.1
+      - TC-5.2.1
+      - TC-5.2.2
+      - TC-5.4.1
+      - TC-5.4.2
+      - TC-5.4.3
+      - TC-5.4.4
+      - TC-5.4.5
+      - TC-5.4.6
+    writes_tests: []
+    depends_on:
+      - TASK-9
+      - TASK-23
+      - TASK-27
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-3
+      - CP-010/US-1
+      - CP-010/US-4
+      - CP-010/US-5
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-1.2.1, TC-1.3.1, TC-1.3.3, TC-4.5.1, TC-5.2.1, TC-5.2.2, TC-5.4.1, TC-5.4.2, TC-5.4.3, TC-5.4.4, TC-5.4.5, TC-5.4.6'
+      - Closing the keyboard leaves the field through the one path that "Done" on Android uses; no second way starts a rest
+      - The iOS tests of the app cover it too
+      - The icons never take the cursor from the field
+      - No bar with a keyboard that is not on the screen
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-29
+    title: Go to the next field from the keyboard
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: '"Next field" goes from reps to weight, to the next set, and to the next exercise below with an empty field, which it opens. Leaving a
+      weight finishes the set as a tap does today. Without a further field the icon is dimmed.'
+    covers:
+      - CP-010/US-5.AC-1
+      - CP-010/US-5.AC-3
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-3
+    verifies_nfr:
+      - CP-010/NFR-1
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-5.1.1
+      - TC-5.1.2
+      - TC-5.1.3
+      - TC-5.3.1
+      - TC-5.3.2
+    writes_tests: []
+    depends_on:
+      - TASK-28
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-3
+      - CP-010/US-5
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-5.1.1, TC-5.1.2, TC-5.1.3, TC-5.3.1, TC-5.3.2'
+      - Unit tests of where "next field" goes, also with closed exercises and 50 sets
+      - The keyboard stays open from field to field
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-30
+    title: Write the ui cases of icons without words and of the hint about drop sets
+    milestone: MS-4
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn TC-6.1.1 to TC-6.4.1 except TC-6.3.3 into tests.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-6.1.1
+      - TC-6.2.1
+      - TC-6.2.2
+      - TC-6.2.3
+      - TC-6.3.1
+      - TC-6.3.2
+      - TC-6.4.1
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-6
+      - ARCH-010 §3.2
+      - CP-010/BR-2
+      - CP-010/BR-3
+      - ARCH-010 §4 D-7
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - The search for words in buttons goes through every button of the screen, not a list of known ones
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-31
+    title: Write the ui cases of the other hints
+    milestone: MS-4
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn TC-6.3.3 and the cases of US-6.AC-6 and US-6.AC-7 into tests.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-6.3.3
+      - TC-6.6.1
+      - TC-6.6.2
+      - TC-6.7.1
+      - TC-6.7.2
+      - TC-6.7.3
+    depends_on:
+      - TASK-7
+    context:
+      - TST-010 strategy
+      - TST-010 cases in writes_tests
+      - CP-010/US-6
+      - ARCH-010 §3.2
+      - CP-010/BR-3
+      - ARCH-010 §4 D-7
+    definition_of_done:
+      - Each case is an executable test named after TST-010 and its case; it runs and fails only because its feature is missing, or passes where the behaviour
+        exists already
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-32
+    title: Finish the wide layout with icons
+    milestone: MS-4
+    type: web
+    executor: agent
+    size: M
+    review: ai
+    description: In a wide window the menu and the check mark stand at the bottom right of the workout, the rest row out of sight above them, and "Create
+      exercise" is a plus next to the list's title. The last buttons with words go. Holding an icon or resting the mouse on it shows its name on every icon
+      of these screens.
+    covers:
+      - CP-010/US-6.AC-1
+      - CP-010/US-6.AC-4
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-010/BR-2
+      decisions:
+        - D-10
+    verifies_nfr:
+      - CP-010/NFR-2
+      - CP-010/NFR-3
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-6.1.1
+      - TC-6.4.1
+    writes_tests: []
+    depends_on:
+      - TASK-29
+      - TASK-30
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-10
+      - CP-010/US-6
+      - CP-010/BR-2
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-6.1.1, TC-6.4.1'
+      - The buttons it replaces are gone; every name is the one of ARCH-010 §3.2
+      - The accessibility scan finds nothing at 1280 px, and at 360 dp with the text at 200%
+      - Escape closes a menu
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-33
+    title: Show the hint about drop sets
+    milestone: MS-4
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: The lime bubble with its arrow at the first link icon, shown by the rule of the shared module and stored when it appears. A tap anywhere
+      on it closes it and goes nowhere else; a tap beside it closes it and does what it was meant for. It takes no place in the screen, and waits where
+      it would cover the field with the cursor.
+    covers:
+      - CP-010/US-6.AC-2
+      - CP-010/US-6.AC-3
+    implements:
+      operations: []
+      access_patterns:
+        - AP-1
+      rules:
+        - CP-010/BR-3
+      decisions:
+        - D-7
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-6.2.1
+      - TC-6.2.2
+      - TC-6.2.3
+      - TC-6.3.1
+      - TC-6.3.2
+    writes_tests: []
+    depends_on:
+      - TASK-32
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-7
+      - CP-010/US-6
+      - CP-010/BR-3
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-6.2.1, TC-6.2.2, TC-6.2.3, TC-6.3.1, TC-6.3.2'
+      - No hint while the "Undo" line, a menu, an alert or a question is shown
+      - The hint is read once by a screen reader and doesn’t take the focus; Escape closes it
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-34
+    title: Show the hints about the keyboard bar and the swipe
+    milestone: MS-4
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: The same bubble for "Next field", "Add set", the swipe and "Close keyboard", at the moments of D-7. In the wide layout only the one about
+      adding a set, at the plus below the sets.
+    covers:
+      - CP-010/US-6.AC-3
+      - CP-010/US-6.AC-6
+      - CP-010/US-6.AC-7
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-010/BR-3
+      decisions:
+        - D-7
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-6.3.3
+      - TC-6.6.1
+      - TC-6.6.2
+      - TC-6.7.1
+      - TC-6.7.2
+      - TC-6.7.3
+    writes_tests: []
+    depends_on:
+      - TASK-31
+      - TASK-33
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-7
+      - CP-010/US-6
+      - CP-010/BR-3
+      - TST-010 cases in tests
+    definition_of_done:
+      - 'Test cases pass: TC-6.3.3, TC-6.6.1, TC-6.6.2, TC-6.7.1, TC-6.7.2, TC-6.7.3'
+      - A ui test shows the hint about closing the keyboard at its moment, which has no case
+      - The end-to-end tests pass against the local stand-in with a new device
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-35
+    title: 'iOS: Apple''s own top bar'
+    milestone: MS-4
+    type: mobile
+    executor: agent
+    size: M
+    review: two_ai
+    description: 'The iPhone app hands in a UINavigationBar for the top bar: opaque in the theme''s colour, iOS''s own bar buttons, Apple''s symbols and
+      menu, "Save workout" prominent in lime, the name after holding back or save. It tells the screen its height. Whether the bar has its own background
+      follows the result of TASK-1.'
+    covers:
+      - CP-010/US-7.AC-1
+      - CP-010/US-7.AC-2
+      - CP-010/US-7.AC-3
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-1
+    verifies_nfr:
+      - CP-010/NFR-3
+    components:
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-32
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-1
+      - CP-010/US-7
+      - runbooks/TASK-1.md
+      - CP-010/US-7
+    definition_of_done:
+      - 'Tests in app/src/iosTest: the bar has the parts that a screen describes, in the right order, enabled or not, with their names and menu entries,
+        and calls back'
+      - The iOS jobs of the pipeline pass with Xcode 26
+      - The shared tests still use the bar that the app draws
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-36
+    title: 'iOS: Apple''s own alert'
+    milestone: MS-4
+    type: mobile
+    executor: agent
+    size: S
+    review: ai
+    description: The iPhone app hands in a UIAlertController for the alert, with "OK" and, where the screen asks for it, "Delete workout instead".
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-9
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-35
+    context:
+      - UXD-010 §3
+      - UXD-010 §5
+      - UXD-010-theme.yaml
+      - ARCH-010 §3.2
+      - ARCH-010 §4 D-9
+      - CP-010/US-3
+    definition_of_done:
+      - 'Tests in app/src/iosTest: text, buttons and what they call; a second alert never opens over the first'
+      - The iOS jobs of the pipeline pass
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-37
+    title: Try the result on phones, time the logging and deploy to production
+    milestone: MS-4
+    type: setup
+    executor: human
+    when: final
+    size: M
+    description: 'Human task, after the last agent task: the four checklists on the iPhone and in simulators, the timing of NFR-1, a pass with VoiceOver
+      and TalkBack, the keyboard in Safari and Chrome on a phone, a look at the AWS costs, the production deployment and new test builds.'
+    covers:
+      - CP-010/US-1.AC-3
+      - CP-010/US-7.AC-1
+      - CP-010/US-7.AC-2
+      - CP-010/US-7.AC-3
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr:
+      - CP-010/NFR-1
+      - CP-010/NFR-2
+      - CP-010/NFR-3
+      - CP-010/NFR-4
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-1.3.2
+      - TC-7.1.1
+      - TC-7.2.1
+      - TC-7.3.1
+    writes_tests: []
+    depends_on:
+      - TASK-34
+      - TASK-36
+    context:
+      - runbooks/TASK-37.md
+      - CP-010/NFR-1
+      - CP-010/NFR-2
+      - ARCH-010 §10
+      - ARCH-010 §11
+    definition_of_done:
+      - The Outputs table of runbooks/TASK-37.md is filled in
+      - TC-1.3.2, TC-7.1.1, TC-7.2.1 and TC-7.3.1 pass on their checklists
+      - Logging one exercise with 3 sets takes at most 20 seconds (median of 3 tries)
+      - The daily AWS costs show no new service
+renumbered: []
+open_questions: []
+changelog:
+  - version: 1
+    date: '2026-12-29'
+    author: AI (Claude, project thread)
+    change: Initial plan from ARCH-010 v1, TST-010 v2 and UXD-010 v1
+  - version: 2
+    date: '2026-12-30'
+    author: AI (Claude, project thread)
+    change: 'Follows ARCH-010 v2, TST-010 v3 and UXD-010 v2: closing the keyboard finishes the set and starts the rest (TASK-23 writes TC-5.4.4 to TC-5.4.6,
+      TASK-28 builds it, TASK-1 and TASK-37 try it on the iPhone). No task was added or renumbered. v1 was approved by Tiberiu Gradinariu on 2026-12-29'
+  - version: 3
+    date: '2026-12-30'
+    author: AI (Claude, project thread)
+    change: 'Follows ARCH-010 v3, TST-010 v4 and UXD-010 v3, after the comparison with main (TASK-1, step 1): TASK-10 writes TC-2.1.4 and TASK-14 builds
+      it. No task was added or renumbered. v2 was approved by Tiberiu Gradinariu on 2026-12-30'
