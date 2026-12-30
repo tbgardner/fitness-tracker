@@ -1,0 +1,67 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`), outside BRF-007's run.
+
+id: FLC-160
+version: 1
+type: maintenance          # the local test run and the test helper; no product, artifact or case changes
+title: "Run the earlier app's tests locally and refuse a workout dated today at a fixed hour"
+status: done                  # draft | in_review | approved | done | rejected — approved 2026-12-30; done with the merge of #1119, which carries this record
+resolves_questions: []
+origin: >
+  FLC-155, FLC-156 and FLC-157 fixed three faulty tests that were found one by one on dev. The local run before the tests on dev
+  (autonomy.local_tests) had let them through. It never put the earlier Android app on the emulator (FLC-152 left that out), so the class
+  of TST-007/TC-5.3.1 and TC-5.3.2 failed in its setup, without a case's name, and the run went on to dev. TC-3.2.2 dated a workout today
+  at 10:00 UTC: it passed locally in the evening and fails in every run before that hour. Tibi chose on 2026-12-29 to build the changes
+  against this; the framework's part is L-098 in sdlc-framework.
+created: 2026-12-29
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-007/TC-3.2.2, TST-007/TC-5.3.1, TST-007/TC-5.3.2]   # where and with what data they run; the cases don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: the acceptance helper's folder and one setting
+
+artifact_changes: []
+
+task:
+  id: FLC-160/TASK-1
+  title: "Run the earlier app's tests locally and refuse a workout dated today at a fixed hour"
+  type: test
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: [TST-007/TC-3.2.2, TST-007/TC-5.3.1, TST-007/TC-5.3.2]
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "TST-007 strategy, e2e"
+    - "ARCH-007 D-6 and D-7"
+    - "FLC-152, FLC-155, FLC-156, FLC-157"
+  change: >
+    Under tests/acceptance-helper/: run-android-e2e-local.sh builds the earlier app with the stand-in's addresses (once per commit and
+    addresses) and hands it to run-android-e2e.sh; the stand-in serves the pages of web/ on its https port too, where the earlier app opens
+    the privacy notice; run-e2e-local.sh exits with 2 whenever a level could not run, also when the other one had a failure; the helper
+    refuses a workout dated today at any time but 00:00, at every hour of the day. sdlc/run.yaml: autonomy.local_tests gets levels and
+    dev_only, which the framework reads from L-098 on and ignores before. No test, case or assertion changes.
+  definition_of_done:
+    - "The pull request's pipeline passes"
+    - "TC-5.3.1 and TC-5.3.2 have a result in a local Android run"
+    - "With the test code from before FLC-155 the local run fails; a workout dated today at 10:00 is refused at any hour"
+    - "FLC-157 is merged before this change: without it the helper refuses TC-3.2.2's workout"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-30 }   # always
+
+links:
+  reviews: []
+  release: null

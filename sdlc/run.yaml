@@ -32,7 +32,10 @@ autonomy:
   dev_tests: { workflow: deploy.yml, inputs: { deploy_prod: 'false' } }   # each milestone's tests on dev; never prod
   # Before each round of dev_tests: the web and Android e2e tests against the local stand-in, on this machine (about 13 minutes). The
   # round starts once no case of the milestone fails there; without an emulator it starts as before.
-  local_tests: { cmd: "tests/acceptance-helper/run-e2e-local.sh {results}", minutes: 60 }
+  # levels, dev_only: an e2e case whose code is merged and that has no result there holds the round back too, unless the file lists it
+  # (framework L-098).
+  local_tests: { cmd: "tests/acceptance-helper/run-e2e-local.sh {results}", minutes: 60, levels: [e2e],
+                 dev_only: tests/acceptance-helper/dev-only-cases.txt }
   watch_later: [deploy]         # the run doesn't wait for the deployment to dev after each merge; it looks at it with the next task
   review_during_pipeline: true  # the AI review of a change runs while its pipeline does, and counts once that has passed
   prod_deploy: gh workflow run deploy.yml --ref main -f deploy_prod=true   # shown at the end; no agent runs it

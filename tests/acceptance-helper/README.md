@@ -15,7 +15,7 @@ tests/acceptance-helper/run-e2e-local.sh --web /tmp/results   # one level (--web
 ```
 
 Run it before a round of the acceptance tests against dev. It prints `FAILED <class> > <test>` for each failed test and the totals. Exit
-code: 0 every test passed, 1 a test failed, 2 a level could not run (which says nothing about the app). It leaves nothing running, also
+code: 0 every test passed, 1 both levels ran and a test failed, 2 a level could not run (which says nothing about the app). It leaves nothing running, also
 when it is stopped. The cases in `dev-only-cases.txt` need the real dev and are left out; add a case there only for that reason, never
 because it fails. No local run can reach dev or prod.
 
@@ -27,7 +27,8 @@ tests/acceptance-helper/run-android-e2e-local.sh -Pandroid.testInstrumentationRu
 ```
 
 It builds the debug app with the stand-in's addresses, starts the stand-in and an emulator of its own (`fiare-local-e2e-api34`, without a
-window), and runs `.github/scripts/run-android-e2e.sh`, the script of the post-deployment job. `LOCAL_E2E_KEEP_EMULATOR=1` leaves the
+window), and runs `.github/scripts/run-android-e2e.sh`, the script of the post-deployment job. It also builds the earlier app of
+TST-007/TC-5.3.1 and TC-5.3.2 (`.github/scripts/earlier-app.sh`), once per commit and addresses, and puts it on the emulator. `LOCAL_E2E_KEEP_EMULATOR=1` leaves the
 emulator on for the next run. Results: `tests/acceptance-android*/build/outputs/androidTest-results/connected/`, screens in
 `build/e2e-screens/`.
 
