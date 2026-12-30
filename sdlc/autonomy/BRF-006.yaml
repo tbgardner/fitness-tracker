@@ -618,3 +618,43 @@ entries:
     change request (#1144) as resolved by FLC-121'
   link: '#1145 merged (d4cb48f)'
   status: to_confirm
+- id: D-50
+  at: '2026-12-30T04:39:12Z'
+  kind: decision
+  subject: PLAN-006/TASK-35
+  text: '(standing answer) SA-7: the time line uses the 14 sp `small` style in `textSecondary`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1144
+  status: to_confirm
+- id: D-51
+  at: '2026-12-30T04:39:12Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-35
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetTimeScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1144
+  status: to_confirm
+  risk: sensitive code
+- id: D-52
+  at: '2026-12-30T04:39:12Z'
+  kind: decision
+  subject: PLAN-006/TASK-35
+  text: 'Q-TASK-35-2: - **Q-TASK-35-2** (status: open, blocking: yes, needs_change_in: [COMP-11]): TC-7.1.1 needs more than
+    the 30 s that Mocha gives each ui test. - **Option A (recommended):** a fast-lane change in `tests/acceptance/build.gradle.kts`
+    that changes the line `config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 30000 })` to `timeout:
+    90000`. Its comment above should say 90 s and name TC-7.1.1 of TST-006, which moves the test clock by 6 min 50 s and draws
+    every frame. Karma''s `browserNoActivityTimeout` of 120 s stays above it. - **Option B:** leave it at 30 s. TC-7.1.1 then
+    keeps — decided: Make a fast-lane change in COMP-11 to tests/acceptance/build.gradle.kts. On line 240, change `config.client.mocha
+    = Object.assign(config.client.mocha || {}, { timeout: 30000 });` to `timeout: 90000`. Rewrite the comment on lines 238-239
+    to say each ui test gets 90 s instead of Mocha''s 2 s default. Keep the reasons it already gives (TC-4.10.1 and FLC-010;
+    TC-2.6.1 and TC-2.8.3 of TST-006, FLC-102). Add TC-7.1.1 of TST-006 as the reason for 90 s: it moves the test clock by
+    6 min 50 s and the clock draws every frame. Leave pingTimeout (60 s) and browserNoActivityTimeout (120 s, line 246) unchanged;
+    120 s stays above 90 s. The patch is commit fe5555de on task/PLAN-006-TASK-35 (''Give each ui test 90 s instead of 30
+    s''), which e4894f9a reverted. After the change is merged, TASK-35 closes Q-TASK-35-2 as ''resolved by FLC-NNN'' and re-runs
+    the pipeline. TASK-35 changes no file of its own for this.. Why: TC-7.1.1 is stopped by the runner''s 30 s limit before
+    its checks run; it does not fail a check. With 90 s, all 11 SetTimesUiTest cases pass locally. The Mocha limit is a runner
+    setting that no approved case or rule sets, so raising it doesn''t make TC-7.1.1 check less. FLC-101 and FLC-102 already
+    raised these timeouts for the same kind of slow case. Rejected: Option B (keep 30 s): TC-7.1.1 keeps failing, so TASK-35
+    can''t meet its definition of done. Making the test or its data quicker was not offered and would change an acceptance
+    test beyond its approved case. TASK-35 can''t make the change itself because the build file belongs to COMP-11.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1144
+  status: to_confirm
+  risk: unsettled question
