@@ -142,4 +142,4 @@ workout_view:            # the workout on the lock screen and in the Dynamic Isl
   island:
     compact: { mark_width: 30, value_size: 16, value: accent, no_rest: text }   # the mark at the left, the time or the set at the right
     expanded: { padding_x: 24, padding_top: 12, padding_bottom: 16, time_size: 40, mark_width: 36 }
-  android: { accent: accent, large_time: 40, small_icon: 24 }             # the colour given to the notification; sizes in sp and dp
+  android: { accent: accent, text: 15, large_time: 34, small_icon: 24 }             # the colour given to the notification; sizes in sp and dp, for the layout Fiare draws on Android 8 to 15
