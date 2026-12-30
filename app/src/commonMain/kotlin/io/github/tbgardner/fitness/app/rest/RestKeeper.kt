@@ -118,6 +118,17 @@ internal class RestKeeper(
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val order = Mutex()
 
+    /** What the phone says about notifications, read at the start and at every return to the app (ARCH-006 D-4); null before. */
+    var alertState by mutableStateOf<RestAlertState?>(null)
+        private set
+
+    /** Whether the explanation of the notifications is shown: the phone's question follows its button (ARCH-006 D-4). */
+    var explaining by mutableStateOf(false)
+        private set
+
+    // The phone was asked in this session: it is not explained again, whatever the phone answers.
+    private var askedHere = false
+
     /** False until the store has been read. */
     var ready by mutableStateOf(false)
         private set
@@ -171,9 +182,16 @@ internal class RestKeeper(
     fun start(workoutId: String, exerciseId: String, exerciseName: String, setNumber: Int, now: Instant) {
         if (cleared) return
         val rest = startRest(workoutId, exerciseId, exerciseName, setNumber, restTimeOf(exerciseId), now)
+        // An alert of the rest before that was shown and not tapped is removed when the next rest starts (CP-006/US-5.AC-2).
+        val stale = current?.let { it.endsAt <= now } == true
         current = rest
         persist()
-        scope.launch { alertOrder.withLock { alert.schedule(rest.endsAt, rest.exerciseName) } }
+        scope.launch {
+            alertOrder.withLock {
+                if (stale) alert.cancel()
+                alert.schedule(rest.endsAt, rest.exerciseName)
+            }
+        }
     }
 
     /** "+15" (ARCH-006 D-1): the end moment moves 15 seconds on; no rest time changes. The alert moves with it. */
@@ -266,7 +284,51 @@ internal class RestKeeper(
         ready = true
         startSender()
         refresh()
+        readAlert()
         wake.trySend(Unit)
+    }
+
+    /**
+     * Reads the phone's state again, and removes a rest alert that was shown and not tapped, as the app is on screen
+     * (CP-006/US-5.AC-2, ARCH-006 D-4). Only a rest that is over can have a shown alert, so a running one keeps its own.
+     */
+    private fun readAlert() {
+        if (cleared) return
+        scope.launch {
+            alertOrder.withLock {
+                val state = alert.state()
+                if (cleared) return@withLock
+                alertState = state
+                if (current?.let { it.endsAt <= clock.now() } == true) alert.cancel()
+            }
+        }
+    }
+
+    /**
+     * The rest timer is on in a current workout that is shown (CP-006/US-5.AC-3): when the phone was not asked yet, the explanation
+     * is shown. Never at another moment, never twice in a session.
+     */
+    fun askIfNeeded() {
+        if (cleared || askedHere || explaining || !timerOn || alertState != RestAlertState.NotAsked) return
+        explaining = true
+    }
+
+    /** "Continue" in the explanation: the phone asks for permission, and its answer is the new state. */
+    fun continueExplanation() {
+        if (!explaining) return
+        explaining = false
+        askedHere = true
+        scope.launch {
+            alertOrder.withLock {
+                val state = alert.ask()
+                if (!cleared) alertState = state
+            }
+        }
+    }
+
+    /** "Open phone settings" and "Allow alerts on time": the phone's settings page for the state. */
+    fun openSettings() {
+        scope.launch { alertOrder.withLock { alert.openSettings() } }
     }
 
     /** The user turns the rest timer on or off: shown at once, kept, and sent (CP-006/US-1.AC-2). */
@@ -294,6 +356,7 @@ internal class RestKeeper(
     /** The app returns to the screen: what is pending is sent at once, and the settings are read when the last read is old. */
     fun returned() {
         wake.trySend(Unit)
+        readAlert()
         val last = lastRead
         if (last == null || clock.now() - last > READ_AFTER) refresh()
     }
@@ -304,6 +367,7 @@ internal class RestKeeper(
         sender?.cancel()
         sender = null
         copy = null
+        explaining = false
         pending = PendingRestChanges()
         kept = UserTimer()
         if (current != null) {
