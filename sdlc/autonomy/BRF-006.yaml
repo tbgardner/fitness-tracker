@@ -1,0 +1,1021 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-006
+type: autonomy_digest
+brief: BRF-006
+entries:
+- id: D-1
+  at: '2026-12-28T05:42:08Z'
+  kind: decision
+  subject: PLAN-006/TASK-1
+  text: '(standing answer) SA-7: I left `ContractTest` on the ARCH-005 merged document. Moving it to the ARCH-006 one would
+    fail its "every schema has a model" check, because the new schemas have no model yet. A later task moves it. role: coder@7
+    subject: PLAN-006/TASK-1 status: done delivered: contracts/ARCH-006.openapi.yaml; contracts/sources.yaml; contracts/README.md;
+    sdlc/scope.yaml; shared/build.gradle.kts; backend/build.gradle.kts; shared/src/jvmTest/.../api/MergedOpenApi.kt; shared/src/jvmTest/.../api/MergedOpenApiTest.kt;
+    backend/src/test/.../api/MergedOpenApi.kt; backend/src/test/.../api/MergedOpenApiTest.kt covers: [] evidence: "MergedOpenApiTest.arch006DeltaIsMergedLastAndKeepsArch004
+    (shared and backend)"; "check-contracts.py: ARCH-006.openapi.yaml equals its source" checks: { name: check-contracts.py,
+    result: pass, output: "all six copies ok" }; { name: "./gradlew :shared:jvmTest :backend:test (MergedOpenApiTest, ContractTest)",
+    result: pass, output: "BUILD SUCCESSFUL; :backend:test was UP-TO-DATE" }; { name: check_change.py, result: pass, output:
+    "change checks passed" }; { name: "pull-request pipeline, lint, other sdlc validators", result: "not run here", output:
+    "run by the pipeline" } open_questions: [] noticed: []'
+  link: https://github.com/tbgardner/fitness-tracker/pull/985
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-2
+  at: '2026-12-28T05:57:46Z'
+  kind: decision
+  subject: PLAN-006/TASK-2
+  text: '(agent) Q-TASK-2-1 (status: answered, blocking: no): What unit is rest_timer.over.size (32) in UXD-006-theme.yaml?
+    Options: sp, the text size of "Rest over", like time.size; or dp, the size of the row''s content. Pick: sp (`TextUnit`),
+    because the group''s neighbours are text values and the row shows the words "Rest over". It is easy to change: one line
+    in REST_TIMER and one test line. If wrong, the task that builds the row gets a TextUnit where it needs a Dp.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/988
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-3
+  at: '2026-12-28T05:57:46Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-2
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/988
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-4
+  at: '2026-12-28T06:08:59Z'
+  kind: gate_approval
+  subject: ARCH-006 v2
+  text: 'approved by the AI gate in place of the tech_lead: ARCH-006 v2 is a revision of v1, which the tech lead and PM approved
+    on 2026-12-28. The diff from v1 (b8f6752) to v2 (5b47268) touches only the front matter, the D-8 Decision line, a new
+    §14 row Q-TASK-3-1, the unticked checklist and the changelog. The catalogue and the contract are unchanged. The new D-8
+    text applies option A of Q-TASK-3-1, which Tiberiu Gradinariu answered. It matches the code: `ApiJson` in shared/.../api/ApiModels.kt:27
+    is strict, and the backend''s request readers (CreateWorkout.kt:26, CreateExercise.kt:29, and others) already use `ignoreUnknownKeys
+    = true`. So v2 writes down what is already true and changes no behaviour, contract, data, cost or paid service. Every
+    checklist item still holds as approved for v1. Approve.'
+  link: sdlc/reviews/gates/ARCH-006-v2-r1.yaml
+  status: confirmed
+  risk: changed planning documents
+  task: TASK-3
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-5
+  at: '2026-12-28T06:10:06Z'
+  kind: gate_approval
+  subject: PLAN-006 v2
+  text: 'approved by the AI gate in place of the tech_lead: PLAN-006 v2 is a revision from TASK-3''s Q-TASK-3-1, which the
+    tech lead answered with option A. The diff from v1 (c52c64e) changes only the parent ARCH-006 from 1 to 2, the header
+    (version 2, draft, updated today, approval cleared), TASK-3''s description and definition_of_done item 2, one changelog
+    entry, and the regenerated view. The new wording matches ARCH-006 v2 D-8 exactly: the shared ApiJson and the contract
+    tests stay strict, and the backend''s request readers keep their tolerance. TASK-3 is the only task that names D-8 in
+    its decisions or context, and it isn''t merged. Scope, coverage, dependencies and numbering don''t change, so no new behaviour,
+    cost, account, secret or platform setting comes in. The parents ARCH-006 v2 (approved by the AI gate in this run), TST-006
+    v1 and UXD-006 v1 are approved. Approved.'
+  link: sdlc/reviews/gates/PLAN-006-v2-r1.yaml
+  status: confirmed
+  risk: changed planning documents
+  task: TASK-3
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-6
+  at: '2026-12-28T06:22:46Z'
+  kind: decision
+  subject: PLAN-006/TASK-3
+  text: '(agent) F-2 and F-3: the doc comments of `ApiJson` and `SetDto.finishedAt` were corrected to match what the code
+    does. Resolved in `dec23ef` and `e6ceab2`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/992
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-7
+  at: '2026-12-28T06:22:46Z'
+  kind: decision
+  subject: PLAN-006/TASK-3
+  text: 'Q-TASK-3-1: - **Q-TASK-3-1** (status: open, blocking: yes, changes_artifact: [ARCH-006, PLAN-006]): what does "the
+    backend still refuses a request with an unknown property" (D-8 and the TASK-3 definition-of-done item) mean? Every backend
+    request reader sets `ignoreUnknownKeys = true`: `CreateWorkout.kt:26`, `CreateExercise.kt:29`, `AcceptPrivacyNotice.kt:18`
+    and `RequestAccountDeletion.kt:27`. - **Option A (recommended):** it means the strict shared `ApiJson` plus the strict
+    contract tests. The next ARCH-006 version rewords D-8, and the next PLAN-006 version rewords the TASK-3 definition-of-done
+    item. The — decided: Option A. "The backend still refuses a request with an unknown property" means: the shared strict
+    ApiJson (ApiModels.kt:28, which leaves ignoreUnknownKeys off) stays strict, and the contract tests go on comparing both
+    sides strictly. The backend''s request readers keep the tolerance they have today (CreateWorkout.kt:26, CreateExercise.kt:29,
+    AcceptPrivacyNotice.kt:18, RequestAccountDeletion.kt:27 stay unchanged, as DES-001 allows). TASK-3 needs no further code
+    or test change. The DoD item counts as met by ApiModelsTest.theClientJsonSkipsUnknownPropertiesAndTheStrictOneRefusesThem
+    together with FitnessApiClientTest.readsAnAnswerWithAnUnknownProperty. The ApiJson KDoc (F-3, already reworded in dec23ef)
+    must not claim the backend readers use ApiJson unchanged. Artifact edits for `sdlc/run revise`: (1) ARCH-006 §4 D-8 Decision
+    becomes "The API client reads answers with ''ignore unknown properties''. The shared ApiJson and the contract tests stay
+    strict. The backend''s request readers keep their current tolerance of unknown properties (DES-001)." (2) PLAN-006 TASK-3
+    definition_of_done item 2 becomes "A unit test shows that the client reads an answer with an unknown property, and that
+    the shared strict ApiJson still refuses one". Close Q-TASK-3-1 as resolved by those artifact versions.. Why: The approved
+    contract (DES-001, cited at CreateWorkout.kt:25) already lets requests carry other properties, and the backend has never
+    refused them. So D-8''s "goes on refusing" describes behaviour that never existed, while D-8''s reason concerns only the
+    client. Rewording fixes the artifacts to match the approved contract and the running code. It weakens no check that was
+    ever in force, and it can be undone later. Rejected: Option B (make the four backend readers strict in COMP-6, for example
+    in PLAN-006/TASK-12): it goes against DES-001''s "allows other properties", changes backend behaviour for every endpoint
+    without a CP-006 requirement, and is a larger change that would also need its own PLAN-006 change to move the DoD item
+    to a backend task.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/992
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-8
+  at: '2026-12-28T06:48:28Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-7
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1001
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-9
+  at: '2026-12-28T07:05:53Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-8
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eAndroidBlackbox/AndroidManifest.xml'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1003
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-10
+  at: '2026-12-28T07:05:53Z'
+  kind: clash
+  subject: BRF-006
+  text: BRF-006 and BRF-007 now change the same lines in tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt
+  link: null
+  status: noted
+- id: D-11
+  at: '2026-12-28T07:47:59Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-10
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1013
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-12
+  at: '2026-12-28T08:42:55Z'
+  kind: clash
+  subject: BRF-006
+  text: BRF-006 and BRF-007 now change the same lines in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt
+  link: null
+  status: noted
+- id: D-13
+  at: '2026-12-28T08:57:13Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-12
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1021
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-14
+  at: '2026-12-28T09:14:27Z'
+  kind: decision
+  subject: PLAN-006/TASK-13
+  text: '(standing answer) Q-TASK-13-1 (status: answered, blocking: no, answer: "SA-4: the set time is kept in backend code
+    next to the workout (`SetTimes`, `TimedWorkout`), because `WorkoutSet` is in the shared module (COMP-1). A fast-lane change
+    could move `finishedAt` into `WorkoutSet`.")'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1023
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-15
+  at: '2026-12-28T09:14:27Z'
+  kind: decision
+  subject: PLAN-006/TASK-13
+  text: '(standing answer) Q-TASK-13-2 (status: answered, blocking: no, needs_change_in: [COMP-11], answer: "SA-4: the stand-in
+    in `tests/acceptance-helper/**` is outside the task''s paths, so it was not changed. Fast-lane change proposed: keep a
+    `setTimes` map beside `workouts` in `InMemoryApi.kt`, and override `createTimed`, `updateTimed` and `findTimed`. Until
+    then the stand-in returns no set times, and the real store is unaffected.")'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1023
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-16
+  at: '2026-12-28T09:14:27Z'
+  kind: decision
+  subject: PLAN-006/TASK-13
+  text: (agent) A sent `finishedAt` is not truncated to whole seconds on the server. The app truncates it, and truncating
+    again could make a repeated save differ from the stored one.
+  link: https://github.com/tbgardner/fitness-tracker/pull/1023
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-17
+  at: '2026-12-28T09:14:27Z'
+  kind: decision
+  subject: PLAN-006/TASK-13
+  text: (agent) `WorkoutStore` gets `…Timed` methods with defaults, instead of new parameters on the existing methods. Existing
+    implementers, including the stand-in, then keep compiling.
+  link: https://github.com/tbgardner/fitness-tracker/pull/1023
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-18
+  at: '2026-12-28T10:31:20Z'
+  kind: dev_tests
+  subject: PLAN-006/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52266315509
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-19
+  at: '2026-12-28T12:40:27Z'
+  kind: gate_approval
+  subject: FLC-100 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, because the change touches an existing acceptance
+    test. I checked FLC-100 v1 on my own against the FLC rules (conventions: Fast lane 1, 2, 5, 6), the fastlane template
+    and its change (git diff origin/epic/BRF-006...HEAD: the record plus RestTimerSwitchUiTest.kt, 2 lines). The only test
+    change is the two function names, "06.00" → "06-00" and "05.59" → "05-59". The bodies still call offeredFor("2026-12-28
+    06:00", offered = true) and offeredFor("2026-12-28 05:59", offered = false), and the shared offeredFor body (given / when
+    / then) is untouched. So the tests check exactly what TST-006/TC-1.3.2 asks (its given, when, then and both examples),
+    as much as before. The names keep the tst_006_tc_1_3_2 prefix and now have no dot, so the case can be found by name (Test
+    design rule 8). check_cases.py is unchanged. No other test name under tests/acceptance/src has a dot (grep: 0 matches).
+    There is no security, stored-data, cost, account, secret, platform or identity change. Approve.'
+  link: sdlc/reviews/gates/FLC-100-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-19
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-20
+  at: '2026-12-28T12:47:46Z'
+  kind: flc_done
+  subject: FLC-100
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is the two
+    function names; no body, assertion, data or other test changes; The JUnit results name both tests in full, starting with
+    tst_006_tc_1_3_2; before the change they named them "00, 12 hours are allowed" and "59"; On epic/BRF-006 without TASK-19''s
+    work, TC-1.3.2 is pending in check_cases.py, not an error; ktlintCheck and the sdlc validators pass; With this change
+    merged into TASK-19''s branch, its agent reruns check_cases.py with --current TASK-19: TC-1.3.2 matches both tests, and
+    they pass; Q-TASK-19-3 is closed on PLAN-006/TASK-19''s change request (#1052) as resolved by FLC-100'
+  link: '#1054 merged (73c6173)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-21
+  at: '2026-12-28T13:09:33Z'
+  kind: decision
+  subject: PLAN-006/TASK-19
+  text: (standing answer) SA-1 — the switch label "Rest timer" is the word of ARCH-006 §3.2
+  link: https://github.com/tbgardner/fitness-tracker/pull/1052
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-22
+  at: '2026-12-28T13:09:33Z'
+  kind: decision
+  subject: PLAN-006/TASK-19
+  text: '(agent) **Q-TASK-19-1** — smoke test vs settings copy: a copy that only mirrors an answer is written when the app
+    pauses or the session ends; changes are written at once. Alternative: amend the smoke test. Kept, because it follows D-5
+    and leaves the acceptance test unchanged.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1052
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-23
+  at: '2026-12-28T13:09:33Z'
+  kind: decision
+  subject: PLAN-006/TASK-19
+  text: '(agent) **Q-TASK-19-2** — `ExercisePickerFlowTest`''s fake answers `/rest-settings` apart from the exercise list.
+    Alternative: drop the keeper''s read. Kept, because the read is required by D-5.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1052
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-24
+  at: '2026-12-28T13:09:33Z'
+  kind: decision
+  subject: PLAN-006/TASK-19
+  text: 'Q-TASK-19-3: - **Q-TASK-19-3** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): the two TC-1.3.2
+    tests cannot be matched to their case because their names hold a dot. - **Option A (recommended):** a test task renames
+    them without dots, for example `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28 at 06-00, 12
+    hours are allowed` and `… at 05-59`, as the case-ID dash convention already does in other names (TASK-15 names such as
+    "3-00"). Edit `tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestTimerSwitchUiTest.kt`,
+    the two `@Test` nam — decided: A test task (an FLC on acceptance_tests) renames the two TC-1.3.2 tests in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestTimerSwitchUiTest.kt,
+    so that the times have no dot. Line 254 becomes `tst_006_tc_1_3_2 the rest timer is offered for a workout dated 2026-12-28
+    at 06-00, 12 hours are allowed`. Line 258 becomes `tst_006_tc_1_3_2 the rest timer is not offered for a workout dated
+    2026-12-28 at 05-59`. The bodies stay exactly as they are: `offeredFor("2026-12-28 06:00", offered = true)` and `offeredFor("2026-12-28
+    05:59", offered = false)`. No assertion, data or other test changes. sdlc/tools/check_cases.py is not changed. After the
+    rename, TASK-19''s agent re-runs check_cases.py with --current TASK-19 to confirm that TC-1.3.2 matches.. Why: Only the
+    test names are wrong; the case and its assertions are already right. Renaming fixes it with the smallest change that can
+    be undone, and the tests check exactly as much as before. It also matches how other names already write times, for example
+    ''3-00'' in the TASK-15 tests. Rejected: Option B (have junit_results in check_cases.py read classname plus name): that
+    changes framework tooling (sdlc/tools/) to work around one product''s test names. It is outside every product component,
+    and it is a bigger, cross-product change than needed.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1052
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-25
+  at: '2026-12-28T13:09:33Z'
+  kind: clash
+  subject: BRF-006
+  text: BRF-006 and BRF-007 now change the same lines in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt
+  link: null
+  status: noted
+- id: D-26
+  at: '2026-12-28T14:43:51Z'
+  kind: gate_approval
+  subject: ARCH-006 v3
+  text: 'approved by the AI gate in place of the tech_lead: ARCH-006 v3 revises v2, which the AI gate approved on 2026-12-28
+    (sdlc/reviews/gates/ARCH-006-v2-r1.yaml). The diff (commit 0ecd32aa) touches only the front matter, one sentence added
+    to the D-1 "Flash" bullet, a new §14 row Q-TASK-26-1, the unticked checklist and the changelog. The catalogue and the
+    contract are unchanged. The new sentence applies option (a) of Q-TASK-26-1, which Tiberiu Gradinariu answered: when the
+    zero is reached with the app on screen, the rest alert is cancelled at once. That is a reading of CP-006/US-4.AC-1 ("the
+    phone shows no rest alert"). It adds nothing to the Change proposal and uses the existing "cancel" operation of §3.1.
+    D-3 and D-4 still hold. Nothing changes in cost, paid services, accounts, secrets or permissions. Approve.'
+  link: sdlc/reviews/gates/ARCH-006-v3-r1.yaml
+  status: confirmed
+  risk: changed planning documents
+  task: TASK-26
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-27
+  at: '2026-12-28T14:44:52Z'
+  kind: gate_approval
+  subject: PLAN-006 v3
+  text: 'approved by the AI gate in place of the tech_lead: PLAN-006 v3 revises v2 (approved by the AI gate on 2026-12-28)
+    for the answer to TASK-26''s Q-TASK-26-1, option (a). The diff (commit af731860) changes only the header (version 3, draft,
+    approval cleared), the ARCH-006 parent from 2 to 3, the description of TASK-29 and one new definition-of-done item of
+    TASK-29, and adds a changelog entry. The view is regenerated. ARCH-006 v3 is approved by the AI gate (sdlc/reviews/gates/ARCH-006-v3-r1.yaml);
+    TST-006 v1 and UXD-006 v1 are unchanged. TASK-29 is the task that builds the zero reached on screen (D-1 Flash), it is
+    not merged, and it already has the cases TC-4.1.1 and TC-5.1.3 ("no rest alert is shown"), so the cancel belongs there.
+    Its dependency chain reaches TASK-5, which added the rest alert interface with its cancel. No scope, coverage, case assignment,
+    dependency or numbering changes, and no merged task is edited. No cost, account, secret, permission or production change.
+    Approve.'
+  link: sdlc/reviews/gates/PLAN-006-v3-r1.yaml
+  status: confirmed
+  risk: changed planning documents
+  task: TASK-26
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-28
+  at: '2026-12-28T15:01:46Z'
+  kind: decision
+  subject: PLAN-006/TASK-26
+  text: 'Q-TASK-26-1: - **Q-TASK-26-1** (status: open, blocking: yes, changes_artifact: [ARCH-006]). - **Question:** TC-4.1.1
+    and TC-5.1.3 say the phone shows no rest alert when a rest ends with the app on screen. The faked alert can''t tell foreground
+    from background, so the tests assert that nothing is scheduled or shown after the end. ARCH-006 D-1 doesn''t list the
+    on-screen end of a rest among the moments that cancel the alert. D-3 and D-4 only say the phone shows nothing while the
+    app is on screen. - **(a) Recommended:** ARCH-006 gets a new version in which D-1 says the alert is cancelled when zero
+    is reached on — decided: Option (a). ARCH-006 gets a new version that changes only D-1. Its ''Flash'' bullet adds: ''When
+    the zero is reached while the app is on screen, the rest alert is cancelled at once (a scheduled one and a shown one);
+    the receiver of D-3 and the delegate of D-4 still show nothing while the app is on screen, for an alarm that fires just
+    before the app sees zero.'' D-3 and D-4 stay as they are. PLAN-006 gets a new version in which TASK-29 (the zero reached
+    on screen) adds to its description: ''and cancels the rest alert through the rest alert interface''. Its definition of
+    done adds: ''A unit test shows that reaching zero on screen cancels the scheduled rest alert''. TST-006 is unchanged.
+    TASK-26 keeps TC-4.1.1 (rest/RestOverUiTest.kt) and TC-5.1.3 (rest/RestAlertUiTest.kt) exactly as committed, asserting
+    nothing scheduled or shown after zero. In TASK-26''s description, the agent changes the question to ''status: answered''
+    and keeps it ''blocking: yes'' until the ARCH-006 and PLAN-006 versions are approved.. Why: The approved TST-006 ui strategy
+    already says ''no rest alert'' is asserted as nothing scheduled, and D-1 already cancels the alert at every other end
+    of a rest. Adding the on-screen zero to that list is the smallest change that makes the Architecture, the Test design
+    and the tests agree. The user sees no difference, and it can be undone later. Rejected: (b) Teaching the fake about foreground
+    puts the ''show nothing on screen'' logic of D-3 and D-4 into the fake. The ui test would then prove only the fake, and
+    TST-006''s strategy line would need a new version too. (c) Asserting only ''nothing shown'' is weaker than TC-4.1.1 and
+    TC-5.1.3, because the fake shows nothing unless the test asks it to. An acceptance test may not check less than its case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1072
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-29
+  at: '2026-12-28T16:27:53Z'
+  kind: gate_approval
+  subject: FLC-101 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked FLC-101 v1 against the Fast lane rules 1-7 (conventions
+    §6), the fast-lane card''s Musts and the template, and checked its change (git diff origin/epic/BRF-006...HEAD) against
+    the record line by line. The record is `maintenance`: one Karma setting of the ui tests'' runner. It changes no behaviour,
+    artifact, case or assertion, and adds no cost, account, secret or platform setting. The diff is three added lines in tests/acceptance/build.gradle.kts,
+    which COMP-11 owns. They go directly after `config.pingTimeout = 60000;` in the generated compose-resources.js: two comment
+    lines and `config.browserNoActivityTimeout = 120000;`. That is exactly what `change` says. The origin gives a measured
+    cause (Karma''s 30 s no-activity limit and TC-7.1.1''s long silent clock advance) with a before/after reproduction, and
+    the definition of done can be checked. Verdict: approve.'
+  link: sdlc/reviews/gates/FLC-101-v1-r1.yaml
+  status: confirmed
+  task: TASK-33
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-30
+  at: '2026-12-28T16:36:16Z'
+  kind: flc_done
+  subject: FLC-101
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is the one
+    setting and its two comment lines in tests/acceptance/build.gradle.kts; The generated karma.conf.js of the ui tests holds
+    config.browserNoActivityTimeout = 120000; With the browser''s CPU slowed 3 times, the ui run is cut off before the change
+    ("no message in 30000 ms") and reports all 263 tests after it; `./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app`
+    ends with BUILD SUCCESSFUL, and check_cases.py on PLAN-006 (level ui) passes; ktlintCheck of :acceptance and the sdlc
+    validators pass; In this change request''s pr-pipeline, and after the merge in the one on epic/BRF-006, the job "Acceptance
+    tests (compile all levels, helper, ui)" and pr-pipeline pass, with TASK-33''s tests in the run; Q-TASK-33-901 is closed
+    on PLAN-006/TASK-33''s change request (#1083) as resolved by FLC-101'
+  link: '#1088 merged (83e2950)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-31
+  at: '2026-12-28T17:33:12Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-37
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1097
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-32
+  at: '2026-12-29T05:37:59Z'
+  kind: gate_approval
+  subject: PLAN-006 v4
+  text: 'approved by the AI gate in place of the tech_lead: PLAN-006 v4 is a revision from TASK-16''s Q-TASK-16-1. The diff
+    from v3 (14b2b6c4..f7372560) changes only the header, TASK-23''s description, one new definition_of_done item for TASK-23,
+    the changelog entry, and the regenerated view. TASK-23 already owns TC-2.8.2 and holds COMP-2 and COMP-3, which own app/src/commonMain/**
+    with LogWorkoutScreen.kt in it. The code claim holds: LogWorkoutScreen.kt:446-463 sets onRemoveSet and onRemove to null
+    when existing == null. The behaviour is in the parents: CP-006''s US-2 edge case "Removing the set that started the rest:
+    the rest goes on, and Skip ends it" (a current workout is new by CP-006''s glossary and BR-1), TC-2.8.2, UXD-006 §5 and
+    ARCH-006 D-1 "Place". There is no new screen text, no new dependency, and no change to coverage, numbering, cost or any
+    human-review component. TASK-23 is not merged. Round 1''s G-1 is resolved. Approve.'
+  link: sdlc/reviews/gates/PLAN-006-v4-r2.yaml
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-33
+  at: '2026-12-29T06:02:13Z'
+  kind: decision
+  subject: PLAN-006/TASK-16
+  text: '(agent) **Q-TASK-16-2** (status: answered, blocking: no): how a test closes the keyboard in TC-2.1.1. Options: the
+    field''s IME "Done" action, a tap outside the fields, or the Back key. Pick: IME "Done" via `performImeAction()`. It is
+    the only closing action the Compose test API can send to a field. A tap outside or the Back key doesn''t clear focus in
+    Compose, so those tests could never pass. Consequence: the implementing task must give the fields a Done action and treat
+    it as leaving the field. Today the field has `ImeAction.Default`, so the test fails with "Failed to perform IME action".'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1110
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-34
+  at: '2026-12-29T06:02:13Z'
+  kind: decision
+  subject: PLAN-006/TASK-16
+  text: 'Q-TASK-16-1: - **Q-TASK-16-1 (remove set in a new workout) stays open and blocking.** TC-2.8.2 needs a control that
+    doesn''t exist in a new workout. Adding it is a change to the Plan, and possibly the Change proposal. Both options below
+    are Plan changes. I can''t make that choice inside this task. - **Recommended: add the control.** The implementing task
+    adds "Remove <exercise> set <n>" to new workouts, and the Plan gives that to a task. The test already uses this label.
+    - **Alternative: change the case.** The test-design agent would rewrite TC-2.8.2 to start from an edited saved workout.
+    That breaks CP-006'' — decided: Keep TC-2.8.2 and its test as written in commit 918839d5, including the existing label
+    "Remove Back Squat set 2". Close Q-TASK-16-1 as answered; TASK-16 changes nothing more. PLAN-006/TASK-23, which already
+    owns TC-2.8.2 in COMP-2/COMP-3, adds the control: in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt
+    it stops setting onRemoveSet (line 413) and onRemove (line 424) to null when existing == null, so a new (current) workout
+    shows the existing remove-set and remove-exercise buttons with their existing labels and behaviour. The drop rule for
+    removals (ARCH-005 D-3) and draft keeping work as they do for edited workouts. Removing the set that started the rest
+    leaves the rest running, and "Skip" ends it (CP-006 US-2 edge cases, UXD-006 §5, ARCH-006 D-1). No new screen text.. Why:
+    The approved CP-006 (US-2 edge cases, BR-1), UXD-006 §5 and ARCH-006 D-1 all expect a set or exercise to be removable
+    in a current workout, which is a new workout. Only the code is missing it. The Plan already gives TC-2.8.2 to TASK-23
+    in the app components, and its definition of done makes it pass. So no artifact needs a new version. Rejected: Rewriting
+    TC-2.8.2 to start from an edited saved workout breaks the case: a saved workout is never current under CP-006/BR-1, so
+    no rest would run. A Plan change that moves the control to another task is a bigger change than needed: TASK-23 already
+    has the case, the components and the definition of done.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1110
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-35
+  at: '2026-12-29T08:15:51Z'
+  kind: gate_approval
+  subject: FLC-102 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the Fast lane rules (conventions §Fast
+    lane 1–7), the template and the Gates table, and its change (git diff origin/epic/BRF-006...HEAD) as the review agent
+    would. Type maintenance fits: one Mocha timeout of the ui test runner, no behaviour, artifact, case, data or assertion
+    change. Every eligibility check holds. The diff touches only tests/acceptance/build.gradle.kts (COMP-11, AI review, not
+    review: human) besides the record, and does exactly what task.change says: timeout 10000 → 30000 and the comment above
+    it replaced by the answer''s text; pingTimeout and browserNoActivityTimeout unchanged. It resolves PLAN-006/Q-TASK-22-1
+    with the human''s option A. No cost, account, secret, identity or data concern. Approve.'
+  link: sdlc/reviews/gates/FLC-102-v1-r1.yaml
+  status: confirmed
+  task: TASK-22
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-36
+  at: '2026-12-29T08:26:25Z'
+  kind: flc_done
+  subject: FLC-102
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is the one
+    setting and its comment in tests/acceptance/build.gradle.kts; The generated compose-resources.js of the ui tests sets
+    client.mocha.timeout to 30000, pingTimeout to 60000 and browserNoActivityTimeout to 120000; On epic/BRF-006 without TASK-22''s
+    work, the same ui tests pass and fail as before the change, and check_cases.py on PLAN-006 (level ui) passes; ktlintCheck
+    and the sdlc validators pass; In this change request''s pr-pipeline, the job "Acceptance tests (compile all levels, helper,
+    ui)" passes; After the merge, TASK-22''s agent re-runs the pull-request pipeline on its unchanged commit f89c2edf: TC-2.6.1
+    and TC-2.8.3 pass, or their failure messages from the JUnit XML go in a new question and the limit is not raised again;
+    Q-TASK-22-1 is closed on PLAN-006/TASK-22''s change request (#1114) as resolved by FLC-102'
+  link: '#1117 merged (5cc65ee)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-37
+  at: '2026-12-29T08:57:53Z'
+  kind: decision
+  subject: PLAN-006/TASK-22
+  text: 'Q-TASK-22-1: - **Q-TASK-22-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): Should the ui-test limit
+    in `tests/acceptance/build.gradle.kts:238` be raised from `timeout: 10000` to `30000`, with the comment above it updated?
+    - **Option A (recommended):** raise it to 30000 ms. This is the same kind of change as FLC-010. TC-2.6.1 and TC-2.8.3
+    then have about 3 times their local time. It changes no test and no assertion. - **Option B:** leave the limit and shorten
+    the cases. That means changing how `moveClock` or the tests advance time, which is test code, so it would need a Test
+    design change. I — decided: Option A, through a fast-lane change (FLC) for COMP-11. In tests/acceptance/build.gradle.kts,
+    in the generated compose-resources.js Karma configuration, change `config.client.mocha = Object.assign(config.client.mocha
+    || {}, { timeout: 10000 });` to `{ timeout: 30000 }`. Replace the comment above it with: "Each ui test gets 30 s instead
+    of Mocha''s 2 s default: TC-4.10.1''s Given adds 40 exercises through the screen (FLC-010), and TC-2.6.1 (230 s of test
+    clock) and TC-2.8.3 (50 sets) of TST-006 take 6 to 9 s on a fast machine (FLC-<new id>)." Change nothing else: pingTimeout
+    stays 60000 and browserNoActivityTimeout stays 120000, which is above 30 s. Change no test, case data, assertion or moveClock.
+    Once the FLC is done, TASK-22''s agent re-runs the pull-request pipeline on its unchanged commit f89c2edf. If TC-2.6.1
+    or TC-2.8.3 still fails, it reads their failure messages from the JUnit XML and reports them as a new question. It does
+    not raise the limit again.. Why: No approved case or NFR sets a speed for ui tests. The Mocha limit is a harness setting,
+    so raising it makes no case easier to pass. The same change was made before, in FLC-010 (10 s) and FLC-101 (Karma''s no-activity
+    limit, 120 s). The local timings (8.8 s and about 6.5 s against a 10 s limit) and the base-commit comparison both point
+    to the limit, not to the task''s code. It is a one-line change that can be undone. Rejected: Option B (shorten the cases
+    or change how moveClock advances time) changes acceptance-test code and needs a new Test design version. That is a bigger
+    change, and it fixes a limit no case depends on. Leaving everything as it is keeps the task blocked on a limit that isn''t
+    part of any approved case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1114
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-38
+  at: '2026-12-29T10:05:08Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-23
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1122
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-39
+  at: '2026-12-29T12:51:24Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-25
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestRowScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1126
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-40
+  at: '2026-12-29T12:51:24Z'
+  kind: clash
+  subject: BRF-006
+  text: BRF-006 and main now change the same lines in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt
+  link: null
+  status: noted
+- id: D-41
+  at: '2026-12-29T18:08:29Z'
+  kind: gate_approval
+  subject: FLC-104 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, because the change touches an existing acceptance
+    test''s support code. I checked the record against conventions Fast lane rules 1-6 and the template, and its change (git
+    diff origin/epic/BRF-006...HEAD) as the review agent would. The diff is the record plus RestRow.kt of the Android black-box
+    tests (acceptance_tests, not acceptance_support, no review: human component). It does items 1-4 of the record''s change
+    and nothing else. I compared it with TST-006/TC-2.2.2 (given, when, then 2:40 ± 5 s) and with the old reader. The old
+    paths stay in place. The new path reads a whole-text "m:ss" only next to the "Rest, time left" name. Dropping the kept
+    screen makes each look fresher. Nothing in RestComeBackBlackboxE2eTest.kt (data, steps, assertAbout 160/150 ± 5) changes.
+    The test checks no less than its case, and in timing it checks more strictly. No cost, account, secret, stored data, production
+    or approved Brief/CP/UXD change, so nothing needs a human.'
+  link: sdlc/reviews/gates/FLC-104-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-22
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-42
+  at: '2026-12-29T18:20:15Z'
+  kind: flc_done
+  subject: FLC-104
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is RestRow.kt
+    only; no test, data, assertion or tolerance changes; Both TC-2.2.2 tests of RestComeBackBlackboxE2eTest failed before
+    the change and pass after it, on the local emulator against the local stand-in; ktlintCheck and the sdlc validators pass;
+    On epic/BRF-006 with this change, the local tests that sdlc/run starts for TASK-22 report no failure of TC-2.2.2; Q-TASK-22-901
+    is closed on PLAN-006/TASK-22''s change request (#1114) as resolved by FLC-104'
+  link: '#1133 merged (f00d36e)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-43
+  at: '2026-12-29T18:59:53Z'
+  kind: gate_approval
+  subject: FLC-105 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1–7 and the fastlane@3
+    Musts, and judged its change (git diff origin/epic/BRF-006...HEAD) the way the reviewer card asks. Type bug fits: CP-006
+    §2 says "Leaving a field" includes "closing the keyboard", and US-2.AC-1 starts the rest when the user leaves the field.
+    The app left the field only on the "Done" key. TC-3.6.2''s Android row is the case that fails before the fix, so no case
+    is missing and the PM''s approval is not needed. Every eligibility check holds. The diff touches only Controls.kt, KeyboardClosing.kt
+    (new) and KeyboardClosingTest.kt (new), all inside COMP-2/COMP-3, and does what `change` says and nothing more. No acceptance
+    test, text or layout changes. There is no cost, account, secret, identity or data change. I ran ktlintCheck, the 4 tests
+    of KeyboardClosingTest and the wasmJs and iOS-simulator compiles here: all passed. Approved.'
+  link: sdlc/reviews/gates/FLC-105-v1-r1.yaml
+  status: confirmed
+  task: TASK-23
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-44
+  at: '2026-12-29T19:14:20Z'
+  kind: flc_done
+  subject: FLC-105
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is Controls.kt,
+    KeyboardClosing.kt and KeyboardClosingTest.kt; no acceptance test changes; The Android test of TC-3.6.2 in RestComeBackBlackboxE2eTest
+    failed before the change and passes after it, on the local emulator against the local stand-in; both TC-2.2.2 tests still
+    pass; KeyboardClosingTest and the app''s other tests pass; the ui level has no failure that it doesn''t have without the
+    change; ktlintCheck and the sdlc validators pass; On epic/BRF-006 with this change, the local tests that sdlc/run starts
+    for TASK-23 report no failure of TC-3.6.2, or one for another reason than a rest that didn''t start; Q-TASK-23-901 is
+    closed on PLAN-006/TASK-23''s change request (#1122) as resolved by FLC-105'
+  link: '#1135 merged (65f184c)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-45
+  at: '2026-12-29T21:19:17Z'
+  kind: sync
+  subject: BRF-006
+  text: main was brought into epic/BRF-006; git could not do it alone, so an agent changed app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/RestComeBackE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt; a reviewer found nothing
+    lost
+  link: https://github.com/tbgardner/fitness-tracker/pull/1131
+  status: confirmed
+  risk: merge conflict
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-46
+  at: '2026-12-29T21:19:17Z'
+  kind: dev_tests
+  subject: PLAN-006/MS-2
+  text: 'MS-2 on dev: no result: TC-1.1.1, TC-1.2.1, TC-1.2.2, TC-1.2.3, TC-1.3.1, TC-1.3.2, TC-1.4.1, TC-1.5.1, TC-1.5.2,
+    TC-1.6.1, TC-2.1.1, TC-2.2.1, TC-2.3.1, TC-2.4.1, TC-2.5.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1, TC-2.8.2, TC-2.8.3,
+    TC-3.1.1, TC-3.1.2, TC-3.2.1, TC-3.3.1, TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.5.1, TC-3.6.1, TC-6.1.1, TC-6.2.1, TC-6.3.1,
+    TC-6.3.2, TC-6.4.1, TC-6.5.1, TC-6.6.1, TC-6.6.2, TC-6.7.1, TC-6.8.1, TC-6.9.1. Fixed on the way: FLC-104, FLC-105'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52599475373
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-47
+  at: '2026-12-29T22:39:50Z'
+  kind: decision
+  subject: PLAN-006/TASK-30
+  text: (standing answer) SA-7 — `BottomStrip` in `ui/Controls.kt`, a frame slot under any `BottomBar`
+  link: https://github.com/tbgardner/fitness-tracker/pull/1141
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-48
+  at: '2026-12-30T04:01:01Z'
+  kind: gate_approval
+  subject: FLC-121 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the Fast lane rules 1-7, the template''s
+    fields and eligibility, and its change in `git diff origin/epic/BRF-006...HEAD`. The record is a maintenance change. It
+    resolves PLAN-006/Q-TASK-35-2, and the product owner approved the 90 s limit. The diff touches only the record and tests/acceptance/build.gradle.kts.
+    That file belongs to COMP-11, which has no `review: human`. The diff makes exactly the two edits task.change describes:
+    the Mocha timeout goes from 30000 to 90000, and the comment is the given text on three lines. pingTimeout (60000) and
+    browserNoActivityTimeout (120000) are unchanged, and 120 s stays above 90 s. No test, data or assertion changes. A longer
+    runner time limit checks nothing less than any approved case. There is no cost, account, secret or platform setting. The
+    approval checklist is empty. Outcome: approve.'
+  link: sdlc/reviews/gates/FLC-121-v1-r1.yaml
+  status: confirmed
+  task: TASK-35
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-49
+  at: '2026-12-30T04:09:56Z'
+  kind: flc_done
+  subject: FLC-121
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is the one
+    setting and its comment in tests/acceptance/build.gradle.kts; The generated compose-resources.js of the ui tests sets
+    client.mocha.timeout to 90000, pingTimeout to 60000 and browserNoActivityTimeout to 120000; On epic/BRF-006 without TASK-35''s
+    work, the same ui tests pass and fail as before the change, and the acceptance gate (level ui) passes; With TASK-35''s
+    work, all 11 tests of SetTimesUiTest pass; ktlintCheck and the sdlc validators pass; In this change request''s pr-pipeline,
+    the job "Acceptance tests (compile all levels, helper, ui)" passes; After the merge, TASK-35 re-runs the pull-request
+    pipeline: TC-7.1.1 passes, or fails for another reason than the time limit; Q-TASK-35-2 is closed on PLAN-006/TASK-35''s
+    change request (#1144) as resolved by FLC-121'
+  link: '#1145 merged (d4cb48f)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-50
+  at: '2026-12-30T04:39:12Z'
+  kind: decision
+  subject: PLAN-006/TASK-35
+  text: '(standing answer) SA-7: the time line uses the 14 sp `small` style in `textSecondary`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1144
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-51
+  at: '2026-12-30T04:39:12Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-35
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetTimeScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1144
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-52
+  at: '2026-12-30T04:39:12Z'
+  kind: decision
+  subject: PLAN-006/TASK-35
+  text: 'Q-TASK-35-2: - **Q-TASK-35-2** (status: open, blocking: yes, needs_change_in: [COMP-11]): TC-7.1.1 needs more than
+    the 30 s that Mocha gives each ui test. - **Option A (recommended):** a fast-lane change in `tests/acceptance/build.gradle.kts`
+    that changes the line `config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 30000 })` to `timeout:
+    90000`. Its comment above should say 90 s and name TC-7.1.1 of TST-006, which moves the test clock by 6 min 50 s and draws
+    every frame. Karma''s `browserNoActivityTimeout` of 120 s stays above it. - **Option B:** leave it at 30 s. TC-7.1.1 then
+    keeps — decided: Make a fast-lane change in COMP-11 to tests/acceptance/build.gradle.kts. On line 240, change `config.client.mocha
+    = Object.assign(config.client.mocha || {}, { timeout: 30000 });` to `timeout: 90000`. Rewrite the comment on lines 238-239
+    to say each ui test gets 90 s instead of Mocha''s 2 s default. Keep the reasons it already gives (TC-4.10.1 and FLC-010;
+    TC-2.6.1 and TC-2.8.3 of TST-006, FLC-102). Add TC-7.1.1 of TST-006 as the reason for 90 s: it moves the test clock by
+    6 min 50 s and the clock draws every frame. Leave pingTimeout (60 s) and browserNoActivityTimeout (120 s, line 246) unchanged;
+    120 s stays above 90 s. The patch is commit fe5555de on task/PLAN-006-TASK-35 (''Give each ui test 90 s instead of 30
+    s''), which e4894f9a reverted. After the change is merged, TASK-35 closes Q-TASK-35-2 as ''resolved by FLC-NNN'' and re-runs
+    the pipeline. TASK-35 changes no file of its own for this.. Why: TC-7.1.1 is stopped by the runner''s 30 s limit before
+    its checks run; it does not fail a check. With 90 s, all 11 SetTimesUiTest cases pass locally. The Mocha limit is a runner
+    setting that no approved case or rule sets, so raising it doesn''t make TC-7.1.1 check less. FLC-101 and FLC-102 already
+    raised these timeouts for the same kind of slow case. Rejected: Option B (keep 30 s): TC-7.1.1 keeps failing, so TASK-35
+    can''t meet its definition of done. Making the test or its data quicker was not offered and would change an acceptance
+    test beyond its approved case. TASK-35 can''t make the change itself because the build file belongs to COMP-11.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1144
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-53
+  at: '2026-12-30T05:25:48Z'
+  kind: gate_approval
+  subject: FLC-122 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked FLC-122 v1 against conventions Fast lane rules 1-7, the
+    fastlane card''s Musts and its change (git diff origin/epic/BRF-006...HEAD). The type is maintenance. Every eligibility
+    check holds: only one pipeline step in COMP-11 changes, size S, with no artifact, case, assertion or behaviour change.
+    The diff changes only the record and the "Unit tests" step of job kotlin-unit plus its comment in .github/workflows/pr-pipeline.yml,
+    as `change` says line by line. The condition on the file''s presence is how the record accepts both states, as the card
+    requires, and origin says so. At fcccc4ea the class is io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest under
+    app/src/androidUnitTest, with 13 tests and no Robolectric, so the filter matches it. No cost, account, secret, identity
+    or data concern. Approve.'
+  link: sdlc/reviews/gates/FLC-122-v1-r1.yaml
+  status: confirmed
+  task: TASK-31
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-54
+  at: '2026-12-30T05:34:13Z'
+  kind: flc_done
+  subject: FLC-122
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is that
+    one step and its comment in .github/workflows/pr-pipeline.yml; On epic/BRF-006 without TASK-31''s work, the step runs
+    the same five tasks as before and passes; With TASK-31''s work, the step also runs :app:testDebugUnitTest with only AndroidRestAlertTest
+    (13 tests at fcccc4ea), and passes; The sdlc validators pass; In this change request''s pr-pipeline, the job "Kotlin unit
+    tests (JVM, Android, wasmJs, backend)" passes; After the merge, TASK-31''s pull-request pipeline runs AndroidRestAlertTest:
+    its result is in the artifact test-results-kotlin-unit; Q-TASK-31-1 is closed on PLAN-006/TASK-31''s change request as
+    resolved by FLC-122'
+  link: '#1150 merged (3c44719)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-55
+  at: '2026-12-30T06:14:23Z'
+  kind: decision
+  subject: PLAN-006/TASK-31
+  text: '(agent) SA-7 choices inside the task: notification small icon `ic_launcher_monochrome`; one 300 ms vibration; `setWindow`
+    length 10 minutes; `AppOnScreen` set in `MainActivity.onResume` and `onPause`; optional `restAlert` and `openWorkoutRequest`
+    parameters on `MobileApp` and `App`, defaulting to none; a tap with no unfinished workout opens nothing.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1152
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-56
+  at: '2026-12-30T06:14:23Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-31
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1152
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-57
+  at: '2026-12-30T06:14:23Z'
+  kind: decision
+  subject: PLAN-006/TASK-31
+  text: 'Q-TASK-31-1: - **Q-TASK-31-1** (status: open, blocking: no, needs_change_in: [COMP-11]): `.github/workflows/pr-pipeline.yml`
+    runs no Android unit tests, because `:app:testDebugUnitTest` fails on the Compose UI tests in `commonTest`, which need
+    Robolectric. So the Android 8/12/13/14 tests in `androidUnitTest` don''t run in the pipeline. - **Recommended:** a fast-lane
+    change that adds `:app:testDebugUnitTest --tests ''io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest''` to the
+    "Unit tests" step. - **Other option:** accept that these tests run only locally. - I can''t decide it here: it changes
+    what the p — decided: Do it as a fast-lane change in COMP-11 (.github/workflows/pr-pipeline.yml). In job `kotlin-unit`,
+    step "Unit tests (shared on JVM, Android and wasmJs; app on wasmJs; backend)", add to the end of the `run` command: `:app:testDebugUnitTest
+    --tests ''io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest''`. Filter by that class name, not by package, so
+    the Robolectric-dependent Compose tests in app/src/commonTest stay out. Extend the FLC-012 comment above the step: only
+    this class of :app:testDebugUnitTest runs here, because it needs no Robolectric (Q-TASK-31-1). Rename the step to say
+    "app on wasmJs and Android (rest alert)". TASK-31 changes nothing in its own paths for this. Its DoD item "The pull-request
+    pipeline is green" counts once that FLC is merged and the pipeline passes with the new tests.. Why: TASK-31''s DoD requires
+    tests that cover Android 8, 12, 13 and 14. Without this change they never run in the pipeline. The class is plain JVM
+    (a fake AlertPlatform), so the filtered run avoids the Robolectric problem that led FLC-012 to leave :app:testDebugUnitTest
+    out. The change adds a check, costs nothing and is easy to undo. Rejected: Running the tests only locally: then the pipeline
+    never checks the Android version rules in the DoD, and a later change could break them unnoticed. Running all of :app:testDebugUnitTest,
+    or filtering by package: either would pull in the Compose UI tests that need Robolectric and turn the pipeline red. Adding
+    Robolectric to the app: a bigger change than this question needs.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1152
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-58
+  at: '2026-12-30T06:37:15Z'
+  kind: gate_approval
+  subject: FLC-123 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against conventions Fast lane rules 1-7 and
+    the template, and its change against `git diff origin/epic/BRF-006...HEAD`. The record is a valid `maintenance` change.
+    It is eligible on every count: it changes only one pipeline step (COMP-11) and one branch of a private test fake (COMP-2),
+    with no behaviour, API, data, case or artifact change. The diff matches `task.change` exactly. It stays in the paths of
+    COMP-11 (`.github/**`) and COMP-2 (`app/src/commonTest/**`), and neither component has `review: human`. The step follows
+    the human''s answer to Q-TASK-32-1, plus a disclosed `if:` guard that keeps it from failing before TASK-32''s file exists.
+    The fake fix follows the answer to Q-TASK-32-2, and lines 57-70 keep every assertion. There is no cost, account, secret,
+    identity, permission or data change. Verdict: approve.'
+  link: sdlc/reviews/gates/FLC-123-v1-r1.yaml
+  status: confirmed
+  task: TASK-32
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-59
+  at: '2026-12-30T06:48:17Z'
+  kind: flc_done
+  subject: FLC-123
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is that
+    one step with its comment, and that one branch of the fake with its comment; No assertion of ExercisePickerFlowTest.kt
+    changes; On epic/BRF-006 without TASK-32''s work, :app:wasmJsBrowserTest passes, and the new step is skipped; With TASK-32''s
+    work, ./gradlew :app:iosSimulatorArm64Test passes without a filter, ExercisePickerFlowTest (12 tests) and IosRestAlertTest
+    among them; ktlintCheck and the sdlc validators pass; After the merge, TASK-32''s branch takes in the protected branch
+    and its pipeline is started by hand (workflow_dispatch): the job "Kotlin (iOS)" is green and its step "Unit tests (app
+    rest alert on the iOS simulator)" ran; Q-TASK-32-1 and Q-TASK-32-2 are closed on PLAN-006/TASK-32''s change request as
+    resolved by FLC-123'
+  link: '#1155 merged (ebbf7f1)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-60
+  at: '2026-12-30T07:26:07Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-32
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1154
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-61
+  at: '2026-12-30T07:26:07Z'
+  kind: decision
+  subject: PLAN-006/TASK-32
+  text: 'Q-TASK-32-1: - **Q-TASK-32-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): the `ios` job of `.github/workflows/pr-pipeline.yml`
+    doesn''t run the iOS tests of `:app`, and the file belongs to COMP-11. - Option A (recommended): a fast-lane change adds
+    `./gradlew :app:iosSimulatorArm64Test --tests ''*IosRestAlertTest''` before "Build the iOS app framework", and the `ios`
+    job is then run by hand on this branch. - Option B: leave the tests proven only by a local run (DoD items 1 and 3 then
+    rest on the author''s run). — decided: Option A. A fast-lane change in COMP-11 edits .github/workflows/pr-pipeline.yml,
+    job `ios`. It adds a step right after "Unit tests (shared on the iOS simulator)" and before "Build the iOS app framework":
+    `- name: Unit tests (app rest alert on the iOS simulator)` with `run: ./gradlew :app:iosSimulatorArm64Test --tests ''*IosRestAlertTest''`.
+    Keep the `--tests` filter until Q-TASK-32-2''s fix is merged. Change nothing else in the job: its `if:` stays as FLC-035
+    set it. After the change is merged, merge the protected branch into task/PLAN-006-TASK-32 and start the pipeline by hand
+    (workflow_dispatch) on that branch. DoD item 3 is met when the `ios` job of that run is green.. Why: The Plan''s done-list
+    asks for a hand-started iOS run that proves the tests. Without this step, that run would pass without running any of them.
+    It adds no cost: macOS runs already happen only by hand under FLC-035. The filter keeps the unrelated ExercisePickerFlowTest
+    failure from turning the job red. Rejected: Option B (rely on the author''s local run) would leave DoD items 1 and 3 unproven
+    in CI and weaken the done-list. Running all of :app:iosSimulatorArm64Test without a filter would fail on Q-TASK-32-2''s
+    test, for a reason this task doesn''t own.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1154
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-62
+  at: '2026-12-30T07:26:07Z'
+  kind: decision
+  subject: PLAN-006/TASK-32
+  text: 'Q-TASK-32-2: - **Q-TASK-32-2** (status: open, blocking: no, needs_change_in: [COMP-2]): `ExercisePickerFlowTest.aCreatedExerciseIsListedAtOnceUnderTheNameTheApiSaved`
+    fails on the iOS simulator (expected 1, got 2). Should a fast-lane change fix it, or exclude it on iOS? — decided: Fix
+    it; don''t exclude it. A separate fast-lane change in COMP-2 finds why the create-exercise flow reads the exercise list
+    twice on iOS (api.lists == 2) and fixes the code so the created exercise is added to the list without reading it again,
+    as the test expects. Change no assertion of app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/ExercisePickerFlowTest.kt:57-70.
+    If the second read comes only from the test''s own fake or its setup, the fix goes there instead, still without weakening
+    the assertion. Once it is merged, the `--tests ''*IosRestAlertTest''` filter from Q-TASK-32-1 may be dropped so the `ios`
+    job runs all of :app''s iOS tests. TASK-32 doesn''t wait for this fix.. Why: The test checks behaviour that SPEC-001 describes:
+    the list is not read again after a create. Excluding it on iOS would make the test check less than it does now, which
+    is not allowed. Fixing it is the change that keeps the test whole. Rejected: Excluding the test on iOS weakens an existing
+    check, and on the very platform where it found a difference. Leaving it as it is keeps :app''s full iOS test run out of
+    the pipeline for good.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1154
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-63
+  at: '2026-12-30T09:36:24Z'
+  kind: gate_approval
+  subject: FLC-124 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer (the change touches an existing acceptance
+    test). Checked FLC-124 v1 against conventions Fast lane 1-6, the fastlane card and its change (git diff origin/epic/BRF-006...HEAD:
+    the record and RestAlertBlackboxE2eTest.kt only, inside acceptance_tests'' paths; no acceptance_support file, no app code,
+    no component with review: human). Compared with TST-006 TC-5.1.2 and TC-5.2.1 and with what the test checked before: every
+    check stays (one alert, none more after 3 s, "Rest over", "Back Squat", the workout that opens, the alert gone), and one
+    is added (the case''s state is reached while the rest still runs), so it checks more, not less. The rest still starts
+    by leaving the set 2 weight field: the app''s weight fields use leaveOnDone = true (LogWorkoutScreen.kt:968, 982), and
+    LabelledField clears focus when the keyboard closes (Controls.kt:380, KeyboardClosing.kt), as CP-006 §2 says. No security,
+    stored-data or cost effect. Approve.'
+  link: sdlc/reviews/gates/FLC-124-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-31
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-64
+  at: '2026-12-30T09:47:59Z'
+  kind: flc_done
+  subject: FLC-124
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is RestAlertBlackboxE2eTest.kt
+    only; no check is removed or loosened, and one is added; All five tests of RestAlertBlackboxE2eTest pass on the local
+    emulator against the local stand-in; ktlintCheck and the sdlc validators pass; In the first run of the dev tests on epic/BRF-006
+    with this change, TC-5.1.2 and TC-5.2.1 pass, or fail for another reason than a rest that ended before the app was left;
+    Q-TASK-31-901 is closed on PLAN-006/TASK-31''s change request (#1152) as resolved by FLC-124'
+  link: '#1159 merged (c5196a2)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-65
+  at: '2026-12-30T11:40:22Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-36
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1162
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-66
+  at: '2026-12-30T11:40:22Z'
+  kind: dev_tests
+  subject: PLAN-006/MS-3
+  text: 'MS-3 on dev: no result: TC-4.1.1, TC-4.1.2, TC-4.2.1, TC-4.3.1, TC-4.4.1, TC-4.5.1, TC-5.1.3, TC-5.2.2, TC-5.3.1,
+    TC-5.3.2, TC-5.3.3, TC-5.4.1, TC-5.4.2. Fixed on the way: FLC-124'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52728647635
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-67
+  at: '2026-12-30T13:16:03Z'
+  kind: dev_tests
+  subject: PLAN-006/MS-4
+  text: 'MS-4 on dev: no result: TC-5.1.3, TC-7.1.1, TC-7.1.3, TC-7.2.1, TC-7.3.1, TC-7.3.2, TC-7.4.1, TC-7.5.1, TC-7.6.1,
+    TC-8.1.1, TC-8.1.2, TC-8.2.1, TC-8.3.2, TC-8.3.3'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52746471003
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-68
+  at: '2026-12-30T13:16:03Z'
+  kind: dev_tests
+  subject: PLAN-006/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52746471003
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-69
+  at: '2026-12-30T13:16:03Z'
+  kind: dev_tests
+  subject: PLAN-006/MS-2
+  text: 'MS-2 on dev: no result: TC-1.1.1, TC-1.2.1, TC-1.2.2, TC-1.2.3, TC-1.3.1, TC-1.3.2, TC-1.4.1, TC-1.5.1, TC-1.5.2,
+    TC-1.6.1, TC-2.1.1, TC-2.2.1, TC-2.3.1, TC-2.4.1, TC-2.5.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1, TC-2.8.2, TC-2.8.3,
+    TC-3.1.1, TC-3.1.2, TC-3.2.1, TC-3.3.1, TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.5.1, TC-3.6.1, TC-6.1.1, TC-6.2.1, TC-6.3.1,
+    TC-6.3.2, TC-6.4.1, TC-6.5.1, TC-6.6.1, TC-6.6.2, TC-6.7.1, TC-6.8.1, TC-6.9.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52746471003
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'
+- id: D-70
+  at: '2026-12-30T13:16:03Z'
+  kind: dev_tests
+  subject: PLAN-006/MS-3
+  text: 'MS-3 on dev: no result: TC-4.1.1, TC-4.1.2, TC-4.2.1, TC-4.3.1, TC-4.4.1, TC-4.5.1, TC-5.1.3, TC-5.2.2, TC-5.3.1,
+    TC-5.3.2, TC-5.3.3, TC-5.4.1, TC-5.4.2'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52746471003
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-30T16:30:33Z'

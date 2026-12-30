@@ -1,0 +1,115 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-006/TASK-22
+change_request: "pull request #1114"
+commit: "474c37cdcb341d31f5cb4cfb838fe01a69f323ca"
+round: 1
+date: 2026-12-29
+packet: "a49aab9704371013d2853b4655f8a535e984b4924e1485f4834d2a21d76141af"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass              # diff touches only app/src/commonMain/** and app/src/commonTest/** (COMP-2, COMP-3); no file under tests/acceptance changed
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-1.AC-5
+      verdict: met
+      evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:170 (finishSetAndStartRest: start only when finishSet marked the set and the timer is on)", "WorkoutDraft.kt:186 (a set already finished is left as it is)", "RestTimerSwitchUiTest tst_006_tc_1_5_1, tst_006_tc_1_5_2"]
+    - id: CP-006/US-2.AC-1
+      verdict: met
+      evidence: ["LogWorkoutScreen.kt:492 (onLeaveSet)", "LogWorkoutScreen.kt:189 (screen left: finishAllSets)", "ui/Controls.kt:371 (Done clears focus)", "RestStartsByItselfUiTest tst_006_tc_2_1_1 (3 ways)"]
+    - id: CP-006/US-2.AC-2
+      verdict: met
+      evidence: ["LogWorkoutScreen.kt:197 (OnAppBackground: finishAllSets)", "RestStartsByItselfUiTest tst_006_tc_2_2_1", "RestComeBackBlackboxE2eTest tst_006_tc_2_2_2_* (post-deployment job)"]
+    - id: CP-006/US-2.AC-3
+      verdict: met
+      evidence: ["WorkoutDraft.kt:187 (set.finished returns false, so no start)", "RestStartsByItselfUiTest tst_006_tc_2_3_1 (set 1, set 2)"]
+    - id: CP-006/US-2.AC-4
+      verdict: met
+      evidence: ["WorkoutDraft.kt:186 (a bodyweight set is complete with reps; finished once)", "RestStartsByItselfUiTest tst_006_tc_2_4_1"]
+    - id: CP-006/US-2.AC-5
+      verdict: met
+      evidence: ["WorkoutDraft.kt:187 (!set.isComplete returns false)", "RestStartsByItselfUiTest tst_006_tc_2_5_1 (both examples)"]
+    - id: CP-006/US-2.AC-6
+      verdict: met
+      evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:150-155 (new rest replaces current; alert.schedule replaces the earlier one)", "RestStartsByItselfUiTest tst_006_tc_2_6_1", "RestKeeperRestTest a new rest replaces the old one and its alert"]
+    - id: CP-006/US-2.AC-8
+      verdict: met
+      evidence: ["This task's part is set 50 (TC-2.8.3); save, discard and log out (TC-2.8.1) are TASK-24 per PLAN-006", "LogWorkoutScreen.kt:492-493 (rest started before addNextSet, independent of it)", "RestStartsByItselfUiTest tst_006_tc_2_8_3"]
+    - id: CP-006/US-6.AC-3
+      verdict: met
+      evidence: ["RestKeeper.kt:151 (startRest with restTimeOf(exerciseId), the own time)", "RestTimeOfEachExerciseUiTest tst_006_tc_6_3_1"]
+    - id: CP-006/US-6.AC-6
+      verdict: met
+      evidence: ["RestKeeper.kt:151 (rest time read from pending over copy, no server call)", "RestTimeOfEachExerciseUiTest tst_006_tc_6_6_1"]
+    - id: CP-006/US-6.AC-8
+      verdict: met
+      evidence: ["RestKeeper.kt:150 (rest time read only at start; the running Rest keeps its endsAt)", "RestTimeOfEachExerciseUiTest tst_006_tc_6_8_1"]
+  test_cases:
+    - { id: TC-1.5.1, verdict: proven, evidence: ["RestTimerSwitchUiTest tst_006_tc_1_5_1 turning the rest timer on starts no rest, the next finished set starts one and only it has a set time (ui; job: acceptance ui)"] }
+    - { id: TC-1.5.2, verdict: proven, evidence: ["RestTimerSwitchUiTest tst_006_tc_1_5_2 correcting set 1 right after turning the rest timer on starts no rest and gives it no set time"] }
+    - { id: TC-2.1.1, verdict: proven, evidence: ["RestStartsByItselfUiTest tst_006_tc_2_1_1 (moves to reps of set 2; closes the keyboard; opens PRs)"] }
+    - { id: TC-2.2.1, verdict: proven, evidence: ["RestStartsByItselfUiTest tst_006_tc_2_2_1 the rest starts when the app goes to the background, with the cursor still in the weight field"] }
+    - { id: TC-2.2.2, verdict: proven, evidence: ["RestComeBackBlackboxE2eTest tst_006_tc_2_2_2_afterTheUserLocksThePhone... and ..._afterTheUserOpensAnotherApp... (e2e, post-deployment job); code path LogWorkoutScreen.kt:197"] }
+    - { id: TC-2.3.1, verdict: proven, evidence: ["RestStartsByItselfUiTest tst_006_tc_2_3_1 (set 1, set 2)"] }
+    - { id: TC-2.4.1, verdict: proven, evidence: ["RestStartsByItselfUiTest tst_006_tc_2_4_1 Pull-Up starts its rest at the reps and entering the added weight does not start it again"] }
+    - { id: TC-2.5.1, verdict: proven, evidence: ["RestStartsByItselfUiTest tst_006_tc_2_5_1 5 reps and no weight; 0 reps and a weight of 100"] }
+    - { id: TC-2.6.1, verdict: proven, evidence: ["RestStartsByItselfUiTest tst_006_tc_2_6_1 a set of Dumbbell Fly replaces the rest of Back Squat and only one rest alert comes, for Dumbbell Fly (30 s limit of FLC-102)"] }
+    - { id: TC-2.8.3, verdict: proven, evidence: ["RestStartsByItselfUiTest tst_006_tc_2_8_3 finishing set 50 starts a rest though no further set appears (30 s limit of FLC-102)"] }
+    - { id: TC-6.3.1, verdict: proven, evidence: ["RestTimeOfEachExerciseUiTest tst_006_tc_6_3_1"] }
+    - { id: TC-6.6.1, verdict: proven, evidence: ["RestTimeOfEachExerciseUiTest tst_006_tc_6_6_1"] }
+    - { id: TC-6.8.1, verdict: proven, evidence: ["RestTimeOfEachExerciseUiTest tst_006_tc_6_8_1"] }
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence: ["shared/.../rest/RestRules.kt:44 (Rest: workout, exercise id and name, set number, start, end, length)", "RestKeeper.kt:153 and :242 (written to the store at every change)", "RestKeeper.kt:170 (read back at load)", "RestRow.kt:57-71 and :88 (time left = endsAt minus clock.now, rounded up; no counter)", "RestRow.kt:47-49 (row under the set with its number)"]
+    - id: D-2
+      verdict: met
+      evidence: ["LogWorkoutScreen.kt:170-176 (finish once; time and rest only with the timer on; not for a saved workout)", "LogWorkoutScreen.kt:189, :197, :492 (field left, screen left, background)"]
+    - id: CP-006/BR-2
+      verdict: met
+      evidence: ["RestKeeper.kt:150-155 (one current rest, replaced; rest time of the exercise that started it)"]
+  findings:
+    - id: F-1
+      severity: minor
+      about: "LogWorkoutScreen.kt:180 finishAllSets"
+      text: "On leaving the screen or going to the background, every complete set that isn't finished yet starts its own rest, in exercise order. Each start schedules an alert. Normally only the set with the cursor is unfinished, so the result is right. If there are more, the last set in the list wins, not the one that was being entered, and the alert is scheduled several times."
+      suggestion: "Optionally start the rest only for the last set marked in that pass, or for the set whose field has the cursor."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "ui/Controls.kt:366-371, LogWorkoutScreen.kt:905, :919"
+      text: "The reps and weight fields now show a 'Done' key that clears focus, also in saved workouts. This is how 'closes the keyboard' leaves the field (D-2) and changes nothing else."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "RestKeeper.kt:170"
+      text: "A rest read from the store is taken as it is. D-1's 'a rest found for a workout the device no longer keeps is dropped' and the 'over when the app opens' state belong to later tasks (US-3.AC-6)."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "app/src/commonTest/.../rest/RestKeeperRestTest.kt"
+      text: "These unit tests have no case ID and only add to the ui cases. They don't check the order of schedule and cancel across the two locks (alertOrder vs order); both are FIFO, so this is fine."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -40,6 +40,11 @@ class ExerciseContractTest {
     }
 
     @Test
+    fun listExercisesGivesNoRest() {
+        assertTrue("rest" !in handler().list().body.orEmpty())
+    }
+
+    @Test
     fun theCreatedExerciseMatchesTheSchemaOfStatus201() {
         document.assertMatchesSchema(create.at("/requestBody/content/application~1json/schema"), landminePress)
 

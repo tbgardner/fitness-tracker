@@ -1,0 +1,80 @@
+id: REV-TASK-18-r1
+type: review
+task: PLAN-006/TASK-18
+change_request: "pull request #1034"
+commit: "d02792d0d21861afcd6fbb070e188a996a9a3af6"
+round: 1
+date: 2026-12-28
+packet: "926002167c0bb053e7f02072843a2ff1514a98a93e91f0faa52c0a0d0a9ae1fc"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-2.2.2
+      verdict: proven
+      evidence:
+        - "RestComeBackBlackboxE2eTest.tst_006_tc_2_2_2_afterTheUserLocksThePhoneAndOpensTheAppAgain20SecondsLaterTheRestIsRunningWith240Left (example: locks the phone, phone.lock())"
+        - "RestComeBackBlackboxE2eTest.tst_006_tc_2_2_2_afterTheUserOpensAnotherAppAndOpensTheAppAgain20SecondsLaterTheRestIsRunningWith240Left (example: opens another app, phone.openOtherApp())"
+        - "Given: rest timer on through the API, Back Squat (catalogue 3:00), set 1 reps 5 and weight 100 typed, with the cursor left in the weight field (RestComeBackBlackboxE2eTest.kt:47-49)"
+        - "When: leave, then wait until start + 19 s, unlock, open from the launcher (RestComeBackBlackboxE2eTest.kt:52-56)"
+        - "Then: assertAbout(160, 5, ...), that is 2:40 ± 5 s, read from the group 'Rest, time left' of ARCH-006 §3.2 (RestComeBackBlackboxE2eTest.kt:59, RestRow.kt:17-28)"
+        - "level e2e: blackbox suite (source set e2eAndroidBlackbox), run by the post-deployment Android job"
+    - id: TC-3.6.2
+      verdict: proven
+      evidence:
+        - "Android: RestComeBackBlackboxE2eTest.tst_006_tc_3_6_2_afterTheAndroidAppIsClosed10SecondsIntoTheRestAndOpenedAgain20SecondsLaterTheRestIsRunningWith230Left. Rest of 3:00 started by leaving the weight field; app closed at +10 s (Home and the process ended, RestComeBackBlackboxE2eTest.kt:83-84); opened at +25 s, so seen at about +30 s; 'Continue workout'; assertAbout(150, 5, ...) at :91"
+        - "Web: RestComeBackE2eTest.`tst_006_tc_3_6_2 after the tab is closed 10 seconds into the rest and opened 20 seconds later the rest runs with 2 30 left`. Tab closed at +10 s, new tab at +25 s, logs in again as the TST-006 strategy says, continueWorkout, assertAbout(150, 5, ...) (RestComeBackE2eTest.kt:31-53)"
+        - "level e2e: browser against dev, and the Android blackbox suite"
+    - id: TC-5.5.1
+      verdict: not_proven
+      evidence:
+        - "Example rest 1:00 / 0:40 left: RestComeBackE2eTest.`tst_006_tc_5_5_1 after another tab for 20 seconds a rest of 1 00 shows 0 40 left and no notification was asked for or shown`. Notifications are recorded from before login; stayInOtherTab(20_000); permissionRequests == 0 and shownTitles empty; assertAbout(40, 3, ...) (RestComeBackE2eTest.kt:55-79). Matches the case (see F-2 on its timing)."
+        - "Example rest 0:15 / 'Rest over': RestComeBackE2eTest.kt:82 asserts with visitor.see('Rest over'), which is Playwright's waitFor with the default 30 s timeout (Journey.kt:268; no setDefaultTimeout in e2eBrowser). It doesn't assert the case's '± 3 seconds' (F-1)."
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-5.5.1, example rest 0:15 (tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/RestComeBackE2eTest.kt:82)"
+      text: "The 'Rest over' example checks the screen with visitor.see(RestTexts.REST_OVER). That is page.getByText(...).first().waitFor() with Playwright's default timeout of 30 s (Journey.kt:268). The case says the countdown is as shown on return, ± 3 seconds for the run, and US-5.AC-5 says it shows 'Rest over' if the rest has passed. Take a web app whose countdown stops while the tab is hidden and goes on when the tab is in front again. It shows 0:15 at return and 'Rest over' about 15 s later. That is inside the 30 s wait, so the test passes. The assertion is weaker than the case's 'then'."
+      suggestion: "Check 'Rest over' with a timeout of the case's tolerance, about 3 s from the return (for example page.getByText('Rest over').first().waitFor(WaitForOptions().setTimeout(3_000.0))). Or check at once, on return, that the group 'Rest, time left' shows no running time and 'Rest over' is shown."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-5.5.1, example rest 1:00 (RestComeBackE2eTest.kt:60-67)"
+      text: "The other cases count from the moment the rest started (sleepUntil(start + ...)). This one adds its fixed 20 s away to whatever the steps before it took: the wait for set 2, the first read, a screenshot, and opening and closing the other tab. All of that comes out of the ± 3 s. About 2 s of extra time gives 38 s left against a floor of 37, so a slow dev run may fail it for no product reason."
+      suggestion: "Keep the time startRest returns and stay in the other tab until start + 20 s (or stay for 20 s minus the time already used), as the TC-3.6.2 tests do."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "RestRow.kt:45-49 and RestJourney.kt:65-69"
+      text: "There are two copies of sleepUntil, one in each source set. The source sets don't share code, so this is acceptable. Both TC-5.5.1 tests also use the same fixed account (same caseId and email). That is fine while the browser tests run one after another, because prepareFixed empties the account's data and rest settings before each test."
+      suggestion: "none needed"
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Definition of done: Android permissions"
+      text: "Met. BlackboxApp(permissions = PhonePermission.entries.toSet()) at RestComeBackBlackboxE2eTest.kt:29 gives NOTIFICATIONS and EXACT_ALARMS through the shell after pm clear, before openFromLauncher (BlackboxApp.kt:68-80). The Journey.kt change splits closeTabAndOpenAgain into closeTab and openAppInNewTab and behaves as before. Test names use the underscore form of TST-006 and the case id, as the existing tests do (for example tst_004_tc_6_3_2_...)."
+      suggestion: "none"
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,73 @@
+id: REV-TASK-2-r1
+type: review
+task: PLAN-006/TASK-2
+change_request: "pull request #988"
+commit: "09a189b7019e139fcd4683bec0c48f87c24d75a0"
+round: 1
+date: 2026-12-28
+packet: "2c0af5498235b3674b6b116fd7bc998a107fc648a2c53f175aec1526500ed6db"
+agents:
+  author: "coder@7 (sdlc/run)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: CP-006/NFR-3
+      verdict: met
+      evidence:
+        - "contracts/theme.yaml is byte-identical to sdlc/artifacts/rest-timer/UXD-006-theme.yaml (cmp, run locally)"
+        - "contracts/sources.yaml:6 theme.yaml: UXD-006-theme.yaml"
+        - "Theme.kt diff is additions only (Theme.kt:164-191); no earlier generated value changed"
+        - "test-generate-theme.py passes locally (generate-theme: ok); generate-theme.py --check exits 0"
+  findings:
+    - id: F-1
+      severity: major
+      about: ".github/scripts/generate-theme.py:62 (REST_TIMER over.size) / Theme.kt:182"
+      text: >-
+        rest_timer.over.size (32) is generated as `val restTimerOverSize: Dp = 32.dp`. UXD-006-theme.yaml gives no unit
+        for this group. Its neighbours are `text: on_accent`, and UXD-006 §5 line 51 says the "over" row shows the words
+        "Rest over". So the more likely reading is a text size in sp, like `time.size` (40 sp), the value it stands in for.
+        The generator picked one reading without asking. If that reading is wrong, the task that builds the row gets a
+        typed Dp where it needs a TextUnit, or uses it as a box size.
+      suggestion: >-
+        Generate over.size as `sp` (TextUnit) and update the test line at test-generate-theme.py:40. If the author is
+        unsure, raise an open question for the UX design owner (options: sp text size of "Rest over" / dp size of the
+        row content) and say which one was generated.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: ".github/scripts/generate-theme.py:113 (generated header of Theme.kt)"
+      text: >-
+        The generated header still says "from UXD-004-theme.yaml". This was already there before the change and still
+        is after it. It is outside the DoD; it could name contracts/theme.yaml instead.
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: ".github/scripts/generate-theme.py:80"
+      text: >-
+        A missing value is caught only when it is None. An empty string or a wrong type (for example a string for a dp)
+        fails later with a Python error rather than a generate-theme message. This doesn't affect the current theme.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

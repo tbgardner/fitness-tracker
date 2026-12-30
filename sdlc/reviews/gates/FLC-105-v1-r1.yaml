@@ -1,0 +1,43 @@
+id: GATE-FLC-105-v1-r1
+type: gate
+artifact: FLC-105
+version: 1
+part: null
+round: 1
+date: 2026-12-29
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I checked the record against the Fast lane rules 1–7 and the fastlane@3 Musts, and judged its change (git diff origin/epic/BRF-006...HEAD)
+  the way the reviewer card asks. Type bug fits: CP-006 §2 says "Leaving a field" includes "closing the keyboard", and US-2.AC-1
+  starts the rest when the user leaves the field. The app left the field only on the "Done" key. TC-3.6.2''s Android row is
+  the case that fails before the fix, so no case is missing and the PM''s approval is not needed. Every eligibility check
+  holds. The diff touches only Controls.kt, KeyboardClosing.kt (new) and KeyboardClosingTest.kt (new), all inside COMP-2/COMP-3,
+  and does what `change` says and nothing more. No acceptance test, text or layout changes. There is no cost, account, secret,
+  identity or data change. I ran ktlintCheck, the 4 tests of KeyboardClosingTest and the wasmJs and iOS-simulator compiles
+  here: all passed. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.change 1 / KeyboardClosing.kt, WhenKeyboardCloses
+  text: 'The effect starts fresh each time a set field gets the cursor. If the keyboard ever hid for a moment and came back
+    while the cursor moved from reps to weight (some keyboards do this when the input type changes), the new field would see
+    shown → not shown and lose the cursor. On the stock keyboard both fields are numeric and the keyboard stays shown, and
+    the measured E2E runs pass. iOS and API levels other than 34 were not measured, as the record says.
+
+    '
+  fix: None needed for this record. The ui and E2E levels on more devices will show it if it happens.
+- id: G-2
+  severity: note
+  where: task.change 1 / web (COMP-3)
+  text: 'On wasmJs, WindowInsets.ime reports no keyboard, so the new effect never fires and the web keeps its current behaviour
+    (focus leaves through blur, as before). This matches "Unchanged: every other …" and the record''s scope.
+
+    '
+  fix: None.
+earlier_findings: []
+needs_human: null

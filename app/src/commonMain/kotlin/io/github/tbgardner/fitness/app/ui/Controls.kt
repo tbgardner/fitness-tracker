@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -42,9 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -59,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -106,7 +110,8 @@ fun ScreenFrame(
     content: @Composable () -> Unit,
 ) {
     val bottomBar = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
-    CompositionLocalProvider(LocalBottomBar provides bottomBar) {
+    val bottomStrip = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+    CompositionLocalProvider(LocalBottomBar provides bottomBar, LocalBottomStrip provides bottomStrip) {
         Column(
             modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier),
         ) {
@@ -128,6 +133,7 @@ fun ScreenFrame(
                 }
             }
             bottomBar.value?.invoke()
+            bottomStrip.value?.invoke()
         }
     }
 }
@@ -139,23 +145,44 @@ internal val LocalViewportHeight = compositionLocalOf { 600.dp }
 
 private val LocalBottomBar = compositionLocalOf<MutableState<(@Composable () -> Unit)?>> { mutableStateOf(null) }
 
+private val LocalBottomStrip = compositionLocalOf<MutableState<(@Composable () -> Unit)?>> { mutableStateOf(null) }
+
+/**
+ * Something that stands at the very bottom of the screen, under any [BottomBar], outside the scrolling area and without a frame of
+ * its own (PLAN-006/TASK-30: "Rest over" at the bottom of the exercise picker). It stays while a screen shown in its place sets a [BottomBar].
+ */
+@Composable
+fun BottomStrip(content: @Composable () -> Unit) {
+    val host = LocalBottomStrip.current
+    val latest = rememberUpdatedState(content)
+    DisposableEffect(host) {
+        host.value = { latest.value() }
+        onDispose { host.value = null }
+    }
+}
+
 /**
  * A bar at the bottom of the screen, outside the scrolling area (UXD-002 §3, "Save" of Create exercise): [content] is shown
  * in the frame's bar slot while this is part of the screen.
  */
 @Composable
-fun BottomBar(content: @Composable () -> Unit) {
+fun BottomBar(above: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val host = LocalBottomBar.current
     val latest = rememberUpdatedState(content)
+    val latestAbove = rememberUpdatedState(above)
     DisposableEffect(host) {
         host.value = {
-            Box(
-                modifier = Modifier.fillMaxWidth().background(
-                    AppTheme.bar,
-                ).border(1.dp, AppTheme.border).padding(horizontal = 16.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.widthIn(max = 400.dp)) { latest.value() }
+            Column {
+                // What stands over the bar, across its full width and without its padding, so that it takes no more room than its own.
+                latestAbove.value?.invoke()
+                Box(
+                    modifier = Modifier.fillMaxWidth().background(
+                        AppTheme.bar,
+                    ).border(1.dp, AppTheme.border).padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.widthIn(max = 400.dp)) { latest.value() }
+                }
             }
         }
         onDispose { host.value = null }
@@ -345,19 +372,30 @@ fun LabelledField(
     errorMessage: String? = null,
     drawCaption: Boolean = true,
     enabled: Boolean = true,
+    // Closing the keyboard, with its "Done" key or in another way, takes the cursor out of the field, which leaves it (ARCH-006 D-2).
+    leaveOnDone: Boolean = false,
 ) {
+    val focusManager = LocalFocusManager.current
+    var hasCursor by remember { mutableStateOf(false) }
+    if (leaveOnDone && hasCursor) WhenKeyboardCloses { focusManager.clearFocus() }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .onFocusChanged { hasCursor = it.isFocused }
             // Without a drawn caption (a set's fields, under column headings) the label is the field's accessibility name.
             .then(if (drawCaption) Modifier.fieldName(label) else Modifier.semantics { contentDescription = label })
             .semantics { if (errorMessage != null) error(errorMessage) },
         singleLine = true,
         textStyle = AppTheme.bodyStrong.toTextStyle(),
         cursorBrush = SolidColor(AccentColour),
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType,
+            autoCorrectEnabled = false,
+            imeAction = if (leaveOnDone) ImeAction.Done else ImeAction.Default,
+        ),
+        keyboardActions = if (leaveOnDone) KeyboardActions(onDone = { focusManager.clearFocus() }) else KeyboardActions.Default,
         visualTransformation =
         if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
         decorationBox = { input ->

@@ -115,6 +115,25 @@ process with an in-memory secret and usage count, so the page, its words and its
 - The page's content security policy gets `http://127.0.0.1:*` as a form target, since the stand-in's web app is served over http.
 - Cognito's own error pages do not exist: a bad authorize request answers 400 as plain text.
 
+## Rest timer: notifications, the lock screen, rests of 15 seconds (PLAN-006/TASK-8)
+
+Smoke tests of the harness (no case id; they use something of the test's own, never Fiare's rest alert):
+
+- **Android** (`src/e2eAndroidBlackbox`): `PhoneControl` gives the two permissions through the shell (`pm grant` for notifications,
+  `appops` for "Alarms & reminders"; a permission the app does not declare is no error, just not given), locks and unlocks the phone,
+  opens another app, and turns airplane mode on and off. `BlackboxApp(permissions = ...)` gives them right after `pm clear`, before the
+  app starts. `PhoneState` is a JUnit rule that puts the phone back after each test, also a failed one (airplane mode off, unlocked,
+  and the lock screen off again where the image had it off). `Notifications` counts, finds and taps notifications; `OwnNotification`
+  posts the test's own. "Closes Fiare" is `BlackboxApp.sendToBackgroundAndEndProcess` (never `am force-stop`, which cancels alarms).
+  Airplane mode cuts the test's way to the helper: make the helper calls first. Run: `run-android-e2e-local.sh -Pandroid.testInstrumentationRunnerArguments.class=...PhoneHarnessSmokeBlackboxE2eTest`.
+- **Browser** (`src/e2eBrowser`, `support/BrowserNotifications.kt`): `Visitor.recordNotifications()` records requests for the
+  notification permission and notifications shown; `allowNotifications()`, `stayInOtherTab(ms)`. `Notification.permission` is read
+  through the permissions API: headless Chromium keeps the former at `denied`. The app's address is `DevStack.WEB_APP_URL` only.
+- **Rest settings** (`AcceptanceHelper.setRestTime`, `setRestTimer`, op `setRestSettings`): the helper signs in as the test user and
+  calls `setRestTimer` / `setRestTime` with the user's token, in dev and in the local stand-in alike (the stand-in's gateway routes the
+  three operations of ARCH-006 §6 to COMP-6's router). `setRestTime(email, password, "back-squat", 15)` makes a rest of 0:15. They work
+  once the backend has the operations.
+
 ## What the stand-in is
 
 One JVM process, bound to `127.0.0.1` only, holding everything in memory, with no real credentials and no AWS call:

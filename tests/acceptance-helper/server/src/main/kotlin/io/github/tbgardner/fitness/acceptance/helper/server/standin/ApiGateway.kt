@@ -1,11 +1,17 @@
 package io.github.tbgardner.fitness.acceptance.helper.server.standin
 
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestKept
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestSettings
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
+import io.github.tbgardner.fitness.acceptance.helper.server.RestSettingsSetter
 import io.github.tbgardner.fitness.acceptance.helper.server.WorkoutLogger
 import io.github.tbgardner.fitness.acceptance.helper.server.toInput
 import io.github.tbgardner.fitness.backend.api.ApiResponse
 import io.github.tbgardner.fitness.backend.api.Router
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.RestSettingsDto
+import io.github.tbgardner.fitness.shared.api.RestTimeInputDto
+import io.github.tbgardner.fitness.shared.api.RestTimerInputDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import kotlinx.serialization.json.JsonObject
@@ -13,6 +19,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.util.UUID
+import kotlin.time.Clock
 
 /** The routes of DES-001.openapi.yaml, as API Gateway names them (`GET /workouts/{workoutId}`). */
 private val ROUTES = listOf(
@@ -28,6 +35,10 @@ private val ROUTES = listOf(
     "PUT /workouts/{workoutId}",
     "DELETE /workouts/{workoutId}",
     "GET /personal-records",
+    // ARCH-006 §6 (PLAN-006/TASK-8): the rest settings. The router answers them once the backend task has added them.
+    "GET /rest-settings",
+    "PUT /rest-settings/timer",
+    "PUT /rest-settings/exercises/{exerciseId}",
 )
 
 /**
@@ -44,9 +55,9 @@ class ApiGateway(private val router: Router, private val verifier: TokenVerifier
         return router.route(event(routeKey, pathParameters, query, body, claims)) { }
     }
 
-    /** Runs [routeKey] as the user whose [claims] are given; for the helper's logWorkout. */
-    fun invoke(routeKey: String, body: String, claims: JsonObject): ApiResponse =
-        router.route(event(routeKey, emptyMap(), emptyMap(), body, claims)) { }
+    /** Runs [routeKey] as the user whose [claims] are given; for the helper's logWorkout and setRestSettings. */
+    fun invoke(routeKey: String, body: String, claims: JsonObject, pathParameters: Map<String, String> = emptyMap()): ApiResponse =
+        router.route(event(routeKey, pathParameters, emptyMap(), body, claims)) { }
 
     private fun event(routeKey: String, pathParameters: Map<String, String>, query: Map<String, String>, body: String, claims: JsonObject) =
         buildJsonObject {
@@ -92,5 +103,39 @@ class StandInWorkoutLogger(private val state: StandInState, private val gateway:
         val response = gateway.invoke("POST /workouts", ApiJson.encodeToString(WorkoutInputDto.serializer(), workout.toInput()), claims)
         check(response.status == 201) { "createWorkout answered ${response.status}" }
         return ApiJson.decodeFromString(WorkoutDto.serializer(), response.body).id
+    }
+}
+
+/**
+ * setRestSettings of the acceptance helper, through the in-process API as the test user (PLAN-006/TASK-8): the user's password is
+ * checked first, then setRestTimer and setRestTime run as the user, with the change made now.
+ */
+class StandInRestSettingsSetter(private val state: StandInState, private val gateway: ApiGateway, private val tokens: TokenIssuer) :
+    RestSettingsSetter {
+    override fun set(email: String, password: String, settings: HelperRestSettings): HelperRestKept {
+        val user = state.user(email)?.takeIf { it.confirmed && it.enabled && it.password == password }
+            ?: throw IllegalStateException("sign-in failed: InvalidCredentials")
+        val claims = checkNotNull(tokens.verify(tokens.authenticationResult(user, null).string("AccessToken")!!))
+        var kept: RestSettingsDto? = null
+        settings.timerOn?.let { on ->
+            val body = ApiJson.encodeToString(RestTimerInputDto.serializer(), RestTimerInputDto(on, Clock.System.now()))
+            val response = gateway.invoke("PUT /rest-settings/timer", body, claims)
+            check(response.status == 200) { "setRestTimer answered ${response.status}" }
+            kept = ApiJson.decodeFromString(RestSettingsDto.serializer(), response.body)
+        }
+        val exerciseId = settings.exerciseId
+        val seconds = settings.seconds
+        if (exerciseId != null && seconds != null) {
+            val body = ApiJson.encodeToString(RestTimeInputDto.serializer(), RestTimeInputDto(seconds, Clock.System.now()))
+            val response = gateway.invoke("PUT /rest-settings/exercises/{exerciseId}", body, claims, mapOf("exerciseId" to exerciseId))
+            check(response.status == 200) { "setRestTime answered ${response.status}" }
+            kept = ApiJson.decodeFromString(RestSettingsDto.serializer(), response.body)
+        }
+        val answer = kept ?: run {
+            val response = gateway.invoke("GET /rest-settings", "", claims)
+            check(response.status == 200) { "getRestSettings answered ${response.status}" }
+            ApiJson.decodeFromString(RestSettingsDto.serializer(), response.body)
+        }
+        return HelperRestKept(answer.timerOn, exerciseId?.let { answer.own[it] })
     }
 }

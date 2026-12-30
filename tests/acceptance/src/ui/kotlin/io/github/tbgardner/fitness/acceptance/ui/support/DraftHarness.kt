@@ -13,11 +13,15 @@ import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
+import io.github.tbgardner.fitness.shared.api.ExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceResultDto
 import io.github.tbgardner.fitness.shared.api.ProfileDto
+import io.github.tbgardner.fitness.shared.api.RestTimeInputDto
+import io.github.tbgardner.fitness.shared.api.RestTimerInputDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
@@ -25,7 +29,9 @@ import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.github.tbgardner.fitness.shared.rest.TimerStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -79,16 +85,48 @@ object DraftUsers {
  */
 class RestartableApp(
     private val test: ComposeUiTest,
-    val store: DraftStore = InMemoryDraftStore(),
+    store: DraftStore = InMemoryDraftStore(),
     private val widthDp: Int? = null,
     private val heightDp: Int? = null,
     private val allowWide: Boolean = widthDp != null && widthDp >= WindowWidth.WIDE,
     private val device: DeviceAppearance = DeviceAppearance.Dark,
 ) {
-    private class Run(val cognito: CognitoClient, val api: FitnessApiClient, val clock: Clock, val zone: kotlinx.datetime.TimeZone)
+    private class Run(
+        val cognito: CognitoClient,
+        val api: FitnessApiClient,
+        val clock: Clock,
+        val zone: kotlinx.datetime.TimeZone,
+        val device: Device,
+    )
+
+    /**
+     * The device the app runs on: its stores outlive every composition, and its rest alert is what the app is given. A second
+     * device is another [Device] (stores of its own) given to [switchTo] while the app is closed.
+     */
+    var onDevice: Device = Device(drafts = store)
+        private set
+
+    /** The store of workout drafts of the device the app runs on. */
+    val store: DraftStore get() = onDevice.drafts
+
+    /** The timer store of the device the app runs on. */
+    val timers: TimerStore get() = onDevice.timers
+
+    /** The rest alert of the device the app runs on. */
+    val alert: FakeRestAlert get() = onDevice.alert
+
+    /** The lifecycle of the device the app runs on: the test puts the app in the background and brings it back. */
+    val lifecycle: DeviceLifecycle get() = onDevice.lifecycle
+
+    /** Moves to another device, with stores of its own; the app must be closed. */
+    fun switchTo(other: Device) {
+        check(!isOpen) { "the app is open: close it first" }
+        onDevice = other
+    }
 
     private var running by mutableStateOf<Run?>(null)
     private var composed = false
+    private var fontsLoaded = false
 
     /** Whether the app is open (started and not closed). */
     val isOpen: Boolean get() = running != null
@@ -100,10 +138,11 @@ class RestartableApp(
     suspend fun open(cognito: CognitoClient, api: FitnessApiClient, clock: Clock = FixedTime.clock(FixedTime.DRAFT_NOW)) {
         check(!isOpen) { "the app is open: close it first" }
         Res.allStringResources.values.forEach { getString(it) }
-        running = Run(cognito, api, clock, FixedTime.UTC_PLUS_2)
+        running = Run(cognito, api, clock, FixedTime.UTC_PLUS_2, onDevice)
         if (!composed) {
             composed = true
             test.setContent {
+                fontsLoaded = appFontsLoaded()
                 running?.let { run ->
                     key(run) {
                         AppWindow(
@@ -115,13 +154,17 @@ class RestartableApp(
                             timeZone = run.zone,
                             appearance = device,
                             heightDp = heightDp,
-                            draftStore = store,
+                            draftStore = run.device.drafts,
+                            timerStore = run.device.timers,
+                            restAlert = run.device.alert,
+                            lifecycleOwner = run.device.lifecycle,
                         )
                     }
                 }
             }
         }
         test.waitForIdle()
+        test.awaitAppFonts { fontsLoaded }
     }
 
     /** Opens the app and logs in as [email]. */
@@ -186,6 +229,20 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     /** With it, getPreviousPerformance answers from [workouts] as the API does: the latest earlier workout with the exercise. */
     var derivePrevious = false
 
+    /**
+     * Exercises that the API lists besides [FakeExercises] (PLAN-006/TASK-15): catalogue exercises a case needs, and the custom
+     * exercises of the user, also one made through createExercise. A case that adds none sees the list as before.
+     */
+    val extraExercises = mutableListOf<ExerciseDto>()
+
+    private fun allExercises(): List<ExerciseDto> = FakeExercises.all + extraExercises
+
+    /** The rest settings per account (PLAN-006/TASK-6): a case that sets none gets the predefined answer. */
+    val rest = RestSettingsBook { serverClock.now() }
+
+    /** The server's now for the rest settings' rule that a moment in the future counts as now (ARCH-006 D-5); a case may set its own. */
+    var serverClock: Clock = Clock.System
+
     /** Every request, in the order it arrived. */
     val requests = mutableListOf<ApiRequest>()
 
@@ -210,8 +267,15 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     private fun isSave(method: HttpMethod, path: String) =
         (method == HttpMethod.Post && path == "/workouts") || (method == HttpMethod.Put && path.startsWith("/workouts/"))
 
-    /** [tokenProvider] gives the access token of each request; a test that has a real Cognito client passes its own (PLAN-007/TASK-4). */
-    fun client(tokenProvider: AccessTokenProvider = AccessTokenProvider { "fake-access-token" }): FitnessApiClient = FitnessApiClient(
+    /**
+     * The client of [account]: the rest settings it reads and writes are the account's own (a second device of the same account
+     * uses the same [account]; another user uses another one). [tokenProvider] gives the access token of each request; a test that
+     * has a real Cognito client passes its own (PLAN-007/TASK-4).
+     */
+    fun client(
+        account: String = DEFAULT_ACCOUNT,
+        tokenProvider: AccessTokenProvider = AccessTokenProvider { "fake-access-token" },
+    ): FitnessApiClient = FitnessApiClient(
         baseUrl = "https://api.example.com",
         tokenProvider = tokenProvider,
         // The test and the app share the browser's one thread, and the helpers never yield it: the fake answers on the calling
@@ -237,6 +301,7 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                                 body,
                                 request.url.parameters["before"],
                                 request.url.parameters["excludeWorkoutId"],
+                                account,
                             )
                         }
                         is ApiBehaviour.Fails -> respond(
@@ -252,6 +317,7 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                             body,
                             request.url.parameters["before"],
                             request.url.parameters["excludeWorkoutId"],
+                            account,
                         )
                     }
                 }
@@ -267,10 +333,43 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
         body: String,
         before: String?,
         exclude: String?,
+        account: String,
     ): io.ktor.client.request.HttpResponseData {
         val id = path.removePrefix("/workouts/").takeIf { path.startsWith("/workouts/") }
         return when {
-            path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
+            path == "/rest-settings" && method == HttpMethod.Get -> respond(ApiJson.encodeToString(rest.settings(account)), headers = json)
+            path == "/rest-settings/timer" && method == HttpMethod.Put -> {
+                val sent = ApiJson.decodeFromString<RestTimerInputDto>(body)
+                respond(ApiJson.encodeToString(rest.setTimer(account, sent.on, sent.changedAt)), headers = json)
+            }
+            path.startsWith("/rest-settings/exercises/") && method == HttpMethod.Put -> {
+                val exerciseId = path.removePrefix("/rest-settings/exercises/")
+                val sent = ApiJson.decodeFromString<RestTimeInputDto>(body)
+                when {
+                    !rest.knows(exerciseId) && extraExercises.none { it.id == exerciseId } ->
+                        respond("""{"code":"NOT_FOUND","message":"no such exercise"}""", HttpStatusCode.NotFound, json)
+                    sent.seconds !in 15..600 || sent.seconds % 15 != 0 ->
+                        respond(
+                            """{"code":"VALIDATION_ERROR","message":"seconds","field":"seconds"}""",
+                            HttpStatusCode.UnprocessableEntity,
+                            json,
+                        )
+                    else -> respond(ApiJson.encodeToString(rest.setTime(account, exerciseId, sent.seconds, sent.changedAt)), headers = json)
+                }
+            }
+            path == "/exercises" && method == HttpMethod.Post -> {
+                val sent = ApiJson.decodeFromString<ExerciseInputDto>(body)
+                val created = ExerciseDto(
+                    id = "custom-" + sent.name.trim().lowercase().replace(' ', '-'),
+                    name = sent.name.trim(),
+                    mainMuscleGroup = sent.mainMuscleGroup,
+                    secondaryMuscleGroup = sent.secondaryMuscleGroup,
+                    source = ExerciseSource.CUSTOM,
+                )
+                extraExercises += created
+                respond(ApiJson.encodeToString(created), HttpStatusCode.Created, json)
+            }
+            path == "/exercises" -> respond(ApiJson.encodeToString(allExercises()), headers = json)
             path.endsWith("/previous-performance") -> respond(
                 ApiJson.encodeToString(
                     PreviousPerformanceResultDto.serializer(),
@@ -341,7 +440,9 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
         val workout =
             workouts.filter { it.id != exclude && it.performedAt.instant < limit && it.exercises.any { e -> e.exerciseId == exerciseId } }
                 .maxByOrNull { it.performedAt.instant } ?: return null
-        return PreviousPerformanceDto(workout.id, workout.performedAt, workout.exercises.first { it.exerciseId == exerciseId }.sets)
+        // The contract's performance items carry no set time (ARCH-006 D-7).
+        val sets = workout.exercises.first { it.exerciseId == exerciseId }.sets.map { it.copy(finishedAt = null) }
+        return PreviousPerformanceDto(workout.id, workout.performedAt, sets)
     }
 
     private fun stored(id: String, input: WorkoutInputDto) = WorkoutDto(
@@ -349,7 +450,7 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
         performedAt = input.performedAt,
         localDate = input.performedAt.localDate,
         exercises = input.exercises.map { entry ->
-            val exercise = FakeExercises.all.first { it.id == entry.exerciseId }
+            val exercise = allExercises().first { it.id == entry.exerciseId }
             WorkoutExerciseDto(entry.exerciseId, entry.sets, exercise.name, exercise.mainMuscleGroup)
         },
         createdAt = input.performedAt.instant,
@@ -365,6 +466,7 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     )
 
     private companion object {
+        const val DEFAULT_ACCOUNT = "account"
         const val NEW_ID = "7c1f0c5e-0b8e-4c52-9a3f-2f6b1f0c5e05"
     }
 }

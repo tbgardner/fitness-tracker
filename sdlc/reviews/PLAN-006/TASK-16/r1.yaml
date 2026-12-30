@@ -1,0 +1,127 @@
+id: REV-TASK-16-r1
+type: review
+task: PLAN-006/TASK-16
+change_request: "pull request #1110"
+commit: "b32f83b8d9d45dbe593d3d63e7e89c21b7c50498"
+round: 1
+date: 2026-12-29
+packet: "c4c2e1fe34b26d3ed78d1dd4154e72f13a9dcc82b76d878b4b10640323ff8f77"
+agents:
+  author: "implementation-test@7 (Claude Code / Claude)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:133, :138, :143 (one test per example: reps field of set 2, closes the keyboard, opens PRs)"
+        - "RestStartsByItselfUiTest.kt:100-129: Back Squat, set 1 has 5 reps, cursor in its weight field (putCursorIn); types 1, 0, 0 with moveClock 1 s between; assertNoRestShown and assertNoRestAlert after each key; after leaving, waitForRestTimeLeft == 3:00 and 2:59 one second later (counts down)"
+        - "For the PRs example the test goes back through 'Continue workout' before it reads the row; the clock does not move (SA-7 choice in the description)"
+        - "Keyboard example: closeKeyboard sends the IME action (RestStartScreens.kt:55); see note F-3"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:150: fill(5, 100) leaves the cursor in the weight field (SetRowScreens.kt:101, performTextInput focuses the field); DeviceLifecycle.goToBackground at RestNow.AT (18:00:00, RestScreens.kt:36), moveClock 1 min, comeBack; asserts 2:00"
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:167-195: set 1 finished, set 2 finished 30 s later, then 1 min passes, so 2:00 is left of 3:00; corrects set 1 or set 2 (two example tests) to 102.5 and leaves; asserts 2:00 and no new schedule call"
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:199-216: Pull-Up (2:00 in ARCH-006-catalogue.yaml:35), 8 reps, leaveReps moves to the added weight (SetRowScreens.kt:116), 2:00 starts; 20 s later 10 is entered and the field left; 1:40 left, one schedule call"
+    - id: TC-2.5.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:220-242: both examples (5 reps with an empty weight, leaving reps; 0 reps with 100, leaving weight); no rest row and nothing scheduled, also 1 s later"
+    - id: TC-2.6.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:247-282: Back Squat rest with 1:10 left (110 s after the set); Dumbbell Fly 12 x 14 (60 s in ARCH-006-catalogue.yaml:19) gives 1:00; app in the background for 60+10+50 s = 2 min; exactly one alert is shown, at 1:00, named 'Dumbbell Fly' and ending at the fly's end; none after 1:10"
+    - id: TC-2.7.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:285-306: Lat Pulldown (120 s, catalogue :34) set 1 is finished; marking set 2 as a drop removes the row and leaves nothing scheduled; assertNoRestFor 2 x 5 s (10 s) finds no row, no 'Rest over' and no alert shown; then 10 x 45 starts 2:00 with its alert at now + 120 s"
+    - id: TC-2.7.2
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:309-325: sets 1 and 2 are finished and 30 s pass (1:30); 1:30 after the mark and after it is taken off; no new schedule call"
+    - id: TC-2.8.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:329-370: three examples (save, discard, log out); 0:30 left; after the action, 12 x 5 s = 1 min, with no row, no 'Rest over' shown or announced, the faked phone shown due alerts each step; at the end nothing scheduled and none ever shown (RestStartScreens.kt:86)"
+    - id: TC-2.8.2
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:373-388: rest after set 2 with 1:20 left (100 s of 3:00); presses 'Remove Back Squat set 2' (CardAndDropScreens.kt:67); 1:20 still left; 'Skip' removes the row"
+        - "Fails until PLAN-006/TASK-23 adds the control, as answered in Q-TASK-16-1 (PLAN-006 v4)"
+    - id: TC-2.8.3
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:391-406: 50 sets made with 'Add set'; sets 1-49 filled with 5 x 100, each one finished as the next one is entered, set 49 by leaving its weight field; set 50 with 5 x 60 starts 3:00; no set 51 (hasSet false)"
+  architecture_conformance:
+    - id: "ARCH-006 §3.2"
+      verdict: met
+      evidence:
+        - "Elements are found by 'Rest, time left' (RestScreens.kt:30), 'Rest over', 'Skip' (RestStartScreens.kt:30) and the ARCH-005 field and drop labels"
+    - id: "ARCH-006 D-2"
+      verdict: met
+      evidence:
+        - "Leaving a field = focus to another field (SetRowScreens.kt:113-116), screen left (PRs), app in the background (DeviceLifecycle, RestHarness.kt:293, given to the app as LocalLifecycleOwner, UiHarness.kt:171, the same local the app reads in OnAppResume.kt:15)"
+    - id: "TST-006 strategy ui"
+      verdict: met
+      evidence:
+        - "'No rest alert' is asserted as nothing scheduled (assertNoRestAlert, assertNoRestFor; definition of done item 2)"
+        - "Set clock, faked alert, in-memory stores on the device; the flash is not drawn because no row is drawn at each clock step"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-2.3.1, TC-2.4.1, TC-2.7.2 (RestStartsByItselfUiTest.kt:183, :208, :215, :324)"
+      text: "'No other rest starts' and 'doesn't start it again' are asserted as an unchanged count of schedule calls. An implementation that calls schedule again with the same end moment and exercise when the draft changes leaves the rest and its alert unchanged. ARCH-006 §3.1 says schedule replaces the alert before it. That implementation would still fail these tests. The sibling test RestTimerSwitchUiTest.kt:323 uses the same kind of count, so this is consistent and low risk."
+      suggestion: "Optionally assert that every schedule call after the correction has the running rest's end moment and exercise, and that alert.scheduled is unchanged."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestStartScreens.kt:47, :77; RestHarness.kt:302"
+      text: "Two KDoc comments are wrong. typeKey says it types [text] and puts the cursor there first, but it takes a key and doesn't move the cursor. assertScheduledCalls says 'One rest alert was asked for in all' but checks any count. DeviceLifecycle casts every observer to LifecycleEventObserver, so if a library adds another kind of LifecycleObserver, every RestartableApp test would fail with a ClassCastException. That failure is loud, not a wrong pass."
+      suggestion: "Fix the two comments. Optionally handle DefaultLifecycleObserver, or fail with a clear message."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-2.1.1 'closes the keyboard'; Q-TASK-16-2"
+      text: "The test closes the keyboard with the field's IME action (performImeAction). The implementing task must give the set fields an action other than Default (Done or Next) and treat it as leaving the field. CP-006 glossary 'Leaving a field' includes closing the keyboard, so the feature is in scope. Closing it with Back is not proven at ui level. The human confirms this agent decision at the end of the run."
+      suggestion: "None for this task. The human confirms Q-TASK-16-2."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-2.2.1"
+      text: "The test alone doesn't tell a rest that started on going to the background from one that started earlier at 18:00:00. TC-2.1.1 asserts that no rest starts while typing, so together they cover it."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Harness change: DraftHarness.kt:158, UiHarness.kt:136-171, RestHarness.kt:288-345"
+      text: "Every RestartableApp now gets a DeviceLifecycle that starts resumed. If no lifecycleOwner is given, AppWindow keeps the platform's own. The author reports a full ui suite run (235 tests) in which only rest-timer tests whose feature is missing failed. The ui job confirms it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

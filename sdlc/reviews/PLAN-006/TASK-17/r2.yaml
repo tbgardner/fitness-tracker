@@ -1,0 +1,104 @@
+id: REV-TASK-17-r2
+type: review
+task: PLAN-006/TASK-17
+change_request: "pull request #1046"
+commit: "8867b9e32808fd26c475aba2eb73b2bf70104759"
+round: 2
+date: 2026-12-28
+packet: "944debb93fdf674aae5ccba03771d56fd15684eede31c85a802e86ad0f1ace9c"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RunningRestUiTest.kt tst_006_tc_3_1_1 the time left and the four buttons stay visible at every scroll position in a window of 360 x 640 dp"
+        - "RunningRestUiTest.kt tst_006_tc_3_1_1 the time left and the four buttons stay visible at every scroll position in a window of 1280 x 800 dp"
+        - "The middle position is now scrollWorkoutToMiddle() (RunningRestUiTest.kt:117; RestRowScreens.kt:182). It reads each list's offset at its end, goes back to the top and scrolls each list by half of that offset, so the middle really scrolls."
+        - "RunningRestUiTest.kt:130-136 checks that every list that can scroll stands at top < middle < end. So the three positions are three different places, and the time left, the four buttons and the set columns are checked at each one."
+        - "The data is the case's: an own rest time of 2:00, five finished sets, one second between positions, and both window sizes."
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:137 area, tst_006_tc_3_1_2 entering 5 x 105 in set 2 while the rest runs keeps the time left visible. Unchanged since round 1, where it was proven."
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt tst_006_tc_3_2_1 skip ends the rest with 1-20 left at once, with no flash, no Rest over and no rest alert. Unchanged since round 1."
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt tst_006_tc_3_3_1 restart with 1-20 left starts a rest of 3-00"
+        - "RunningRestUiTest.kt tst_006_tc_3_3_1 restart when the rest is over starts a rest of 3-00. Unchanged since round 1."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt tst_006_tc_3_4_1 plus 15 s gives 1-35 and changes neither the next rest of 3-00 nor the rest time next to Back Squat. Unchanged since round 1."
+    - id: TC-3.4.2
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt tst_006_tc_3_4_2 minus 15 s with 1-20 left gives 1-05. Unchanged since round 1."
+    - id: TC-3.4.3
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt tc_3_4_3 plus 15 s is enabled with 9-45 left and gives 10-00"
+        - "RunningRestUiTest.kt tc_3_4_3 plus 15 s is disabled with 9-46 left. Unchanged since round 1."
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt tst_006_tc_3_5_1 minus 15 s with 0-10 left ends the rest as skip does, without a flash, Rest over or a rest alert. Unchanged since round 1."
+    - id: TC-3.6.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt tst_006_tc_3_6_1 opening the workout again after 1 minute shows the rest running with 1-30 left"
+        - "RunningRestUiTest.kt tst_006_tc_3_6_1 opening the workout again after 3 minutes shows Rest over. Unchanged since round 1."
+  architecture_conformance:
+    - id: "ARCH-006 §3.2"
+      verdict: met
+      evidence:
+        - "RestRowScreens.kt:42-48 finds the buttons by the labels 'Skip', 'Restart', '15 seconds less' and '15 seconds more'. RestRowScreens.kt:51-53 leaves out the buttons inside the group 'Rest time of <exercise>'."
+    - id: D-1
+      verdict: met
+      evidence:
+        - "The time left is driven only by the set clock (moveClock). A rest that is over when the app opens is shown as over (tst_006_tc_3_6_1 … 3 minutes). '+15' is disabled past 10:00 (tc_3_4_3 … 9-46). '−15' with 15 s or less left skips (tst_006_tc_3_5_1)."
+    - id: "ARCH-006 §13 / CP-006/NFR-3 (DoD extra tests)"
+      verdict: met
+      evidence:
+        - "RunningRestUiTest.kt tst_006_nfr_3 the four buttons of the rest row are at least 48 dp high and wide"
+        - "RunningRestUiTest.kt tst_006_arch_13 a tap on the next field while the rest starts reaches that field"
+  findings:
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestRowScreens.kt:174"
+      text: "workoutScrollOffsets and scrollWorkoutToMiddle pair the lists by their index in the tree. If a scrolling node appears or goes between the top and the end positions, the indices could shift, and the check at RunningRestUiTest.kt:130 would compare different lists. Nothing points to that today. Also, nothing asserts that the 360 × 640 window scrolls at all. If the whole workout fits, the three positions are the same, which is right for the case. The ui job's run will show which happens."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Scope"
+      text: "The changes since round 1 touch only the two COMP-11 test files. No implementation code and no existing test changed. The 'Decided by standing answer' list is still empty."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2]

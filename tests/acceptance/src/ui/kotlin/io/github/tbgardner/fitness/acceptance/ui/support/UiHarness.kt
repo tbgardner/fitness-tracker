@@ -16,6 +16,7 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.LocalSystemTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.SystemTheme
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
@@ -34,14 +35,19 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.LifecycleOwner
 import io.github.tbgardner.fitness.app.App
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
+import io.github.tbgardner.fitness.app.rest.RestAlert
+import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
+import io.github.tbgardner.fitness.shared.rest.InMemoryTimerStore
+import io.github.tbgardner.fitness.shared.rest.TimerStore
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -113,7 +119,9 @@ const val TEST_WINDOW_TAG = "Test window"
  * - [clock] and [timeZone]: LocalClock and LocalTimeZone (D-6); null leaves the app's own;
  * - [appearance]: the device's light setting (D-3);
  * - [uriHandler]: what opens a link (the sign-up screen's "Read the notice"); null leaves the platform's own;
- * - [draftStore]: the store of workout drafts (PLAN-005/TASK-5); null gives the app a new in-memory one for this composition.
+ * - [draftStore]: the store of workout drafts (PLAN-005/TASK-5); null gives the app a new in-memory one for this composition;
+ * - [timerStore] and [restAlert] (PLAN-006/TASK-6): the timer store, in memory when null, and the rest alert, one that is not available
+ *   (the web) when null.
  */
 fun ComposeUiTest.setAppContent(
     cognito: CognitoClient,
@@ -126,11 +134,20 @@ fun ComposeUiTest.setAppContent(
     heightDp: Int? = null,
     uriHandler: UriHandler? = null,
     draftStore: DraftStore? = null,
+    timerStore: TimerStore? = null,
+    restAlert: RestAlert? = null,
+    lifecycleOwner: LifecycleOwner? = null,
 ) {
-    setContent { AppWindow(cognito, api, widthDp, allowWide, clock, timeZone, appearance, heightDp, uriHandler, draftStore) }
+    setContent {
+        AppWindow(
+            cognito, api, widthDp, allowWide, clock, timeZone, appearance, heightDp, uriHandler, draftStore, timerStore, restAlert,
+            lifecycleOwner,
+        )
+    }
 }
 
 /** What [setAppContent] shows, so that [RestartableApp] can show it again in a new composition. */
+@Suppress("DEPRECATION")
 @Composable
 internal fun AppWindow(
     cognito: CognitoClient,
@@ -143,12 +160,17 @@ internal fun AppWindow(
     heightDp: Int? = null,
     uriHandler: UriHandler? = null,
     draftStore: DraftStore? = null,
+    timerStore: TimerStore? = null,
+    restAlert: RestAlert? = null,
+    lifecycleOwner: LifecycleOwner? = null,
 ) {
     val system = if (appearance == DeviceAppearance.Light) SystemTheme.Light else SystemTheme.Dark
     val handler = uriHandler ?: LocalUriHandler.current
-    CompositionLocalProvider(LocalSystemTheme provides system, LocalUriHandler provides handler) {
+    // The lifecycle a case moves (DeviceLifecycle), when it gives one; else the platform's own.
+    val owner = lifecycleOwner ?: LocalLifecycleOwner.current
+    CompositionLocalProvider(LocalSystemTheme provides system, LocalUriHandler provides handler, LocalLifecycleOwner provides owner) {
         if (widthDp == null) {
-            AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore)
+            AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert)
         } else {
             Box(Modifier.fillMaxSize()) {
                 // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
@@ -158,7 +180,7 @@ internal fun AppWindow(
                     Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(height)
                         .testTag(TEST_WINDOW_TAG),
                 ) {
-                    AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore)
+                    AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert)
                 }
             }
         }
@@ -178,8 +200,11 @@ private fun AppUnderTest(
     clock: Clock?,
     timeZone: TimeZone?,
     draftStore: DraftStore?,
+    timerStore: TimerStore?,
+    restAlert: RestAlert?,
 ) {
     val store = draftStore ?: remember { InMemoryDraftStore() }
+    val timers = timerStore ?: remember { InMemoryTimerStore() }
     App(
         cognitoClient = cognito,
         apiClient = api,
@@ -187,6 +212,8 @@ private fun AppUnderTest(
         timeZone = timeZone ?: TimeZone.currentSystemDefault(),
         allowWide = allowWide,
         draftStore = store,
+        timerStore = timers,
+        restAlert = restAlert ?: UnavailableRestAlert,
         providerSignIn = (cognito as? FakeCognitoClient)?.providerSignIn ?: ProviderSignInLauncher.Unavailable,
     )
 }

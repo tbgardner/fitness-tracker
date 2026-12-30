@@ -1,0 +1,112 @@
+id: REV-TASK-15-r1
+type: review
+task: PLAN-006/TASK-15
+change_request: "pull request #1042"
+commit: "76575aac49d382072db6218ff279015484fdebb2"
+round: 1
+date: 2026-12-28
+packet: "4faf122c0cbd1e411a5c56efffa31b617acc61638fd9400476d948a7bae90b17"
+agents:
+  author: "implementation-test@7"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "RestTimeOfEachExerciseUiTest.kt:96 `tst_006_tc_6_1_1 the predefined rest times of Back Squat, Lat Pulldown and Dumbbell Fly are 3-00, 2-00 and 1-00`: user without own times, switch asserted on, adds the three exercises, asserts 3:00, 2:00, 1:00"
+        - "Predefined times match ARCH-006-catalogue.yaml:19,34,40 (dumbbell-fly 60, lat-pulldown 120, back-squat 180) through RestHarness.kt:40 PREDEFINED_REST"
+        - "ui job of the pull-request pipeline"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_2_1 a custom exercise made before this change has 1-00 - Sled Push`: Sled Push is listed by the fake API as an existing custom exercise; asserts 1:00"
+        - "`tst_006_tc_6_2_1 a custom exercise just made from this workout has 1-00 - Sled Pull`: made through the picker's create form (RestTimeScreens.kt:196 createAndAddExercise, DraftHarness.kt POST /exercises); asserts 1:00"
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_3_1 a rest time changed next to Back Squat is kept for the next workout, and no other changes`: 3:00 to 2:00 by steps of 0:15, saved, new workout with both exercises; asserts Back Squat 2:00, Lat Pulldown 2:00, and a finished Back Squat set starts a rest of 2:00"
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_3_2 a time set by hand is their own also when it equals the predefined one`: 3:00 to 2:45 to 3:00, app closed, api.rest.setPredefined(\"back-squat\", 150), reopened on the same stores; asserts 3:00"
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_4_1 a rest time changed on the phone is kept on the web app` (Device with FakeRestAlert NotAvailable, the web per the TST-006 ui strategy)"
+        - "`tst_006_tc_6_4_1 a rest time changed on the phone is kept on a second phone` (Device with FakeRestAlert Allowed); both assert 2:00 on a new workout with the same account"
+    - id: TC-6.5.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_5_1 0-15 more is 0-30`, `tst_006_tc_6_5_1 0-15 less is 0-15, it cannot go lower`, `tst_006_tc_6_5_1 10-00 less is 9-45`, `tst_006_tc_6_5_1 10-00 more is 10-00, it cannot go higher`: one test per example row, starting from an own rest time of 15 or 600 s; each asserts the expected m:ss after one tap"
+        - "A tap on a disabled limit button (UXD-006:79) is ignored, so the limit rows assert the result, not how the limit is drawn"
+    - id: TC-6.6.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_6_1 a rest time changed without a connection counts at once and is kept when it is back`: ApiBehaviour.NoConnection on every request (DraftHarness.kt:281); asserts the rest is 2:00, assertNoErrorShown after each step and at each clock step while waiting (waitForConnectionUse), then api.rest.settings(account).own[\"back-squat\"] == 120"
+    - id: TC-6.6.2
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_6_2 the rest timer turned on without a connection is on at once and is kept when it is back`: timer off and offline; switch pressed; asserts on at once and no error, then the account's timerOn is true, with no error at each step"
+    - id: TC-6.7.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_7_1 a changed predefined time reaches a user without an own one and leaves the own one`: user A (own 120) and user B (none) each open once on their own Device, the predefined time becomes 150, both reopen; asserts A 2:00 and B 2:30"
+    - id: TC-6.8.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_8_1 a changed rest time leaves the running rest alone and counts from the next rest`: rest 3:00, clock +100 s, asserts 1:20; changes to 2:00, asserts 1:20 still, then 1:10 after +10 s; finishes set 2, asserts the next rest is 2:00"
+    - id: TC-6.9.1
+      verdict: proven
+      evidence:
+        - "`tst_006_tc_6_9_1 no rest time is shown in a current workout with the rest timer off`"
+        - "`tst_006_tc_6_9_1 no rest time is shown in a saved workout of 2026-12-26` (clock 2026-12-28; saved workout opened from the calendar)"
+        - "`tst_006_tc_6_9_1 no rest time is shown in a new workout dated 2026-12-22` (a current workout moved to 2026-12-22, so the rest time it would have shown must go away)"
+        - "Each test is for a user with own rest times (back-squat 120) and asserts no 'Rest time of Back Squat' node and no drawn '2:00' or '3:00' (RestTimeScreens.kt:84 assertNoRestTimeOf)"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: note
+      about: TC-6.6.1, TC-6.6.2
+      text: "waitForConnectionUse waits at most 10 steps of 10 s. That matches ARCH-006 D-5/D-6 (resent after 5 s, then with doubled waits), so the first resend after the connection is back comes within the window. A later change to the resend timing would fail these tests for the wrong reason."
+      suggestion: "None needed now. The handover already names this for the implementing task."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: TC-6.3.2
+      text: "The test finishes a set and saves the workout before closing the app. The case doesn't name this step. It keeps an unfinished workout from showing on reopen and doesn't change what is asserted."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt:56"
+      text: "RestExercises.latPulldown has secondary group null. ARCH-006-catalogue.yaml:34 gives 'arms'. No case reads it."
+      suggestion: "Use MuscleGroup.ARMS so the fake matches the catalogue."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt"
+      text: "DraftApi now answers POST /exercises with a created custom exercise instead of the list, and accepts setRestTime for extraExercises. This is support code inside the test task's paths. Nothing in it makes a case easier to pass. The author reports that the older ui tests still pass."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

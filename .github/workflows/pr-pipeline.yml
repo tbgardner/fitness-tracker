@@ -147,11 +147,16 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
       # FLC-012 (Q-TASK-54-2): the app's own tests too, in the runner's headless Chrome, as :acceptance:uiTest. Not
-      # :app:testDebugUnitTest: the Compose UI tests in app/src/commonTest need Robolectric on Android's local JVM.
-      - name: Unit tests (shared on JVM, Android and wasmJs; app on wasmJs; backend)
-        run: >-
-          ./gradlew :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test
-          :app:wasmJsBrowserTest
+      # all of :app:testDebugUnitTest: the Compose UI tests in app/src/commonTest need Robolectric on Android's local JVM.
+      # FLC-122 (Q-TASK-31-1): only the class AndroidRestAlertTest of :app:testDebugUnitTest runs here, because it needs no
+      # Robolectric. PLAN-006/TASK-31 adds it; until its file is there, the task is left out, as Gradle fails on a filter without a match.
+      - name: Unit tests (shared on JVM, Android and wasmJs; app on wasmJs and Android (rest alert); backend)
+        run: |
+          tasks=(:shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test :app:wasmJsBrowserTest)
+          if [ -n "$(find app/src -name AndroidRestAlertTest.kt)" ]; then
+            tasks+=(:app:testDebugUnitTest --tests 'io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest')
+          fi
+          ./gradlew "${tasks[@]}"
       - if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -276,6 +281,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests (shared on the iOS simulator)
         run: ./gradlew :shared:iosSimulatorArm64Test
+      # FLC-123 (Q-TASK-32-1): PLAN-006/TASK-32 adds the class IosRestAlertTest; until its file is there the step is skipped, as Gradle
+      # fails on a filter without a match.
+      - name: Unit tests (app rest alert on the iOS simulator)
+        if: hashFiles('app/src/**/IosRestAlertTest.kt') != ''
+        run: ./gradlew :app:iosSimulatorArm64Test --tests '*IosRestAlertTest'
       - name: Build the iOS app framework
         run: ./gradlew :app:linkDebugFrameworkIosSimulatorArm64 :app:compileKotlinIosArm64
       # PLAN-001/TASK-12: the e2e level compiles for the iOS simulator (it runs nightly against dev).

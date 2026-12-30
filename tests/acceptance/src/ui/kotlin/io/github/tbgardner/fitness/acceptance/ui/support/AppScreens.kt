@@ -58,7 +58,12 @@ object ScreenText {
 private fun fakeApiClient(): FitnessApiClient = FitnessApiClient(
     baseUrl = "https://api.example.com",
     tokenProvider = AccessTokenProvider { "fake-access-token" },
-    engine = MockEngine { respond("[]", headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())) },
+    engine = MockEngine { request ->
+        respond(
+            otherAnswer(request.method, request.url.encodedPath),
+            headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+        )
+    },
 )
 
 class AppHost(private val test: ComposeUiTest) {

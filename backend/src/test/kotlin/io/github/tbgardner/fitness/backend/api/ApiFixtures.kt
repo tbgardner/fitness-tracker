@@ -20,6 +20,13 @@ import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.NoticeGate
 import io.github.tbgardner.fitness.backend.profile.PrivacyVersionRecorder
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
+import io.github.tbgardner.fitness.backend.rest.GetRestSettings
+import io.github.tbgardner.fitness.backend.rest.KeepResult
+import io.github.tbgardner.fitness.backend.rest.KeptRest
+import io.github.tbgardner.fitness.backend.rest.RestSettingsReader
+import io.github.tbgardner.fitness.backend.rest.RestStore
+import io.github.tbgardner.fitness.backend.rest.SetRestTime
+import io.github.tbgardner.fitness.backend.rest.SetRestTimer
 import io.github.tbgardner.fitness.backend.workout.ChangeResult
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.DeleteWorkout
@@ -27,6 +34,8 @@ import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
 import io.github.tbgardner.fitness.backend.workout.ListPersonalRecords
 import io.github.tbgardner.fitness.backend.workout.ListWorkouts
+import io.github.tbgardner.fitness.backend.workout.SetTimes
+import io.github.tbgardner.fitness.backend.workout.TimedWorkout
 import io.github.tbgardner.fitness.backend.workout.UpdateWorkout
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import io.github.tbgardner.fitness.backend.workout.WorkoutStore
@@ -98,10 +107,12 @@ fun handler(
     starter: DeletionStarter = DeletionStarter {},
     workouts: WorkoutStore = InMemoryWorkoutStore(store),
     recorder: PrivacyVersionRecorder = accounts as? PrivacyVersionRecorder ?: PrivacyVersionRecorder { _, _ -> },
+    rest: RestStore = InMemoryRestStore(store),
 ): ApiHandler {
     val ensureProfile = EnsureProfile(store, accounts, fixedClock)
     val catalogue = Catalogue.bundled()
     val visibleExercises = VisibleExercises(catalogue, exercises)
+    val restSettings = RestSettingsReader(catalogue, rest)
     return ApiHandler(
         apiRouter(
             GetProfile(ensureProfile),
@@ -115,6 +126,9 @@ fun handler(
             GetPreviousPerformance(visibleExercises, workouts),
             ListWorkouts(visibleExercises, workouts),
             ListPersonalRecords(visibleExercises, workouts),
+            GetRestSettings(restSettings),
+            SetRestTimer(restSettings, rest, ensureProfile, fixedClock),
+            SetRestTime(restSettings, rest, visibleExercises, ensureProfile, fixedClock),
             AcceptPrivacyNotice(store, accounts, recorder, ensureProfile, fixedClock),
             NoticeGate(store, accounts),
         ),
@@ -136,25 +150,64 @@ class InMemoryExerciseStore(private val profiles: ProfileStore) : ExerciseStore 
     }
 }
 
+/** The rest items, in memory, with the rule of the DynamoDB condition: kept unless the item there is newer. It looks for the profile in [profiles]. */
+class InMemoryRestStore(private val profiles: ProfileStore) : RestStore {
+    val timers = mutableMapOf<String, Pair<Boolean, Instant>>()
+    val times = mutableMapOf<Pair<String, String>, Pair<Int, Instant>>()
+
+    override fun read(userId: String) = KeptRest(
+        timers[userId]?.first ?: false,
+        times.filterKeys {
+            it.first == userId
+        }.entries.associate { it.key.second to it.value.first },
+    )
+
+    override fun keepTimer(userId: String, on: Boolean, changedAt: Instant): KeepResult {
+        if (profiles.find(userId) == null) return KeepResult.NO_PROFILE
+        if (timers[userId]?.second?.let { it > changedAt } == true) return KeepResult.NEWER_KEPT
+        timers[userId] = on to changedAt
+        return KeepResult.KEPT
+    }
+
+    override fun keepTime(userId: String, exerciseId: String, seconds: Int, changedAt: Instant): KeepResult {
+        if (profiles.find(userId) == null) return KeepResult.NO_PROFILE
+        if (times[userId to exerciseId]?.second?.let { it > changedAt } == true) return KeepResult.NEWER_KEPT
+        times[userId to exerciseId] = seconds to changedAt
+        return KeepResult.KEPT
+    }
+}
+
 /** The outcomes of the DynamoDB transaction, in memory: it looks for the profile in [profiles]. */
 class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
     val items = mutableMapOf<Pair<String, String>, Workout>()
 
+    /** The set times of the workouts (ARCH-006 D-7), as stored with the workout item. */
+    val setTimes = mutableMapOf<Pair<String, String>, SetTimes>()
+
     override fun find(userId: String, workoutId: String) = items[userId to workoutId]
+
+    override fun findTimed(userId: String, workoutId: String) =
+        items[userId to workoutId]?.let { TimedWorkout(it, setTimes[userId to workoutId].orEmpty()) }
 
     override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate) =
         items.filterKeys { it.first == userId }.values.filter { it.localDate in from..to }
 
-    override fun create(userId: String, workout: Workout): Boolean {
+    override fun create(userId: String, workout: Workout) = createTimed(userId, workout, emptyList())
+
+    override fun createTimed(userId: String, workout: Workout, setTimes: SetTimes): Boolean {
         if (profiles.find(userId) == null) return false
         items[userId to workout.id] = workout
+        this.setTimes[userId to workout.id] = setTimes
         return true
     }
 
-    override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult {
+    override fun update(userId: String, previous: Workout, updated: Workout) = updateTimed(userId, previous, updated, emptyList())
+
+    override fun updateTimed(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
         if (profiles.find(userId) == null) return ChangeResult.NO_PROFILE
         if (items[userId to previous.id] != previous) return ChangeResult.CHANGED
         items[userId to previous.id] = updated
+        this.setTimes[userId to previous.id] = setTimes
         return ChangeResult.DONE
     }
 
