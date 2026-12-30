@@ -3,10 +3,10 @@ id: ARCH-009
 type: architecture
 title: "Fiare — the workout on the lock screen"
 version: 1
-status: draft            # draft | in_review | approved | superseded
+status: approved         # draft | in_review | approved | superseded
 parents:
   - id: CP-009
-    version: 2           # must be an approved version
+    version: 3           # must be an approved version
 contracts:
   - ARCH-009.openapi.yaml
 data_files: []
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-30
 updated: 2026-12-30
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu"
+approved_at: 2026-12-30
 ---
 
 # Fiare — the workout on the lock screen — Architecture
@@ -25,14 +25,14 @@ approved_at: null
 Everything happens on the phone. One shared rule works out what the lock screen shows from the unfinished workout and the running rest; each platform only draws it. On Android that is a notification, with Android's Live Update where the phone shows one. On an iPhone it is a Live Activity, drawn by a small second program inside the app (a widget extension) in Swift. The phone counts the time down by itself, so nothing of Fiare runs during a rest. The two buttons change the rest through the same code as the app. No server, no API change and no running cost. The iPhone part needs one more identifier and one more signing profile at Apple.
 
 ## 2. Inputs and constraints
-- Change proposal: CP-009 v2 (parent Brief BRF-009 v1); screens: UXD-009 v1 with its theme. Brief constraints carried forward: no server, $0 added to AWS, tests add no cost, Android 8 and iOS 16 stay supported, no store release in this Brief.
+- Change proposal: CP-009 v3 (parent Brief BRF-009 v2); screens: UXD-009 v2 with its theme. Brief constraints carried forward: no server, $0 added to AWS, tests add no cost, Android 8 and iOS 16 stay supported, no store release in this Brief.
 - **A delta on ARCH-006.** Components keep their IDs; there is no new one. Where this Architecture differs on the same item, ARCH-009 wins once approved: on Android the rest alert's text and what it replaces ([D-4](#d-4)), and what the alarm carries ([ARCH-006/D-3](../rest-timer/ARCH-006.md#d-3)).
 - **Written against `epic/BRF-006` on 2026-12-30** (ARCH-006 v3, PLAN-006 at TASK-30 of 38). The rest alerts of Android (TASK-31) and iOS (TASK-32) weren't built yet; the Plan's first task compares this document with `main`.
 - **BRF-010 and BRF-008 are built before this.** Files shared with BRF-010: `LogWorkoutScreen.kt`, `WorkoutKeeper.kt`, the stored draft, `generate-theme.py` and the iPhone project. Its open exercise (decision 4 of ARCH-010) isn't the next exercise of [CP-009/BR-2](CP-009.md#br-2): opening an exercise to look at it changes nothing on the lock screen.
 - Facts from Apple's and Google's documentation, read on 2026-12-28 to 30:
   - A Live Activity can be started only with the app open, holds 4 KB, ends after 8 hours and leaves the lock screen after at most 12. Its buttons need iOS 17. An app that isn't running can plan one change of it, the stale date, from iOS 16.2 on.
   - An Android Live Update must use one of Android's own layouts. The one for values (`MetricStyle`) needs Android 17.
-- If the PM accepts the answers recommended in §14, they go into CP-009 as version 3 (US-2, US-5) together with this document's approval, since a user notices them.
+- The PM accepted the three limits of §14; they are part of CP-009 v3.
 - Constitution CON v3 applies without an exception. P-4: what is shown is decided once, in [COMP-1](#comp-1). P-2 names Kotlin for the apps; Apple's lock screen can be drawn only in SwiftUI, so the extension is Swift and holds no rule ([D-5](#d-5)).
 
 ## 3. Components
@@ -134,7 +134,7 @@ When all sets are filled in, the part with the set is left out: "Back Squat" alo
   - **When the app is opened after that**, the alert goes and the view stands there again, silently.
   - **After 60 minutes** Android removes the view or the merged alert by itself: each time it is shown it gets the time that is left as its time limit. Nothing of Fiare has to run.
   - **Late alarms:** without the permission for alerts on time ([ARCH-006/D-3](../rest-timer/ARCH-006.md#d-3)), the running view gets the end of the rest as its time limit, so it never counts below zero. "Rest over" comes with the alarm ([Q-2](#q-2)).
-  - **Swiping away:** Android reports it to the receiver, which writes the workout's id into the view record. A removal at the time limit isn't counted as one.
+  - **Swiping away:** Android reports it to the receiver, which writes the workout's id into the view record; the merged alert is left out of this, so the next rest shows the view again. A removal at the time limit isn't counted as one.
   - **Permissions:** one new entry in the manifest, `POST_PROMOTED_NOTIFICATIONS`, which asks the user nothing. The question for notifications stays the one of CP-006.
 - **Alternatives:** A foreground service (a declaration and a review at Google Play, and nothing here needs a running app); Fiare's own layout everywhere (Android then shows no Live Update: no place at the top and no chip); one notification that changes its category (Android's behaviour for that isn't documented).
 - **Consequences:** `MetricStyle` needs `androidx.core` 1.19 and Android 17's SDK to compile against; the app keeps targeting Android 16. The Android Gradle plugin of the project (8.13) was made for Android 16, and 9.2 names Android 17 as supported. The first Android task tries the smaller step and upgrades the plugin only if the build needs it.
@@ -215,7 +215,7 @@ Nothing changes on the server. On the device: one optional property in the draft
 | dev | The Android end-to-end test against the existing stack | No change of the stack |
 | prod | Users | New builds of both apps at the next store release; nothing on AWS |
 
-Order of the work: (1) two trials on real phones: how punctual the iPhone's planned change is, and how an Android phone, best a Samsung, shows a Live Update; (2) the rule, the record and the view keeper with a view that does nothing; (3) the rest commands without a screen; (4) Android; (5) the extension and the buttons on iPhones; (6) the signing of the release. The PM's step at Apple ([D-6](#d-6)) can be done any time before (6).
+Order of the work: (1) two trials on real phones: how punctual the iPhone's planned change is, and how an Android phone, the PM's Samsung, shows a Live Update; (2) the rule, the record and the view keeper with a view that does nothing; (3) the rest commands without a screen; (4) Android; (5) the extension and the buttons on iPhones; (6) the signing of the release. The PM's step at Apple ([D-6](#d-6)) can be done any time before (6).
 
 ## 11. Cost estimate
 ### 11.1 Running cost
@@ -246,6 +246,7 @@ GitHub's macOS runners build the extension only in runs started by hand and in r
 | [CP-009/US-4.AC-5](CP-009.md#us-4-ac-5) | [COMP-1](#comp-1): the moment the workout was opened ([D-1](#d-1)) |
 | [CP-009/US-5.AC-1](CP-009.md#us-5-ac-1), [CP-009/US-5.AC-5](CP-009.md#us-5-ac-5) | [COMP-2](#comp-2): a category of its own on Android; ActivityKit's own switch on iPhones; without permission "show" does nothing |
 | [CP-009/US-5.AC-2](CP-009.md#us-5-ac-2) | [COMP-2](#comp-2): the id of the workout that was swiped away ([D-2](#d-2), [Q-2](#q-2)) |
+| [CP-009/US-5.AC-6](CP-009.md#us-5-ac-6) | [COMP-2](#comp-2): swiping the merged alert away isn't written into the view record ([D-4](#d-4)) |
 | [CP-009/US-5.AC-3](CP-009.md#us-5-ac-3), [CP-009/US-5.AC-4](CP-009.md#us-5-ac-4) | [COMP-2](#comp-2): the three layouts and the look at what Android made of it ([D-4](#d-4)) |
 
 ## 13. Risks
@@ -261,20 +262,20 @@ GitHub's macOS runners build the extension only in runs started by hand and in r
 ## 14. Open questions
 | ID | Question | Raised by | Affects | Status | Answer |
 |---|---|---|---|---|---|
-| <a id="q-1"></a>Q-1 | With Fiare closed, an iPhone may turn the card lime too late: developers report up to two minutes, above all for rests under two minutes. The alert still rings on time; until then the card shows 0:00. (1) Accept it, and measure it on the PM's iPhone before anything is built; if it comes later than two minutes or not at all, ask again. (2) Leave the lime card out for a closed app and stay at 0:00. Recommendation: (1). | Architecture agent | [D-5](#d-5), [CP-009/US-2.AC-2](CP-009.md#us-2-ac-2) | open | |
-| <a id="q-2"></a>Q-2 | On Android the end of a rest is one card. What does swiping it away mean? (1) It only clears the card; the next rest shows it again. Swiping the card away at any other time hides it for the whole workout, as agreed. (2) It hides the card for the whole workout too. And on Android 14 and later without the permission for alerts on time, the card goes at 0:00 and comes back as "Rest over" with the late alert. Recommendation: (1), because people clear alerts out of habit. | Architecture agent | [D-4](#d-4), [CP-009/US-5.AC-2](CP-009.md#us-5-ac-2), [CP-009/US-2](CP-009.md#us-2) | open | |
-| <a id="q-3"></a>Q-3 | CP-009 leaves out iPhones with iOS 16.0. iOS 16.1 can't plan the change to "Rest over" either. (1) The card needs iOS 16.2 or later; every iPhone with 16.1 can be updated for free. (2) Show it on 16.1 too, where it stays at 0:00. Recommendation: (1). | Architecture agent | [D-5](#d-5), [CP-009/US-5.AC-5](CP-009.md#us-5-ac-5) | open | |
+| <a id="q-1"></a>Q-1 | With Fiare closed, an iPhone may turn the card lime too late: developers report up to two minutes, above all for rests under two minutes. The alert still rings on time; until then the card shows 0:00. (1) Accept it, and measure it on the PM's iPhone before anything is built; if it comes later than two minutes or not at all, ask again. (2) Leave the lime card out for a closed app and stay at 0:00. Recommendation: (1). | Architecture agent | [D-5](#d-5), [CP-009/US-2.AC-2](CP-009.md#us-2-ac-2) | answered | (1) (Tiberiu Gradinariu, 2026-12-30) |
+| <a id="q-2"></a>Q-2 | On Android the end of a rest is one card. What does swiping it away mean? (1) It only clears the card; the next rest shows it again. Swiping the card away at any other time hides it for the whole workout, as agreed. (2) It hides the card for the whole workout too. And on Android 14 and later without the permission for alerts on time, the card goes at 0:00 and comes back as "Rest over" with the late alert. Recommendation: (1), because people clear alerts out of habit. | Architecture agent | [D-4](#d-4), [CP-009/US-5.AC-2](CP-009.md#us-5-ac-2), [CP-009/US-2](CP-009.md#us-2) | answered | (1) (Tiberiu Gradinariu, 2026-12-30) |
+| <a id="q-3"></a>Q-3 | CP-009 leaves out iPhones with iOS 16.0. iOS 16.1 can't plan the change to "Rest over" either. (1) The card needs iOS 16.2 or later; every iPhone with 16.1 can be updated for free. (2) Show it on 16.1 too, where it stays at 0:00. Recommendation: (1). | Architecture agent | [D-5](#d-5), [CP-009/US-5.AC-5](CP-009.md#us-5-ac-5) | answered | (1) (Tiberiu Gradinariu, 2026-12-30) |
 
 ## 15. Approval checklist
-- [ ] Decisions accepted (tech lead)
-- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Change proposal's cost NFR
-- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [ ] No open questions remain
+- [x] Decisions accepted (tech lead)
+- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [x] Every business rule and NFR has an implementation and verification (§7, §8)
+- [x] Cost estimate within the Change proposal's cost NFR
+- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
 |---|---|---|---|
-| 1 | 2026-12-30 | AI (Claude, project thread) | Initial draft from CP-009 v2 and UXD-009 v1 |
+| 1 | 2026-12-30 | AI (Claude, project thread) | Initial draft from CP-009 v2 and UXD-009 v1; the PM accepted the three limits of §14, which moved the parent to CP-009 v3; approved by the PM on 2026-12-30 |
