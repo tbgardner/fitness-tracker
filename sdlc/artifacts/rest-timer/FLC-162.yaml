@@ -1,0 +1,61 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`), outside a Brief's run.
+
+id: FLC-162
+version: 1
+type: maintenance          # the ui tests' runner on a developer's machine: no product, artifact or case changes
+title: "Fail the local ui test run when one test takes too long"
+status: in_review             # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  In BRF-006, PLAN-006/TASK-22 failed four pipelines and TASK-35 five, because ui tests ran out of the time that Mocha gives each test
+  ("Timeout of 10000ms exceeded", later 30000ms). They passed on the Mac, where nobody saw how close to the limit they were. FLC-102 and
+  FLC-121 raised the limit from 10 to 30 to 90 s. Tibi (product owner) approved on 2026-12-30 that the local run fails when one screen
+  test takes too long there, so that it is made shorter before it reaches GitHub, instead of raising the limit again.
+created: 2026-12-30
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true             # a limit of the test runner, not of the product
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []
+
+task:
+  id: FLC-162/TASK-1
+  title: "Fail the local ui test run when one test takes too long"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "PLAN-006/TASK-22, PLAN-006/TASK-35, FLC-102, FLC-121"
+  change: >
+    A Karma reporter writes the time of each ui test to tests/acceptance/build/ui-test-times/times.tsv; the JUnit XML has 0 s for every
+    test. After the tests, :acceptance:uiTest prints the ten slowest. On a developer's machine it fails when a test took longer than
+    uiTestSecondsLimit and names it. In CI it only prints. No test, no assertion and no limit of Mocha or Karma changes.
+  definition_of_done:
+    - "The pull request's pipeline passes and its log lists the ten slowest ui tests with their seconds"
+    - "On the Mac, :acceptance:uiTest passes with the limit and fails with a lower one, naming the test"
+    - "BRF-006 has landed on main before this change merges"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+
+links:
+  reviews: []
+  release: null
