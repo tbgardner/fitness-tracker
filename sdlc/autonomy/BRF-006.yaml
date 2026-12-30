@@ -589,3 +589,32 @@ entries:
   text: (standing answer) SA-7 — `BottomStrip` in `ui/Controls.kt`, a frame slot under any `BottomBar`
   link: https://github.com/tbgardner/fitness-tracker/pull/1141
   status: to_confirm
+- id: D-48
+  at: '2026-12-30T04:01:01Z'
+  kind: gate_approval
+  subject: FLC-121 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the Fast lane rules 1-7, the template''s
+    fields and eligibility, and its change in `git diff origin/epic/BRF-006...HEAD`. The record is a maintenance change. It
+    resolves PLAN-006/Q-TASK-35-2, and the product owner approved the 90 s limit. The diff touches only the record and tests/acceptance/build.gradle.kts.
+    That file belongs to COMP-11, which has no `review: human`. The diff makes exactly the two edits task.change describes:
+    the Mocha timeout goes from 30000 to 90000, and the comment is the given text on three lines. pingTimeout (60000) and
+    browserNoActivityTimeout (120000) are unchanged, and 120 s stays above 90 s. No test, data or assertion changes. A longer
+    runner time limit checks nothing less than any approved case. There is no cost, account, secret or platform setting. The
+    approval checklist is empty. Outcome: approve.'
+  link: sdlc/reviews/gates/FLC-121-v1-r1.yaml
+  status: to_confirm
+  task: TASK-35
+- id: D-49
+  at: '2026-12-30T04:09:56Z'
+  kind: flc_done
+  subject: FLC-121
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is the one
+    setting and its comment in tests/acceptance/build.gradle.kts; The generated compose-resources.js of the ui tests sets
+    client.mocha.timeout to 90000, pingTimeout to 60000 and browserNoActivityTimeout to 120000; On epic/BRF-006 without TASK-35''s
+    work, the same ui tests pass and fail as before the change, and the acceptance gate (level ui) passes; With TASK-35''s
+    work, all 11 tests of SetTimesUiTest pass; ktlintCheck and the sdlc validators pass; In this change request''s pr-pipeline,
+    the job "Acceptance tests (compile all levels, helper, ui)" passes; After the merge, TASK-35 re-runs the pull-request
+    pipeline: TC-7.1.1 passes, or fails for another reason than the time limit; Q-TASK-35-2 is closed on PLAN-006/TASK-35''s
+    change request (#1144) as resolved by FLC-121'
+  link: '#1145 merged (d4cb48f)'
+  status: to_confirm
