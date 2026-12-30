@@ -17,10 +17,10 @@ Definition of done (PLAN-007): the Outputs table is filled in, the e2e-prod part
 ## Outputs
 | What | Name | Where |
 |---|---|---|
-| Demo on dev, computer and iPhone | date, findings, to fill in | this table |
-| iPhone app from before this change | build number, Apple, Google and notice, to fill in | this table |
-| Screen-reader pass | date, findings, to fill in | this table |
-| Release matrix | run and result, to fill in | this table |
-| Production deployment | run and date, to fill in | this table |
-| Google's branding page | screenshot, to fill in | the project's files, named here |
-| AWS costs since the first deployment to dev | daily average before and after, new services, to fill in | this table |
+| Demo on dev, computer and iPhone | 2026-12-29: "dev.fiare.app looks and works ok", on the computer (also in Safari on the Mac) and the iPhone. 2026-12-30: "dev.fiare.app works in firefox" | this table |
+| iPhone app from before this change | 2026-12-30: TestFlight, newest build 1.2.0 (8). Apple, Google and the privacy notice (version 2026-12-28) "all seem to work ok" | this table |
+| Screen-reader pass | 2026-12-29: "voice over also works" | this table |
+| Release matrix | [52553316030](https://github.com/tbgardner/fitness-tracker/actions/runs/52553316030), 2026-12-29, the first run of this workflow: red, with no fault found in the web app. The causes are the tests and their setup (browsers used before they were installed, most likely no WebGL for Firefox, tests that look too early). The iOS jobs got no machine. The e2e-prod part ran before the production deployment. No policy message in the console of Firefox and WebKit on dev, checked apart from the matrix. Fixes follow in a pull request of their own | this table |
+| Production deployment | [52683913849](https://github.com/tbgardner/fitness-tracker/actions/runs/52683913849), 2026-12-30, live since 08:08 (UTC+2). e2e-prod green with TC-1.1.1, TC-1.1.2, TC-3.1.1, TC-3.4.1 and TC-6.1.2. Log-ins at fiare.app/app with the password, Google and Apple work | this table |
+| Google's branding page | 2026-12-30: verified and shown to users, home page `https://fiare.app/about` (TC-6.3.1) | the project's files: `home-page/TC-6.3.1-google-branding-2026-12-30.png` |
+| AWS costs since the first deployment to dev | $1.37 on 2026-12-28, the only full day since the first deployment. Before: $0.63 to $3.81 a day from 22 to 27 December, $9.61 to $19.05 from 14 to 18 December, nearly all Cognito for test sign-ups. No new service, no rise | this table |
