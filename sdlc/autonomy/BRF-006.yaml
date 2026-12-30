@@ -806,3 +806,20 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1154
   status: to_confirm
   risk: unsettled question
+- id: D-63
+  at: '2026-12-30T09:36:24Z'
+  kind: gate_approval
+  subject: FLC-124 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer (the change touches an existing acceptance
+    test). Checked FLC-124 v1 against conventions Fast lane 1-6, the fastlane card and its change (git diff origin/epic/BRF-006...HEAD:
+    the record and RestAlertBlackboxE2eTest.kt only, inside acceptance_tests'' paths; no acceptance_support file, no app code,
+    no component with review: human). Compared with TST-006 TC-5.1.2 and TC-5.2.1 and with what the test checked before: every
+    check stays (one alert, none more after 3 s, "Rest over", "Back Squat", the workout that opens, the alert gone), and one
+    is added (the case''s state is reached while the rest still runs), so it checks more, not less. The rest still starts
+    by leaving the set 2 weight field: the app''s weight fields use leaveOnDone = true (LogWorkoutScreen.kt:968, 982), and
+    LabelledField clears focus when the keyboard closes (Controls.kt:380, KeyboardClosing.kt), as CP-006 §2 says. No security,
+    stored-data or cost effect. Approve.'
+  link: sdlc/reviews/gates/FLC-124-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-31
