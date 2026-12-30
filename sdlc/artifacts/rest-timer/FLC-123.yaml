@@ -5,7 +5,7 @@ id: FLC-123
 version: 1
 type: maintenance          # pipeline and a test's fake only: no behaviour, no artifact, no case and no assertion changes
 title: "Run the iOS rest alert's unit tests in the pipeline and count only exercise-list reads in the picker test"
-status: approved                       # draft | in_review | approved | done | rejected
+status: done                           # draft | in_review | approved | done | rejected — done 2026-12-30: #1155 merged (ebbf7f1)
 resolves_questions: [PLAN-006/Q-TASK-32-1, PLAN-006/Q-TASK-32-2]
 origin: >
   PLAN-006/TASK-32 (change request #1154), two questions. The human's answers name one fast-lane change each; `sdlc/run flc` gave both

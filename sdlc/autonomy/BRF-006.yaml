@@ -743,3 +743,17 @@ entries:
   link: sdlc/reviews/gates/FLC-123-v1-r1.yaml
   status: to_confirm
   task: TASK-32
+- id: D-59
+  at: '2026-12-30T06:48:17Z'
+  kind: flc_done
+  subject: FLC-123
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is that
+    one step with its comment, and that one branch of the fake with its comment; No assertion of ExercisePickerFlowTest.kt
+    changes; On epic/BRF-006 without TASK-32''s work, :app:wasmJsBrowserTest passes, and the new step is skipped; With TASK-32''s
+    work, ./gradlew :app:iosSimulatorArm64Test passes without a filter, ExercisePickerFlowTest (12 tests) and IosRestAlertTest
+    among them; ktlintCheck and the sdlc validators pass; After the merge, TASK-32''s branch takes in the protected branch
+    and its pipeline is started by hand (workflow_dispatch): the job "Kotlin (iOS)" is green and its step "Unit tests (app
+    rest alert on the iOS simulator)" ran; Q-TASK-32-1 and Q-TASK-32-2 are closed on PLAN-006/TASK-32''s change request as
+    resolved by FLC-123'
+  link: '#1155 merged (ebbf7f1)'
+  status: to_confirm
