@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- PLAN-006/TASK-31 (ARCH-006 D-3): the rest alert. Not USE_EXACT_ALARM: Google Play keeps it for alarm and calendar apps. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="Fiare"
@@ -27,6 +32,10 @@
                 <data android:scheme="fiare" android:host="auth" android:path="/callback" />
             </intent-filter>
         </activity>
+        <!-- The alarm's receiver: closed to other apps. -->
+        <receiver
+            android:name=".rest.RestAlertReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

@@ -6,6 +6,8 @@ import io.github.tbgardner.fitness.app.auth.MOBILE_REDIRECT_ADDRESS
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.auth.mobileProviderSignInLauncher
 import io.github.tbgardner.fitness.app.auth.signInStartPage
+import io.github.tbgardner.fitness.app.rest.RestAlert
+import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.InMemoryPendingProviderSignInStorage
@@ -18,10 +20,10 @@ import io.github.tbgardner.fitness.shared.auth.SignInProvider
  * The app on Android and iOS (PLAN-004/TASK-33): [App] with the provider sign-in that opens the platform's [sheet], Custom Tabs or
  * `ASWebAuthenticationSession` (ARCH-004 D-7). The sheet is passed to the provider sign-in client as its `ProviderSheet`, and the same
  * sheet opens the first address, so one event has one result (ARCH-004 §3.1). A build without `fitness.authDomain` (local builds)
- * keeps the buttons as they were: a press ends as a failed sign-in.
+ * keeps the buttons as they were: a press ends as a failed sign-in. [restAlert] is the platform's rest alert (PLAN-006/TASK-31).
  */
 @Composable
-fun MobileApp(sheet: ProviderSheet) {
+fun MobileApp(sheet: ProviderSheet, restAlert: RestAlert = UnavailableRestAlert) {
     val tokenStorage = rememberSecureTokenStorage()
     val cognito =
         remember(tokenStorage) {
@@ -55,7 +57,7 @@ fun MobileApp(sheet: ProviderSheet) {
                 mobileProviderSignInLauncher(providerSignIn, sheet)
             }
         }
-    App(cognitoClient = cognito, providerSignIn = launcher)
+    App(cognitoClient = cognito, providerSignIn = launcher, restAlert = restAlert)
 }
 
 /** Cognito's names of the providers; a dev build with `testProviders` uses the stand-in's (ARCH-004 §3.1, D-8). */
