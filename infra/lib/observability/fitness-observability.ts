@@ -84,8 +84,10 @@ export interface FitnessObservabilityProps {
  */
 export class FitnessObservability extends Construct {
   readonly alertTopic: Topic;
-  readonly serverErrorAlarm: Alarm;
-  readonly latencyAlarm: Alarm;
+  /** Prod only (FLC-161): AWS bills a metric math alarm per metric it reads, and dev's two would pass the 10 free ones. */
+  readonly serverErrorAlarm?: Alarm;
+  /** Prod only (FLC-161), as [serverErrorAlarm]. */
+  readonly latencyAlarm?: Alarm;
   /** A failed account deletion is queued (DES-001 §9 "Failed account deletions"). */
   readonly deletionFailedAlarm: Alarm;
   /** A deletion couldn't be started. */
@@ -106,30 +108,32 @@ export class FitnessObservability extends Construct {
       new ForcedServerError(this, 'ForcedServerError', props.table);
     }
 
-    this.serverErrorAlarm = this.addAlarm('ServerErrorRateAlarm', {
-      alarmName: `${name}-api-5xx-rate`,
-      alarmDescription:
-        `More than ${SERVER_ERROR_RATE_PERCENT}% of API requests, and at least ${SERVER_ERROR_MIN_COUNT}, ` +
-        'answered 5xx in 15 minutes (SPEC-001/NFR-5).',
-      metric: alarmingServerErrorRate(props.httpApi),
-      threshold: SERVER_ERROR_RATE_PERCENT,
-      evaluationPeriods: 1,
-    });
     const latency = props.httpApi.metric('Latency', { statistic: 'p95', period: LATENCY_PERIOD });
-    this.latencyAlarm = this.addAlarm('LatencyAlarm', {
-      alarmName: `${name}-api-latency`,
-      alarmDescription:
-        `API p95 latency above ${LATENCY_P95_MS} ms for 15 minutes, counting only 5-minute periods with at least ` +
-        `${LATENCY_MIN_REQUESTS} requests (SPEC-001/NFR-1).`,
-      metric: new MathExpression({
-        label: 'Latency p95 of busy periods',
-        expression: `IF(requests >= ${LATENCY_MIN_REQUESTS}, latency, 0)`,
-        usingMetrics: { latency, requests: props.httpApi.metricCount({ statistic: 'Sum', period: LATENCY_PERIOD }) },
-        period: LATENCY_PERIOD,
-      }),
-      threshold: LATENCY_P95_MS,
-      evaluationPeriods: LATENCY_PERIODS,
-    });
+    if (props.environmentName === 'prod') {
+      this.serverErrorAlarm = this.addAlarm('ServerErrorRateAlarm', {
+        alarmName: `${name}-api-5xx-rate`,
+        alarmDescription:
+          `More than ${SERVER_ERROR_RATE_PERCENT}% of API requests, and at least ${SERVER_ERROR_MIN_COUNT}, ` +
+          'answered 5xx in 15 minutes (SPEC-001/NFR-5).',
+        metric: alarmingServerErrorRate(props.httpApi),
+        threshold: SERVER_ERROR_RATE_PERCENT,
+        evaluationPeriods: 1,
+      });
+      this.latencyAlarm = this.addAlarm('LatencyAlarm', {
+        alarmName: `${name}-api-latency`,
+        alarmDescription:
+          `API p95 latency above ${LATENCY_P95_MS} ms for 15 minutes, counting only 5-minute periods with at least ` +
+          `${LATENCY_MIN_REQUESTS} requests (SPEC-001/NFR-1).`,
+        metric: new MathExpression({
+          label: 'Latency p95 of busy periods',
+          expression: `IF(requests >= ${LATENCY_MIN_REQUESTS}, latency, 0)`,
+          usingMetrics: { latency, requests: props.httpApi.metricCount({ statistic: 'Sum', period: LATENCY_PERIOD }) },
+          period: LATENCY_PERIOD,
+        }),
+        threshold: LATENCY_P95_MS,
+        evaluationPeriods: LATENCY_PERIODS,
+      });
+    }
     // SPEC-001/US-3.AC-3: a deletion that fails for good or never starts leaves the user's data in place until someone reruns it.
     // A single occurrence alarms; a quiet queue or log has no data, which is fine.
     this.deletionFailedAlarm = this.addAlarm('DeletionFailedAlarm', {
