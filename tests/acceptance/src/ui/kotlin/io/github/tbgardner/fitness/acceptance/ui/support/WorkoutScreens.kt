@@ -142,7 +142,7 @@ class FakeWorkoutApi {
                             createdWorkouts += input
                             respond(ApiJson.encodeToString(created(input)), HttpStatusCode.Created, json)
                         }
-                        else -> respond("[]", headers = json)
+                        else -> respond(otherAnswer(request.method, request.url.encodedPath), headers = json)
                     }
                 }
             },

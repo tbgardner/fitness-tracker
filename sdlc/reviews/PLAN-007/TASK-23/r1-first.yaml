@@ -1,0 +1,105 @@
+id: REV-TASK-23-r1
+type: review
+task: PLAN-007/TASK-23
+change_request: "pull request #1104"
+commit: "f546b0438d3583ab647731d269ad0ecd2650e207"
+round: 1
+date: 2026-12-28
+packet: "eae192c7ce01b050ca5132237d49638696d1e9ec274df88d1cd022ef9db7f559"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass              # check_change.py re-run by the reviewer: "PLAN-007/TASK-23: 19 changed paths, type infra / change checks passed"; no file under tests/acceptance/src/** changed
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: CP-007/US-1.AC-1, verdict: met, evidence: ["infra/lib/web-hosting/fitness-web-hosting.ts:172 defaultRootObject about.html", "infra/lib/web-hosting/fitness-web-hosting.ts:115-122 assembleSite (app in app/, pages at the top)", "web/about/about.html:24-28 (opens /app/ only with a remembered login)", "HomePageE2eTest tst_007_tc_1_1_3, tst_007_tc_1_1_4; RememberedLoginE2eTest tst_007_tc_1_1_5"] }
+    - { id: CP-007/US-1.AC-3, verdict: met, evidence: ["infra/test/web-hosting/fitness-web-hosting.test.ts (the three pictures published at the top)", "HomePageE2eTest tst_007_tc_1_3_1"] }
+    - { id: CP-007/US-1.AC-4, verdict: met, evidence: ["defaultRootObject about.html, a static page", "HomePageE2eTest tst_007_tc_1_4_1"] }
+    - { id: CP-007/US-1.AC-6, verdict: met, evidence: ["HomePageE2eTest tst_007_tc_1_6_1, tst_007_tc_1_6_2"] }
+    - { id: CP-007/US-2.AC-1, verdict: met, evidence: ["web/about/about.html:83 href /app/", "fitness-web-hosting.ts:70-72 /app/ -> app/index.html", "HomePageE2eTest tst_007_tc_2_1_1, tst_007_tc_2_1_2"] }
+    - { id: CP-007/US-3.AC-1, verdict: met, evidence: ["fitness-web-hosting.ts:67-72", "ProdHomePageE2eProdTest tst_007_tc_3_1_1 (e2e-prod stand-in step of pr-pipeline.yml, now the home-page layout by default)"] }
+    - { id: CP-007/US-3.AC-2, verdict: met, evidence: ["infra/lib/config.ts:67-69 webAppAddress /app/", "HomePageE2eTest tst_007_tc_3_2_1; ProviderSignUpLoginE2eTest tst_007_tc_3_2_2"] }
+    - { id: CP-007/US-3.AC-4, verdict: met, evidence: ["fitness-web-hosting.ts:67-69 /app 301 /app/ with queryOf", "fitness-web-hosting.test.ts 'the rules for /app' (query strings, www host)", "ProdHomePageE2eProdTest tst_007_tc_3_4_1"] }
+    - { id: CP-007/US-3.AC-5, verdict: met, evidence: ["infra/lib/identity/fitness-user-pool.ts:199-200 sign-out at webRootUrl/sign-in-start.html", "web/sign-in/sign-in-start.html:71 fallback /app/", "HomePageE2eTest tst_007_tc_3_5_1"] }
+    - { id: CP-007/US-3.AC-6, verdict: met, evidence: ["config.ts:67-69 (dev.fiare.app/app/)", "HomePageE2eTest tst_007_tc_3_6_1 (runs against dev after deployment)"] }
+    - { id: CP-007/US-3.AC-7, verdict: met, evidence: ["HomePageE2eTest tst_007_tc_3_7_1 (runs against dev after deployment)"] }
+    - { id: CP-007/US-4.AC-1, verdict: met, evidence: ["web/about/about.html:24-28 replace('/app/')", "RememberedLoginE2eTest tst_007_tc_4_1_2, tst_007_tc_4_1_3, tst_007_tc_4_1_4; ProviderSignInE2eTest tst_007_tc_4_1_1"] }
+    - { id: CP-007/US-4.AC-2, verdict: met, evidence: ["RememberedLoginE2eTest tst_007_tc_4_2_1, tst_007_tc_4_1_3"] }
+    - { id: CP-007/US-4.AC-3, verdict: met, evidence: ["RememberedLoginE2eTest tst_007_tc_4_3_1"] }
+    - { id: CP-007/US-4.AC-6, verdict: met, evidence: ["ProviderSignInE2eTest tst_007_tc_4_6_1"] }
+    - { id: CP-007/US-5.AC-1, verdict: met, evidence: ["fitness-stack.ts:120 webCallbackUrl webAppAddress", "app/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/app/auth/WebProviderSignIn.kt:29,121", ".github/workflows/deploy.yml:256,268 -Pfitness.redirectUrl from app-redirects (now /app/)", "infra/test/identity/social-sign-in.test.ts:86", "ProviderSignInE2eTest tst_007_tc_5_1_1"] }
+    - { id: CP-007/US-5.AC-2, verdict: met, evidence: ["same return address as US-5.AC-1", "ProviderSignInE2eTest tst_007_tc_5_2_1, tst_007_tc_5_2_2"] }
+    - { id: CP-007/US-5.AC-3, verdict: met, evidence: ["fitness-user-pool.ts:199 mobile callback fiare://auth/callback and sign-out webRootUrl/sign-in-start.html unchanged", "social-sign-in.test.ts:85 and the D-11 sign-out test unchanged", "sign-in-start.html stays at the top (assembleSite)", "EarlierAppBlackboxE2eTest tst_007_tc_5_3_1_*, tst_007_tc_5_3_2_* (deploy.yml:368,482)"] }
+    - { id: CP-007/US-6.AC-1, verdict: met, evidence: ["fitness-web-hosting.ts:64-66 /about -> about.html; about.html:24 no redirect off /", "HomePageE2eTest tst_007_tc_6_1_1"] }
+  test_cases:
+    - { id: TC-1.1.3, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_1_1_3 (browser e2e, local 67/67 and pipeline)"] }
+    - { id: TC-1.1.4, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_1_1_4"] }
+    - { id: TC-1.1.5, verdict: proven, evidence: ["RememberedLoginE2eTest tst_007_tc_1_1_5"] }
+    - { id: TC-1.3.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_1_3_1"] }
+    - { id: TC-1.4.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_1_4_1"] }
+    - { id: TC-1.6.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_1_6_1"] }
+    - { id: TC-1.6.2, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_1_6_2"] }
+    - { id: TC-2.1.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_2_1_1"] }
+    - { id: TC-2.1.2, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_2_1_2"] }
+    - { id: TC-3.2.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_3_2_1"] }
+    - { id: TC-3.2.2, verdict: proven, evidence: ["ProviderSignUpLoginE2eTest tst_007_tc_3_2_2 (as adapted by FLC-154 for Q-TASK-23-1)"] }
+    - { id: TC-3.5.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_3_5_1"] }
+    - { id: TC-3.6.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_3_6_1 (dev, post-deployment job)"] }
+    - { id: TC-3.7.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_3_7_1 (dev, post-deployment job)"] }
+    - { id: TC-4.1.1, verdict: proven, evidence: ["ProviderSignInE2eTest tst_007_tc_4_1_1"] }
+    - { id: TC-4.1.2, verdict: proven, evidence: ["RememberedLoginE2eTest tst_007_tc_4_1_2 (www rows with ACCEPTANCE_WWW_ADDRESSES on the stand-in)"] }
+    - { id: TC-4.1.3, verdict: proven, evidence: ["RememberedLoginE2eTest tst_007_tc_4_1_3"] }
+    - { id: TC-4.1.4, verdict: proven, evidence: ["RememberedLoginE2eTest tst_007_tc_4_1_4"] }
+    - { id: TC-4.2.1, verdict: proven, evidence: ["RememberedLoginE2eTest tst_007_tc_4_2_1"] }
+    - { id: TC-4.3.1, verdict: proven, evidence: ["RememberedLoginE2eTest tst_007_tc_4_3_1"] }
+    - { id: TC-4.6.1, verdict: proven, evidence: ["ProviderSignInE2eTest tst_007_tc_4_6_1 (as corrected by FLC-154 for Q-TASK-23-2)"] }
+    - { id: TC-5.1.1, verdict: proven, evidence: ["ProviderSignInE2eTest tst_007_tc_5_1_1"] }
+    - { id: TC-5.2.1, verdict: proven, evidence: ["ProviderSignInE2eTest tst_007_tc_5_2_1"] }
+    - { id: TC-5.2.2, verdict: proven, evidence: ["ProviderSignInE2eTest tst_007_tc_5_2_2"] }
+    - { id: TC-5.3.1, verdict: proven, evidence: ["EarlierAppBlackboxE2eTest tst_007_tc_5_3_1_anEarlierAppSignsInWithApple_onAndroid, ..._WithGoogle_onAndroid (deploy.yml:368,482); see F-3 for the iOS rows"] }
+    - { id: TC-5.3.2, verdict: proven, evidence: ["EarlierAppBlackboxE2eTest tst_007_tc_5_3_2_* (deploy.yml); see F-3 for the iOS row"] }
+    - { id: TC-6.1.1, verdict: proven, evidence: ["HomePageE2eTest tst_007_tc_6_1_1"] }
+  architecture_conformance:
+    - { id: D-1, verdict: met, evidence: ["fitness-web-hosting.ts:115-122 assembleSite, :193 one Source.asset (one BucketDeployment, prune removes the old top-level app files)", "fitness-web-hosting.ts:172 defaultRootObject about.html", "fitness-web-hosting.ts:67-72 /app 301 /app/ with query, /app/ -> /app/index.html", "fitness-web-hosting.test.ts 'the page is uploaded together with the web app' and 'the rules for /app'"] }
+    - { id: D-6, verdict: met, evidence: ["config.ts:72-74 webRedirectAddress = webAppAddress", "fitness-stack.ts:120-121 webCallbackUrl (only /app/) and webRootUrl", "fitness-user-pool.ts:199-200 (mobile callbacks and both sign-out addresses unchanged)", "WebProviderSignIn.kt:29 pageFolder fallback", "sign-in-start.html:71 fallback /app/, page stays at /sign-in-start.html", "social-sign-in.test.ts:86, sign-in-start.test.ts"] }
+    - { id: D-7, verdict: met, evidence: ["config.ts:67-69 webAppAddress /app/ (AppUrl output, app-redirects.test.ts), WebAppUrl without a path", "Site.kt:19 home-page is the default; SiteTest", "run-browser-e2e-local.sh:82 acceptance.appUrl .../app/", "tests/acceptance/build.gradle.kts:442 e2eProdTest default home-page"] }
+    - { id: CP-007/BR-1, verdict: met, evidence: ["defaultRootObject about.html + about.html:24-28"] }
+    - { id: CP-007/BR-4, verdict: met, evidence: ["fitness-web-hosting.ts:64-66; about.html:24 runs the remembered-login redirect only at /", "tst_007_tc_6_1_1"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "infra/lib/web-hosting/fitness-web-hosting.ts:115-122 (assembleSite)"
+      text: "Each synth (and each jest test that builds the stack with webAppDir) copies the web app and the pages into a new fs.mkdtempSync folder under the OS temp dir and never removes it. Behaviour is right (the asset hash follows the content), but temp folders pile up on developer machines."
+      suggestion: "Remove the folder on process exit, or use one fixed folder under cdk.out that is cleared before copying."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/standin/ProdStandIn.kt:34-36"
+      text: "The KDoc still says root-app is the default. The Gradle default now overrides it. The file is read-only for this task; the author already lists it under noticed."
+      suggestion: "A later test task or fast-lane change updates the comment."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-5.3.1, TC-5.3.2 (iOS rows)"
+      text: "Only the Android rows have an automated test (EarlierAppBlackboxE2eTest). I found no test of the iOS rows in the repository. The test task that owns these cases (PLAN-007/TASK-20) covers that, not this task. This change keeps what the installed iOS app depends on: fiare://auth/callback, /sign-in-start.html at the top, and the sign-out address."
+      suggestion: "The orchestrator checks where the iOS rows are run (release matrix or manual) before prod."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

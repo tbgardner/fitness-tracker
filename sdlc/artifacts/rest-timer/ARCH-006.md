@@ -2,8 +2,8 @@
 id: ARCH-006
 type: architecture
 title: "Fiare — timed workouts with a rest timer"
-version: 1
-status: approved         # draft | in_review | approved | superseded
+version: 3
+status: approved               # draft | in_review | approved | superseded
 parents:
   - id: CP-006
     version: 2           # must be an approved version
@@ -16,7 +16,7 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-28
 updated: 2026-12-28
-approved_by: "Tiberiu Gradinariu (tech lead, PM)"
+approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
 approved_at: 2026-12-28
 ---
 
@@ -110,7 +110,7 @@ Only the rows this change adds; every other word of ARCH-001, ARCH-002, ARCH-004
   - **"+15" and "−15"** move the end moment and change no rest time. "−15" with 15 seconds or less left skips; "+15" is disabled when more than 10:00 would be left. **"Restart"** starts a rest with the exercise's rest time of now.
   - **Place:** the row stands under the set with that number. When a set above it is removed the number goes down with it; when the exercise is removed, the bar stands in (UXD-006 §5).
   - **End without a flash:** the timer is turned off, the workout is no longer current, the next set is marked as a drop while it is empty, the workout is saved or discarded, the user logs out or deletes the account, or the session ends by itself. The alert is cancelled with it.
-  - **Flash:** only when the zero is reached while the app is on screen. A rest that is already over when the app opens is shown as over, without a flash and without a vibration.
+  - **Flash:** only when the zero is reached while the app is on screen. A rest that is already over when the app opens is shown as over, without a flash and without a vibration. When the zero is reached while the app is on screen, the rest alert is cancelled at once (a scheduled one and a shown one); the receiver of [D-3](#d-3) and the delegate of [D-4](#d-4) still show nothing while the app is on screen, for an alarm that fires just before the app sees zero.
 - **Alternatives:** A counter that is reduced every second (wrong as soon as the phone sleeps or the browser slows down a hidden tab); the rest inside the workout's draft (the draft is removed when it is empty, and the lock-screen view would have to read a whole workout for one time).
 - **Consequences:** A change of the phone's clock moves the rest; CP-006 §7 accepts that. A rest found for a workout that the device no longer keeps is dropped.
 
@@ -155,7 +155,7 @@ Only the rows this change adds; every other word of ARCH-001, ARCH-002, ARCH-004
 - **Consequences:** Without the attribute a set has no time, so old workouts need no migration ([CP-006/NFR-5](CP-006.md#nfr-5)). The workout keeper's check after an interrupted save compares sets including their times; whole seconds and one rule on both sides keep that exact.
 
 ### <a id="d-8"></a>D-8: From this build on, the apps skip properties they don't know
-- **Decision:** The API client reads answers with "ignore unknown properties". The backend goes on refusing unknown properties in requests, and the contract tests go on comparing both sides strictly.
+- **Decision:** The API client reads answers with "ignore unknown properties". The shared `ApiJson` and the contract tests stay strict. The backend's request readers keep their current tolerance of unknown properties (DES-001).
 - **Alternatives:** Keep refusing (every new optional property breaks the installed apps, which after the store launch can't all be updated at once); an API version per app version (two contracts to keep for one reader).
 - **Consequences:** Builds from before this change can't open a workout with set times (§13). Later additions don't have this problem.
 
@@ -307,6 +307,8 @@ Order of the work: (1) the contract copies, the catalogue, the backend's operati
 | ID | Question | Raised by | Affects | Status | Answer |
 |---|---|---|---|---|---|
 | <a id="q-1"></a>Q-1 | How does the alert come on time on Android 14 and later? (1) The user allows "Alarms & reminders" for Fiare once, in the phone's settings. Until then the "Rest timer" card says "Your phone may show the alert some minutes late." with the link "Allow alerts on time". (2) Nothing to allow, but every rest shows a second, permanent notification while it runs, and Google reviews this use before the app can be published. iPhones and Android 13 or earlier need neither. Recommendation: (1): one visit to the settings, once, and no risk at the store. | Architecture agent | [D-3](#d-3), [CP-006/US-5](CP-006.md#us-5) | answered | (1): allowed once in the phone's settings, with the line and link as written (Tiberiu Gradinariu, 2026-12-28) |
+| <a id="q-task-3-1"></a>Q-TASK-3-1 | What does "the backend still refuses" in D-8 mean? (A) The shared strict `ApiJson` and the strict contract tests; the backend's request readers keep their tolerance. (B) The backend's request readers change to refuse unknown properties. | Coding agent (TASK-3) | [D-8](#d-8) | answered | (A) (Tiberiu Gradinariu, 2026-12-28). Resolved by this version |
+| <a id="q-task-26-1"></a>Q-TASK-26-1 | What should "the phone shows no rest alert" mean when a rest ends with the app on screen? (a) The alert is cancelled at once when the zero is reached on screen. (b) Another reading. | Coding agent (TASK-26) | [D-1](#d-1), [D-3](#d-3), [D-4](#d-4) | answered | (a) (Tiberiu Gradinariu, 2026-12-28). Resolved by this version |
 
 ## 15. Approval checklist
 - [x] Decisions accepted (tech lead)
@@ -322,3 +324,5 @@ Order of the work: (1) the contract copies, the catalogue, the backend's operati
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-28 | AI (Claude, project thread) | Initial draft from CP-006 v2 and UXD-006 v1 |
+| 2 | 2026-12-28 | Claude (architecture agent, sdlc/run revise), for the tech lead | TASK-3's Q-TASK-3-1 asked what "the backend still refuses" means; answer: option A (the shared strict `ApiJson` and the contract tests stay strict; the backend's request readers keep their tolerance, DES-001). Changed: §4 D-8 Decision; §14 new row Q-TASK-3-1. Not changed: components, other decisions, API, data. v1 was approved on 2026-12-28 by Tiberiu Gradinariu (tech lead, PM) |
+| 3 | 2026-12-28 | Claude (architecture agent, sdlc/run revise), for the tech lead | TASK-26's Q-TASK-26-1 asked what "the phone shows no rest alert" means when a rest ends with the app on screen; answer: option (a), the rest alert is cancelled at once when the zero is reached on screen. Changed: §4 D-1 "Flash" bullet; §14 new row Q-TASK-26-1. Not changed: components, other decisions (D-3 and D-4 stay), API, data. v2 was approved on 2026-12-28 by AI gate (gate-reviewer@3, claude-opus-5-5) |

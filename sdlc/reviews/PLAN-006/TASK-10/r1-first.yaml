@@ -1,0 +1,86 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-006/TASK-10
+change_request: "pull request #1013"
+commit: "9939ca1fab113559192193a69f11b2952c00afc5"
+round: 1
+date: 2026-12-28
+packet: "1ef0b87ab8374dafe7b423e70fb095a87c143f8b96b0a1da0a59e3f39755c4e9"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-7.1.2
+      verdict: proven
+      evidence:
+        - "SetTimesTest.tst_006_tc_7_1_2_aSavedWorkoutKeepsTheSetTimesOfItsSetsForAnotherSession (tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/setTimes/SetTimesTest.kt:37)"
+        - "given: fixed account through apiTest (support/ApiUser.kt:70, FixedAccounts.prepare clears data), plus an empty listWorkouts check at SetTimesTest.kt:41"
+        - "when: Back Squat (back-squat, ARCH-006-catalogue.yaml:40) 5 × 100, 5 × 105, 5 × 110 with finishedAt 18:00:00, 18:03:20, 18:06:50 on the moved day, SetTimesTest.kt:39-60; read through inSecondSession, a second login (support/RestSupport.kt:30), SetTimesTest.kt:63"
+        - "then: exact SetDto list with reps, weights and set times, SetTimesTest.kt:66-74"
+        - "level: integration, against dev over HTTP (post-deployment job runs it)"
+    - id: TC-7.2.2
+      verdict: proven
+      evidence:
+        - "SetTimesTest.tst_006_tc_7_2_2_aWorkoutStoredInTheFormOfBeforeThisChangeIsReadWithoutSetTimes (SetTimesTest.kt:78)"
+        - "given: putOldFormWorkout puts the form the store writes today, without finishedAt (support/OldFormItems.kt:25-34, 66): Lat Pulldown 10 × 60 and the drop 10 × 45, Pull-Up (weighted-pull-up, catalogue :35, bodyweight) 8 × 0.0, at 18:00Z on the moved day, SetTimesTest.kt:80-93"
+        - "then: date and time, date, exercises, sets, reps, weights and drop, SetTimesTest.kt:99-107; no set has a set time, SetTimesTest.kt:109"
+        - "level: integration (dev table and API)"
+    - id: TC-8.3.1
+      verdict: proven
+      evidence:
+        - "SetTimesTest.tst_006_tc_8_3_1_deletingTheDataOfAUserLeavesNoItemOfItsRestSettingsOrSetTimes (SetTimesTest.kt:113)"
+        - "given: made-up user id (support/MadeUpUser.kt:21, prefix guard :24), with rest timer on, own rest times for back-squat and lat-pulldown, and a workout with set times (support/MadeUpWorkout.kt:29-74), SetTimesTest.kt:118-137"
+        - "DoD 'items were there before': exact sorted key list asserted, SetTimesTest.kt:138-140"
+        - "when: the backend's DynamoDbUserData.deleteAll on the dev table (support/MadeUpUser.kt:56-59), SetTimesTest.kt:143"
+        - "then: 0 items left, read consistently (support/RestSupport.kt:84-101), SetTimesTest.kt:146"
+        - "level: integration, run from the test JVM as TST-006 strategy says"
+  architecture_conformance:
+    - id: ARCH-006 §5.2
+      verdict: met
+      evidence:
+        - "Test data uses REST#TIMER (on, changedAt) and REST#EXERCISE#<id> (seconds, changedAt) under USER#<id> (support/RestSupport.kt:45-71); finishedAt (S) only inside the workout item's sets (support/MadeUpWorkout.kt:44-48)"
+    - id: D-7
+      verdict: met
+      evidence:
+        - "Performance item without finishedAt (support/MadeUpWorkout.kt:49-50, 64-71); set times are UTC whole seconds, within 12 hours of the workout's date and time (SetTimesTest.kt:39-40, 128-131)"
+  findings:
+    - id: F-1
+      severity: note
+      about: "TC-7.2.2 / TC-7.1.2"
+      text: "The case date 2026-12-20 is moved to dayBeforeToday(8), as TST-006 test_data asks. 'No added weight' is stored as weightKg 0.0 on weighted-pull-up, the same as BodyweightExercisesTest.kt:89."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD: no sign-up, no real account deleted"
+      text: "Both API tests use apiTest with the fixed account (fresh = false), so there is no sign-up. Deletion runs only on made-up ids: requireMadeUp guards deleteAll, remaining and the new putWorkoutWithSetTimes (support/MadeUpWorkout.kt:38). MadeUpUser.use cleans up in finally even when a test fails."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "support/MadeUpWorkout.kt:16-20"
+      text: "SORTABLE_INSTANT, s() and n() repeat the private helpers of OldFormItems.kt:40-45. This has no effect on behaviour."
+      suggestion: "Optionally share these helpers inside the support package later."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

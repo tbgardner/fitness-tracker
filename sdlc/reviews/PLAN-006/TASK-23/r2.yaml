@@ -1,0 +1,119 @@
+id: REV-TASK-23-r2
+type: review
+task: PLAN-006/TASK-23
+change_request: "pull request #1122"
+commit: "0abe68b15fa00f77d7e99fdebd53eb2e95b510f6"
+round: 2
+date: 2026-12-29
+packet: "2be44bebcae22c62d08dcc1bfa1b4ca49a2dd785dd19483ad4b441e8bbb13b0d"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-2.AC-8
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:470-480 (onRemoveSet and onRemove are set for a new workout too; setRemoved is called after removeSet)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt setRemoved: only a removed set above the rest lowers its number; the rest itself goes on"
+        - "RestStartsByItselfUiTest tst_006_tc_2_8_2 (job: Acceptance gate, ui)"
+    - id: CP-006/US-3.AC-2
+      verdict: met
+      evidence:
+        - "RestKeeper.kt skip(): current = null, persist(), alert.cancel()"
+        - "RestRow.kt RestIconButton(SKIP) -> keeper.skip()"
+        - "RunningRestUiTest tst_006_tc_3_2_1"
+    - id: CP-006/US-3.AC-3
+      verdict: met
+      evidence:
+        - "RestKeeper.kt restart(): restartRest(before, restTimeOf(before.exerciseId), now)"
+        - "RestRow.kt: Restart in the running row and in RestOverRow"
+        - "RunningRestUiTest tst_006_tc_3_3_1 (both examples)"
+    - id: CP-006/US-3.AC-4
+      verdict: met
+      evidence:
+        - "RestKeeper.kt add() -> shared rest rules canAdd/addToRest (move only endsAt)"
+        - "RestKeeperRestTest 'plus 15 moves the end moment and the alert, and changes no rest time'"
+        - "RunningRestUiTest tst_006_tc_3_4_1, tst_006_tc_3_4_2, tc_3_4_3"
+    - id: CP-006/US-3.AC-5
+      verdict: met
+      evidence:
+        - "RestKeeper.kt takeOff(): takeOffRest returns null at 15 s or less left -> skip()"
+        - "RunningRestUiTest tst_006_tc_3_5_1"
+    - id: CP-006/US-3.AC-6
+      verdict: met
+      evidence:
+        - "RestRow.kt RestRow: left computed as endsAt - now; left == 0 draws RestOverRow, with no flash"
+        - "RunningRestUiTest tst_006_tc_3_6_1; RestComeBackE2eTest / RestComeBackBlackboxE2eTest tst_006_tc_3_6_2 (post-deployment job)"
+    - id: CP-006/US-5.AC-5
+      verdict: met
+      evidence:
+        - "RestRow.kt rememberNow: no background counter; the time is recomputed from the end moment"
+        - "RestComeBackE2eTest tst_006_tc_5_5_1 (post-deployment job, :acceptance:e2eBrowserTest)"
+  test_cases:
+    - { id: TC-2.8.2, verdict: proven, evidence: ["RestStartsByItselfUiTest.kt tst_006_tc_2_8_2: rest after set 2 of Back Squat with 1:20 left, set 2 removed, still 1:20, Skip ends it; ui level"] }
+    - { id: TC-3.2.1, verdict: proven, evidence: ["RunningRestUiTest.kt tst_006_tc_3_2_1: 1:20, Skip, 2 minutes, no flash, no Rest over, no alert; ui level"] }
+    - { id: TC-3.3.1, verdict: proven, evidence: ["RunningRestUiTest.kt tst_006_tc_3_3_1: both examples (running with 1:20 left; over), 3:00 starts"] }
+    - { id: TC-3.4.1, verdict: proven, evidence: ["RunningRestUiTest.kt tst_006_tc_3_4_1: 1:35, next rest 3:00, rest time still 3:00"] }
+    - { id: TC-3.4.2, verdict: proven, evidence: ["RunningRestUiTest.kt tst_006_tc_3_4_2: 1:20 -> 1:05"] }
+    - { id: TC-3.4.3, verdict: proven, evidence: ["RunningRestUiTest.kt tc_3_4_3 with 9:45 left (enabled, gives 10:00) and 9:46 left (disabled)"] }
+    - { id: TC-3.5.1, verdict: proven, evidence: ["RunningRestUiTest.kt tst_006_tc_3_5_1: 0:10, -15, 1 minute, as Skip"] }
+    - { id: TC-3.6.1, verdict: proven, evidence: ["RunningRestUiTest.kt tst_006_tc_3_6_1: 1 minute -> 1:30; 3 minutes -> Rest over"] }
+    - { id: TC-3.6.2, verdict: proven, evidence: ["RestComeBackE2eTest tst_006_tc_3_6_2 (web) and RestComeBackBlackboxE2eTest (Android); e2e, post-deployment job"] }
+    - { id: TC-5.5.1, verdict: proven, evidence: ["RestComeBackE2eTest tst_006_tc_5_5_1: 1:00 -> 0:40 ± 3 s; 0:15 -> Rest over; no notification asked for or shown; e2e, post-deployment job"] }
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "+15/-15 move only the end moment: RestKeeper.kt add()/takeOff() via the shared rules; no rest time written (RestKeeperRestTest asserts restTimeOf stays 180)"
+        - "-15 with 15 s or less left skips; +15 disabled when more than 10:00 would be left: RestKeeper.kt takeOff()/add(), RestRow.kt enabled = canAdd(rest, now)"
+        - "Restart uses the exercise's rest time of now: RestKeeper.kt restart()"
+        - "Written to the timer store at every change, and the alert moves or is cancelled with it: replace()/skip()/setRemoved() call persist()"
+        - "Place: the number goes down when a set above it is removed: setRemoved(); RestKeeperRestTest 'removing a set above the rest moves it up...'"
+        - "Over at open shown as over, without a flash: RestRow.kt left == 0 -> RestOverRow"
+  findings:
+    - id: F-6
+      severity: note
+      about: "RestRowFitTest.kt (definition of done: no text cut at 360 dp)"
+      text: "I checked the test's layout against the app. The 8 dp at the screen's sides match Controls.kt:124-126. The card's 16 dp padding matches Controls.kt:170-175. With acrossCard, the time gets 344 - 20 - 4x48 - 4x6 = 108 dp, which matches the 108 px the change request reports. The width check (line right minus line left against the offered maxWidth) is right for softWrap = false. The test runs at font scale 1. A larger system font is not in the definition of done."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "RestRowFitTest.kt fits(): CoroutineScope(Job())"
+      text: "The keeper's scope is never cancelled at the end of the test. This is harmless here, because nothing is launched in a fixed-clock layout test, but backgroundScope or a cancel() would be tidier."
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Harness fix: tests/acceptance/src/ui/.../support/RestTimeScreens.kt:101-111"
+      text: "As second reviewer, I compared the fix with what it checked before. The file is under acceptance_support (sdlc/scope.yaml:73-74). It replaces performClick() + waitForIdle() with scrollToAndClick (WorkoutScreens.kt:273-283), which scrolls when there is a scrolling parent, then does the same performClick() + waitForIdle(). The assertTrue on changeRowOpen and the case data are unchanged. No case gets easier to pass. No acceptance test is edited."
+      suggestion: ""
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "Security, data and cost (second reviewer)"
+      text: "The change is client UI and local rest state only. There is no new server call, no change to identity or tokens, and no paid service. The remove buttons in a new workout act on the local draft, with the same callbacks that edited workouts already use. Nothing deletes stored data on the server."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1

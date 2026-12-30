@@ -1,0 +1,8 @@
+# The one place that names the earlier Android app (PLAN-007/TASK-19, ARCH-007 D-6, CP-007/US-5.AC-3).
+#
+# The commit is the last one of main before Brief BRF-007 (a09c78e1, "Let parallel Briefs take turns on dev ..."). BRF-007 moves the
+# web app to /app/ and its return address to https://<host>/app/. An app built from this commit still has the old behaviour, so the
+# tests TC-5.3.1 and TC-5.3.2 can show that an app installed before the change keeps signing in with Apple and Google and keeps
+# opening the privacy link, without an update. Do not move it to a newer commit: the app would no longer be an earlier one.
+# .github/scripts/earlier-app.sh reads the first line below that is not a comment.
+a09c78e14a4a00b3603ac9e3f09ab879ba942ee4

@@ -1,0 +1,125 @@
+id: REV-TASK-29-r1
+type: review
+task: PLAN-006/TASK-29
+change_request: "pull request #1138"
+commit: "decfc5ea81e91b890ccde1a1329efb6f73465601"
+round: 1
+date: 2026-12-29
+packet: "5b423d0e87475284f7b41542b19724dbc6f7e0769b292c9ab8bfdeca5f686aed"
+agents:
+  author: "coder@7"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-4.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestEndWatcher.kt:44-56 (the zero is reported only while the app is not paused and seen within 2 s)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:160-165 (vibrates once and cancels the alert)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestRow.kt:196-198, 254-303 (RestOverRow replaces the countdown; flashIsDark gives 4 × (250 ms dark + 250 ms lime), 2 s in total, from the theme's rest_timer.flash)"
+        - "RestOverUiTest.tst_006_tc_4_1_1 ..., RestOverUiTest.tst_006_tc_4_1_2 ... (pipeline ui job)"
+    - id: CP-006/US-4.AC-3
+      verdict: met
+      evidence:
+        - "RestRow.kt flashIsDark: rememberReducedMotion() returns false, so no dark phase"
+        - "RestOverUiTest.tst_006_tc_4_3_1 ..."
+    - id: CP-006/US-4.AC-4
+      verdict: met
+      evidence:
+        - "RestRow.kt:268-269 (the 'Rest over' text keeps LiveRegionMode.Assertive; the time-left group has no live region, unchanged)"
+        - "RestOverUiTest.tst_006_tc_4_4_1 ..."
+    - id: CP-006/US-4.AC-5
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:171-177 start replaces current; reachedZeroAt(newRest) is null, so the new row shows the countdown"
+        - "RestOverUiTest.tst_006_tc_4_5_1 ..."
+    - id: CP-006/US-5.AC-1
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:164 cancels the alert through RestAlert.cancel when the zero is reached on screen"
+        - "RestKeeperZeroTest 'reaching zero on screen cancels the scheduled rest alert and vibrates once'"
+        - "RestAlertUiTest.tst_006_tc_5_1_3 ..."
+  test_cases:
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/.../rest/RestOverUiTest.kt `tst_006_tc_4_1_1 Rest over replaces the countdown and only that part flashes, a phone vibrates once, no rest alert is shown`: 0:01 left, asserts the countdown is gone, the flash is within 3 s and 3/s, the rest of the screen stays still, 1 vibration, no alert scheduled or shown, ui level. The code gives 2 flashes a second for 2 s, within the limits."
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_1_2 the rest ends while the user types in the reps field of set 2 ...`: 0:02 left, typed 1 then 2, asserts the cursor and 12 reps. The watcher and the flash draw nothing that takes focus."
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_3_1 on a device set to reduce motion nothing flashes, Rest over is shown and a phone vibrates once` (withReducedMotion, assertNoFlash, 1 vibration)"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_4_1 a screen reader is given nothing while the rest counts down and Rest over once at the end` (0:03 left, no live regions while counting down, one assertive 'Rest over')"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_5_1 finishing set 2 with 5 x 105 takes Rest over away and shows a rest of 3-00`"
+    - id: TC-5.1.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/.../rest/RestAlertUiTest.kt:101 `tst_006_tc_5_1_3 a rest of 1-00 that ends with the workout on screen shows Rest over in the app and no rest alert on the phone` (Allowed phone, rest of 1:00, assertRestAlertGone). It passes because RestKeeper.kt:164 cancels the scheduled alert."
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "No running counter: RestEndWatcher.kt:49-53 computes endsAt minus now and delays to the next rounded-up second"
+        - "Flash only when the zero is reached on screen: RestEndWatcher.kt:45-47 skips a paused app and a rest already over; :55 skips a zero seen more than 2 s late; RestKeeper.reachedZeroAt is null for a loaded rest (RestKeeperZeroTest 'a rest over when the app opened never flashes or vibrates')"
+        - "Alert cancelled at once through the rest alert interface: RestKeeper.kt:164 (alertOrder lock, the same as start/skip)"
+        - "Replaced rest ignored: RestKeeper.kt:161 (RestKeeperZeroTest 'a rest that was replaced meanwhile does not flash')"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestRow.kt:188"
+      text: "The KDoc of RestRow still says the over row is shown \"(still without the flash)\". That is no longer true after this change."
+      suggestion: "Say that the over row flashes when the keeper reports the zero on screen (UXD-006 §3), unless motion is reduced."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "RestRow.kt flashIsDark (delay line)"
+      text: "The wait until the next phase is computed from restTimerFlashOnMs alone (onMs - elapsed % onMs). That works only because on_ms and off_ms are both 250. If the theme ever had different values, the redraws would not match the phase edges in the return expression, which uses FlashPhase."
+      suggestion: "Compute the wait from the position inside FlashPhase: to onMs when in the dark phase, else to FlashPhase."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "RestEndWatcher.kt:36-41"
+      text: "'On screen' is read as not between ON_PAUSE and ON_RESUME. On Android, ON_PAUSE also comes while the app is still visible behind a system dialog, the notification shade or split screen. A zero reached then neither flashes nor cancels the alert here; ARCH-006 D-1 leaves the 'nothing shown while on screen' guard to the D-3 receiver. This is a reasonable reading, recorded only for the device cases."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "RestEndWatcher.kt:28"
+      text: "@Suppress(\"DEPRECATION\") covers the use of androidx.compose.ui.platform.LocalLifecycleOwner. The non-deprecated one is in lifecycle-runtime-compose, if that is already a dependency."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "pipeline"
+      text: "The author reports 92 app JVM unit tests failing locally with a Build.FINGERPRINT NullPointerException, and did not compare with main. The pipeline's test job is the evidence. If it fails there, the next round handles it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

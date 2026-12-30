@@ -1,0 +1,66 @@
+id: REV-TASK-19-r1
+type: review
+task: PLAN-007/TASK-19
+change_request: "pull request #1071"
+commit: "3c36305f4433089a79124457133ab951b490ae03"
+round: 1
+date: 2026-12-28
+packet: "86afaedb37f596260747d361da32d22444744163c4c5f300f303c29b6c342427"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass              # check_change.py run by the reviewer: "PLAN-007/TASK-19: 6 changed paths, type infra / change checks passed"
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests or writes_tests
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - ".github/earlier-app-commit.txt:8 pins a09c78e1, which is on main and is the parent of 79fc1201 (the first BRF-007 commit; git log a09c78e1..origin/main starts with 79fc1201)"
+        - ".github/workflows/deploy.yml:384 builds it with the dev -Pfitness.* settings; WebAppUrl keeps the address without a path (infra/lib/config.ts:65), so the earlier app's privacy link (app/build.gradle.kts:24 at a09c78e1) stays the one an installed app has"
+        - "tests/acceptance-android-blackbox/build.gradle.kts:75-84 installEarlierApp"
+  findings:
+    - id: F-1
+      severity: blocking
+      about: ".github/scripts/earlier-app.sh:25-34, .github/workflows/pr-pipeline.yml:442-443 (conventions: Task execution, 'proven in the pipeline')"
+      text: "No pull-request check runs the main new path: building :app:assembleDebug from a09c78e1. That means checking out the old commit in a git worktree, running its own Gradle wrapper with the dev -P properties, finding the APK and copying it. The new step 'Earlier Android app (script test)' (test-earlier-app.sh:13-16) only reads the commit and takes the early exit when an APK is already cached. The build runs only in deploy.yml (lines 380-384), which is started by hand after merge. If the old commit fails to build on today's runner (JDK, AGP, wrapper or properties), the first dev run after merge fails."
+      suggestion: "In the pull-request job that already has the Android SDK and builds :app:assembleDebug (pr-pipeline.yml:175-181), add a step that runs `.github/scripts/earlier-app.sh build \"$RUNNER_TEMP/earlier-app\"` with sample -Pfitness.* properties and asserts that earlier-app-debug.apk exists. Give that job full history (fetch-depth: 0), or fetch the pinned commit. The step can be limited to changes in .github/earlier-app-commit.txt and .github/scripts/earlier-app.sh. The cache and installEarlierApp can then stay definition-of-done items marked 'after merge'."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: ".github/workflows/deploy.yml:374-379 (DoD 'A second run takes the app from the cache')"
+      text: "The step uses the combined actions/cache action. It saves the cache only in its post step, and only when the job succeeds. The dev-tests job fails whenever a test fails, which is likely while TC-5.3.1 and TC-5.3.2 are still being written in TASK-20. Each failing run builds the earlier app again and saves nothing, so a second run does not take the app from the cache. The AVD cache in the same job already avoids this: it uses actions/cache/restore and then actions/cache/save straight after the build (deploy.yml:441-467, FLC-032)."
+      suggestion: "Follow the AVD cache: actions/cache/restore@v5 before the build, then actions/cache/save@v5 with the same key right after 'Build the earlier Android app (when not cached)', only when cache-hit != 'true'."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance-android-blackbox/build.gradle.kts:82, deploy.yml cache"
+      text: "This is for the check to confirm, not a counted finding. A cached APK is signed with the debug keystore of the runner that built it. Debug builds in this repository use AGP's ~/.android/debug.keystore. No keystore is committed, and neither the setup-gradle cache nor the AVD cache (~/.android/avd, ~/.android/adb*) keeps it. A later run builds :app with a new key, so `adb install -r` of the cached earlier app over it may fail with INSTALL_FAILED_UPDATE_INCOMPATIBLE. This would happen only on a cache hit, which is exactly the case the cache is for."
+      suggestion: "Uninstall the app id before installing the earlier app (adb uninstall, then adb install -t -d), or sign both builds with one fixed debug key. A dev run with a cache hit settles it."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance-android-blackbox/build.gradle.kts:75-84"
+      text: "Nothing runs installEarlierApp yet. TASK-20 has to run it before TC-5.3.x and put the current app back afterwards for the other blackbox tests. The coder already noted this."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

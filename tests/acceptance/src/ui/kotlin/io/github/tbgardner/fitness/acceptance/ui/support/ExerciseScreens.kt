@@ -111,7 +111,7 @@ class FakeApi(var previous: PreviousPerformanceDto? = null) {
                                 json,
                             )
 
-                        else -> respond("[]", HttpStatusCode.OK, json)
+                        else -> respond(otherAnswer(request.method, request.url.encodedPath), HttpStatusCode.OK, json)
                     }
                 }
             },

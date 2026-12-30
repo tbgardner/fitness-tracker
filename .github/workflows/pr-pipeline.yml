@@ -147,11 +147,16 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
       # FLC-012 (Q-TASK-54-2): the app's own tests too, in the runner's headless Chrome, as :acceptance:uiTest. Not
-      # :app:testDebugUnitTest: the Compose UI tests in app/src/commonTest need Robolectric on Android's local JVM.
-      - name: Unit tests (shared on JVM, Android and wasmJs; app on wasmJs; backend)
-        run: >-
-          ./gradlew :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test
-          :app:wasmJsBrowserTest
+      # all of :app:testDebugUnitTest: the Compose UI tests in app/src/commonTest need Robolectric on Android's local JVM.
+      # FLC-122 (Q-TASK-31-1): only the class AndroidRestAlertTest of :app:testDebugUnitTest runs here, because it needs no
+      # Robolectric. PLAN-006/TASK-31 adds it; until its file is there, the task is left out, as Gradle fails on a filter without a match.
+      - name: Unit tests (shared on JVM, Android and wasmJs; app on wasmJs and Android (rest alert); backend)
+        run: |
+          tasks=(:shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test :app:wasmJsBrowserTest)
+          if [ -n "$(find app/src -name AndroidRestAlertTest.kt)" ]; then
+            tasks+=(:app:testDebugUnitTest --tests 'io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest')
+          fi
+          ./gradlew "${tasks[@]}"
       - if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -174,9 +179,25 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # the earlier Android app is built from an older commit (PLAN-007/TASK-19)
       - uses: ./.github/actions/kotlin-setup
         with:
           java-version: ${{ env.JAVA_VERSION }}
+      # PLAN-007/TASK-19: when the earlier app's commit or its build script changes, build it here once (sample dev settings), so a
+      # commit that no longer builds is found in the pull request and not in the first dev run (REV-TASK-19-r1 F-1).
+      - name: Earlier Android app builds from its commit
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --name-only "$BASE_SHA"...HEAD | grep -qxE '.github/earlier-app-commit.txt|.github/scripts/earlier-app.sh'; then
+            echo "The earlier app's commit and script are unchanged; not built here."; exit 0
+          fi
+          out="$RUNNER_TEMP/earlier-app"
+          .github/scripts/earlier-app.sh build "$out" -Pfitness.region=eu-central-1 -Pfitness.userPoolId=eu-central-1_Sample \
+            -Pfitness.appClientId=sample -Pfitness.apiUrl=https://api.example.com -Pfitness.webUrl=https://dev.example.com
+          test -s "$out/earlier-app-debug.apk"
       - name: Build the Android and web apps
         run: ./gradlew :app:assembleDebug :app:wasmJsBrowserDistribution
       # PLAN-002/TASK-1 (DES-002 D-10): the web distribution is at most 110% of .github/web-size-baseline.txt. No secret, no AWS role.
@@ -219,13 +240,13 @@ jobs:
       # PLAN-003/TASK-3: the ui level is built with the prod configuration (TST-003 ui): the web address https://fiare.app.
       - name: Acceptance tests (run ui)
         run: ./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app
-      # PLAN-003/TASK-5: the e2e-prod harness's smoke test against its local stand-in (the prod host names lead to 127.0.0.1, a
-      # test certificate): HTTP redirect, login screen, /privacy and certificate. No network, no account (CP-003/NFR-6). Other
-      # e2e-prod tests are not run here: those of cases whose task is not merged are pending, and the prod job runs them against prod.
-      - name: Acceptance tests (run e2e-prod smoke against the stand-in)
+      # PLAN-007/TASK-21: the whole e2e-prod level against its local stand-in (the prod host names lead to 127.0.0.1, a test
+      # certificate), in the layout with the home page at the root and the app at /app/ (the default since PLAN-007/TASK-23).
+      # No network, no account (CP-003/NFR-6).
+      - name: Acceptance tests (run e2e-prod against the stand-in)
         run: |
-          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest --tests '*ProdSmokeE2eProdTest*'
-          .github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest ProdSmokeE2eProdTest
+          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest
+          .github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest E2eProdTest
       - if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -260,6 +281,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests (shared on the iOS simulator)
         run: ./gradlew :shared:iosSimulatorArm64Test
+      # FLC-123 (Q-TASK-32-1): PLAN-006/TASK-32 adds the class IosRestAlertTest; until its file is there the step is skipped, as Gradle
+      # fails on a filter without a match.
+      - name: Unit tests (app rest alert on the iOS simulator)
+        if: hashFiles('app/src/**/IosRestAlertTest.kt') != ''
+        run: ./gradlew :app:iosSimulatorArm64Test --tests '*IosRestAlertTest'
       - name: Build the iOS app framework
         run: ./gradlew :app:linkDebugFrameworkIosSimulatorArm64 :app:compileKotlinIosArm64
       # PLAN-001/TASK-12: the e2e level compiles for the iOS simulator (it runs nightly against dev).
@@ -407,7 +433,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/dev-turn.sh .github/scripts/test-dev-turn.sh .github/scripts/epic-contains-main.sh .github/scripts/check-stored-data.sh .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh
+        run: shellcheck .github/scripts/dev-turn.sh .github/scripts/test-dev-turn.sh .github/scripts/epic-contains-main.sh .github/scripts/check-stored-data.sh .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh .github/scripts/earlier-app.sh .github/scripts/test-earlier-app.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       # PLAN-004/TASK-14: the configuration the deploy passes to the app builds, run on sample stack outputs.
@@ -438,6 +464,9 @@ jobs:
         run: .github/scripts/test-check-secrets.sh
       - name: Dev stack properties (fixtures)
         run: .github/scripts/test-dev-stack-properties.sh
+      # PLAN-007/TASK-19: the earlier Android app's commit comes from one file; an app from the cache is not built again.
+      - name: Earlier Android app (script test)
+        run: .github/scripts/test-earlier-app.sh
       # FLC-078: a run waits for an earlier one that uses the shared dev accounts, never for a later one, and gives up in the end.
       - name: Wait for the shared dev accounts (faked gh)
         run: .github/scripts/test-wait-for-dev-accounts.sh

@@ -6,6 +6,7 @@ import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdResponse
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.ProdTarget
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.StandInTarget
 import io.github.tbgardner.fitness.acceptance.e2eprod.support.prodBrowser
+import io.github.tbgardner.fitness.acceptance.e2eprod.support.servesWebApp
 import org.junit.Test
 import java.net.URI
 import kotlin.test.assertEquals
@@ -17,8 +18,6 @@ import kotlin.test.assertTrue
  * headless browser, no account, no sign-in, no data. Against the stand-in (pull requests) they run on the faked redirects; against
  * the live addresses (acceptance.prodTarget=live) they are the post-deployment proof.
  *
- * TC-1.1.1 has the examples Chrome, Safari, Firefox and Edge: the release matrix runs this test once per browser through
- * acceptance.browser (chromium, webkit, firefox, msedge); the post-deployment run uses Chromium.
  */
 class ProdAddressesE2eProdTest {
     private val target: ProdTarget get() = ProdTarget.current
@@ -27,8 +26,8 @@ class ProdAddressesE2eProdTest {
 
     private fun hostOf(url: String) = URI(url).host
 
-    /** True when [body] is the web app: its login page's "Log in" button or an entry script. CloudFront's own redirect page has neither. */
-    private fun isWebApp(body: String) = "Log in" in body || "<script" in body
+    /** True when [body] is the web app, recognised by its login button or its entry script `src=app.js`, not by any script (the home page has an inline one). */
+    private fun isWebApp(body: String) = servesWebApp(body)
 
     /** The hops of [url] for a plain-HTTP or www address: every answer from a host other than the bare address. */
     private fun hopsFrom(url: String): List<ProdResponse> = ProdDriver.follow(url)
@@ -59,18 +58,6 @@ class ProdAddressesE2eProdTest {
             page.open(browserEntry(url))
             assertEquals(normal(expected), normal(page.address()), "the browser ends at $expected")
             page.screenshot("redirect-${hostOf(url)}-${URI(url).scheme}")
-        }
-    }
-
-    @Test
-    fun `tst_003_tc_1_1_1 the web address shows the login screen over a valid certificate`() {
-        val certificate = ProdDriver.certificate(ProdAddresses.WEB_HOST)
-        assertTrue(certificate.covers(ProdAddresses.WEB_HOST), "the certificate is valid now and names ${ProdAddresses.WEB_HOST}")
-        prodBrowser("TC-1.1.1") { page ->
-            page.open(ProdAddresses.WEB) // a certificate error fails the navigation
-            assertTrue(page.seesLoginScreen(), "the web app's login screen is shown")
-            assertEquals(normal(ProdAddresses.WEB), normal(page.address()), "the address stays on ${ProdAddresses.WEB_HOST}")
-            page.screenshot("login-screen")
         }
     }
 

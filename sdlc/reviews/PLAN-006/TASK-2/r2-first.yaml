@@ -1,0 +1,52 @@
+id: REV-TASK-2-r2
+type: review
+task: PLAN-006/TASK-2
+change_request: "pull request #988"
+commit: "d0661049ac0f5951c1815edf70c324789986cad5"
+round: 2
+date: 2026-12-28
+packet: "2c0af5498235b3674b6b116fd7bc998a107fc648a2c53f175aec1526500ed6db"
+agents:
+  author: "coder@7 (sdlc/run)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: CP-006/NFR-3
+      verdict: met
+      evidence:
+        - "contracts/theme.yaml is byte-identical to sdlc/artifacts/rest-timer/UXD-006-theme.yaml (cmp, run locally on d066104)"
+        - "contracts/sources.yaml:6 theme.yaml: UXD-006-theme.yaml"
+        - "Theme.kt:164-191 adds all 26 rest_timer values; the diff against origin/epic/BRF-006 only adds lines to Theme.kt, so no earlier generated value changed"
+        - "Theme.kt:183 val restTimerOverSize: TextUnit = 32.sp (generate-theme.py:62 'size': 'sp')"
+        - "test-generate-theme.py prints 'generate-theme: ok' and generate-theme.py --check exits 0 (run locally on d066104)"
+  findings:
+    - id: F-4
+      severity: note
+      about: "change request description, Decided by the agent: Q-TASK-2-1"
+      text: >-
+        The unit of rest_timer.over.size is listed as decided by the agent (sp), for the human to confirm. This matches the
+        reading suggested in F-1. The human can still overrule it, and the change is one line in REST_TIMER plus one test line.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1]

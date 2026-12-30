@@ -1,0 +1,83 @@
+id: REV-TASK-3-r1
+type: review
+task: PLAN-007/TASK-3
+change_request: "pull request #995"
+commit: "9b4188f50e11355d85f6d3da9cb5806b28e319aa"
+round: 1
+date: 2026-12-28
+packet: "2ffaf816d99e401ba4cacc39c8ac293f425348ee10c76723949000c02cf0eae8"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-007/D-7
+      verdict: met
+      evidence:
+        - "support/Journey.kt:221 openFirstScreen and :227 openTab open DevStack.APP_URL by default"
+        - "browser/WebApp.kt:73 WebApp.open navigates to DevStack.APP_URL"
+        - "LoginE2eTest.kt:62,68; ProviderSignUpLoginE2eTest.kt:158,161; CustomDomainE2eTest.kt:70,108; AddressesSmokeE2eTest.kt:22,32; ProviderPageSmokeE2eTest.kt:35,39 use DevStack.APP_URL"
+        - "grep of tests/acceptance/src finds no WEB_APP_URL left; the only written-out address, DEV_WEB in CustomDomainE2eTest.kt:32, is used only in the case's host assertions (:55, :170) and not to open the app"
+    - id: ARCH-007/§3.1 (App address, DevStack.APP_URL)
+      verdict: met
+      evidence:
+        - "support/Journey.kt:558 e2eTest fails with acceptance.appUrl when DevStack.APP_URL is empty"
+    - id: "TST-007 strategy e2e (days by the page's clock, new browser process on the same profile folder, tab trail of pages, requests and what each drew)"
+      verdict: met
+      evidence:
+        - "support/Journey.kt:252-265 setClock/passDays/clockNow with Playwright Clock; :278-283 startBrowser re-installs the clock shift after a restart"
+        - "support/Journey.kt:268-276 restartBrowser(javaScript) closes the context and calls launchProfile on the same profile folder; :543-554 launchProfile uses launchPersistentContext for each browser"
+        - "support/Tabs.kt:31-171 TabTrail: main navigations, same-document changes, the requests of each page and the texts drawn, including open shadow roots and pages with JavaScript off (onDOMContentLoaded)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "support/Journey.kt:507-513 restartInTimeZone"
+      text: "The old profile folder is deleted while its browser process still runs on it. startBrowser() closes the context only afterwards. On macOS and Linux this works, and the closing browser may write files into the removed folder. On a Windows runner, or with a browser that locks its profile, deleteRecursively can leave files behind or fail without a word."
+      suggestion: "Close the context first, then delete the old folder and create the new one, then launch (for example, split startBrowser so the close happens before the folder changes)."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "support/Journey.kt:488-494 closeTabAndOpenAgain"
+      text: "The order changed: the new tab now opens before the old one closes. Before this commit the old one closed first. For the TST-001 cases that use this helper, it doesn't matter. For the coming ARCH-007 D-3/D-4 cases (storage events, a log-out reaching the other tab), the old tab is still alive while the new tab loads and can react to its storage changes. Probably this avoids closing the last page of a persistent context. The KDoc should say so, so that the case tests that rely on it know."
+      suggestion: "Say in the KDoc why the order is new-then-close, and that the old tab can see the new tab's storage events for that short moment."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "support/Journey.kt:543-554 launchProfile (release matrix)"
+      text: "Every visitor now runs as its own persistent browser process. Only Chromium ran this way here. Firefox, WebKit and Edge with launchPersistentContext, setJavaScriptEnabled and the clock first run in the release matrix. A run of the matrix settles this, not reading."
+      suggestion: "Run TabsSmokeE2eTest in the release matrix before the first PLAN-007 case relies on it in another browser."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "support/Tabs.kt:14-17 VisitedPage.drew"
+      text: "drew means 'ever drew', not 'draws now', as the author says. That fits 'not shown on the way' and 'at any moment'. A case that asserts what is on screen at the end must use the page's locators, not drew."
+      suggestion: "None needed. The KDoc could say 'ever drew' in so many words."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "support/Journey.kt:569-571 e2eTest finally"
+      text: "visitors.forEach { it.close() } stops at the first close that throws. The browser processes and temporary profile folders of the visitors after it are left behind, and with them the stored refresh tokens of the fixed test accounts, on the runner's temp disk. Each visitor now owns a whole browser process and a profile folder, so a leak costs more than before."
+      suggestion: "Close each visitor in runCatching, then rethrow the first failure."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

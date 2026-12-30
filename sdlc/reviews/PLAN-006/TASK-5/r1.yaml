@@ -1,0 +1,89 @@
+id: REV-TASK-5-r1
+type: review
+task: PLAN-006/TASK-5
+change_request: "pull request #1015"
+commit: "b8921966ce00092495c3df684f8c0f5496b9c1ad"
+round: 1
+date: 2026-12-28
+packet: "83855f5e97f01e9bd16821037fad0a473c44cd00b4539fdcf4d1eb456e616207"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-006 §3.1 timer store
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/rest/TimerStore.kt:46-60: read, write and clear per user id, plus the device flag notificationsAsked/setNotificationsAsked; the KDoc says clear keeps the flag"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/rest/DocumentTimerStore.kt:44-50: one JSON document with format (1), settings, pending and rest"
+        - "DocumentTimerStore.kt:94-115: a document that fails to read, has an unknown format or does not decode counts as nothing and is deleted"
+        - "TimerStore.kt:63-82 InMemoryTimerStore for tests"
+        - "DeviceTimerStore.android.kt:9-12 (noBackupFilesDir/timer), DeviceTimerStore.ios.kt:21-48 (Application Support, NSFileProtectionCompleteUntilFirstUserAuthentication, NSURLIsExcludedFromBackupKey), DeviceTimerStore.wasmJs.kt:9-11 (localStorage); each mirrors the DeviceDraftStore of the same platform (ARCH-005 D-5)"
+    - id: ARCH-006 §3.1 rest alert
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestAlert.kt:10-20: states not asked, allowed, refused, allowed but maybe late, not available"
+        - "RestAlert.kt:26-44: state, ask, schedule(endsAt, exerciseName), cancel, openSettings, vibrate"
+        - "RestAlert.kt:47-59 UnavailableRestAlert does nothing and says NotAvailable; RestAlertTest.theUnavailableAlertSaysNotAvailableAndDoesNothing"
+        - "App.kt:82-85: timerStore and restAlert have defaults and sit next to draftStore, provided as LocalTimerStore and LocalRestAlert"
+    - id: D-1
+      verdict: met
+      evidence:
+        - "DocumentTimerStore.kt:33-42 RestDocument holds the workout id, exercise id and name, set number, start, end and length, which are the fields of Rest in RestRules.kt:44-52; there is no running counter"
+        - "TimerStoreTest.writesAndReadsPerUserId round-trips a Rest; aDocumentIsKeptAfterANewStoreOverTheSameDocuments"
+    - id: D-5
+      verdict: met
+      evidence:
+        - "TimerStore.kt:13-31: PendingTimer and PendingRestTime each carry changedAt; PendingRestChanges keeps own rest times by exercise id"
+        - "TimerStore.kt:37 UserTimer.settings holds the last RestSettingsDto the server answered"
+    - id: ARCH-006 §9
+      verdict: met
+      evidence:
+        - "TimerStore.kt and DocumentTimerStore.kt store no email or token; attempt() at DocumentTimerStore.kt:118-124 drops errors without logging; clear deletes only the user document (TimerStoreTest.clearRemovesTheUsersDataAndKeepsTheDeviceFlag)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/rest/DeviceTimerStore.kt:6"
+      text: "The KDoc gives the web keys as `fiare.timer.<user id>`. The actual key is `fiare.timer.user.<user id>`, because userDocument() adds the `user.` prefix (DocumentTimerStore.kt:29 and DeviceTimerStore.wasmJs.kt:20). The KDoc of DeviceTimerStore.wasmJs.kt:8 is right."
+      suggestion: "Change the common KDoc to `fiare.timer.user.<user id>`."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "shared/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/shared/rest/DeviceTimerStore.wasmJs.kt:17-47"
+      text: "LocalStorageTimerDocuments falls back to memory when localStorage is full or switched off. The drafts have LocalStorageDraftsTest for the same behaviour, but this class has no wasmJs test. The DoD does not ask for one."
+      suggestion: "Add a wasmJsTest with a failing LocalStore: a write is still read back, and a later delete removes it."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "shared/src/iosMain/kotlin/io/github/tbgardner/fitness/shared/rest/DeviceTimerStore.ios.kt:33-36"
+      text: "Files are protected until the first unlock. A read before the first unlock fails, and load() then deletes the document. The drafts behave the same way (DocumentDraftStore.kt:44-45), and the task says 'as for the drafts', so this is no finding. It may matter later if a background job reads the store."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "local run"
+      text: "The reviewer ran `:shared:jvmTest --tests '*rest.TimerStoreTest*'`: 8 tests, 0 failures. The filtered run then fails koverVerifyJvm, but only because it was filtered. The pipeline's full run settles coverage."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,60 @@
+id: GATE-FLC-104-v1-r2
+type: gate
+artifact: FLC-104
+version: 1
+part: null
+round: 2
+date: 2026-12-29
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Second reviewer, because the change touches an existing acceptance test''s support code. I checked the record against
+  conventions Fast lane rules 1-6 and the template, and its change (git diff origin/epic/BRF-006...HEAD) as the review agent
+  would. The diff is the record plus RestRow.kt of the Android black-box tests (acceptance_tests, not acceptance_support,
+  no review: human component). It does items 1-4 of the record''s change and nothing else. I compared it with TST-006/TC-2.2.2
+  (given, when, then 2:40 ± 5 s) and with the old reader. The old paths stay in place. The new path reads a whole-text "m:ss"
+  only next to the "Rest, time left" name. Dropping the kept screen makes each look fresher. Nothing in RestComeBackBlackboxE2eTest.kt
+  (data, steps, assertAbout 160/150 ± 5) changes. The test checks no less than its case, and in timing it checks more strictly.
+  No cost, account, secret, stored data, production or approved Brief/CP/UXD change, so nothing needs a human.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: RestRow.kt secondsBeside
+  text: 'Could the new path take some other time on screen for the time left? I looked at the app''s rest row (app/src/commonMain/.../rest/RestRow.kt:213-224).
+    The merged group holds the name, as content description, and a single BasicText with restTimeText(left). Its siblings
+    in the Row are the -15/+15/Restart/Skip buttons. They use clearAndSetSemantics with a content description and no text.
+    The rest-time chip (RestTimeRow.kt:139) also has only a content description, and secondsBeside reads node.text only, whose
+    whole text must match the clock. The name node exists only while the rest row is composed (RestRowSlot), so a found time
+    is always the rest''s own time left. This doesn''t loosen the check.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: RestRow.kt timeLeftSeconds, saveScreen
+  text: 'saveScreen (QuietInput.kt:60) runs only on the failing path. It writes a screenshot and a tree with password fields
+    masked to the device''s screens folder, so no secret leaks out. dropKeptScreen (FreshScreen.kt:43) is an existing helper.
+    Neither changes what is asserted.
+
+    '
+  fix: None needed.
+- id: G-3
+  severity: note
+  where: definition_of_done items 2 and 4
+  text: 'The gate can''t re-run the emulator here. The before/after runs in the origin, and the local tests sdlc/run starts
+    for TASK-22, confirm them at review and done.
+
+    '
+  fix: None; checked at review and done.
+earlier_findings:
+- id: GATE-FLC-104-v1-r1/G-1
+  resolved: true
+  evidence: 'Note only. Rechecked under G-1 here against the app''s semantics: no other whole-text m:ss sibling exists.'
+- id: GATE-FLC-104-v1-r1/G-2
+  resolved: true
+  evidence: Note only. Still left to review and sdlc/run done (G-3 here).
+needs_human: null

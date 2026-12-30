@@ -1,0 +1,94 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-006/TASK-22's Q-TASK-22-901.
+
+id: FLC-104
+version: 1
+type: maintenance          # how an Android test reads the rest row: no behaviour, no artifact, no case and no assertion changes
+title: "Read the time left beside its name in TC-2.2.2's Android tests"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-29: #1133 merged (f00d36e)
+resolves_questions: [PLAN-006/Q-TASK-22-901]
+origin: >
+  PLAN-006/TASK-22's Q-TASK-22-901, found by sdlc/run in the local tests on epic/BRF-006 at 63b8c25: both tests of TST-006/TC-2.2.2
+  fail (the user locks the phone; the user opens another app) with "the rest row "Rest, time left" shows no time left". The decision
+  (hands-off mode): find out whether the code or the test is wrong against the approved case, and fix that one; a test may never check
+  less than its case.
+
+  The test is wrong, the app is right. Reproduced on the local emulator (API 34) against the local stand-in, at 63b8c251, with the screen
+  saved at the moment of the failure. In the test that opens another app, the screenshot shows the rest running with 2:31 left, after the
+  reader had looked for 10 seconds from about 20 seconds after the user left: what TC-2.2.2 and CP-006/US-2.AC-2 ask for. The
+  accessibility tree has the group of ARCH-006 §3.2 too, but Android gives the parts of a group's merged label as separate nodes inside
+  the group (known since FLC-086): "Rest, time left" is a node without children, and the time is the node next to it. The tests' reader,
+  RestRow.kt, looked for the time only in and under the node with the name, so it could never find one. The tree saved right after that
+  screenshot still said 2:39: UiAutomator's kept copy of the screen was about 8 seconds old, more than the case's ± 5 seconds. So the
+  reader must also read the screen itself at each look.
+
+  Measured with tests/acceptance-helper/run-android-e2e-local.sh, class RestComeBackBlackboxE2eTest (3 tests). Before the change: both
+  TC-2.2.2 tests fail. With it: both pass, in two runs out of two. TASK-22's work is already on
+  epic/BRF-006 (#1114, 67fcdb49), so this is the state with it. Without it no rest starts, and the tests fail as before.
+
+  Not part of this change: the class's third test, the Android row of TC-3.6.2 (PLAN-006/TASK-23), uses the same reader and still fails,
+  for another reason. Its screenshot shows set 1 with 5 × 100 and an empty set 2, and no rest: none had started after the test closed the
+  keyboard with the back key and tapped "Add set to Back Squat". The question doesn't name that case.
+created: 2026-12-29
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []           # CP-006/US-2.AC-2, which the case verifies, doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-006/TC-2.2.2]    # how its time is read; given, when, then and the ± 5 seconds don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one support class of the Android tests
+
+artifact_changes: []
+
+task:
+  id: FLC-104/TASK-1
+  title: "Read the time left beside its name in TC-2.2.2's Android tests"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-006/TC-2.2.2]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-006/US-2.AC-2"
+    - "TST-006 TC-2.2.2"
+    - "ARCH-006 §3.2"
+    - "PLAN-006/TASK-22"
+  change: >
+    One file, tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/RestRow.kt:
+
+    1. timeLeftSeconds calls dropKeptScreen() (FreshScreen.kt) before each look, so it never reads an old copy of the screen.
+
+    2. When the node named "Rest, time left" holds no time itself, the new function secondsBeside reads it from the nodes next to it,
+    under the same parent. Only a node whose whole text is "<m:ss>" counts, so no other text is taken for the time left.
+
+    3. When no time is found within the wait, the screen and its tree are saved (saveScreen, QuietInput.kt) before the same failure.
+
+    4. The comments say why.
+
+    Unchanged: the name that must be there, the wait of 10 seconds, the failure's message, RestComeBackBlackboxE2eTest.kt with its data,
+    its steps and the check of 2:40 ± 5 seconds, every other test, and the app.
+  definition_of_done:
+    - "The diff outside this record is RestRow.kt only; no test, data, assertion or tolerance changes"
+    - "Both TC-2.2.2 tests of RestComeBackBlackboxE2eTest failed before the change and pass after it, on the local emulator against the local stand-in"
+    - "ktlintCheck and the sdlc validators pass"
+    - "On epic/BRF-006 with this change, the local tests that sdlc/run starts for TASK-22 report no failure of TC-2.2.2"
+    - "Q-TASK-22-901 is closed on PLAN-006/TASK-22's change request (#1114) as resolved by FLC-104"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-29 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

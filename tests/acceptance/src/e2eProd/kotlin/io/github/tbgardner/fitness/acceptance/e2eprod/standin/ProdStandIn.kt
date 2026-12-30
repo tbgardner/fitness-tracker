@@ -28,7 +28,28 @@ import javax.net.ssl.TrustManagerFactory
  * names), which only [clientSslContext] and the browser's flags trust. It stands in for what the prod deployment will do; it is
  * not the proof: the post-deployment run against the real addresses is.
  */
-class ProdStandIn private constructor() : AutoCloseable {
+class ProdStandIn(val layout: Layout = Layout.configured) : AutoCloseable {
+    /**
+     * What `https://fiare.app/` serves (PLAN-007/TASK-5, ARCH-007 §3.1, D-7). [ROOT_APP] is today's layout, the web app at the root;
+     * [HOME_PAGE] is the new one, the home page (web/about/about.html) at `/`, `/about` and `/about/`, `/app` answering 301 to `/app/`
+     * with its query, and the web app's login screen at `/app/`. The shared stand-in takes the system property
+     * acceptance.standinLayout (root-app or home-page); the task that moves the app changes its default and its cases.
+     */
+    enum class Layout {
+        ROOT_APP,
+        HOME_PAGE,
+        ;
+
+        companion object {
+            val configured: Layout
+                get() = when (val chosen = System.getProperty("acceptance.standinLayout").orEmpty().ifBlank { "root-app" }) {
+                    "root-app" -> ROOT_APP
+                    "home-page" -> HOME_PAGE
+                    else -> error("acceptance.standinLayout must be root-app or home-page, not $chosen")
+                }
+        }
+    }
+
     val hosts: List<String> = listOf("fiare.app", "www.fiare.app", "api.fiare.app")
 
     /** A loopback port nothing listens on: plain HTTP to the API host leads here, as the real API listens on 443 only (TC-7.1.2). */
@@ -38,6 +59,7 @@ class ProdStandIn private constructor() : AutoCloseable {
     private val serverContext: SSLContext
     val clientSslContext: SSLContext
 
+    private val executor = java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r).apply { isDaemon = true } }
     private val http: HttpServer
     private val https: HttpsServer
 
@@ -69,6 +91,10 @@ class ProdStandIn private constructor() : AutoCloseable {
         https = HttpsServer.create(InetSocketAddress(loopback, 0), 0)
         https.httpsConfigurator = HttpsConfigurator(serverContext)
         https.createContext("/") { exchange -> exchange.use { serveHttps(it) } }
+        // One thread per connection: a browser opens idle connections next to the busy ones, and with the default single thread one
+        // of them blocks every other request, so a page with several files never finishes loading (the home page, PLAN-007/TASK-21).
+        http.executor = executor
+        https.executor = executor
         http.start()
         https.start()
     }
@@ -95,8 +121,20 @@ class ProdStandIn private constructor() : AutoCloseable {
         val path = exchange.requestURI.path
         when {
             host == "www.fiare.app" -> redirect(exchange, 301, "https://fiare.app" + pathAndQuery(exchange))
+            layout == Layout.HOME_PAGE -> serveHomeLayout(exchange, path)
             path == "/" -> page(exchange, loginPage())
             path == "/privacy" -> page(exchange, privacyPage())
+            else -> page(exchange, "Not found", status = 404, type = "text/plain; charset=utf-8")
+        }
+    }
+
+    /** The addresses of ARCH-007 §3.1 on the bare host. */
+    private fun serveHomeLayout(exchange: HttpExchange, path: String) {
+        when (path) {
+            "/", "/about", "/about/" -> page(exchange, repoFile("web/about/about.html"))
+            "/app" -> redirect(exchange, 301, "https://fiare.app/app/" + (exchange.requestURI.rawQuery?.let { "?$it" } ?: ""))
+            "/app/", "/app/index.html" -> page(exchange, loginPage())
+            "/privacy", "/privacy/" -> page(exchange, privacyPage())
             else -> page(exchange, "Not found", status = 404, type = "text/plain; charset=utf-8")
         }
     }
@@ -125,9 +163,11 @@ class ProdStandIn private constructor() : AutoCloseable {
             .use { String(it.readAllBytes()) }
 
     /** The page the repository serves at /privacy (web/privacy/privacy.html): the property acceptance.repoRoot names the checkout. */
-    private fun privacyPage(): String {
+    private fun privacyPage(): String = repoFile("web/privacy/privacy.html")
+
+    private fun repoFile(relative: String): String {
         val root = checkNotNull(System.getProperty("acceptance.repoRoot")) { "the system property acceptance.repoRoot is not set" }
-        return File(root, "web/privacy/privacy.html").readText()
+        return File(root, relative).readText()
     }
 
     private fun makeCertificate(keyStoreFile: File, password: CharArray) {
@@ -145,6 +185,7 @@ class ProdStandIn private constructor() : AutoCloseable {
     override fun close() {
         http.stop(0)
         https.stop(0)
+        executor.shutdownNow()
         workDir.deleteRecursively()
     }
 

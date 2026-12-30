@@ -1,0 +1,65 @@
+id: REV-TASK-8-r2
+type: review
+task: PLAN-006/TASK-8
+change_request: "pull request #1003"
+commit: "3fe770a7cc8b73671b629a01032be6d4853da959"
+round: 2
+date: 2026-12-28
+packet: "eaec6511aa79b7c9e0537e987ab0c3581492fc11e58b946c0e6ae9853019e1c8"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-006 §8 (the Android e2e test gives both permissions through adb)"
+      verdict: met
+      evidence:
+        - "e2eAndroidBlackbox/AndroidManifest.xml:8 declares SCHEDULE_EXACT_ALARM in the test app"
+        - "PhoneControl.kt:58-74: requests() reads 'requested permissions:' from dumpsys package; allowExactAlarms answers false when the package does not request it, and only then calls appops"
+        - "PhoneHarnessSmokeBlackboxE2eTest.smoke_both_permissions_...: EXACT_ALARMS is in the answer for the test app, and AlarmManager.canScheduleExactAlarms() is true. An uninstalled package gets nothing. For Fiare, which declares neither permission yet (no main manifest has SCHEDULE_EXACT_ALARM), the answer follows requests(), so the false branch is used on an installed package"
+    - id: "ARCH-006 §4 D-3 (the Rest timer channel is high importance and visible on the lock screen)"
+      verdict: met
+      evidence:
+        - "Notifications.kt:113-117 IMPORTANCE_HIGH with VISIBILITY_PUBLIC; smoke_the_lock_screen_is_up_shows_a_notification_and_is_undone"
+    - id: "TST-006 strategy e2e (lock, leave and close the app, read notifications, airplane mode, rests of 0:15 through the API, another tab on the web)"
+      verdict: met
+      evidence:
+        - "PhoneControl.kt lock/wake/unlock, openOtherApp, setAirplaneMode; PhoneState rule; BlackboxApp.sendToBackgroundAndEndProcess"
+        - "Notifications.kt keys/count/awaitCount/find/tap"
+        - "AcceptanceHelper.kt setRestTime/setRestTimer; HelperService.kt OP_SET_REST_SETTINGS; Api.kt ApiRestSettingsSetter; ApiGateway.kt StandInRestSettingsSetter"
+        - "BrowserNotifications.kt recordNotifications, allowNotifications, stayInOtherTab"
+  findings:
+    - id: F-8
+      severity: note
+      about: "PhoneHarnessSmokeBlackboxE2eTest.kt (alarms.canScheduleExactAlarms())"
+      text: "canScheduleExactAlarms() exists only from API 31. The smoke would fail with NoSuchMethodError on an older image. The post-deployment job uses API 34, so this has no effect today."
+      suggestion: "Guard it with Build.VERSION.SDK_INT >= S if the job ever runs an older image."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "PhoneHarnessSmokeBlackboxE2eTest.kt (the test app's SCHEDULE_EXACT_ALARM app operation)"
+      text: "The smoke leaves the test app's exact-alarm operation set to allow, and PhoneState does not undo it. Only the test app is affected, and no case reads it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-4, F-6]

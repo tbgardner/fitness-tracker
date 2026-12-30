@@ -19,7 +19,7 @@ class AddressesSmokeE2eTest {
         e2eTest("addresses-smoke") { accounts, newVisitor ->
             val visitor = newVisitor("addresses-smoke")
             visitor.seeLoginScreen()
-            assertTrue(visitor.pageAddress().startsWith(DevStack.WEB_APP_URL), "the page address is the web address")
+            assertTrue(visitor.pageAddress().startsWith(DevStack.APP_URL), "the page address is the app address")
 
             val email = accounts.fixedEmail("smoke@example.com")
             visitor.logInAsFixed(accounts, email, "Lift2026")
@@ -29,7 +29,7 @@ class AddressesSmokeE2eTest {
             assertTrue(api.isNotEmpty(), "the log-in made requests to the API address ${DevStack.API_URL}")
             assertTrue(api.all { it.status != null }, "each API request has an answer")
 
-            val plain = plainRequest(DevStack.WEB_APP_URL)
-            assertTrue(plain.status in 200..399, "a plain request to the web address is answered (${plain.status})")
+            val plain = plainRequest(DevStack.APP_URL)
+            assertTrue(plain.status in 200..399, "a plain request to the app address is answered (${plain.status})")
         }
 }

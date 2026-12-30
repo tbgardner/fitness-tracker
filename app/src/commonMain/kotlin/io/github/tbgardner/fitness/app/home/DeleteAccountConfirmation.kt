@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
@@ -52,6 +53,8 @@ internal fun DeleteAccountConfirmation(
     val scope = rememberCoroutineScope()
     val confirmed = isDeletionConfirmed(typed)
 
+    val noticeRequired = rememberNoticeReport()
+
     fun delete() {
         failure = null
         deleting = true
@@ -62,6 +65,7 @@ internal fun DeleteAccountConfirmation(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
+                noticeRequired(e)
                 failure = Res.string.auth_error_unexpected
                 deleting = false
             } catch (e: Throwable) {

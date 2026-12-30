@@ -1,0 +1,100 @@
+id: REV-TASK-31-r1
+type: review
+task: PLAN-006/TASK-31
+change_request: "pull request #1152"
+commit: "766d35af3812918a0b3bf969011b120f4e3a29b3"
+round: 1
+date: 2026-12-30
+packet: "f99e821f301843439ffe0ac6dc926da8857b29ae754b3a4ea63176305de782ec"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/AndroidRestAlert.kt:72-76 (schedule: exact or window)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/SystemAlertPlatform.kt:55-66 (setExactAndAllowWhileIdle / setWindow, RTC_WAKEUP)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/SystemAlertPlatform.kt:73-97 (channel 'Rest timer', IMPORTANCE_HIGH, VISIBILITY_PUBLIC, title 'Rest over', text the exercise name)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/RestAlertReceiver.kt:12-15 (shows from the alarm's extra only)"
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_1_2_* (4 states; pipeline blackbox e2e job)"
+    - id: CP-006/US-5.AC-2
+      verdict: not_met
+      evidence:
+        - "F-1: the tap only brings MainActivity to the front (MainActivity.kt:51-53); OPEN_WORKOUT_ACTION is handled nowhere to open the workout"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:63 (a cold start opens Calendar)"
+        - "Removal parts met: setAutoCancel(true) SystemAlertPlatform.kt:93; RestKeeper.readAlert cancels a shown alert on return; start() cancels a stale one"
+  test_cases:
+    - id: TC-5.1.2
+      verdict: proven
+      evidence:
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_1_2_thePhoneIsLockedAndAfterTheRestEndsShowsOneRestAlertThatSaysRestOverAndBackSquat"
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_1_2_anotherAppIsInUse..., ..._fiareWasClosed..., ..._lockedWithoutAConnection..."
+        - "Level e2e, rest 0:15 after set 2 of Back Squat, all four examples, asserts exactly one alert with 'Rest over' and 'Back Squat'. Owned by the test agent and unchanged. The code paths it needs exist: receiver, exact alarm, AppOnScreen false in a process the alarm starts. Result comes from the pipeline's blackbox e2e job."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_2_1_tappingTheRestAlertOpensTheWorkoutWithBackSquatAndTheRestAlertIsGone"
+        - "The case's given has the app in the background on the workout, so bringing the activity to the front shows it, and autoCancel plus readAlert remove the alert. The case passes; the wider AC-2 gap is F-1."
+  architecture_conformance:
+    - id: D-3
+      verdict: not_met
+      evidence:
+        - "Met: exact alarm at rest start (RestKeeper.start → AndroidRestAlert.schedule); setWindow without SCHEDULE_EXACT_ALARM (AndroidRestAlert.kt:75); receiver exported=false and reads neither the store nor the network (AndroidManifest.xml, RestAlertReceiver.kt); nothing shown while on screen (RestAlertDelivery, AndroidRestAlert.kt:107-110; MainActivity onResume/onPause); exact again on return (RestKeeper.kt:301-309, RestKeeperExactAgainTest); no USE_EXACT_ALARM; openSettings leads to the exact-alarm page (SystemAlertPlatform.kt:107-110)"
+        - "Not met: 'A tap opens the app on the workout' (F-1)"
+    - id: ARCH-006 §9
+      verdict: met
+      evidence:
+        - "Receiver not exported (AndroidManifest.xml); tap intent is explicit with action only, no data or extras (SystemAlertPlatform.kt:79-84); MainActivity.kt:53 keeps it away from sheet.onNewIntent, and CustomTabSheet.kt:50-51 accepts only ACTION_VIEW fiare://auth/callback; no logging added"
+  findings:
+    - id: F-1
+      severity: major
+      about: "CP-006/US-5.AC-2, D-3 (notification tap); MainActivity.kt:51-53, SignedInShell.kt:63"
+      text: "The tap intent's OPEN_WORKOUT_ACTION is never read. The tap only brings the activity to the front in whatever state it was left. If the user left the app from Calendar, PRs or Profile, the tap shows that screen. If the process ended ('Fiare was closed', one of TC-5.1.2's own states, or the system stopping the app), the app cold-starts on Calendar (SignedInShell `shown = HomeScreen.Calendar`). In both cases the workout doesn't open, against AC-2 ('the app opens the workout'), D-3 ('A tap opens the app on the workout') and the task description. TC-5.2.1 passes only because its given leaves the app on the workout screen."
+      suggestion: "Handle OPEN_WORKOUT_ACTION in onCreate (cold start) and onNewIntent: pass a signal (for example a flow or state held by the activity) through MobileApp/App to SignedInShell, so it opens the unfinished workout, the same as 'Continue workout' or the 'Rest over' bar, once the keeper is ready. Keep the intent free of data. Add a common test of the shell or keeper wiring for both paths."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/SystemAlertPlatform.kt:60"
+      text: "The SecurityException fallback hard-codes `10 * 60 * 1000L` instead of using AndroidRestAlert.WINDOW_MILLIS, so the two can drift apart."
+      suggestion: "Use AndroidRestAlert.WINDOW_MILLIS."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "app/src/androidUnitTest/kotlin/io/github/tbgardner/fitness/app/rest/AndroidRestAlertTest.kt:74"
+      text: "The test name `android8AndroidIs12AllowedAndExactWithNoQuestion` is garbled. It also asserts Refused for Android 8 and 12, which is not what the name says."
+      suggestion: "Rename it, for example `beforeAndroid13AllowedOrRefusedWithNoQuestion`."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "DoD 'Tests cover Android 8, 12, 13 and 14'"
+      text: "The version rules are tested through a fake AlertPlatform with an sdk number. SystemAlertPlatform's own Build.VERSION branches (TIRAMISU permission check, S for canScheduleExactAlarms, VibratorManager) are covered only by lint and the e2e run on the emulator's single API level. This is acceptable because the rules sit in AndroidRestAlert."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Noticed by the author"
+      text: "No BOOT_COMPLETED receiver, so a rest alarm is lost when the phone restarts during a rest. The DoD limits the manifest to the listed entries, so this is correctly left out. If it matters, it is an Architecture question."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

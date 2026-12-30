@@ -135,6 +135,17 @@ describe.each(ENVIRONMENTS)('%s user pool (D-7)', (env) => {
     }
   });
 
+  // PLAN-007/TASK-10, ARCH-007 D-3, CP-007/BR-2: the refresh token lasts 30 days (43200 minutes); rotation stays off.
+  test('D-3: both app clients hold the refresh token for 30 days, with no token rotation', () => {
+    const clients = Object.values(template.findResources('AWS::Cognito::UserPoolClient')) as { Properties: Record<string, any> }[];
+    expect(clients).toHaveLength(2);
+    for (const client of clients) {
+      expect(client.Properties.RefreshTokenValidity).toBe(43200);
+      expect(client.Properties.TokenValidityUnits).toEqual({ RefreshToken: 'minutes' });
+      expect(client.Properties.RefreshTokenRotation).toBeUndefined();
+    }
+  });
+
   test('the pool id and the client ids are stack outputs', () => {
     template.hasOutput('UserPoolId', { Value: ref(s, s.identity.userPool) });
     template.hasOutput('MobileAppClientId', { Value: ref(s, s.identity.mobileClient) });

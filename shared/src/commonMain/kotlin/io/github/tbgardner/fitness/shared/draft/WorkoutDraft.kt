@@ -29,9 +29,19 @@ enum class DraftStatus {
     NOT_SAVED,
 }
 
-/** A set as typed, with its drop mark. */
+/**
+ * A set as typed, with its drop mark. [finished] and [finishedAt] (epoch seconds) are the set's finish mark and set time
+ * (ARCH-006 D-2, D-7); both are optional, so a draft written by an earlier build still opens: with no [finished], a complete set
+ * counts as finished.
+ */
 @Serializable
-data class DraftSet(val reps: String = "", val weight: String = "", val drop: Boolean = false)
+data class DraftSet(
+    val reps: String = "",
+    val weight: String = "",
+    val drop: Boolean = false,
+    val finished: Boolean? = null,
+    val finishedAt: Long? = null,
+)
 
 /** An exercise with what the screen needs to show it without a connection. */
 @Serializable

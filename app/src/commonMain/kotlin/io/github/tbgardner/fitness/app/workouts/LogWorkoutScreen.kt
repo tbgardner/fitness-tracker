@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +66,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.exercises.ExercisePicker
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
@@ -76,7 +79,17 @@ import io.github.tbgardner.fitness.app.resources.workout_error_too_many_exercise
 import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.app.resources.workout_first_time
+import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.NotificationsExplanation
+import io.github.tbgardner.fitness.app.rest.RestBar
+import io.github.tbgardner.fitness.app.rest.RestOverBar
+import io.github.tbgardner.fitness.app.rest.RestRowSlot
+import io.github.tbgardner.fitness.app.rest.RestSight
+import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
+import io.github.tbgardner.fitness.app.rest.RestTimeChip
+import io.github.tbgardner.fitness.app.rest.RestTimerCard
 import io.github.tbgardner.fitness.app.ui.BottomBar
+import io.github.tbgardner.fitness.app.ui.BottomStrip
 import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ColumnHeading
@@ -99,6 +112,7 @@ import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.calculation.setText
+import io.github.tbgardner.fitness.shared.rest.isCurrent
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -145,18 +159,44 @@ internal fun LogWorkoutScreen(
     }
     // A new workout is kept on the device from the first entry (CP-005/US-1.AC-1, ARCH-005 D-5).
     val kept = if (existing == null) keeper else null
+    // The rest timer exists only in a current new workout (CP-006/BR-1): new, and dated at most 12 hours in the past.
+    val restKeeper = if (existing == null) LocalRestKeeper.current else null
+    // The settings are read when a new workout is opened (ARCH-006 D-5).
+    if (restKeeper != null) LaunchedEffect(restKeeper) { restKeeper.opened() }
+    // While the date is not a date and time, as when it is being typed, the card stays as it was.
+    var restOffered by remember { mutableStateOf(true) }
+    draft.performedAt()?.let { restOffered = isCurrent(it.instant, clock.now()) }
+    // The workout is no longer current: the rest ends without a flash, its alert with it (ARCH-006 D-1, CP-006/US-1.AC-6).
+    if (restKeeper != null) LaunchedEffect(restKeeper, restOffered) { if (!restOffered) restKeeper.dateMovedOut() }
     // A saved workout opened while its own changes are being saved can be read, not changed (ARCH-005 Q-1): it keeps nothing.
     val viewOnly = remember {
         existing != null &&
             keeper?.unsavedEdit?.let { it.id == existing.id && it.state == UnsavedState.Saving } == true
     }
     val gone = remember { Gone().also { it.value = viewOnly } }
+
+    // A set of a new workout is finished once (ARCH-006 D-2); with the timer on, that starts the rest (CP-006/US-2). A saved workout
+    // has no rest timer (CP-006/BR-1). [set] is the set of [entry] whose field was left.
+    fun finishSetAndStartRest(entry: ExerciseDraft, set: SetDraft) {
+        if (existing != null) return
+        val now = clock.now()
+        val timerOn = restKeeper?.timerOn == true
+        if (draft.finishSet(set, now, timerOn) && timerOn && restKeeper != null) {
+            restKeeper.start(draft.id, entry.exercise.id, entry.exercise.name, entry.sets.indexOf(set) + 1, now)
+        }
+    }
+
+    // The screen is left or the app goes to the background: the field that still has the cursor is left too (ARCH-006 D-2).
+    fun finishAllSets() {
+        draft.exercises.forEach { entry -> entry.sets.toList().forEach { finishSetAndStartRest(entry, it) } }
+    }
     if (kept != null) {
         LaunchedEffect(draft) { snapshotFlow { draft.toStored() }.collect { kept.track(draft) } }
         // The screen is left: what was entered is written at once, unless the workout was saved or discarded.
         DisposableEffect(draft) {
             onDispose {
                 if (!gone.value) {
+                    finishAllSets()
                     kept.track(draft)
                     kept.flush()
                 }
@@ -164,6 +204,7 @@ internal fun LogWorkoutScreen(
         }
         OnAppBackground {
             if (!gone.value) {
+                finishAllSets()
                 kept.track(draft)
                 kept.flush()
             }
@@ -248,6 +289,8 @@ internal fun LogWorkoutScreen(
         picking = false
     }
 
+    val noticeRequired = rememberNoticeReport()
+
     fun send(input: WorkoutInputDto) {
         saving = true
         scope.launch {
@@ -258,10 +301,12 @@ internal fun LogWorkoutScreen(
                     gone.value = true
                     kept.discard()
                 }
+                restKeeper?.workoutEnded()
                 onSaved()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
+                noticeRequired(e)
                 // The server's clock decides too (DES-001 D-8); any other refusal is unexpected.
                 if (e.error?.code == ErrorCode.FUTURE_DATE) {
                     problems = listOf(WorkoutProblem.FutureDate)
@@ -285,6 +330,8 @@ internal fun LogWorkoutScreen(
             val moment = draft.performedAt()
             if (kept != null && moment != null && kept.save(draft)) {
                 // The calendar comes first; the request runs in the keeper, which leaving this screen can't cancel (D-6).
+                // The workout is saved: its rest ends now, not when the keeper's request ends (CP-006/US-2.AC-8).
+                restKeeper?.workoutEnded()
                 gone.value = true
                 onSaving(moment.localDate)
             } else if (edit != null && existing != null && original != null) {
@@ -368,6 +415,7 @@ internal fun LogWorkoutScreen(
             onDiscard = {
                 gone.value = true
                 kept.discard()
+                restKeeper?.workoutEnded()
                 onDiscarded()
             },
             onCancel = { confirmingDiscard = false },
@@ -375,11 +423,44 @@ internal fun LogWorkoutScreen(
         return
     }
 
+    val restShown = restKeeper != null && restOffered && restKeeper.timerOn
+    // The explanation and then the phone's question, when the timer is on in a current workout and nobody was asked (CP-006/US-5.AC-3).
+    if (restKeeper != null) {
+        LaunchedEffect(restKeeper, restShown, restKeeper.alertState) { if (restShown) restKeeper.askIfNeeded() }
+        if (restKeeper.explaining) {
+            NotificationsExplanation(onContinue = { restKeeper.continueExplanation() })
+            return
+        }
+    }
     if (picking && !wide) {
+        // The bar of an over rest stands at the bottom of the picker; choosing it returns to the workout (UXD-006 §3, §4).
         ExercisePicker(apiClient, onChoose = { chosen -> chooseExercise(chosen) }, onClose = { picking = false })
+        if (restKeeper != null && restShown) BottomStrip { RestOverBar(restKeeper, onOpen = { picking = false }) }
         return
     }
 
+    // Whether the rest row is in sight; when it is not, the bar at the bottom stands in for it (UXD-006 §3).
+    val restSight = remember { RestSight() }
+
+    // The row stands under a set of an exercise of this workout; without one (its exercise was removed) the bar stands in for it.
+    fun rowExists(): Boolean {
+        val rest = restKeeper?.rest ?: return false
+        return rest.workoutId == draft.id && draft.exercises.any { it.exercise.id == rest.exerciseId && it.sets.isNotEmpty() }
+    }
+    val restBar: @Composable (Modifier) -> Unit = { modifier ->
+        if (restKeeper != null && restShown) RestBar(restKeeper, restSight, rowExists(), modifier)
+    }
+    val restCard: @Composable (Modifier) -> Unit = { modifier ->
+        if (restKeeper != null && restOffered) {
+            RestTimerCard(
+                restKeeper.timerOn,
+                { restKeeper.setTimer(!restKeeper.timerOn) },
+                modifier,
+                restKeeper.alertState,
+                restKeeper::openSettings,
+            )
+        }
+    }
     val topMessages: @Composable () -> Unit = {
         if (notSavedLine) {
             // For a date only the server refused, the existing message about the date instead (ARCH-005 §3.2).
@@ -390,47 +471,67 @@ internal fun LogWorkoutScreen(
             }
         }
         if (ownChanges) Message(ScreenLabels.THIS_WORKOUT_HAS_UNSAVED_CHANGES, isError = false)
-        LabelledField(
-            ScreenLabels.DATE_AND_TIME,
-            draft.dateTime,
-            {
-                draft.dateTime = it
-                changed()
-            },
-            KeyboardType.Text,
-            enabled = !locked,
-        )
+        val dateField: @Composable (Modifier) -> Unit = { modifier ->
+            LabelledField(
+                ScreenLabels.DATE_AND_TIME,
+                draft.dateTime,
+                {
+                    draft.dateTime = it
+                    changed()
+                },
+                KeyboardType.Text,
+                modifier = modifier,
+                enabled = !locked,
+            )
+        }
+        if (wide && restKeeper != null && restOffered) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                dateField(Modifier.weight(1f))
+                restCard(Modifier.width(WideRestCardWidth))
+            }
+        } else {
+            dateField(Modifier)
+        }
+        // On phones under "Date and time"; in the wide layout it stands next to the date, above (UXD-006 §3).
+        if (!wide) restCard(Modifier)
     }
+    // The times between sets stand in a saved workout only, worked out here from the set times (ARCH-006 D-7, CP-006/US-7).
+    val timesShown = if (existing != null) draft.timesBetweenSetsShown() else null
     val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
         ExerciseEntry(
             entry,
+            timesBetween = timesShown?.getOrNull(draft.exercises.indexOf(entry)).orEmpty(),
             previous = previous(apiClient, draft, entry, excludeWorkoutId),
             firstTime = firstTime,
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
-            onChange = ::changed,
-            enabled = !saving && !locked,
-            onRemoveSet = if (existing == null) {
-                null
+            // The rest time stands next to the exercise only in a current workout with the rest timer on (CP-006/US-6.AC-9).
+            restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
+            onRestTime = { seconds -> restKeeper?.setRestTime(entry.exercise.id, seconds) },
+            restSlot = if (restKeeper != null && restOffered && restKeeper.timerOn) {
+                { number -> RestRowSlot(restKeeper, restSight, draft.id, entry.exercise.id, number, entry.sets.size) }
             } else {
-                (
-                    { set ->
-                        changed()
-                        entry.removeSet(set)
-                    }
-                    )
+                null
             },
-            onRemove =
-            if (existing == null) {
-                null
-            } else {
-                {
-                    changed()
-                    draft.exercises.remove(entry)
-                }
+            onChange = ::changed,
+            // A set marked as a drop while it is empty: the rest ends (ARCH-006 D-1, CP-006/US-2.AC-7).
+            onDropMarked = { number -> restKeeper?.dropMarked(draft.id, entry.exercise.id, number) },
+            enabled = !saving && !locked,
+            onRemoveSet = { set ->
+                changed()
+                val number = entry.sets.indexOf(set) + 1
+                entry.removeSet(set)
+                // The row of a rest after a set below stays under its set (UXD-006 §5); the rest itself goes on.
+                restKeeper?.setRemoved(draft.id, entry.exercise.id, number)
+            },
+            onRemove = {
+                changed()
+                draft.exercises.remove(entry)
             },
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
             onLeaveSet = { set ->
+                // A set of a new workout is finished once, here (ARCH-006 D-2); a saved workout has no rest timer (CP-006/BR-1).
+                finishSetAndStartRest(entry, set)
                 if (draft.addNextSet(entry, set)) changed()
                 // A field was left: what was entered is written at once (ARCH-005 D-5).
                 kept?.let {
@@ -499,6 +600,12 @@ internal fun LogWorkoutScreen(
                     messages()
                     savedWorkoutButtons()
                 }
+                // The bar of the rest, 440 dp wide at the bottom right, above the buttons (UXD-006 §3).
+                if (restShown && restKeeper.rest != null && restSight.outOfSight(rowExists())) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        restBar(Modifier.widthIn(max = WideRestBarWidth))
+                    }
+                }
                 // The buttons at the bottom right of the workout, outside the scrolling (UXD-005 §3).
                 Row(
                     Modifier.fillMaxWidth(),
@@ -531,9 +638,15 @@ internal fun LogWorkoutScreen(
     discardWorkout()
     messages()
     // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
-    BottomBar(saveButton)
+    BottomBar(above = { restBar(Modifier) }, content = saveButton)
     savedWorkoutButtons()
 }
+
+/** The width of the "Rest timer" card next to the date in the wide workout screen (UXD-006 §3). */
+private val WideRestCardWidth = 240.dp
+
+/** The width of the bar of the rest at the bottom right of the wide workout screen (UXD-006-theme `rest_timer.row.wide_bar_width`). */
+private val WideRestBarWidth = AppTheme.restTimerRowWideBarWidth
 
 /** The width of the exercise list in the wide workout screen (ARCH-005 D-9). */
 private val WideListWidth = 304.dp
@@ -622,11 +735,16 @@ private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun ExerciseEntry(
     entry: ExerciseDraft,
+    timesBetween: List<String?>,
     previous: PreviousState,
     firstTime: String,
     opened: Opened?,
     full: Boolean,
+    restTime: Int?,
+    onRestTime: (Int) -> Unit,
+    restSlot: (@Composable (Int) -> Unit)?,
     onChange: () -> Unit,
+    onDropMarked: (Int) -> Unit,
     onRemove: (() -> Unit)?,
     enabled: Boolean,
     onRemoveSet: ((SetDraft) -> Unit)?,
@@ -642,8 +760,22 @@ private fun ExerciseEntry(
             addSet.bringIntoView()
         }
     }
+    // Closed again when the rest time goes away, as when the rest timer is turned off.
+    var changingRest by remember(restTime == null) { mutableStateOf(false) }
     Card {
-        CardTitle(name)
+        if (restTime == null) {
+            CardTitle(name)
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { CardTitle(name) }
+                RestTimeChip(name, restTime) { changingRest = !changingRest }
+            }
+            if (changingRest) RestTimeChangeRow(name, restTime, onRestTime)
+        }
         if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
         // The place is as tall as the first-time line needs at this width, in every state, so that the controls below don't move
         // when the answer arrives (FLC-042). What only keeps the place is not in the accessibility tree.
@@ -666,12 +798,15 @@ private fun ExerciseEntry(
         repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
             val set = entry.sets.getOrNull(index)
             if (set != null) {
+                // The time since the set before stands above the set; for a first set, under the headings (UXD-006 §3).
+                timesBetween.getOrNull(index)?.let { TimeBetweenSets(it) }
                 SetRow(
                     name,
                     index + 1,
                     set,
                     previousSets.getOrNull(index),
                     onChange,
+                    onDropMarked,
                     { onLeaveSet(set) },
                     enabled,
                     onRemoveSet?.takeIf {
@@ -679,6 +814,8 @@ private fun ExerciseEntry(
                     }?.let { remove -> { remove(set) } },
                     nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
                 )
+                // The row stands under the set that started the rest (UXD-006 §5); its own scope reads the rest.
+                restSlot?.invoke(index + 1)
             } else {
                 // A previous set with no set entered yet: its cell alone, in the first column.
                 Row(
@@ -712,6 +849,12 @@ private val NUMBER_CLEARANCE = 12.dp
 
 /** The gap between the three columns of a set row. */
 private val COLUMN_GAP = 8.dp
+
+/** The time since the set before (ARCH-006 §3.2): one small line above the set it belongs to. */
+@Composable
+private fun TimeBetweenSets(text: String) {
+    BasicText(text, modifier = Modifier.padding(start = NUMBER_WIDTH), style = AppTheme.small.toTextStyle(AppTheme.textSecondary))
+}
 
 /** A previous-performance text, in the secondary text colour; it wraps to a second line instead of being clipped (D-8). */
 @Composable
@@ -780,6 +923,7 @@ private fun SetRow(
     set: SetDraft,
     previous: SetDto?,
     onChange: () -> Unit,
+    onDropMarked: (Int) -> Unit,
     onLeave: () -> Unit,
     enabled: Boolean,
     onRemove: (() -> Unit)?,
@@ -821,6 +965,7 @@ private fun SetRow(
                 errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
                 drawCaption = false,
                 enabled = enabled,
+                leaveOnDone = true,
             )
             LabelledField(
                 if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
@@ -834,11 +979,14 @@ private fun SetRow(
                 errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
                 drawCaption = false,
                 enabled = enabled,
+                leaveOnDone = true,
             )
             // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
             if (number >= 2) {
                 DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop, enabled) {
                     set.drop = !set.drop
+                    // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
+                    if (set.drop && set.isEmpty) onDropMarked(number)
                     onChange()
                 }
             } else {

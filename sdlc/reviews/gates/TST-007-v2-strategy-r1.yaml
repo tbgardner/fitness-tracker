@@ -1,0 +1,36 @@
+id: GATE-TST-007-v2-strategy-r1
+type: gate
+artifact: TST-007
+version: 2
+part: strategy
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: test-design@4
+outcome: approve
+summary: 'v2 is a strategy-only revision from PLAN-007/TASK-9''s Q-TASK-9-1, answered by FLC-151 (done, #1038 merged). The
+  diff against v1 changes only the header (version 2, status draft, approvals.strategy reset, approvals.cases kept), the e2e
+  level text for TC-4.1.2''s `www` rows, and one changelog entry that says the cases are unchanged. The new text matches what
+  FLC-151 built: the STANDIN_WWW_REDIRECTS=own-origin setting, one www port taking TLS and plain HTTP, the www.fiare.app host
+  rule before the `*.fiare.app` ~NOTFOUND rule, and ACCEPTANCE_WWW_ADDRESSES=true set only in the local run. No case''s given/when/then,
+  verifies, examples or level changed. TC-4.1.2 still checks all three rows, and they run in the same places as in v1: the
+  http:// row on dev, the www rows on the local stand-in, and TC-1.1.2 checks the same redirects on prod. The case checks
+  no less. There is no new paid service, account, secret, platform setting or human-review component (COMP-11 is not review:
+  human). check_test.py passes (46 cases, 28/28 ACs, 97% automated). Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: strategy.levels.e2e / exit_criteria[0]
+  text: 'Exit criterion 1 says e2e cases pass "on dev", but TC-4.1.2''s `www` rows run only on the local stand-in. v1 had
+    the same split, and TC-1.1.2 covers the same redirects on prod, so v2 makes nothing worse. FLC-151''s definition of done
+    also records that the www rows can''t pass until PLAN-007/TASK-11. Nothing to change in this version. The planning agent
+    may want to note where the local evidence for these rows is recorded at acceptance.
+
+    '
+  fix: None required.
+earlier_findings: []
+needs_human: null

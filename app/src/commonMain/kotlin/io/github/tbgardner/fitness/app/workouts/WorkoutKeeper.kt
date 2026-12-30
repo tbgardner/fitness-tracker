@@ -21,6 +21,7 @@ import io.github.tbgardner.fitness.shared.draft.DraftStatus
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.github.tbgardner.fitness.shared.rest.keepSetTimes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,6 +64,24 @@ internal fun FitnessApiClient.asWorkoutServer(): WorkoutServer = object : Workou
     override suspend fun update(id: String, input: WorkoutInputDto) = updateWorkout(id, input)
 
     override suspend fun get(id: String) = getWorkout(id)
+}
+
+/** The server of the keeper that tells [onFailure] of every request that failed (ARCH-007 D-5: the notice step may be due). */
+internal fun WorkoutServer.reporting(onFailure: (Throwable) -> Unit): WorkoutServer = object : WorkoutServer {
+    private suspend fun <T> reported(call: suspend () -> T): T = try {
+        call()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        onFailure(e)
+        throw e
+    }
+
+    override suspend fun create(input: CreateWorkoutInputDto) = reported { this@reporting.create(input) }
+
+    override suspend fun update(id: String, input: WorkoutInputDto) = reported { this@reporting.update(id, input) }
+
+    override suspend fun get(id: String) = reported { this@reporting.get(id) }
 }
 
 /** Where a workout of the keeper stands: its changes only wait ([Changes], a saved workout), or its save runs or has failed. */
@@ -128,6 +147,9 @@ internal class WorkoutKeeper(
 
     /** A save runs, of a new workout or of changes to a saved one: "Log workout" is disabled (CP-005/US-3.AC-7) and an opened saved workout can't be changed (ARCH-005 Q-1). */
     val saving: Boolean by derivedStateOf { kept?.status == DraftStatus.SAVING || keptEdit?.status == DraftStatus.SAVING }
+
+    /** The id of the new workout the device keeps, else null: a rest of any other workout is dropped (ARCH-006 D-1). */
+    val keptWorkoutId: String? get() = kept?.workoutId
 
     /** The new workout that is being saved or is "Not saved", else null. */
     val unsaved: UnsavedWorkout? by derivedStateOf {
@@ -351,6 +373,20 @@ internal class WorkoutKeeper(
         flush()
     }
 
+    /**
+     * The session ended in another tab (ARCH-007 D-4): that tab's log-out has removed the drafts of the user, so nothing is written
+     * here, and a save that runs or a check is let go.
+     */
+    fun closeWithoutWriting() {
+        writesStopped = true
+        sending?.cancel()
+        checking.forEach { it.cancel() }
+        listOf(newSlot, editSlot).forEach { slot ->
+            slot.trailing?.cancel()
+            slot.trailing = null
+        }
+    }
+
     private fun start(slot: Slot, stored: StoredDraft, request: suspend () -> Outcome): Boolean {
         slot.trailing?.cancel()
         slot.trailing = null
@@ -385,7 +421,10 @@ internal class WorkoutKeeper(
             } catch (e: Throwable) {
                 null
             }
-        val sent = runCatching { restore(stored, TimeZone.UTC).toInput() }.getOrNull()
+        // The stored draft has no offset, so the 12-hour rule for the set times is applied to the date the server kept (ARCH-006 D-7).
+        val sent = runCatching { restore(stored, TimeZone.UTC).toInput(applyRule = false) }.getOrNull()?.let {
+            if (found == null) it else keepSetTimes(it.copy(performedAt = found.performedAt)).copy(performedAt = it.performedAt)
+        }
         val same = found != null &&
             sent != null &&
             found.performedAt.dateTime == sent.performedAt.dateTime &&
@@ -413,7 +452,10 @@ internal class WorkoutKeeper(
         }
     }
 
-    private suspend fun persist(action: suspend () -> Unit) = order.withLock { action() }
+    /** Set by [closeWithoutWriting]: the store is not touched again, also not by a screen that is left afterwards. */
+    private var writesStopped = false
+
+    private suspend fun persist(action: suspend () -> Unit) = order.withLock { if (!writesStopped) action() }
 
     private fun schedule(slot: Slot) {
         val since = slot.lastWrite?.elapsedNow()
@@ -462,7 +504,9 @@ internal fun WorkoutDraft.toStored(kind: DraftKind = DraftKind.NEW, original: Dr
                 muscleGroups = listOfNotNull(entry.exercise.mainMuscleGroup, entry.exercise.secondaryMuscleGroup),
                 bodyweight = entry.exercise.bodyweight,
                 // The changes to a saved workout hold no set that was only added: it is no change and is not saved (CP-005/BR-3).
-                sets = entry.sets.filter { kind == DraftKind.NEW || !it.isEmpty }.map { DraftSet(it.reps, it.weight, it.drop) },
+                sets = entry.sets.filter {
+                    kind == DraftKind.NEW || !it.isEmpty
+                }.map { DraftSet(it.reps, it.weight, it.drop, it.finished, it.finishedAt?.epochSeconds) },
             )
         },
         status = DraftStatus.EDITING,
@@ -488,6 +532,9 @@ internal fun restore(stored: StoredDraft, timeZone: TimeZone, saved: PerformedAt
                 reps = set.reps
                 weight = set.weight
                 drop = set.drop
+                // A draft of an earlier build has no mark: its complete sets count as finished (ARCH-006 D-2).
+                finished = set.finished ?: isComplete
+                finishedAt = set.finishedAt?.let(Instant::fromEpochSeconds)
             }
         }
         draft.exercises += entry

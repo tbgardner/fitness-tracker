@@ -1,0 +1,68 @@
+id: REV-TASK-2-r1
+type: review
+task: PLAN-007/TASK-2
+change_request: "pull request #989"
+commit: "479cab5b7a1c14ab15134002a1aef772d67b8371"
+round: 1
+date: 2026-12-28
+packet: "edaa7b35d31e0341228440d0fea7a7ffb681fe9d2437a281db1c428cd87f2e6f"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "Site.kt:76-81 homePage: / gives about.html, /app gives 301 to /app/ with its query, /app/ gives app/index.html, /app/<file> gives a file of the app, anything else 404 (D-1 consequence: 'An address inside the app other than /app/ is still not found')"
+        - "Site.kt:47-50: /privacy, /privacy/, /about and /about/ in both layouts, as webViewerRequest does (infra/lib/web-hosting/fitness-web-hosting.ts:54-58)"
+        - "Site.kt:36-39: files from the sub-folders of web/ are published at the top, as the BucketDeployment sources do (fitness-web-hosting.ts:149-150), so /sign-in-start.html and the about page's font resolve"
+        - "Site.kt:43-45: a www.* Host answers 301 to https://<host without www><path><query>, as ARCH-003 D-3 does (fitness-web-hosting.ts:27-48)"
+        - "Site.kt:18-23, StandInMain.kt:58-63: today's layout (root-app) is the default when STANDIN_LAYOUT is unset or empty; an unknown value stops the start with exit 2"
+        - "SiteTest (9 tests) covers every row of the §3.1 address table in the new layout, and the root in today's: run locally, 9 tests, 0 failures"
+    - id: "ARCH-007 §4 D-1"
+      verdict: met
+      evidence:
+        - "Site.kt:76-81: /app 301 to /app/; /app/ serves app/index.html; no index.html fallback in the new layout"
+        - "SiteTest: 'new layout - an address inside the app other than the folder is not found' (also checks that /app/../ can't leave the folder, Site.kt:64-68)"
+  findings:
+    - id: F-1
+      severity: note
+      about: "ARCH-007 §3.1 row 'http://…'"
+      text: "The stand-in serves plain http on one port, so the 'http://… to https://fiare.app/<path>' part of the www/http row is not modelled. The www.* part is modelled and tested. The coder says so under noticed. I accept this for DoD 1, because only CloudFront's viewer protocol policy can show the redirect, and ProdStandIn and the deployed checks cover it."
+      suggestion: "None for this task."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Site.kt:44"
+      text: "The redirect matches any Host that starts with 'www.'. CloudFront matches only the configured redirect hosts, which exist only in prod. The browser run uses 127.0.0.1 and maps *.fiare.app to NOTFOUND (run-browser-e2e-local.sh:61), so this has no effect today."
+      suggestion: "When a later task adds browser-level www cases, it could make the stand-in match an explicit host list."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DoD 2 / new layout at the browser level"
+      text: "run-browser-e2e-local.sh still runs only in today's layout, and nothing yet runs the browser suite with STANDIN_LAYOUT=home-page. That matches the task: today's layout stays the default until PLAN-007/TASK-23. The new layout is proven at the Site level only."
+      suggestion: "PLAN-007/TASK-23 should run the local browser suite with STANDIN_LAYOUT=home-page."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

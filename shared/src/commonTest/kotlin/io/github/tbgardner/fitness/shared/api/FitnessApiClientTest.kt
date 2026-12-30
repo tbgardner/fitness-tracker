@@ -183,6 +183,50 @@ class FitnessApiClientTest {
         assertEquals(503, e.status)
         assertNull(e.error)
     }
+
+    @Test
+    fun readsAnAnswerWithAnUnknownProperty() = runTest {
+        val json = ApiJson.encodeToString(RestSettingsDto.serializer(), ApiSamples.restSettings).removeSuffix("}") + ""","later":1}"""
+        val settings = client { respondJson(json) }.use { it.getRestSettings() }
+        assertEquals(ApiSamples.restSettings, settings)
+    }
+
+    @Test
+    fun readsTheRestSettings() = runTest {
+        val json = ApiJson.encodeToString(RestSettingsDto.serializer(), ApiSamples.restSettings)
+        assertEquals(ApiSamples.restSettings, client { respondJson(json) }.use { it.getRestSettings() })
+        assertEquals(HttpMethod.Get, requests.single().method)
+        assertEquals("/rest-settings", requests.single().url.encodedPath)
+    }
+
+    @Test
+    fun setsTheRestTimerAndTheRestTimeOfAnExercise() = runTest {
+        val json = ApiJson.encodeToString(RestSettingsDto.serializer(), ApiSamples.restSettings)
+        val changedAt = ApiSamples.createdAt
+        client { respondJson(json) }.use {
+            assertEquals(ApiSamples.restSettings, it.setRestTimer(RestTimerInputDto(on = true, changedAt = changedAt)))
+            assertEquals(
+                ApiSamples.restSettings,
+                it.setRestTime("barbell-bench-press", RestTimeInputDto(seconds = 150, changedAt = changedAt)),
+            )
+        }
+        val (timer, time) = requests
+        assertEquals(HttpMethod.Put, timer.method)
+        assertEquals("/rest-settings/timer", timer.url.encodedPath)
+        assertEquals("""{"on":true,"changedAt":"2026-11-19T16:45:00Z"}""", (timer.body as TextContent).text)
+        assertEquals(HttpMethod.Put, time.method)
+        assertEquals("/rest-settings/exercises/barbell-bench-press", time.url.encodedPath)
+        assertEquals("""{"seconds":150,"changedAt":"2026-11-19T16:45:00Z"}""", (time.body as TextContent).text)
+    }
+
+    @Test
+    fun aSetWithoutASetTimeIsSentWithoutFinishedAt() = runTest {
+        val workoutJson = ApiJson.encodeToString(WorkoutDto.serializer(), ApiSamples.workout)
+        client { respondJson(workoutJson, HttpStatusCode.Created) }.use { it.createWorkout(ApiSamples.workoutInput) }
+        val text = (requests.single().body as TextContent).text
+        assertEquals(false, "finishedAt" in text)
+        assertEquals(false, "null" in text)
+    }
 }
 
 private fun MockRequestHandleScope.respondJson(json: String, status: HttpStatusCode = HttpStatusCode.OK): HttpResponseData =
