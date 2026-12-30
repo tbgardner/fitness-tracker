@@ -823,3 +823,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-31
+- id: D-64
+  at: '2026-12-30T09:47:59Z'
+  kind: flc_done
+  subject: FLC-124
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is RestAlertBlackboxE2eTest.kt
+    only; no check is removed or loosened, and one is added; All five tests of RestAlertBlackboxE2eTest pass on the local
+    emulator against the local stand-in; ktlintCheck and the sdlc validators pass; In the first run of the dev tests on epic/BRF-006
+    with this change, TC-5.1.2 and TC-5.2.1 pass, or fail for another reason than a rest that ended before the app was left;
+    Q-TASK-31-901 is closed on PLAN-006/TASK-31''s change request (#1152) as resolved by FLC-124'
+  link: '#1159 merged (c5196a2)'
+  status: to_confirm
