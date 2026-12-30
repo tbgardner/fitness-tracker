@@ -1,0 +1,26 @@
+# PLAN-007/TASK-24, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-24
+type: human_task_confirm
+task: PLAN-007/TASK-24
+date: '2026-12-30'
+plan_version: 3
+runbook: sdlc/artifacts/public-home-page/runbooks/TASK-24.md
+definition_of_done:
+- item: The Outputs table of runbooks/TASK-24.md is filled in
+  confirmed: true
+- item: 'The e2e-prod part of the production run is green: TC-1.1.1, TC-1.1.2, TC-3.1.1,
+    TC-3.4.1, TC-6.1.2'
+  confirmed: true
+- item: TC-6.3.1 is confirmed with a screenshot
+  confirmed: true
+- item: The release matrix runs against dev with the D-8 headers deployed, and no
+    browser shows a policy message in its console.
+  confirmed: true
+findings:
+- Release matrix was red because of the tests and their setup; policy messages checked
+  in Firefox and WebKit only
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-30T16:56:30Z'

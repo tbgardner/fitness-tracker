@@ -1,0 +1,24 @@
+# PLAN-004/TASK-40, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-40
+type: human_task_confirm
+task: PLAN-004/TASK-40
+date: '2026-12-30'
+plan_version: 9
+runbook: sdlc/artifacts/social-sign-in/runbooks/TASK-40.md
+definition_of_done:
+- item: The prod pool has only the Apple and Google providers, and the count of accounts
+    with an accepted version is recorded
+  confirmed: true
+- item: The added monthly cost is read and is within the $10 of CP-001/NFR-4
+  confirmed: true
+- item: Google's brand verification is requested and its result, or Google's reason
+    for refusing, is recorded
+  confirmed: true
+- item: Every item of the Outputs table in runbooks/TASK-40.md is filled in
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-30T17:00:05Z'

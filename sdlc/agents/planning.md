@@ -1,6 +1,6 @@
 ---
 card: planning
-version: 10
+version: 11
 step: 4 (planning)
 status: extracted   # from templates/plan.yaml and conventions; used informally on PLAN-001
 ---
@@ -24,6 +24,7 @@ The approved Architecture and Test design in `parents` and, through them, the Ch
 - Renumbering an existing plan is a new plan version: renumber every reference in the plan (`depends_on`, `affects`, text), rename runbooks named after a task, and append `{plan_version, map: {old: new}}` to `renumbered` for every task whose number changed. Never edit earlier entries.
 - **Retire superseded tests** (Plan rule 15): when the Change proposal supersedes earlier items, put every retired case (`check_plan.py` lists them) in the `retires_tests` of one test task, ordered before the implementing task of the superseding item.
 - Assign every test case to exactly one implementing task (`tests`): the last one that any of its examples needs. A case with a web and an Android example belongs to the task that completes the second of them, also when that task is in a later milestone; given to the first, it fails in every round of tests until the other is built. Every case above unit level also goes to a test task (`writes_tests`), and the implementing task depends on that test task.
+- **Everything a case touches exists or is planned.** For every case, go through its `given` and `when`: each control, screen and state in them is either in the app today, on that very screen and in that state (look in the code; a button can be there for a saved item and hidden for a new one), or named in the description of the task that owns the case or of one it depends on. An owner for the case isn't enough. A control that neither exists nor is asked for by a parent is an open question.
 - Use `executor: human` for accounts, payments and approvals. Write each human task's runbook with the Plan (Plan rule 16): the steps, and an **Outputs** table with the exact name and place of everything it produces (secret names, environments, app ids, accounts). Pick the names yourself where the Architecture leaves them open; an agent task that uses them lists the runbook in its `context`.
 - **Hands-off Briefs** (your packet says `mode: hands_off`; Plan rule 19): once the Plan is approved and the human has done the setup tasks, no human helps until every agent task has finished. Give every human task `when: setup` or `when: final`. Put into setup everything a person must create or allow, also what only a later milestone needs, with the names the Architecture fixes; give each a `verify` command that only reads. Put into final everything that needs prod, a real mailbox, a store console or human eyes, and split an agent task that mixes such a check with its work. When an agent task can't do without a person in the middle, that is a gap: raise it as an open question.
 - Write a `context` list per task that points only at what the task needs. `build_context.py` must resolve every entry, so use the entry forms in `agents/context-packet.md`.
