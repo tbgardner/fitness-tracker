@@ -4,7 +4,7 @@ id: FLC-162
 version: 1
 type: maintenance          # the ui tests' runner on a developer's machine: no product, artifact or case changes
 title: "Fail the local ui test run when one test takes too long"
-status: in_review             # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — approved 2026-12-30; done with the merge of #1164, which carries this record
 resolves_questions: []
 origin: >
   In BRF-006, PLAN-006/TASK-22 failed four pipelines and TASK-35 five, because ui tests ran out of the time that Mocha gives each test
@@ -61,7 +61,7 @@ measured: >
   Limit 20 s on the Mac: passes. Limit 5 s: fails and names the 20 tests over it. The same command again without a change: 2 s.
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-30 }   # always
 
 links:
   reviews: []
