@@ -4,7 +4,7 @@ id: FLC-160
 version: 1
 type: maintenance          # the local test run and the test helper; no product, artifact or case changes
 title: "Run the earlier app's tests locally and refuse a workout dated today at a fixed hour"
-status: in_review             # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — approved 2026-12-30; done with the merge of #1119, which carries this record
 resolves_questions: []
 origin: >
   FLC-155, FLC-156 and FLC-157 fixed three faulty tests that were found one by one on dev. The local run before the tests on dev
@@ -60,7 +60,7 @@ task:
     - "FLC-157 is merged before this change: without it the helper refuses TC-3.2.2's workout"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-30 }   # always
 
 links:
   reviews: []
