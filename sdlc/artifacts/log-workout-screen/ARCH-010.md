@@ -2,11 +2,11 @@
 id: ARCH-010
 type: architecture
 title: "Fiare — a better Log workout screen"
-version: 2
-status: approved         # draft | in_review | approved | superseded
+version: 3
+status: in_review         # draft | in_review | approved | superseded
 parents:
   - id: CP-010
-    version: 3           # must be an approved version
+    version: 4           # must be an approved version
 contracts:
   - ARCH-010.openapi.yaml
 data_files: []
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-29
 updated: 2026-12-30
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-30
+approved_by: null
+approved_at: null
 ---
 
 # Fiare — a better Log workout screen — Architecture
@@ -25,9 +25,9 @@ approved_at: 2026-12-30
 Everything happens in the apps; the server, the API and the stored workouts stay as they are. The screens and the way through them stay in the shared code. On iPhones only the top bar and the alert are Apple's own, placed into the shared screen, so iOS draws the glass. Each platform makes room for the keyboard in one place instead of two, which ends the slide under the clock. New on the device are the exercise that is open in the unfinished workout and a list of the hints already shown. No new library and no running cost.
 
 ## 2. Inputs and constraints
-- Change proposal: CP-010 v3 (parent Brief BRF-010 v2); screens: UXD-010 v2 with its theme. Brief constraints carried forward: no new AWS cost, tests add none, no store release, no new date.
+- Change proposal: CP-010 v4 (parent Brief BRF-010 v2); screens: UXD-010 v3 with its theme. Brief constraints carried forward: no new AWS cost, tests add none, no store release, no new date.
 - **A delta on ARCH-001, ARCH-002, ARCH-005 and ARCH-006.** Components keep their IDs; there is no new one. Where this Architecture differs on the same item, ARCH-010 wins once approved: the look and place of the workout screen's buttons, the words of §3.2, and the line of the time between sets ([ARCH-006/D-7](../rest-timer/ARCH-006.md#d-7)).
-- **Built on BRF-006's result.** This was written against its branch on 2026-12-29, with PLAN-006 at TASK-22 of 38. The remove buttons of a new workout (TASK-23), the bar for a rest out of sight (TASK-25) and the time between sets (TASK-35) weren't built yet; the Plan's first task compares this document with `main`.
+- **Built on BRF-006's result.** Compared with `main` on 2026-12-30 (commit 7d86f67, with BRF-006 and BRF-007). The host view of iPhones and the app do both make room for the keyboard there, as [D-2](#d-2) assumes.
 - The app uses Compose Multiplatform 1.10.3 and Kotlin 2.4.21; release builds use Xcode 26 and iOS 16 is the oldest iOS.
 - Constitution CON v3 applies without an exception. P-4: rules about sets, hints and the open exercise are written once, in [COMP-1](#comp-1) or in the common code that all three apps share.
 
@@ -132,7 +132,7 @@ Only what this change adds or replaces; every other word of ARCH-001 to ARCH-006
 
 ### <a id="d-5"></a>D-5: A removal happens at once, and "Undo" puts the same thing back
 - **Decision:** The set or exercise leaves the workout immediately, as today, and is kept on the device without it. The screen remembers the last removal in memory only: the removed set or exercise itself with its set times, its place, the drop marks around it, whether the exercise was open, and the set number the running rest had. "Undo" puts exactly that back; a set returns to its old place, or to the end when the exercise is shorter now.
-  - **The rest** isn't touched by removing or by "Undo". Its row finds its place again through the remembered number, if the same rest still runs.
+  - **The rest** itself goes on. Today the rest keeper moves the row's number up when a set above it is removed; "Undo" gives the row its remembered number back, if the same rest still runs.
   - **The line goes** after 10 seconds of the app's clock, with the next removal, when the workout is left or saved, and as soon as "Undo" has become impossible (50 sets, 40 exercises, or the exercise was added again). An empty set gets no line.
   - **With a screen reader** it stays until it is used or the next of these things happens: on Android through the phone's recommended time for messages, on iPhones when VoiceOver runs. The web can't know whether a screen reader runs, so there it stays 10 seconds, and longer while the keyboard focus or the mouse is on it.
 - **Alternatives:** Hide the set and remove it later (the stored workout, the rest and the number of sets would be wrong for 10 seconds, and closing the app would bring the set back); keep the removal in the draft (rule [CP-010/BR-1](CP-010.md#br-1) ends "Undo" with the workout screen).
@@ -168,6 +168,7 @@ Only what this change adds or replaces; every other word of ARCH-001 to ARCH-006
 ### <a id="d-8"></a>D-8: One order for going back
 - **Decision:** The bar's back, Android's back and the iPhone's swipe from the edge call the same function. It closes the first of these that is open: a menu, an alert or question, the bins of "Remove sets", the exercise's details or the create form, the picker, the workout. The app remembers from which screen the workout was opened and returns there; from a rest alert that is Calendar.
   - The app uses Compose's `BackHandler`, as the notice step does today; it covers Android and the iPhone's edge.
+  - What stands in the workout's place gets the top bar with back alone, because the navigation bar was the way out there: a saved workout that is loading or can't be loaded, and the explanation of the notifications. Leaving the explanation asks nothing and stores nothing, so it comes again.
   - On Calendar, PRs and Profile nothing changes.
   - Leaving does what choosing "Calendar" does today: finished sets are marked, and the draft is written at once.
 - **Alternatives:** A navigation library with a stack of screens: the shell has three screens and one workout, and the change would touch every screen.
@@ -305,3 +306,4 @@ None.
 |---|---|---|---|
 | 1 | 2026-12-29 | AI (Claude, project thread) | Initial draft from CP-010 v2 and UXD-010 v1 |
 | 2 | 2026-12-30 | AI (Claude, project thread) | Follows CP-010 v3 and UXD-010 v2: [D-3](#d-3) says what "Close keyboard" does and where it stands; the words of its hint in §3.2. v1 was approved on 2026-12-29 |
+| 3 | 2026-12-30 | AI (Claude, project thread) | Compared with `main` after BRF-006 and BRF-007: [D-8](#d-8) also covers what stands in the workout's place, [D-5](#d-5) says how the rest's row gets its number back. No other decision changed. v2 was approved on 2026-12-30 |
