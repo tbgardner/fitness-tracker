@@ -298,8 +298,15 @@ internal class RestKeeper(
             alertOrder.withLock {
                 val state = alert.state()
                 if (cleared) return@withLock
+                val before = alertState
                 alertState = state
-                if (current?.let { it.endsAt <= clock.now() } == true) alert.cancel()
+                val rest = current
+                if (rest != null && rest.endsAt <= clock.now()) {
+                    alert.cancel()
+                } else if (rest != null && state == RestAlertState.Allowed && before == RestAlertState.AllowedMaybeLate) {
+                    // The user came back with "Alarms & reminders" given: the running rest is set again, exact (ARCH-006 D-3).
+                    alert.schedule(rest.endsAt, rest.exerciseName)
+                }
             }
         }
     }
