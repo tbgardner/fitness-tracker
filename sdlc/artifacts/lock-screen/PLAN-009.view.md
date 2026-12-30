@@ -1,6 +1,6 @@
 # PLAN-009 v1 — Fiare — the workout on the lock screen
 
-> Generated from `PLAN-009.yaml` — do not edit. Status: **draft**. Parent: ARCH-009 v1, TST-009 v1, UXD-009 v2.
+> Generated from `PLAN-009.yaml` — do not edit. Status: **approved**. Parent: ARCH-009 v1, TST-009 v1, UXD-009 v2.
 
 **31 tasks** — 28 agent, 3 human — in 16 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 

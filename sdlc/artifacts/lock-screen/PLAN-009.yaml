@@ -3,7 +3,7 @@ id: PLAN-009
 type: plan
 title: Fiare — the workout on the lock screen
 version: 1
-status: draft
+status: approved
 parents:
   - id: ARCH-009
     version: 1
@@ -15,8 +15,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-30'
 updated: '2026-12-30'
-approved_by: null
-approved_at: null
+approved_by: Tiberiu Gradinariu (tech lead)
+approved_at: '2026-12-30'
 milestones:
   - id: MS-1
     name: Trials and groundwork
