@@ -178,6 +178,8 @@ val generateIosAppConfiguration by tasks.registering {
 // Karma reporter below writes a line per test: seconds, passed | failed, class, name. On a developer's machine a test over
 // uiTestSecondsLimit fails :acceptance:uiTest: the pipeline's machines are slower, so such a test comes close to Mocha's limit there
 // and then fails without any mistake in the app (PLAN-006/TASK-22 and TASK-35). In CI the task only prints the slowest tests.
+// 20 s, measured on 2026-12-30: the slowest test takes 16-17 s on the Mac and 18 s in the pipeline, where it once took over 30 s.
+// Mocha's limit there is 90 s, so a test under 20 s here has more than four times that before it runs out of time.
 val uiTestTimes = layout.buildDirectory.file("ui-test-times/times.tsv")
 val uiTestSecondsLimit = 20
 

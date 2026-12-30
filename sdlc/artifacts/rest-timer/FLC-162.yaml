@@ -47,11 +47,18 @@ task:
   change: >
     A Karma reporter writes the time of each ui test to tests/acceptance/build/ui-test-times/times.tsv; the JUnit XML has 0 s for every
     test. After the tests, :acceptance:uiTest prints the ten slowest. On a developer's machine it fails when a test took longer than
-    uiTestSecondsLimit and names it. In CI it only prints. No test, no assertion and no limit of Mocha or Karma changes.
+    uiTestSecondsLimit (20 s) and names it. In CI it only prints. `sdlc/run pr` runs it before the push when a ui test or this build
+    file changed (local_checks in sdlc/run.yaml), so a slow test goes back to its agent. No test, no assertion and no limit of Mocha or Karma changes.
   definition_of_done:
     - "The pull request's pipeline passes and its log lists the ten slowest ui tests with their seconds"
     - "On the Mac, :acceptance:uiTest passes with the limit and fails with a lower one, naming the test"
+    - "sdlc/run.yaml has a local check that runs the ui tests when a ui test changed"
     - "BRF-006 has landed on main before this change merges"
+
+measured: >
+  2026-12-30, commit e6ce1ae8, all 288 ui tests. Mac: three full runs, 260 s each; slowest TC-7.1.1 15.9 s, then TC-7.3.1 11.6 s, all
+  others under 10 s; no test differed by more than 0.5 s between runs. Pipeline: TC-7.1.1 18.1 s, TC-7.3.1 13.3 s, TC-4.1.1 11.7 s.
+  Limit 20 s on the Mac: passes. Limit 5 s: fails and names the 20 tests over it. The same command again without a change: 2 s.
 
 approvals:
   tech_lead: { by: null, at: null }   # always
