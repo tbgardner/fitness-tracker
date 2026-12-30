@@ -25,7 +25,8 @@ class RestAlertBlackboxE2eTest {
 
     /**
      * Both permissions given before the app starts; signed in with the rest timer on and a rest time of 0:15 for Back Squat; set 1
-     * entered as 5 × 100. [block] gets the app and the time (epoch ms) at which the rest started (the cursor left the weight field of set 2).
+     * entered as 5 × 100. [block] gets the app and a time (epoch ms) just before the rest after set 2 started, so the rest ends no
+     * earlier than [REST_SECONDS] after it.
      */
     private fun afterSet2Rest(testKey: String, block: (BlackboxApp, Long) -> Unit) =
         TestAccount.fixed("lifter@example.com", password, testKey, helper).use { account ->
@@ -48,13 +49,20 @@ class RestAlertBlackboxE2eTest {
             app.pressInForm("Add set to $exercise") // the rest after set 1 starts; set 2 replaces it
             app.type("$exercise set 2 reps", "5")
             app.type("$exercise set 2 weight (kg)", "100")
-            app.pressInForm("Add set to $exercise") // the cursor leaves the set 2 weight field: the rest after set 2 starts
+            // Closing the keyboard leaves the set 2 weight field (CP-006 §2): the rest after set 2 starts. Nothing is looked for after it. On
+            // dev, finding "Add set" took 12 of the rest's 15 seconds, and the rest was over before the phone was locked (FLC-124).
             val start = System.currentTimeMillis()
+            app.closeKeyboard()
             block(app, start)
         }
 
-    /** Waits until the rest is over and asserts the one rest alert: "Rest over" and "Back Squat", and no second one after it. */
+    /**
+     * Called when the phone is in the case's state: asserts that the rest still runs then, as the case's given says. Waits until the rest
+     * is over and asserts that there is one rest alert, and no second one after it.
+     */
     private fun assertOneRestAlert(start: Long) {
+        val taken = System.currentTimeMillis() - start
+        assertTrue(taken < REST_SECONDS * 1_000L, "the rest still runs in the case's state, which was reached $taken ms after it started")
         sleepUntil(start + REST_SECONDS * 1_000L)
         notifications.awaitCount(pkg, 1, ALERT_TIMEOUT)
         Thread.sleep(SETTLE_MS)
