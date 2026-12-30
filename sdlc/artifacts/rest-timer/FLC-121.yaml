@@ -4,7 +4,7 @@ id: FLC-121
 version: 1
 type: maintenance          # one setting of the ui tests' runner: no behaviour, no artifact, no case and no assertion changes
 title: "Give each ui test 90 s instead of 30 s"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2026-12-30: #1145 merged (d4cb48f)
 resolves_questions: [PLAN-006/Q-TASK-35-2]
 origin: >
   PLAN-006/TASK-35's Q-TASK-35-2 (needs_change_in COMP-11), on its change request #1144. TST-006/TC-7.1.1 needs a Mocha limit of 90 s in

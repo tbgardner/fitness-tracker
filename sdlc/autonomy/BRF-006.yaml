@@ -604,3 +604,17 @@ entries:
   link: sdlc/reviews/gates/FLC-121-v1-r1.yaml
   status: to_confirm
   task: TASK-35
+- id: D-49
+  at: '2026-12-30T04:09:56Z'
+  kind: flc_done
+  subject: FLC-121
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff outside this record is the one
+    setting and its comment in tests/acceptance/build.gradle.kts; The generated compose-resources.js of the ui tests sets
+    client.mocha.timeout to 90000, pingTimeout to 60000 and browserNoActivityTimeout to 120000; On epic/BRF-006 without TASK-35''s
+    work, the same ui tests pass and fail as before the change, and the acceptance gate (level ui) passes; With TASK-35''s
+    work, all 11 tests of SetTimesUiTest pass; ktlintCheck and the sdlc validators pass; In this change request''s pr-pipeline,
+    the job "Acceptance tests (compile all levels, helper, ui)" passes; After the merge, TASK-35 re-runs the pull-request
+    pipeline: TC-7.1.1 passes, or fails for another reason than the time limit; Q-TASK-35-2 is closed on PLAN-006/TASK-35''s
+    change request (#1144) as resolved by FLC-121'
+  link: '#1145 merged (d4cb48f)'
+  status: to_confirm
