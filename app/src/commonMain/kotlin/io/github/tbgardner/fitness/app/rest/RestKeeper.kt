@@ -377,10 +377,9 @@ internal class RestKeeper(
         explaining = false
         pending = PendingRestChanges()
         kept = UserTimer()
-        if (current != null) {
-            current = null
-            scope.launch { alertOrder.withLock { alert.cancel() } }
-        }
+        current = null
+        // Whatever is scheduled is cancelled and a shown alert removed, rest or not (ARCH-006 §9).
+        scope.launch { alertOrder.withLock { alert.cancel() } }
         scope.launch { order.withLock { store.clear(userId) } }
     }
 
@@ -422,7 +421,8 @@ internal class RestKeeper(
                 // An answer to a change came in meanwhile: it is newer than this one.
                 if (answers == before && !cleared) {
                     copy = settings
-                    if (pending.timer == null && pending.times.isEmpty()) copyUnwritten = true else persist()
+                    // The device's copy is kept at once, so that it is there whenever the app is closed (ARCH-006 D-5).
+                    persist()
                 }
                 lastRead = clock.now()
             } catch (e: CancellationException) {
