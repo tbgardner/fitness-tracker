@@ -1,0 +1,84 @@
+id: REV-TASK-31-r2
+type: review
+task: PLAN-006/TASK-31
+change_request: "pull request #1152"
+commit: "9c18a6ee603d96ca6b0458ddc57b929fc888fbc1"
+round: 2
+date: 2026-12-30
+packet: "f99e821f301843439ffe0ac6dc926da8857b29ae754b3a4ea63176305de782ec"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/AndroidRestAlert.kt:72-76 (schedule: setExact with the permission, else setWindow)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/SystemAlertPlatform.kt:55-66 (setExactAndAllowWhileIdle RTC_WAKEUP; SecurityException falls back to setWindow with WINDOW_MILLIS)"
+        - "SystemAlertPlatform.kt:73-97 (channel 'Rest timer', IMPORTANCE_HIGH, VISIBILITY_PUBLIC, title 'Rest over', text the exercise name, one ALERT_ID)"
+        - "RestAlertReceiver.kt:12-15 (the alert comes only from the alarm's extra; no store, no network)"
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_1_2_* (four states; pipeline blackbox e2e job)"
+    - id: CP-006/US-5.AC-2
+      verdict: met
+      evidence:
+        - "MainActivity.kt:49-50 (cold start: OPEN_WORKOUT_ACTION on a new activity requests the workout), MainActivity.kt:59 (onNewIntent: request, never passed to sheet.onNewIntent)"
+        - "OpenWorkoutRequest.kt:12-23 (a pending flag with no data); App.kt:282-286 provides it to the shell"
+        - "SignedInShell.kt:160-167 (consumes the request and opens the unfinished workout the same way as 'Rest over'/'Continue workout'); runs only after keeper.ready (SignedInShell.kt:83), so a cold-start tap isn't lost"
+        - "OpenWorkoutRequestTest: 'a tap on the rest alert opens the workout from the calendar', 'a tap that started the app opens the workout once the screens are shown', 'a tap with no unfinished workout opens nothing and is taken' (pipeline wasm job)"
+        - "Removal: setAutoCancel(true) SystemAlertPlatform.kt:93; RestKeeper.readAlert cancels a shown alert on return when the rest is over; start replaces the alarm"
+  test_cases:
+    - id: TC-5.1.2
+      verdict: proven
+      evidence:
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_1_2_thePhoneIsLocked..., ..._anotherAppIsInUse..., ..._fiareWasClosed..., ..._lockedWithoutAConnection... (level e2e, rest 0:15 after set 2 of Back Squat, asserts one alert with 'Rest over' and 'Back Squat'). Owned by the test agent and not edited by this change. The result comes from the pipeline's blackbox e2e job."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_2_1_tappingTheRestAlertOpensTheWorkoutWithBackSquatAndTheRestAlertIsGone (e2e, not edited). The tap now routes through OpenWorkoutRequest into the workout; autoCancel removes the alert."
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "Exact alarm at rest start (RestKeeper.start → AndroidRestAlert.schedule → setExactAndAllowWhileIdle); setWindow without SCHEDULE_EXACT_ALARM (AndroidRestAlert.kt:75)"
+        - "Receiver exported=false, reads neither the store nor the network (AndroidManifest.xml, RestAlertReceiver.kt); nothing shown while on screen (RestAlertDelivery; AppOnScreen set in MainActivity onResume/onPause)"
+        - "Set again, exact, on return with the permission (RestKeeper.kt:301-309; RestKeeperExactAgainTest)"
+        - "No USE_EXACT_ALARM; the manifest adds only POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, VIBRATE and the receiver"
+        - "The tap opens the app on the workout (MainActivity.kt:49-59, SignedInShell.kt:160-167)"
+    - id: ARCH-006 §9
+      verdict: met
+      evidence:
+        - "The tap's intent is explicit, has an action only, and carries no data or extras (SystemAlertPlatform.kt:79-84). MainActivity.kt:59 sends it to OpenWorkoutRequest and never to sheet.onNewIntent. No logging added."
+  findings:
+    - id: F-6
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:160-167"
+      text: "If the tap starts the app while nobody is signed in (session expired), the request stays pending through sign-in. It then opens the unfinished workout of whoever signs in, if there is one. This is harmless: drafts are per user and the intent carries nothing. It is for information only."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Carried from the author's noticed list (r1 F-5)"
+      text: "No BOOT_COMPLETED receiver: a restart during a rest loses the alarm. The DoD fixes the manifest list, so this is an Architecture matter if it matters at all."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
