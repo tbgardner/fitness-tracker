@@ -4,18 +4,49 @@ feature: product
 title: "Product"
 status: live
 owner: "Tiberiu (PM)"
-updated: 2026-12-19
-change_proposals: [CP-001, CP-002]
+updated: 2026-12-31
+change_proposals: [CP-001, CP-002, CP-003]
 ---
 
 # Product — Feature Spec
 
 ## 1. Purpose
-What every feature shares: the theme and the API contract (theme.yaml, openapi.yaml in this folder), and the product-wide rules and requirements: speed, availability, cost, supported clients, accessibility, logging, data structure, language, and the dark theme every screen takes its colours from.
+What every feature shares: the theme and the API contract (theme.yaml, openapi.yaml in this folder), the domain `fiare.app` and the addresses on it, and the product-wide rules and requirements: speed, availability, cost, supported clients, accessibility, logging, data structure, language, and the dark theme every screen takes its colours from.
 
 ## 2. Stories and acceptance criteria
 
-No stories of its own: these requirements apply to every feature.
+The stories below are about the product's addresses and domain; the requirements apply to every feature.
+
+### Open the web app at fiare.app (CP-003/US-1)
+As a lifter (web), I want to open the web app at `fiare.app`, so that I can remember, bookmark and share its address.
+
+- **CP-003/US-1.AC-1**: Given the prod deployment, when a visitor opens `https://fiare.app` in a supported browser ([CP-001/NFR-6](../../archive/fitness-tracker/CP-001.md#nfr-6)), then the web app's login screen is shown and the browser reports a valid certificate for `fiare.app`.
+- **CP-003/US-1.AC-2**: Given the prod deployment, when a visitor opens `http://fiare.app`, then the browser is redirected to `https://fiare.app` and nothing of the web app is served over HTTP.
+- **CP-003/US-1.AC-3**: Given a verified user on the web app at `https://fiare.app`, when they log in, then the Calendar shows their workouts, as in [CP-001/US-2.AC-1](../../archive/fitness-tracker/CP-001.md#us-2-ac-1).
+- **CP-003/US-1.AC-4**: Given the prod deployment, when a visitor opens `https://www.fiare.app` or `http://www.fiare.app`, then the browser is redirected to `https://fiare.app`, with no certificate error.
+- **CP-003/US-1.AC-5**: Given the prod deployment, when a visitor opens `https://www.fiare.app/privacy?from=link` or `http://www.fiare.app/privacy?from=link`, then the browser is redirected to `https://fiare.app/privacy?from=link`, the same path and query, with no certificate error.
+
+### The domain stays ours and within budget (CP-003/US-5)
+As the PM, I want the domain to renew and its cost to be watched, so that the address doesn't lapse or surprise me.
+
+- **CP-003/US-5.AC-1**: Given the domain registered, when the PM looks at its registration in the product's AWS account, then the account holds the registration and the DNS, and auto-renew is on.
+- **CP-003/US-5.AC-2**: Given the certificates of the web address, `www.fiare.app`, the dev address and the API addresses, when the PM looks at them in the AWS account, then each is issued for its address and eligible for automatic renewal.
+- **CP-003/US-5.AC-3**: Given the existing cost alert ([CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4)), when AWS charges for the domain, its DNS or email, then the charge counts towards that alert's amount.
+- **CP-003/US-5.AC-4**: Given the domain registered, when the PM reads the runbook, then it states the domain's renewal date and yearly fee, and that the cost alert is expected to fire in the month the fee is billed.
+
+### Dev has its own address (CP-003/US-6)
+As the PM, I want dev at its own address on the domain, so that I can check a domain change there before prod and never mistake dev for prod.
+
+- **CP-003/US-6.AC-1**: Given the dev deployment, when someone opens `https://dev.fiare.app`, then the dev web app is shown with a valid certificate, and it uses dev accounts and data only.
+- **CP-003/US-6.AC-2**: Given a prod account that does not exist in dev, when someone logs in with it at `https://dev.fiare.app`, then the login fails with the generic error of [CP-001/US-2.AC-2](../../archive/fitness-tracker/CP-001.md#us-2-ac-2).
+- **CP-003/US-6.AC-3**: Given a change to the domain's addresses or records that dev also has, when it is about to be deployed to prod, then the dev end-to-end tests have passed at the dev address with that change.
+
+### The apps use addresses on the domain (CP-003/US-7)
+As the PM, I want the apps and documents to name only addresses on the domain, so that re-creating an AWS resource breaks no link or installed app.
+
+- **CP-003/US-7.AC-1**: Given prod builds of the Android app, the iOS app and the web app, when a logged-in user saves a workout, then every API request goes to the prod API address over HTTPS, and the workout is shown in the Calendar.
+- **CP-003/US-7.AC-2**: Given dev builds of the Android app, the iOS app and the web app, when a logged-in user saves a workout, then every API request goes to the dev API address over HTTPS, and the workout is shown in the Calendar.
+- **CP-003/US-7.AC-3**: Given the repository's files that configure, build, publish or document the product (tests and `sdlc/` records not counted), and the two store consoles, when they are searched at acceptance for an address the apps or users are given, then 0 generated addresses are found, and the README names `https://fiare.app`.
 
 ## 3. Business rules
 | Rule | Statement | Applies to |
@@ -23,6 +54,9 @@ No stories of its own: these requirements apply to every feature.
 | **CP-002/BR-1** | The muscle-group colours keep [CP-001/BR-5](../../archive/fitness-tracker/CP-001.md#br-5)'s order (chest, back, legs, shoulders, arms, core), one distinct colour each, and stay distinct from each other and from the dark background. | CP-002/US-1 |
 | **CP-002/BR-2** | The app is dark only: there is no light theme and the device's light or dark setting is ignored. | CP-002/US-1 |
 | **CP-002/BR-3** | Every colour of every screen comes from the theme; screen code writes no colour value of its own. | CP-002/US-1 |
+| **CP-003/BR-1** | Every address given to users, store listings and app builds is on the domain, never a generated address. | [CP-003/US-1](../../artifacts/custom-domain/CP-003.md#us-1), [CP-003/US-2](../../artifacts/custom-domain/CP-003.md#us-2), [CP-003/US-7](../../artifacts/custom-domain/CP-003.md#us-7) |
+| **CP-003/BR-2** | Dev and prod have different addresses, and each serves only its own environment's accounts and data. | [CP-003/US-6](../../artifacts/custom-domain/CP-003.md#us-6), [CP-003/US-7](../../artifacts/custom-domain/CP-003.md#us-7) |
+| **CP-003/BR-3** | A change to the domain's addresses or records that dev also has reaches prod only after it passed on dev. | [CP-003/US-6](../../artifacts/custom-domain/CP-003.md#us-6) |
 
 ## 4. Non-functional requirements
 | NFR | Requirement | Threshold | Verified by |
@@ -39,11 +73,19 @@ No stories of its own: these requirements apply to every feature.
 | **CP-002/NFR-2** | The restyled screens keep [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7): WCAG 2.1 AA on the web, touch targets ≥ 48 dp, calendar dots distinguishable without colour (accessibility) | 0 violations found by the automated accessibility scan ([BRF-003/M-4](../../archive/visual-refresh/BRF-003.md#m-4)); every navigation bar entry ≥ 48 dp | Automated accessibility scan in every UI test run, as in TST-001, plus the manual screen-reader review before release |
 | **CP-002/NFR-3** | No colour value is written in screen code outside the theme *(inferred)* (maintainability) | 0 colour values (baseline 21, `Color(0x…)`, `Color.White` and `Color.Black` in app/src/commonMain on 13 December 2026) | Check in the pipeline ([BRF-003/M-2](../../archive/visual-refresh/BRF-003.md#m-2)) |
 | **CP-002/NFR-4** | The web app's download size after the restyle (performance) | At most 110% of its size before this Brief | Size of the web build measured before and after |
+| **CP-003/NFR-1** | The web address, dev address, API addresses, privacy-notice address and `www.fiare.app` (`source: answer:Q-3`) are served over HTTPS with a valid certificate (security) | 0 successful requests served over plain HTTP; 0 certificate errors | Automated test against dev and prod |
+| **CP-003/NFR-3** | Added running cost of the domain, DNS and email, with the yearly fee spread over 12 months ([BRF-002/M-6](../../artifacts/custom-domain/BRF-002.md#m-6)); the total stays within [CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4), also judged with the fee spread over 12 months, so the cost alert in the month the fee is billed is expected (`source: answer:Q-6`) (performance) | ≤ $3 / month | AWS bill review |
+| **CP-003/NFR-6** | Cost added by automated tests of this change (performance) | $0 | Review of the Architecture's §11.2 |
 
 ## 5. Out of scope
 - AI suggestions, social features, nutrition or body tracking, wearables.
 - A light theme, or following the device's light or dark setting.
+- Publishing to Google Play or the App Store, and any change to the store listings other than the privacy-policy URL and the contact email.
+- A marketing or landing site: the domain serves the web app and `/privacy`.
+- A redirect from, or other work on, the old `cloudfront.net` address.
+- Keeping builds installed before the move working: the old API address may stop answering, and testers install a new build.
 
 ## 6. Change log
 - 2026-12-19 CP-001 (BRF-001): performance, cost, availability, compatibility, accessibility, observability, data structure and localisation requirements.
 - 2026-12-19 CP-002 (BRF-003): the dark theme (one theme, muscle-group colours, no colour outside it) and its accessibility, maintainability and download-size requirements.
+- 2026-12-31 CP-003 (BRF-002): the domain `fiare.app` for the web app, the privacy notice and the API, dev at its own address, the domain's cost and certificates, and the HTTPS and cost requirements.
