@@ -23,7 +23,7 @@ class RestSightTest {
     }
 
     @Test
-    fun `a row that is not measured yet is the row, so the bar does not flicker when a rest starts`() {
+    fun `a row that is not measured yet is the row so the bar does not flicker when a rest starts`() {
         assertEquals(false, sight(measured = false, visible = 0f).outOfSight(rowExists = true))
     }
 

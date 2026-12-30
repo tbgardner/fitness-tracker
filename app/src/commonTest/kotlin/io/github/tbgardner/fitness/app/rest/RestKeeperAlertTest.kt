@@ -74,7 +74,7 @@ class RestKeeperAlertTest {
     }
 
     @Test
-    fun `with the timer on and nobody asked yet the explanation comes first, and Continue makes the phone ask`() = runTest {
+    fun `with the timer on and nobody asked yet the explanation comes first and Continue makes the phone ask`() = runTest {
         val alert = Alert(RestAlertState.NotAsked)
         val keeper = loaded(alert)
         keeper.askIfNeeded()
@@ -99,7 +99,7 @@ class RestKeeperAlertTest {
     }
 
     @Test
-    fun `turning the timer on asks afterwards, and an answered phone is never asked again`() = runTest {
+    fun `turning the timer on asks afterwards and an answered phone is never asked again`() = runTest {
         val alert = Alert(RestAlertState.NotAsked, answer = RestAlertState.Refused)
         val keeper = loaded(alert, timerOn = false)
         keeper.setTimer(true)
@@ -143,7 +143,7 @@ class RestKeeperAlertTest {
     }
 
     @Test
-    fun `a return removes the alert of a rest that is over, and leaves a running rest's alone`() = runTest {
+    fun `a return removes the alert of a rest that is over and leaves a running rest's alone`() = runTest {
         val alert = Alert(RestAlertState.Allowed)
         val clock = Clk(start)
         val keeper = loaded(alert, clock)

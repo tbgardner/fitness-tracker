@@ -125,7 +125,7 @@ class RestOverOnOtherScreensTest {
     }
 
     @Test
-    fun `an over rest shows next to Continue workout on the calendar and at the bottom of the exercise picker, and opens the workout`() =
+    fun `an over rest shows next to Continue workout on the calendar and at the bottom of the exercise picker and opens the workout`() =
         runComposeUiTest {
             openWithOverRest(this, whileRunning = false)
             waitFor(restOver)

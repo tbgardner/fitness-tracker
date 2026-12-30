@@ -71,7 +71,7 @@ class RestKeeperTest {
     private fun TestScope.fixture() = Fixture(this, start)
 
     @Test
-    fun `a device without a copy shows the timer off until the answer comes, and the answer replaces the copy`() = runTest {
+    fun `a device without a copy shows the timer off until the answer comes and the answer replaces the copy`() = runTest {
         val f = fixture()
         val answer = CompletableDeferred<RestSettingsDto>()
         f.server.readAnswer = { answer.await() }
@@ -84,7 +84,7 @@ class RestKeeperTest {
     }
 
     @Test
-    fun `a custom exercise gets the predefined time for custom exercises from the server, and 60 without a copy`() = runTest {
+    fun `a custom exercise gets the predefined time for custom exercises from the server and 60 without a copy`() = runTest {
         val f = fixture()
         assertEquals(60, f.keeper.restTimeOf("custom-1"))
         f.server.readAnswer = { f.server.kept().copy(predefinedCustom = 90) }
@@ -128,7 +128,7 @@ class RestKeeperTest {
     }
 
     @Test
-    fun `with no connection a change is sent again after 5 seconds, doubling to 5 minutes`() = runTest {
+    fun `with no connection a change is sent again after 5 seconds doubling to 5 minutes`() = runTest {
         val f = fixture()
         f.server.failure = { IllegalStateException("no connection") }
         f.keeper.load()
@@ -150,7 +150,7 @@ class RestKeeperTest {
     }
 
     @Test
-    fun `404 and 422 drop a pending change, 429 and 5xx keep it`() = runTest {
+    fun `404 and 422 drop a pending change 429 and 5xx keep it`() = runTest {
         for ((status, dropped) in listOf(404 to true, 422 to true, 429 to false, 500 to false, 503 to false)) {
             val f = fixture()
             f.server.failure = { ApiException(status, null) }
@@ -210,7 +210,7 @@ class RestKeeperTest {
     }
 
     @Test
-    fun `opening a workout sends at once and reads, and a return reads only after 15 minutes`() = runTest {
+    fun `opening a workout sends at once and reads and a return reads only after 15 minutes`() = runTest {
         val f = fixture()
         f.keeper.load()
         runCurrent()

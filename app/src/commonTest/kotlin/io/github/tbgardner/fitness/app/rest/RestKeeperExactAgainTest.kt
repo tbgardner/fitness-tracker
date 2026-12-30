@@ -52,7 +52,7 @@ class RestKeeperExactAgainTest {
     }
 
     @Test
-    fun `a running rest is scheduled again when the state goes from maybe late to allowed, and not at another return`() = runTest {
+    fun `a running rest is scheduled again when the state goes from maybe late to allowed and not at another return`() = runTest {
         val alert = Alert(RestAlertState.AllowedMaybeLate)
         val clock = Clk(start)
         val keeper = RestKeeper("u1", InMemoryTimerStore(), server, clock, backgroundScope, alert)
