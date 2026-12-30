@@ -3,7 +3,7 @@ id: PLAN-010
 type: plan
 title: Fiare — a better Log workout screen
 version: 2
-status: in_review
+status: approved
 parents:
   - id: ARCH-010
     version: 2
@@ -15,8 +15,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-29'
 updated: '2026-12-30'
-approved_by: null
-approved_at: null
+approved_by: Tiberiu Gradinariu (tech lead)
+approved_at: '2026-12-30'
 milestones:
   - id: MS-1
     name: Groundwork and a trial on the iPhone

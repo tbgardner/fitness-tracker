@@ -1,6 +1,6 @@
 # PLAN-010 v2 — Fiare — a better Log workout screen
 
-> Generated from `PLAN-010.yaml` — do not edit. Status: **in_review**. Parent: ARCH-010 v2, TST-010 v3, UXD-010 v2.
+> Generated from `PLAN-010.yaml` — do not edit. Status: **approved**. Parent: ARCH-010 v2, TST-010 v3, UXD-010 v2.
 
 **37 tasks** — 35 agent, 2 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 
