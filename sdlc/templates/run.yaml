@@ -33,7 +33,10 @@ autonomy:
   # local_tests: { cmd: "<script> {results}", minutes: 60 }   # the project's tests that need no dev environment, run on this machine
                                 # before each round of dev_tests. The script puts its JUnit XML into the folder {results} and exits
                                 # with 0 when all passed. The round starts once no case of the milestone fails there; a script that
-                                # can't run (another exit code, no failed test) holds nothing up
+                                # can't run (another exit code, no failed test) holds nothing up. Exit code 1: it ran, a test failed
+                                # levels: [e2e]       the levels it runs. A case of them with its code merged and no result there
+                                #                     holds the round back too, like one that fails (L-098). Without it: not checked
+                                # dev_only: <file>    the project's list of cases that need dev: "TST-001/TC-1.2.3  <why>" per line
   dev_rerun_max: 3              # a dev test run with more failed tests than this isn't run again before the fixes
   watch_later: []               # workflows the run doesn't wait for after a merge, by the name the platform shows, e.g. [deploy]:
                                 # looked at with the next task, before the tests on dev and before the run ends

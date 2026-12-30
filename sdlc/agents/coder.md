@@ -1,6 +1,6 @@
 ---
 card: coder
-version: 7
+version: 8
 step: 5 (implementation)
 status: ready
 ---
@@ -38,6 +38,11 @@ One branch, `task/<plan>-<task>`, and one change request titled `PLAN-NNN/TASK-n
 - **Nothing to change:** the behaviour the task asks for is already built, and the task's cases can only be proven where you can't run them (against dev, on a device). Read the code the cases go through and run what you can. If it all holds, hand over `no_change` (`_shared.md` §11) with the file:line evidence, not `done`. If you find what would stop a case, fix it: that is a change, and you report `done`.
 - **A human prerequisite is missing** (an account, a secret, a cloud resource): report it as blocked. Don't work around it.
 - **You can't run what you change** (a workflow, a release lane, a runtime the runners have and your machine hasn't): add the pull-request check that runs it (conventions: Task execution, "proven in the pipeline") in your first commit, and let its run be your evidence. Pin the runner's versions (setup action by commit, lockfile) instead of relying on what the runner happens to have.
+
+## When the pipeline fails
+- Read why each of your tests failed before you change anything. A time limit, a lost browser or a missing file is no mistake in the app.
+- A test that fails there and passes here means that the machines differ: speed and limits, time zone, browser, order. Find which one it is. Don't change the app on a guess.
+- If you can't see the reason, say so in an open question instead of trying a change.
 
 ## Review rounds
 - Fix findings in new commits. Never rewrite history on a branch under review.

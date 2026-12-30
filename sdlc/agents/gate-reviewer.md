@@ -1,6 +1,6 @@
 ---
 card: gate-reviewer
-version: 3
+version: 4
 step: 2–4 gates and their revisions, fast-lane records (autonomous and hands-off run modes)
 status: ready
 ---
@@ -33,7 +33,8 @@ change no file in the repository.
    task's definition of done can be checked, that a case's `then` asserts what its AC says.
 2. **Parents:** the artifact covers what its parents ask, and nothing more. An Architecture for every Change proposal story and NFR it
    must serve; Test design cases for every AC; a Plan task for every component, case and decision. Behaviour, a
-   screen, a statistic or an endpoint no parent asks for is a `major` finding.
+   screen, a statistic or an endpoint no parent asks for is a `major` finding. For a Plan, also check the cases' `given` and `when`:
+   a control or state that isn't in the app today on that screen, and that no task's description names, is a `major` finding.
 3. **Questions:** every open question has an answer. An answer marked "Decided by the agent (to confirm)" is fine if
    it stays inside the parents; one that changes or adds to an approved Brief, Change proposal or UX design is not: `needs_human`.
 4. **The checklist:** a verdict for every item, in order, each with its reason. `true` only when you checked it.
