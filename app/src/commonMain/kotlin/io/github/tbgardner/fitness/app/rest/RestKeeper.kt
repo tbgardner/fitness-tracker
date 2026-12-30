@@ -421,7 +421,8 @@ internal class RestKeeper(
                 // An answer to a change came in meanwhile: it is newer than this one.
                 if (answers == before && !cleared) {
                     copy = settings
-                    if (pending.timer == null && pending.times.isEmpty()) copyUnwritten = true else persist()
+                    // The device's copy is kept at once, so that it is there whenever the app is closed (ARCH-006 D-5).
+                    persist()
                 }
                 lastRead = clock.now()
             } catch (e: CancellationException) {

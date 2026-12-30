@@ -264,12 +264,9 @@ class RestKeeperTest {
     }
 
     @Test
-    fun `a copy that only mirrors an answer is written when the app pauses`() = runTest {
+    fun `a copy that only mirrors an answer is written at once`() = runTest {
         val f = fixture()
         f.keeper.load()
-        runCurrent()
-        assertEquals(null, f.store.read("u1").settings)
-        f.keeper.flush()
         runCurrent()
         assertEquals(f.server.kept(), f.store.read("u1").settings)
     }
