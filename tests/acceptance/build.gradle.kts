@@ -555,8 +555,7 @@ tasks.named<AbstractTestTask>("wasmJsBrowserTest") {
                 .map { (seconds, _, suite, name) -> seconds.toDouble() to "$suite > $name" }
                 .sortedByDescending { it.first }
 
-        fun List<Pair<Double, String>>.text() =
-            joinToString("\n") { (seconds, test) -> "  %.1f s  %s".format(Locale.ROOT, seconds, test) }
+        fun List<Pair<Double, String>>.text() = joinToString("\n") { (seconds, test) -> "  %.1f s  %s".format(Locale.ROOT, seconds, test) }
         if (tests.isNotEmpty()) logger.lifecycle("The slowest ui tests:\n${tests.take(10).text()}")
         val slow = tests.filter { it.first > limit }
         if (slow.isNotEmpty() && !inCi.get()) {
