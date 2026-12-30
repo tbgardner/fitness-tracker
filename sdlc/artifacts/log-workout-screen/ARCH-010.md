@@ -2,11 +2,11 @@
 id: ARCH-010
 type: architecture
 title: "Fiare — a better Log workout screen"
-version: 1
-status: approved         # draft | in_review | approved | superseded
+version: 2
+status: in_review         # draft | in_review | approved | superseded
 parents:
   - id: CP-010
-    version: 2           # must be an approved version
+    version: 3           # must be an approved version
 contracts:
   - ARCH-010.openapi.yaml
 data_files: []
@@ -14,9 +14,9 @@ ui_components: [COMP-2, COMP-3]
 owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-29
-updated: 2026-12-29
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-29
+updated: 2026-12-30
+approved_by: null
+approved_at: null
 ---
 
 # Fiare — a better Log workout screen — Architecture
@@ -25,7 +25,7 @@ approved_at: 2026-12-29
 Everything happens in the apps; the server, the API and the stored workouts stay as they are. The screens and the way through them stay in the shared code. On iPhones only the top bar and the alert are Apple's own, placed into the shared screen, so iOS draws the glass. Each platform makes room for the keyboard in one place instead of two, which ends the slide under the clock. New on the device are the exercise that is open in the unfinished workout and a list of the hints already shown. No new library and no running cost.
 
 ## 2. Inputs and constraints
-- Change proposal: CP-010 v2 (parent Brief BRF-010 v2); screens: UXD-010 v1 with its theme. Brief constraints carried forward: no new AWS cost, tests add none, no store release, no new date.
+- Change proposal: CP-010 v3 (parent Brief BRF-010 v2); screens: UXD-010 v2 with its theme. Brief constraints carried forward: no new AWS cost, tests add none, no store release, no new date.
 - **A delta on ARCH-001, ARCH-002, ARCH-005 and ARCH-006.** Components keep their IDs; there is no new one. Where this Architecture differs on the same item, ARCH-010 wins once approved: the look and place of the workout screen's buttons, the words of §3.2, and the line of the time between sets ([ARCH-006/D-7](../rest-timer/ARCH-006.md#d-7)).
 - **Built on BRF-006's result.** This was written against its branch on 2026-12-29, with PLAN-006 at TASK-22 of 38. The remove buttons of a new workout (TASK-23), the bar for a rest out of sight (TASK-25) and the time between sets (TASK-35) weren't built yet; the Plan's first task compares this document with `main`.
 - The app uses Compose Multiplatform 1.10.3 and Kotlin 2.4.21; release builds use Xcode 26 and iOS 16 is the oldest iOS.
@@ -74,7 +74,7 @@ Only what this change adds or replaces; every other word of ARCH-001 to ARCH-006
 | Workout, open exercise | Bin of a set | Name "Remove <exercise name> set <n>", as today; in the accessibility tree of every set at any time, drawn after a short swipe, in "Remove sets" and in the wide layout |
 | Workout, "Remove sets" | Check mark in the menu's place | Name "Done" (UXD) |
 | Workout, closed exercise | The whole card, a button | "<exercise name>" and "<n> sets · <reps> × <kg>, …", for example "2 sets · 10 × 82.5, 8 × 92.5"; "1 set · …" for one; a set without a weight as on the calendar, "8 reps"; "No sets yet" without filled sets (UXD). State "Collapsed"; an open one says "Expanded" |
-| Workout, keyboard open | Icons of the keyboard bar | Names "Close keyboard", "Add set", "Next field" (UXD) |
+| Workout, keyboard open | Icons of the keyboard bar | Names "Add set", "Next field", "Close keyboard" (UXD) |
 | Workout, after removing | Line | "<reps> × <kg> removed", for example "8 × 92.5 removed"; for a half-filled set only what is there, "8 reps removed" or "92.5 kg removed"; "<exercise name> removed"; announced once |
 | Workout, after removing | Button | "Undo" (UXD) |
 | Workout, can't be saved | Alert | Today's message, for example "Add at least one exercise."; several stand below each other; button "OK". For a saved workout without exercises also "Delete workout instead" (today's words) |
@@ -82,7 +82,7 @@ Only what this change adds or replaces; every other word of ARCH-001 to ARCH-006
 | Hint, next field | Text | "Next field. From reps to weight, then on to the next set or exercise." (UXD) |
 | Hint, add set | Text | "Add set. Adds one more set to this exercise." (UXD) |
 | Hint, swiping | Text | "Swipe to remove. Pull a set to the left and it’s gone." (UXD) |
-| Hint, close keyboard | Text | "Closes the keyboard. What you typed stays." (UXD) |
+| Hint, close keyboard | Text | "Set done. Closes the keyboard and, with the rest timer on, starts your rest." (UXD) |
 | Any hint | The whole bubble, a button | Its text; announced once. The cross isn't in the accessibility tree |
 | Saved workout | Time between sets | "<m:ss> since the last set", for example "3:20 since the last set" (UXD). It replaces "since set <n>". "since the last set of <exercise name>" stays, for a set that followed one of another exercise |
 | Exercise picker | Top bar | Title "Add exercise"; names "Back" and "Create exercise". "Back" replaces "Cancel" |
@@ -116,8 +116,9 @@ Only what this change adds or replaces; every other word of ARCH-001 to ARCH-006
 - **Decision:** The app draws the bar directly above the keyboard whenever the on-screen keyboard is open in a set's field, on all three platforms. In "Date and time" it has only "Close keyboard". Its icons never take the cursor themselves, as the drop button today.
   - **Next field:** from reps to weight; from weight to the reps of the next set. Before it moves on from a weight, the app does what leaving the field does (the set is finished, the rest starts, the next empty set appears), so the new set is there to go to. After the last field of an exercise it opens the next exercise below that has an empty field and goes to the first one. Without one, the icon is disabled.
   - **Add set:** adds a set at the end of the exercise with the cursor and goes to its reps; with 50 sets today's message.
+  - **Close keyboard**, at the right edge: takes the cursor out of the field, exactly as "Done" on Android's keyboard does. Leaving the field finishes the set and starts the rest by the rules of [ARCH-006/D-2](../rest-timer/ARCH-006.md#d-2); there is no second way to start one. The iPhone's number keyboard has no such key, so this icon is its "Done".
   - The field with the cursor is always scrolled between the top bar and whatever stands above the keyboard: the keyboard bar, the rest row, the "Undo" line or a hint.
-- **Alternatives:** iOS's own strip above the keyboard (`inputAccessoryView`): only for iPhones, so everything would be built and tested twice; the "next" key of the keyboard (the number keyboard of iPhones has none).
+- **Alternatives:** iOS's own strip above the keyboard (`inputAccessoryView`): only for iPhones, so everything would be built and tested twice; the "next" or "done" key of the keyboard (the number keyboard of iPhones has none, and an app can't add one); Apple's other keyboard with numbers and a return key (its keys are much smaller).
 - **Consequences:** The keyboard stays open from field to field, because the cursor moves directly.
 
 ### <a id="d-4"></a>D-4: Which exercise is open belongs to the workout on the device
@@ -303,3 +304,4 @@ None.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-29 | AI (Claude, project thread) | Initial draft from CP-010 v2 and UXD-010 v1 |
+| 2 | 2026-12-30 | AI (Claude, project thread) | Follows CP-010 v3 and UXD-010 v2: [D-3](#d-3) says what "Close keyboard" does and where it stands; the words of its hint in §3.2. v1 was approved on 2026-12-29 |

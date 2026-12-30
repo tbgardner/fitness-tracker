@@ -2,21 +2,21 @@
 id: PLAN-010
 type: plan
 title: Fiare — a better Log workout screen
-version: 1
-status: approved
+version: 2
+status: in_review
 parents:
   - id: ARCH-010
-    version: 1
-  - id: TST-010
     version: 2
+  - id: TST-010
+    version: 3
   - id: UXD-010
-    version: 1
+    version: 2
 owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-29'
-updated: '2026-12-29'
-approved_by: Tiberiu Gradinariu (tech lead)
-approved_at: '2026-12-29'
+updated: '2026-12-30'
+approved_by: null
+approved_at: null
 milestones:
   - id: MS-1
     name: Groundwork and a trial on the iPhone
@@ -42,10 +42,11 @@ tasks:
       - test -f sdlc/artifacts/log-workout-screen/runbooks/TASK-1.md && ! grep -q 'to fill in' sdlc/artifacts/log-workout-screen/runbooks/TASK-1.md
     size: S
     description: 'Human task, before any agent starts. Claude prepares it in the project thread: a comparison of ARCH-010 with main after BRF-006 and BRF-007
-      have landed, and a throwaway trial build with Apple''s bar, its menu, scrolling sets and the new room for the keyboard. The PM tries it on their iPhone
-      and notes the result.'
+      have landed, and a throwaway trial build with Apple''s bar, its menu, scrolling sets, the new room for the keyboard and the keyboard bar. The PM tries
+      it on their iPhone and notes the result.'
     covers:
       - CP-010/US-1.AC-3
+      - CP-010/US-5.AC-4
       - CP-010/US-7.AC-1
     implements:
       operations: []
@@ -54,6 +55,7 @@ tasks:
       decisions:
         - D-1
         - D-2
+        - D-3
     verifies_nfr: []
     components:
       - COMP-2
@@ -1037,6 +1039,9 @@ tasks:
       - TC-5.4.1
       - TC-5.4.2
       - TC-5.4.3
+      - TC-5.4.4
+      - TC-5.4.5
+      - TC-5.4.6
     depends_on:
       - TASK-7
     context:
@@ -1274,9 +1279,9 @@ tasks:
     executor: agent
     size: M
     review: ai
-    description: The app draws a bar on the keyboard while a set's field has the cursor, with "Close keyboard" and "Add set"; in "Date and time" only the
-      first. The rest bar and the "Undo" line stand on it. The field with the cursor stays between the top bar and whatever stands above the keyboard. "Next
-      field" follows in TASK-29.
+    description: The app draws a bar on the keyboard while a set's field has the cursor, with "Add set" at the left and "Close keyboard" at the right edge,
+      which finishes the set and starts its rest; in "Date and time" only that one. The rest bar and the "Undo" line stand on it. The field with the cursor
+      stays between the top bar and whatever stands above the keyboard. "Next field" follows in TASK-29.
     covers:
       - CP-010/US-1.AC-2
       - CP-010/US-1.AC-3
@@ -1303,6 +1308,9 @@ tasks:
       - TC-5.4.1
       - TC-5.4.2
       - TC-5.4.3
+      - TC-5.4.4
+      - TC-5.4.5
+      - TC-5.4.6
     writes_tests: []
     depends_on:
       - TASK-9
@@ -1319,7 +1327,9 @@ tasks:
       - CP-010/US-5
       - TST-010 cases in tests
     definition_of_done:
-      - 'Test cases pass: TC-1.2.1, TC-1.3.1, TC-1.3.3, TC-4.5.1, TC-5.2.1, TC-5.2.2, TC-5.4.1, TC-5.4.2, TC-5.4.3'
+      - 'Test cases pass: TC-1.2.1, TC-1.3.1, TC-1.3.3, TC-4.5.1, TC-5.2.1, TC-5.2.2, TC-5.4.1, TC-5.4.2, TC-5.4.3, TC-5.4.4, TC-5.4.5, TC-5.4.6'
+      - Closing the keyboard leaves the field through the one path that "Done" on Android uses; no second way starts a rest
+      - The iOS tests of the app cover it too
       - The icons never take the cursor from the field
       - No bar with a keyboard that is not on the screen
       - The pull-request pipeline is green
@@ -1740,3 +1750,8 @@ changelog:
     date: '2026-12-29'
     author: AI (Claude, project thread)
     change: Initial plan from ARCH-010 v1, TST-010 v2 and UXD-010 v1
+  - version: 2
+    date: '2026-12-30'
+    author: AI (Claude, project thread)
+    change: 'Follows ARCH-010 v2, TST-010 v3 and UXD-010 v2: closing the keyboard finishes the set and starts the rest (TASK-23 writes TC-5.4.4 to TC-5.4.6,
+      TASK-28 builds it, TASK-1 and TASK-37 try it on the iPhone). No task was added or renumbered. v1 was approved by Tiberiu Gradinariu on 2026-12-29'

@@ -1,6 +1,6 @@
-# PLAN-010 v1 — Fiare — a better Log workout screen
+# PLAN-010 v2 — Fiare — a better Log workout screen
 
-> Generated from `PLAN-010.yaml` — do not edit. Status: **approved**. Parent: ARCH-010 v1, TST-010 v2, UXD-010 v1.
+> Generated from `PLAN-010.yaml` — do not edit. Status: **in_review**. Parent: ARCH-010 v2, TST-010 v3, UXD-010 v2.
 
 **37 tasks** — 35 agent, 2 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 
@@ -10,7 +10,7 @@ Apple's bar and the keyboard are tried on a real iPhone, and the building blocks
 
 | Task | Title | Who | Size | Review | Wave | Depends on | ACs |
 |---|---|---|---|---|---|---|---|
-| TASK-1 | Try Apple's bar and the keyboard on the iPhone | human | S | none | 1 | — | 2 |
+| TASK-1 | Try Apple's bar and the keyboard on the iPhone | human | S | none | 1 | — | 3 |
 | TASK-2 | Copy the UXD-010 theme and generate the workout screen values | agent | S | two_ai | 1 | — | 0 |
 | TASK-3 | Keep the open exercise in the draft of a new workout | agent | S | ai | 1 | — | 0 |
 | TASK-4 | Add the hint rule and the hint store to the shared module | agent | M | ai | 1 | — | 0 |

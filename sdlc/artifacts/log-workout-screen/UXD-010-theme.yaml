@@ -3,9 +3,9 @@
 # contracts/theme.yaml, names the source in contracts/sources.yaml and extends .github/scripts/generate-theme.py with it.
 id: UXD-010-theme
 type: theme
-version: 1
-status: approved
-approved_by: "Tiberiu Gradinariu"
+version: 2
+status: in_review
+approved_by: null
 
 themes:                  # dark only (CP-002/BR-2)
   dark:
@@ -97,7 +97,7 @@ workout_screen:          # the workout screen and the exercise screens (UXD-010)
   top_bar:               # iPhones: the system draws the bar, its glass buttons and its menus; the background and the tint are ours
     ios: { background: bar, border: border, tint: accent, title: text }   # solid; the glass is on the buttons and menus
     android: { height: 56, fill: bar, border: border, title_size: 20, icon: text, save: accent }   # also a browser window below 1024 px
-  keyboard_bar: { height: 48, fill: bar, border: border, gap: 16 }   # close at the left; add and next at the right
+  keyboard_bar: { height: 48, fill: bar, border: border, gap: 16 }   # add at the left; next and close at the right
   add_set: { height: 48, radius: 12, fill: surface_raised, icon: accent }
   add_exercise: { height: 56, radius: 20, border: 2, dash: text_muted, icon: accent }
   undo: { height: 52, radius: 14, margin: 8, fill: text, text: on_accent, seconds: 10 }   # 8 dp above the keyboard bar, or above the bottom edge

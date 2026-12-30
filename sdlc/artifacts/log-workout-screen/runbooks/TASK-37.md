@@ -5,7 +5,7 @@ Definition of done (PLAN-010): the Outputs table is filled in; TC-1.3.2, TC-7.1.
 
 ## Steps
 1. **Builds:** install builds of this Brief's branch that talk to dev on the iPhone and the Samsung. Delete the app first, so that the hints come as for a new user.
-2. **First use on the iPhone:** start a workout with Back Squat and enter two sets. The hint about drop sets comes first, never two at once, and a tap anywhere on a hint closes it.
+2. **First use on the iPhone:** start a workout with Back Squat and enter two sets. The hint about drop sets comes first, never two at once, and a tap anywhere on a hint closes it. After each set press the icon at the right edge above the keyboard: the keyboard closes and the rest starts, without tapping anything else.
 3. **Checklists on the iPhone:** `tests/acceptance/src/manual/TST-010-TC-1.3.2.md` (the keyboard), `TST-010-TC-7.1.1.md` (Apple's bar and glass) and `TST-010-TC-7.3.1.md` (reduced transparency).
 4. **Checklist in the simulator:** `TST-010-TC-7.2.1.md` with iOS 16 and with iOS 18.
 5. **Time the logging (CP-010/NFR-1)** on the iPhone, with the hints closed: from tapping the first field of an exercise that is already in the workout to the end of its third set. Three times.

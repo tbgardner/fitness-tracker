@@ -1,25 +1,25 @@
 # TST-010 — acceptance test design for CP-010
-# Part 1 (test_cases) is written from CP-010 v2 only: no case names a component, an operation or a decision of the Architecture.
-# Part 2 (strategy and levels) comes from ARCH-010 v1. A business rule that a case proves is named in a comment on `verifies`.
+# Part 1 (test_cases) is written from CP-010 v3 only: no case names a component, an operation or a decision of the Architecture.
+# Part 2 (strategy and levels) comes from ARCH-010 v2. A business rule that a case proves is named in a comment on `verifies`.
 # "5 × 100" means 5 reps with 100 kg. A workout is in the phone layout unless a case names a wide window.
 
 id: TST-010
 type: test
 title: "Fiare — a better Log workout screen"
-version: 2
-status: approved         # draft | in_review | approved | superseded
+version: 3
+status: in_review        # draft | in_review | approved | superseded
 parents:
   - id: CP-010
-    version: 2           # cases are written from this
+    version: 3           # cases are written from this
   - id: ARCH-010
-    version: 1           # strategy and levels are based on this
+    version: 2           # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 approvals:
-  cases: { by: "Tiberiu Gradinariu", at: 2026-12-29 }       # PM
-  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-29 }    # tech lead
+  cases: { by: null, at: null }       # PM
+  strategy: { by: null, at: null }    # tech lead
 
 strategy:
   levels:
@@ -72,7 +72,7 @@ strategy:
     - "A story is accepted when all its cases pass: ui cases on the pull-request pipeline, e2e cases on dev, manual cases with the PM's note."
     - "A milestone is accepted when its stories are accepted, its NFR checks pass and the PM signs off."
     - "No case is quarantined."
-    - "87 of 91 cases are automated (95%)."
+    - "90 of 94 cases are automated (95%)."
 
 test_cases:
 
@@ -555,6 +555,34 @@ test_cases:
     given: "A browser window 1280 px wide on a laptop."
     when: "The user enters a set."
     then: "No keyboard bar is shown, and the Tab key goes from reps to weight."
+  - id: TC-5.4.4
+    verifies: [CP-010/US-5.AC-4]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, on a phone, with 5 × 100 typed into set 1 of Back Squat, the cursor in the field shown and no rest running."
+    when: "The user chooses the icon that closes the keyboard, without tapping another field."
+    then: "The keyboard is closed, the rest of Back Squat runs from 3:00 under set 1, and the set still has 5 × 100."
+    examples:
+      - { field: "the weight" }
+      - { field: "the reps" }
+  - id: TC-5.4.5
+    verifies: [CP-010/US-5.AC-4]
+    kind: boundary
+    level: ui
+    given: "A current workout with the rest timer on, on a phone, with Pull-Up and 8 typed into the reps of set 1, without added weight."
+    when: "The user chooses the icon that closes the keyboard."
+    then: "The rest of Pull-Up starts."
+  - id: TC-5.4.6
+    verifies: [CP-010/US-5.AC-4]
+    kind: negative
+    level: ui
+    given: "A current workout on a phone, in the state shown, with the cursor in set 1."
+    when: "The user chooses the icon that closes the keyboard."
+    then: "Only the keyboard closes; no rest starts, and one that runs goes on unchanged."
+    examples:
+      - { state: "the rest timer on, reps without a weight in set 1" }
+      - { state: "the rest timer off, 5 × 100 in set 1" }
+      - { state: "the rest timer on, set 1 finished before and corrected now, with the rest of set 2 running" }
   - id: TC-5.5.1
     verifies: [CP-010/US-5.AC-5]
     kind: positive
@@ -824,3 +852,9 @@ changelog:
     change: >
       TC-7.1.1 split in two: its part with "Reduce Transparency" is now TC-7.3.1, because every criterion needs a case of its own for
       the Plan. Nothing else changed: the same steps, one more manual case. v1 was approved by Tiberiu Gradinariu on 2026-12-29.
+  - version: 3
+    date: 2026-12-30
+    author: "AI (Claude, project thread)"
+    change: >
+      Follows CP-010 v3: TC-5.4.4, TC-5.4.5 and TC-5.4.6 are new (closing the keyboard finishes the set and starts the rest). No other
+      case changed. v2 was approved by Tiberiu Gradinariu on 2026-12-29.
