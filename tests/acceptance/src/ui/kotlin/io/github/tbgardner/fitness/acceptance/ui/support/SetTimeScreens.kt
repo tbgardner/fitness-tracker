@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
@@ -113,26 +114,36 @@ private fun ComposeUiTest.repsFieldTops(): List<Float> = onAllNodes(
 fun ComposeUiTest.timeBetweenSetsOf(lift: Lift, set: Int): String? {
     val label = lift.reps(set)
     assertTrue(reachable(hasSetTextAction() and (hasText(label) or hasContentDescription(label))), "set $set of ${lift.name} is shown")
+    // A set below the window's edge has clipped, empty bounds (a saved workout of two exercises is taller than the window): it is
+    // scrolled into view first, with the line above it, which is how a user reads it.
+    onAllNodes(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))[0].performScrollTo()
+    waitForIdle()
     val top = onAllNodes(
         hasSetTextAction() and (hasText(label) or hasContentDescription(label)),
     ).fetchSemanticsNodes().first().boundsInRoot.top
     val rows = repsFieldTops().sorted()
     val before = rows.lastOrNull { it < top } ?: Float.NEGATIVE_INFINITY
-    return timeLabels().filter { it.bounds.top < top && it.bounds.top >= before }.minByOrNull { top - it.bounds.top }?.text
+    return timeLabels()
+        .filter { !it.bounds.isEmpty && it.bounds.top < top && it.bounds.top >= before }
+        .minByOrNull { top - it.bounds.top }?.text
 }
 
 /** Waits until the workout shows set [set] of [lift]. */
 fun ComposeUiTest.waitForSavedSet(lift: Lift, set: Int) = waitForField(lift.reps(set))
 
 fun ComposeUiTest.assertTimeBetweenSets(lift: Lift, set: Int, expected: String) {
-    assertEquals(expected, timeBetweenSetsOf(lift, set), "the time shown at set $set of ${lift.name}")
+    assertEquals(expected, timeBetweenSetsOf(lift, set), "the time shown at set $set of ${lift.name}; ${screenReading()}")
 }
 
 fun ComposeUiTest.assertNoTimeBetweenSets(lift: Lift, set: Int) {
-    assertNull(timeBetweenSetsOf(lift, set), "set $set of ${lift.name} shows no time between sets")
+    assertNull(timeBetweenSetsOf(lift, set), "set $set of ${lift.name} shows no time between sets; ${screenReading()}")
 }
 
 /** No time between sets is shown anywhere on the screen. */
 fun ComposeUiTest.assertNoTimesBetweenSetsOnScreen() {
     assertEquals(emptyList(), timeLabels().map { it.text }, "no time between sets is shown")
 }
+
+/** What is on the screen, for the message of a failed assertion: every time between sets with its place, and the tops of the reps fields. */
+private fun ComposeUiTest.screenReading(): String =
+    "times: ${timeLabels().map { it.text to it.bounds }}, reps fields at ${repsFieldTops().sorted()}"
