@@ -159,6 +159,23 @@ class HelperServiceTest {
     }
 
     @Test
+    fun logWorkoutRefusesAFixedHourOfTodayAlsoWhenItHasPassed() {
+        val evening = java.time.Clock.fixed(java.time.Instant.parse("2026-12-29T22:30:00Z"), java.time.ZoneOffset.UTC)
+        val service = HelperService(codes, users, workouts, clock = evening)
+
+        fun accepted(dateTime: String, offset: String) =
+            service.handle(logRequest(workout = squat.copy(dateTime = dateTime, offset = offset))).ok
+        assertFalse(accepted("2026-12-29T10:00", "+00:00"))
+        assertTrue(accepted("2026-12-29T00:00", "+00:00"))
+        assertTrue(accepted("2026-12-28T10:00", "+00:00"))
+        // Two hours further east it is the 30th already.
+        assertFalse(accepted("2026-12-30T00:15", "+02:00"))
+        assertTrue(accepted("2026-12-30T00:00", "+02:00"))
+        assertTrue(accepted("2026-12-29T10:00", "+02:00"))
+        assertEquals(4, logged.size)
+    }
+
+    @Test
     fun aRequestNeverShowsThePasswordOrTheEmail() {
         val text = logRequest().toString()
         assertFalse(text.contains("Lift2026"), text)

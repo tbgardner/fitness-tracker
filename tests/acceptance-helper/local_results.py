@@ -81,7 +81,7 @@ def main(dev_only_file, copy_to, parts):
             status = 2
         else:
             print(f"{name}: {total} tests, {failed} failed, {skipped} skipped.")
-            if failed and status == 0:
+            if failed and status == 0:   # 2 (a part has no results) stays
                 status = 1
     return status
 

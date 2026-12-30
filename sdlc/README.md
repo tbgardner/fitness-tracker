@@ -234,7 +234,7 @@ supervised, as above. Architecture and reasons: [`design/autonomy.md`](design/au
 Autonomous mode.
 
 ```bash
-caffeinate -i sdlc/run auto BRF-003     # keep the Mac awake; run it again after each stop
+sdlc/run auto BRF-003                    # run it again after each stop, or to see a run that is under way
 sdlc/run auto BRF-003 --dry-run          # what it would do next, and why
 sdlc/run digest BRF-003                  # what the agents decided and the AI gates approved, waiting for you
 sdlc/run digest BRF-003 --confirm all    # or --confirm D-1,D-4; --overturn D-3 --message answer.md
@@ -269,7 +269,9 @@ sdlc/run digest BRF-003 --confirm all    # or --confirm D-1,D-4; --overturn D-3 
   changes an approved artifact or needs another component's change.
 - **Bounds:** `max_actions` and `max_hours` per invocation. An agent that hits its usage limit makes `auto` wait (up to
   `wait_on_limit_hours`) and run the same step again. Log: `.sdlc/auto/BRF-NNN.log`.
-- **Unattended on a Mac:** `caffeinate -i` keeps it awake. A locked screen locks the keychain and pushes fail with
+- **The terminal may go (L-097):** started from a terminal, the run has a session of its own. A dropped connection or a closed window doesn't end it;
+  the same command shows it again, and Ctrl-C ends it. A run that was killed leaves no lock to delete.
+- **Unattended on a Mac:** the run keeps it awake (`caffeinate -i`) while the lid is open. A locked screen locks the keychain and pushes fail with
   -25308: run `gh auth setup-git` once, so git uses the GitHub CLI's token.
 
 ### Hands-off: `mode: hands_off`
@@ -294,7 +296,8 @@ being out of reach. Set `dev_tests` and `prod_deploy` in `sdlc/run.yaml` first. 
 the run doesn't wait for the deployment to dev after each merge; it finds a broken one a task later. With
 `review_during_pipeline: true` the AI review starts while the pull request's pipeline runs, and counts once that has passed. With `local_tests: { cmd: <your script> {results} }`
 your own tests that need no dev environment run before each round of tests on dev, which starts only once the milestone's cases pass
-there; the script puts its JUnit XML into `{results}`. A constitution that asks for a human review of
+there; the script puts its JUnit XML into `{results}`. Add `levels: [e2e]` to it and a case that has no result there holds the round
+back as well; `dev_only: <file>` lists the cases that can only run on dev. A constitution that asks for a human review of
 some code needs a new version before this mode may review it with agents. The rules: orchestrator card, Hands-off mode.
 
 ### Several Briefs at once: `parallel_briefs`
@@ -312,7 +315,8 @@ rules: orchestrator card, Parallel Briefs.
    ```
 
 2. **Start,** once the Brief is approved: `sdlc/run parallel start BRF-006` in the main folder. It makes the branch `epic/BRF-006` and the folder
-   `<main folder>-brf-006`. Everything for this Brief runs in that folder, `sdlc/run auto BRF-006` first.
+   `<main folder>-brf-006`. Everything for this Brief runs in that folder; it prints the one line that goes there and
+   starts the run.
 3. **During the run,** `auto` brings `main` in when it has moved, and says which files two Briefs both changed in a way that will conflict.
    `sdlc/run parallel` shows how far each Brief is from `main`.
 4. **Land.** When `auto` says so: `sdlc/run parallel land` in the Brief's folder. Then `sdlc/run auto BRF-006` there again, for the demo, the production

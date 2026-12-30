@@ -1,0 +1,24 @@
+# PLAN-003/TASK-31, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-31
+type: human_task_confirm
+task: PLAN-003/TASK-31
+date: '2026-12-30'
+plan_version: 2
+runbook: sdlc/artifacts/custom-domain/runbooks/TASK-31.md
+definition_of_done:
+- item: Test cases confirmed (TC-4.1.1, TC-4.1.2, TC-4.2.1), with their checklists
+    filled in
+  confirmed: true
+- item: A log-in on https://fiare.app and a workout saved from a prod build are shown
+    with a screenshot (TST-003/Q-2)
+  confirmed: true
+- item: No automated test or pipeline job used prod SES or Cognito
+  confirmed: true
+- item: Every item of the Outputs table in runbooks/TASK-31.md is filled in
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-30T17:02:40Z'

@@ -1,6 +1,6 @@
 ---
 card: implementation-test
-version: 7
+version: 8
 step: 5 (implementation — acceptance tests first)
 status: ready
 ---
@@ -26,7 +26,7 @@ One change request containing:
 4. **When:** perform exactly the action described.
 5. **Then:** assert exactly the outcome stated, every part of it. If the `then` names a message text, assert that text. If it doesn't, don't invent one. Assert the observable effect instead.
 6. **Isolation:** each test creates its own users and data and cleans up after itself. Tests can run in any order and in parallel.
-7. **Time:** set the clock explicitly for time-dependent cases. Never depend on the real date.
+7. **Time:** set the clock explicitly for time-dependent cases. Never depend on the real date. Where the clock can't be set (a deployed environment), the test must pass at any hour and in any time zone: no fixed hour of today, which is still in the future earlier in the day, and nothing that breaks around midnight.
 8. **UI and e2e:** find elements by the visible text and accessibility labels from the Change proposal and the Architecture's §3.2 (Screen texts), never by implementation identifiers you made up. A word neither gives is standing answer SA-1 (`_shared.md` §2a): propose it in §3.2's style and list it, without stopping. Save a screenshot, or a short recording, per case to `build/evidence/<case-id>/`.
 9. **API:** call the operation as the contract defines it: method, path, schema, status codes and error codes.
 
@@ -44,7 +44,7 @@ for the human; never make a check pass by changing sdlc/scope.yaml, the tools or
 - Your tests will fail until the implementing task is merged. That is expected: `check_cases.py` treats a case as **pending** until its implementing task is merged or is the change request under review. After that it is **required**.
 - A test must fail for the right reason: the behaviour is missing. It must not fail because the test itself doesn't compile or run. Make sure each test compiles and runs, and fails with a clear assertion or "not implemented" error.
 - If a case can't be automated at its level as written, don't write a weaker test. Raise an open question on the Test design.
-- Build on the level's harness (Plan rule 14). Before you hand over, run each new test the way it will run: against the app as it is, or the local stand-in for a level that runs against a deployed environment. It must reach the app and fail on the missing behaviour, not on the harness. A helper you add that performs an action must also wait for that action's visible result, so a Given step never reads a state that is still changing.
+- Build on the level's harness (Plan rule 14). Before you hand over, run each new test the way it will run: against the app as it is, or the local stand-in for a level that runs against a deployed environment. It must reach the app and fail on the missing behaviour, not on the harness. When the local run lacks something the test needs, that is a gap to close or to raise as a question; name every test you could not run in the hand-over, with the reason. A helper you add that performs an action must also wait for that action's visible result, so a Given step never reads a state that is still changing.
 
 ## Never
 - Change implementation code, files outside the acceptance-test path (including build files there that `sdlc/scope.yaml` gives to a component), or approved artifacts.

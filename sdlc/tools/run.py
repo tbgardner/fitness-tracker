@@ -1,5 +1,5 @@
 """sdlc/run — the orchestrator's steps as commands (orchestrator card v3). Each command does ONE step, prints
-Done / Found / Next / Waiting for, and stops. Nothing runs in the background and nothing starts on its own.
+Done / Found / Next / Waiting for, and stops. Nothing starts on its own, and only `auto` goes on when its terminal closes.
 
   sdlc/run use [PLAN-nnn|default] the Plan every later command of this checkout runs for (kept in .sdlc/plan,
                                   not committed); with no argument, shows which Plan is active and why
@@ -11,7 +11,8 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   review or approval, escalation and repeated failures. Re-run it to continue.
   sdlc/run task TASK-n --answer "Q-TASK-n-1: option a" [--answer ...] [--message FILE]
                                   answers the agent's open questions (the fix step, S4), then goes on as above:
-                                  pr → review → merge → records
+                                  pr → review → merge → records. "Q-…: … given_to: [TASK-m]" gives the work to a later
+                                  task, which gets the answer with its packet; no separate change is made then
   sdlc/run task TASK-n --defer Q-TASK-n-1 [--defer "Q-TASK-n-2: option b"]
                                   postpones questions (L-052): the agent goes on with its recommended option (or
                                   yours) as a provisional answer; the task's records add it to the Brief's digest,
@@ -149,7 +150,7 @@ Parallel Briefs (run.yaml → parallel_briefs; orchestrator card: Parallel Brief
 branch epic/BRF-nnn in a folder of its own; the protected branch holds only finished Briefs:
   sdlc/run parallel               the parallel Briefs: how far each is from the protected branch, and which files would conflict
   sdlc/run parallel start BRF-nnn from the main folder: the branch, and a clone next to this one (<this folder>-brf-nnn); from then
-                                  on every command for the Brief runs there, `sdlc/run auto BRF-nnn` first
+                                  on every command for the Brief runs there; it prints the line that starts the run
   sdlc/run parallel land          in the Brief's folder, once `auto` says so: merges it with a merge commit; then `auto` again there
   sdlc/run parallel sync          brings the protected branch into the Brief's; `auto` runs it when it is due
 `approve`, `done`, `records`, `close`, `confirm`, `draft`, `answer` and `digest` resume: run again after a failed pipeline and they wait for and merge the open change request.

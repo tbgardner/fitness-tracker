@@ -15,7 +15,10 @@ How GitLab maps onto the core's words:
 - test-result artifacts = the artifacts of jobs whose names match the patterns (name the jobs `test-results-…`); the
   failing cases come from the pipeline's test report (`artifacts: reports: junit:`).
 """
-import datetime, fnmatch, io, json, os, re, subprocess, time, urllib.error, urllib.parse, urllib.request, zipfile
+import datetime, fnmatch, io, json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'sdlc', 'tools'))
+from failing_cases import listing  # noqa: E402
 
 ANSI = re.compile(r'\x1b\[[0-9;?]*[ -/]*[@-~]')
 SECTION = re.compile(r'section_(?:start|end):\d+:[^\r\n]*?\r')     # GitLab's collapsible log section markers
@@ -235,44 +238,49 @@ def _job_log(job_id):
     return SECTION.sub('', ANSI.sub('', text))
 
 
-def failed_check_logs(number, max_lines=150):
+def failed_check_logs(number, max_lines=150, order=None):
     """Log tails of the failed jobs on the merge request's head commit, then the failing test cases with their
-    messages from those pipelines' test reports (JUnit reports the jobs declare)."""
-    out, pipelines = [], []
-    for j in _checks(number):
-        if not _failed(j):
-            continue
-        lines = _job_log(j['id']).splitlines()
-        out.append(f"### {j['name']} ({_result(j)})\n" + '\n'.join(lines[-max_lines:]))
-        if j['pipeline_id'] not in pipelines:
-            pipelines.append(j['pipeline_id'])
-    cases = '\n'.join(c for c in (_failed_test_cases(p) for p in pipelines) if c)
+    messages from those pipelines' test reports (JUnit reports the jobs declare), sorted by
+    `order(name)`, lowest first."""
+    jobs = [j for j in _checks(number) if _failed(j)]
+    out = [f"### {j['name']} ({_result(j)})\n" + '\n'.join(_job_log(j['id']).splitlines()[-max_lines:]) for j in jobs]
+    cases = _failed_test_cases(_pipelines_of(jobs), order)
     if cases:
         out.append('### Failing test cases (the pipelines\' JUnit test reports)\n' + cases)
     return '\n\n'.join(out)
 
 
-def _failed_test_cases(pipeline_id, max_cases=20, stack_lines=12, max_chars=12000):
-    try:
-        report = _api(f'pipelines/{pipeline_id}/test_report')
-    except RuntimeError as e:
-        return f'(could not read the test report of pipeline {pipeline_id}: {str(e)[:200]})'
-    entries = []
-    for suite in (report or {}).get('test_suites') or []:
-        for tc in suite.get('test_cases') or []:
-            if tc.get('status') not in ('failed', 'error'):
-                continue
-            stack = [l for l in (tc.get('stack_trace') or tc.get('system_output') or '').strip().splitlines()
-                     if l.strip()][:stack_lines]
-            entries.append(f"- {tc.get('classname', '?')} › {tc.get('name', '?')}\n"
-                           f"  {tc['status']}: {(stack[0] if stack else '').strip()[:500]}\n" +
-                           ''.join(f'    {l.rstrip()}\n' for l in stack[1:]))
-    text = ''.join(entries[:max_cases])
-    if len(entries) > max_cases:
-        text += f'- … and {len(entries) - max_cases} more failing case(s)\n'
-    if len(text) > max_chars:
-        text = text[:max_chars].rstrip() + '\n- … (cut)\n'
-    return text.strip()
+def failed_tests(number):
+    """The failing tests of the merge request's head pipelines: [{'class', 'name', 'kind', 'message', 'stack'}]; empty when they
+    have no test report or it can't be read."""
+    return _read_failed_tests(_pipelines_of([j for j in _checks(number) if _failed(j)]))[0]
+
+
+def _pipelines_of(jobs):
+    return list(dict.fromkeys(j['pipeline_id'] for j in jobs))
+
+
+def _failed_test_cases(pipelines, order=None):
+    tests, notes = _read_failed_tests(pipelines)
+    return '\n'.join(x for x in (listing(tests, order), *notes) if x)
+
+
+def _read_failed_tests(pipelines):
+    """([test], [note]) from the test reports of these pipelines. GitLab has no message of its own: it is the first line."""
+    tests, notes = [], []
+    for pipeline_id in pipelines:
+        try:
+            report = _api(f'pipelines/{pipeline_id}/test_report')
+        except RuntimeError as e:
+            notes.append(f'(could not read the test report of pipeline {pipeline_id}: {str(e)[:200]})')
+            continue
+        for suite in (report or {}).get('test_suites') or []:
+            for tc in suite.get('test_cases') or []:
+                if tc.get('status') in ('failed', 'error'):
+                    said = [l for l in (tc.get('stack_trace') or tc.get('system_output') or '').strip().splitlines() if l.strip()]
+                    tests.append({'class': tc.get('classname', '?'), 'name': tc.get('name', '?'), 'kind': tc['status'],
+                                  'message': said[0].strip() if said else '', 'stack': said[1:]})
+    return tests, notes
 
 
 def _run(p):
@@ -364,7 +372,7 @@ def run_logs(run_id, max_lines=150):
     """Log tails of one pipeline's failed jobs, then its failing test cases, as failed_check_logs gives them."""
     out = [f"### {j['name']} ({_result(j)})\n" + '\n'.join(_job_log(j['id']).splitlines()[-max_lines:])
            for j in _jobs(run_id) if _failed(j)]
-    cases = _failed_test_cases(run_id)
+    cases = _failed_test_cases([run_id])
     return '\n\n'.join(out + (["### Failing test cases (the pipeline's JUnit test reports)\n" + cases] if cases else []))
 
 
