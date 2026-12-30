@@ -5,7 +5,7 @@ id: FLC-120
 version: 1
 type: maintenance          # two acceptance tests and their support code; no product, artifact or case changes
 title: "Open the exercise search when its button moved, and give the rest fixture's account a profile"
-status: in_review             # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   Dev test run 52599475373 (2026-12-29, epic/BRF-006) failed two tests that belong to no case of the milestone, so the run did not
@@ -62,7 +62,7 @@ task:
     - "After the merge: both tests pass in a dev test run of epic/BRF-006"
 
 approvals:
-  tech_lead: null            # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-30 }   # always
 
 links:
   reviews: []
