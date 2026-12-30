@@ -1,0 +1,89 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-006/TASK-35's Q-TASK-35-2.
+
+id: FLC-121
+version: 1
+type: maintenance          # one setting of the ui tests' runner: no behaviour, no artifact, no case and no assertion changes
+title: "Give each ui test 90 s instead of 30 s"
+status: approved                 # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-006/Q-TASK-35-2]
+origin: >
+  PLAN-006/TASK-35's Q-TASK-35-2 (needs_change_in COMP-11), on its change request #1144. TST-006/TC-7.1.1 needs a Mocha limit of 90 s in
+  tests/acceptance/build.gradle.kts, where FLC-102 set 30 s. The evidence is in the message of TASK-35's commit fe5555de: in the pipeline
+  the test fails with "Timeout of 30000ms exceeded", not with an assertion, because it moves the test clock by 6 min 50 s and the clock
+  draws every frame. With a limit of 8 s it fails the same way on the agent's machine; with 90 s all 11 tests of SetTimesUiTest pass
+  there. The drafting agent has read neither the pipeline run nor the change request.
+
+  The human's answer (Tibi, product owner, approved the 90 s limit on 2026-12-30): a fast-lane change in COMP-11 raises Mocha's timeout
+  from 30000 to 90000 and rewrites the comment above it, which keeps its reasons and adds TC-7.1.1. pingTimeout stays 60 s and
+  browserNoActivityTimeout stays 120 s, which is above 90 s. The patch is fe5555de, which e4894f9a took out of TASK-35's branch again.
+  TASK-35 changes no file for it.
+
+  Measured on a Mac with Playwright's headless Chromium 159, which is fast enough that no test reaches either limit. (1) epic/BRF-006 at
+  61d3f057, all ui tests with `./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app`, limit 30 s: 288 tests, 14 fail. (2) The
+  same with this change: 288 tests, the same 14 fail, all on what they check and none on the time limit. TC-7.1.1 is among them, because
+  TASK-35 builds the text it looks for. (3) 61d3f057 merged with TASK-35's branch, with this change: all 11 tests of SetTimesUiTest pass,
+  TC-7.1.1 among them. Only the pipeline shows whether 90 s is enough on its machines.
+created: 2026-12-30
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []                    # no case changes; TST-006/TC-7.1.1 is the one that needs the time
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true             # a limit of the test runner, not of the product
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one setting and its comment
+
+artifact_changes: []
+
+task:
+  id: FLC-121/TASK-1
+  title: "Give each ui test 90 s instead of 30 s"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "PLAN-006/TASK-35"
+    - "TST-006 TC-7.1.1"
+  change: >
+    In tests/acceptance/build.gradle.kts, task generateKarmaConfig, in the text of compose-resources.js:
+
+    1. `config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 30000 });` becomes
+    `config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 90000 });`.
+
+    2. The two comment lines above it become this text, on three comment lines: "Each ui test gets 90 s instead of Mocha's 2 s default:
+    TC-4.10.1's Given adds 40 exercises through the screen (FLC-010), TC-2.6.1 (230 s of test clock) and TC-2.8.3 (50 sets) of TST-006
+    take 6 to 9 s on a fast machine (FLC-102), and TC-7.1.1 of TST-006 moves the test clock by 6 min 50 s, and the clock draws every
+    frame (FLC-121)."
+
+    Unchanged: pingTimeout (60 s), browserNoActivityTimeout (120 s) and their comments, every test, its data, assertions and moveClock,
+    the workflows and the gate. A ui test that hangs without blocking the page fails after 90 s instead of 30 s.
+  definition_of_done:
+    - "The diff outside this record is the one setting and its comment in tests/acceptance/build.gradle.kts"
+    - "The generated compose-resources.js of the ui tests sets client.mocha.timeout to 90000, pingTimeout to 60000 and browserNoActivityTimeout to 120000"
+    - "On epic/BRF-006 without TASK-35's work, the same ui tests pass and fail as before the change, and the acceptance gate (level ui) passes"
+    - "With TASK-35's work, all 11 tests of SetTimesUiTest pass"
+    - "ktlintCheck and the sdlc validators pass"
+    - "In this change request's pr-pipeline, the job \"Acceptance tests (compile all levels, helper, ui)\" passes"
+    - "After the merge, TASK-35 re-runs the pull-request pipeline: TC-7.1.1 passes, or fails for another reason than the time limit"
+    - "Q-TASK-35-2 is closed on PLAN-006/TASK-35's change request (#1144) as resolved by FLC-121"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-30 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
