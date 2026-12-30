@@ -4,7 +4,7 @@ id: FLC-121
 version: 1
 type: maintenance          # one setting of the ui tests' runner: no behaviour, no artifact, no case and no assertion changes
 title: "Give each ui test 90 s instead of 30 s"
-status: draft                 # draft | in_review | approved | done | rejected
+status: approved                 # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-006/Q-TASK-35-2]
 origin: >
   PLAN-006/TASK-35's Q-TASK-35-2 (needs_change_in COMP-11), on its change request #1144. TST-006/TC-7.1.1 needs a Mocha limit of 90 s in
@@ -81,7 +81,7 @@ task:
     - "Q-TASK-35-2 is closed on PLAN-006/TASK-35's change request (#1144) as resolved by FLC-121"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-30 }   # always
   # pm: not needed for maintenance
 
 links:
