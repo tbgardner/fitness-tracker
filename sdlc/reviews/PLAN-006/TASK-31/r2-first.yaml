@@ -1,0 +1,91 @@
+id: REV-TASK-31-r2
+type: review
+task: PLAN-006/TASK-31
+change_request: "pull request #1152"
+commit: "9c18a6ee603d96ca6b0458ddc57b929fc888fbc1"
+round: 2
+date: 2026-12-30
+packet: "f99e821f301843439ffe0ac6dc926da8857b29ae754b3a4ea63176305de782ec"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/AndroidRestAlert.kt:72-76 (schedule: exact, else setWindow)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/SystemAlertPlatform.kt:55-66 (setExactAndAllowWhileIdle, RTC_WAKEUP; the SecurityException fallback now uses WINDOW_MILLIS)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/SystemAlertPlatform.kt:73-97 (channel 'Rest timer', IMPORTANCE_HIGH, VISIBILITY_PUBLIC, title 'Rest over', text the exercise's name)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/rest/RestAlertReceiver.kt:12-15 (shows from the alarm's extra only)"
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_1_2_* (4 states; pipeline blackbox e2e job)"
+    - id: CP-006/US-5.AC-2
+      verdict: met
+      evidence:
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/MainActivity.kt:50 (cold start: OPEN_WORKOUT_ACTION on a new activity requests the workout)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/MainActivity.kt:59 (app in the background: onNewIntent requests it, and the intent never reaches sheet.onNewIntent)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/OpenWorkoutRequest.kt:12-23 (pending until taken; carries no data)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:160-167 (opens the unfinished workout the way 'Continue workout' does; it runs only after keeper.ready, SignedInShell.kt:80-84)"
+        - "OpenWorkoutRequestTest: 'a tap on the rest alert opens the workout from the calendar', 'a tap that started the app opens the workout once the screens are shown', 'a tap with no unfinished workout opens nothing and is taken' (pipeline kotlin-unit job, wasmJs)"
+        - "Removal: setAutoCancel(true) at SystemAlertPlatform.kt:93; RestKeeper.readAlert cancels a shown alert on return; start() replaces or cancels the alert"
+  test_cases:
+    - id: TC-5.1.2
+      verdict: proven
+      evidence:
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_1_2_thePhoneIsLockedAndAfterTheRestEndsShowsOneRestAlertThatSaysRestOverAndBackSquat, ..._anotherAppIsInUse..., ..._fiareWasClosed..., ..._lockedWithoutAConnection..."
+        - "Level e2e, rest 0:15 after set 2 of Back Squat, all four examples; asserts one alert with 'Rest over' and 'Back Squat'. Owned by the test agent and unchanged by this task. The result comes from the pipeline's blackbox e2e job."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "RestAlertBlackboxE2eTest.tst_006_tc_5_2_1_tappingTheRestAlertOpensTheWorkoutWithBackSquatAndTheRestAlertIsGone (e2e; unchanged by this task)"
+        - "The tap now opens the workout explicitly (MainActivity.kt:59 → SignedInShell.kt:160-167), and autoCancel plus readAlert remove the alert"
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "Exact alarm at rest start: RestKeeper.start → AndroidRestAlert.schedule → setExactAndAllowWhileIdle"
+        - "setWindow without SCHEDULE_EXACT_ALARM: AndroidRestAlert.kt:75; openSettings opens the exact-alarm page: SystemAlertPlatform.kt:107-110"
+        - "Receiver exported=false, and it reads neither the store nor the network: AndroidManifest.xml, RestAlertReceiver.kt"
+        - "Nothing is shown while the app is on screen: RestAlertDelivery, AndroidRestAlert.kt:107-110; MainActivity onResume and onPause"
+        - "A running rest is set again, exact, on return: RestKeeper.kt:301-309, RestKeeperExactAgainTest"
+        - "No USE_EXACT_ALARM in the manifest"
+        - "The tap opens the app on the workout: MainActivity.kt:50,59; SignedInShell.kt:160-167 (F-1 resolved)"
+    - id: ARCH-006 §9
+      verdict: met
+      evidence:
+        - "The tap's intent is explicit, with the action only and no data or extras: SystemAlertPlatform.kt:79-84"
+        - "MainActivity.kt:59 sends OPEN_WORKOUT_ACTION to the request and everything else to sheet.onNewIntent, so the provider sign-in's callback check never sees the tap"
+        - "No logging added"
+  findings:
+    - id: F-6
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:165"
+      text: "The tap opens the workout whenever keeper.hasUnfinished is true, even while that workout's save runs, when 'Continue workout' is disabled (SignedInShell.kt:88). The 'Rest over' bar uses the same openWorkout. A rest alert during a save is unlikely, and no source states what should happen then."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/MainActivity.kt:50"
+      text: "A tap while the user is signed out stays pending and opens the workout after the next sign-in, if one is unfinished. This is harmless. The device check of the cold-start path (a process stopped by the system, an activity recreated with saved state) is left to the e2e run."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

@@ -1,0 +1,75 @@
+id: REV-TASK-6-r2
+type: review
+task: PLAN-006/TASK-6
+change_request: "pull request #1019"
+commit: "ccf4ea6560b4928312a23727b5a2849b2ac50d87"
+round: 2
+date: 2026-12-28
+packet: "54dae6a1059d64a5cea97a71ea585b98cbe166da2e4299475e275926d372c43c"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-006 §3.1 Rest alert"
+      verdict: met
+      evidence:
+        - "RestHarness.kt FakeRestAlert: state, ask, schedule (replaces the one before), cancel (removes a shown alert), openSettings, vibrate; unchanged since round 1"
+        - "harness smoke test a clock that the test sets and moves, and a faked rest alert"
+    - id: "ARCH-006 §3.1 Timer store (tests use an in-memory one)"
+      verdict: met
+      evidence:
+        - "UiHarness.kt AppUnderTest: timerStore ?: remember { InMemoryTimerStore() }"
+        - "RestHarness.kt Device(drafts, timers = InMemoryTimerStore(), alert)"
+    - id: "ARCH-006 §8 How tests reach the clock and the phone"
+      verdict: met
+      evidence:
+        - "RestHarness.kt SetClock and ComposeUiTest.moveClock"
+        - "DraftHarness.kt RestartableApp.open passes run.device.timers and run.device.alert to App"
+    - id: "ARCH-006 D-5 last change wins; a moment in the future counts as the server's now (in the faked API)"
+      verdict: met
+      evidence:
+        - "RestHarness.kt RestSettingsBook.setTimer/setTime: changedAt = minOf(changedAtSent, serverNow()), kept when changedAt >= kept"
+        - "DraftHarness.kt DraftApi.rest = RestSettingsBook { serverClock.now() }, serverClock settable"
+        - "harness smoke test rest settings are kept per account, by changedAt, and a predefined time can change: a change dated at+1h is capped to the server's now (at+1m), and a later one dated at+2m still wins"
+    - id: "ARCH-006 D-6 catalogue rest times (predefined answer)"
+      verdict: met
+      evidence:
+        - "RestHarness.kt PREDEFINED_REST unchanged since round 1 (60 ids equal to ARCH-006-catalogue.yaml); otherAnswer encodes RestSettingsBook().settings(...)"
+  findings:
+    - id: F-5
+      severity: note
+      about: "DraftHarness.kt DraftApi.serverClock default Clock.System"
+      text: "By default the fake's server now is the real clock, while cases use set clocks around FixedTime.DRAFT_NOW (2026-12-25). That works because DRAFT_NOW is in the past. A case whose changedAt values lie after the real now would see them all capped to the real now, so their order would be lost. The KDoc tells such a case to give the book its set clock."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "RestHarness.kt otherAnswer"
+      text: "The other fakes give the fixed predefined answer and ignore the PUT /rest-settings/... calls (they answer []). That is enough for scenarios with no rest settings of their own. The rest cases use DraftApi, which keeps settings."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2

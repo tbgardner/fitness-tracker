@@ -1,0 +1,113 @@
+id: REV-TASK-30-r1
+type: review
+task: PLAN-006/TASK-30
+change_request: "pull request #1141"
+commit: "a68eebb5c5fca6c42061410055f50a24a202e345"
+round: 1
+date: 2026-12-29
+packet: "42b536ea168391d2451d43659f38f0951408dd29e0eea27970f72e229d6ae43c"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-4.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestRow.kt:162-172 (RestOverBar: nothing while the rest runs; lime RestOverRow with the flash from keeper.reachedZeroAt; clickable Role.Button)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:307 (phone, above the navigation), :268-279 (wide, bottom right), :151-158 (openWorkout as Continue workout does)"
+        - "RestOverUiTest.tst_006_tc_4_2_1 Rest over on Calendar/PRs/Profile flashes and choosing it opens the workout"
+        - "The extra screens the bar also appears on are F-1. They do not make AC-2 itself unmet."
+  test_cases:
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestOverUiTest.kt:154-194, three tests named tst_006_tc_4_2_1 ..., one per example (Calendar, PRs, Profile), level ui"
+        - "Given: set 1 finished, rest of 3:00; the user opens the screen; the clock moves 175 s, so 0:05 is left (:158-163)"
+        - "When: the clock moves 5 s and the user chooses Rest over (:166-168, :176)"
+        - "Then: assertFlashWithinLimits on restOverNode, Rest over shown on the screen, the workout opens with set 2 and shows Rest over (:171-178)"
+        - "The test was written by the test agent and is unchanged in this diff. The coder reports it passes locally. Pipeline job: acceptance ui tests (pending)"
+  architecture_conformance:
+    - id: "ARCH-006 §3.2 (Calendar, PRs, Profile, exercise picker: rest over)"
+      verdict: met
+      evidence:
+        - "RestRow.kt:168 clickable(role = Role.Button) merges the descendants into one button 'Rest over'"
+        - "RestRow.kt:287 liveRegion = LiveRegionMode.Assertive on the 'Rest over' text"
+    - id: "UXD-006 §3 (bar above the navigation; at the bottom in the picker; nothing while the rest runs; 440 dp at the bottom right in a wide window)"
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:307; LogWorkoutScreen.kt:425-430 with ui/Controls.kt:136,154-162 (BottomStrip); SignedInShell.kt:268-279 with width AppTheme.restTimerRowWideBarWidth"
+        - "RestOverBarTest.while the rest runs the bar shows nothing; RestOverOnOtherScreensTest.while the rest runs the calendar shows nothing of it"
+        - "The wide placement has no test (see F-2). The screens outside the list are F-1."
+    - id: "UXD-006 §4 (Rest over opens the workout as Continue workout does)"
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:151-158; LogWorkoutScreen.kt:428 (picker: picking = false)"
+        - "RestOverOnOtherScreensTest.an over rest shows next to Continue workout on the calendar and at the bottom of the exercise picker, and opens the workout"
+  findings:
+    - id: F-1
+      severity: major
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:268, :307"
+      text: >-
+        The bar is shown whenever `!loggingWorkout`. That includes a saved workout opened from the calendar
+        (`openedWorkout != null`), and that workout's exercise picker and exercise screens (the phone Column shows the bar
+        even when `coversNavigation` is true). UXD-006 §3 names only Calendar, PRs, Profile and the exercise picker of the
+        current workout, so this is behaviour the sources don't describe.
+        It is also a likely defect in a wide window. The bar is drawn over the content at the window's bottom right:
+        440 dp wide, 16 dp from the right edge and 16 dp from the bottom. The wide saved-workout screen (LogWorkoutScreen.kt:567-599)
+        puts its 304 dp exercise list at the right, a 24 dp gap, then "Save workout" at the bottom right of the left column.
+        The bar therefore covers the bottom of the exercise list and part of "Save workout" (and "Delete workout" next to it),
+        whenever the workout column reaches the window's right edge.
+        Scenario: a wide window, a current workout whose rest is over, the user opens yesterday's saved workout to edit it.
+        "Rest over" lies on top of its "Save workout" button.
+      suggestion: >-
+        Show the shell's bar only on the listed screens: add `openedWorkout == null` to both conditions (so: on Calendar,
+        PRs and Profile, and not loggingWorkout). On phones, also leave it out while `coversNavigation` is true, so that only the
+        current workout's picker shows its own bar (BottomStrip). Add an app test with a saved workout opened while a rest is
+        over, asserting that no "Rest over" is shown.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "SignedInShell.kt:268-279, 315 (AboveStartButton)"
+      text: >-
+        Nothing tests the wide-window placement ("at the bottom right in the same size; on the calendar above Continue
+        workout"). The 76 dp offset assumes the wide calendar's "Continue workout" (CalendarScreen.kt:289-291) is at the
+        window's bottom right with 16 dp padding. That holds only if the day panel reaches the window's right edge. The coder
+        says this under noticed.
+      suggestion: "Add an app test at a wide width that checks the bar's bounds lie above the bounds of \"Continue workout\" and don't overlap them."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "RestRow.kt:287 via RestOverBar"
+      text: >-
+        Each time the user moves between Calendar, PRs and Profile, the bar is composed again with an assertive live region.
+        A screen reader may say "Rest over" again on each screen. ARCH-006 §3.2 says it is announced once. No case at this
+        level covers that.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Decided by standing answer: SA-7 (BottomStrip in ui/Controls.kt)"
+      text: "This matches SA-7: an internal layout slot inside the task's paths that nobody outside the task sees."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

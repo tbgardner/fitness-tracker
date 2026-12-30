@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import io.github.tbgardner.fitness.app.auth.AuthFlow
 import io.github.tbgardner.fitness.app.auth.LocalNoticeRequired
 import io.github.tbgardner.fitness.app.auth.NoticeStep
@@ -22,8 +23,21 @@ import io.github.tbgardner.fitness.app.auth.isNoticeRequired
 import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
+import io.github.tbgardner.fitness.app.rest.LocalOpenWorkoutRequest
+import io.github.tbgardner.fitness.app.rest.LocalRestAlert
+import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.LocalTimerStore
+import io.github.tbgardner.fitness.app.rest.OnAppResume
+import io.github.tbgardner.fitness.app.rest.OpenWorkoutRequest
+import io.github.tbgardner.fitness.app.rest.RestAlert
+import io.github.tbgardner.fitness.app.rest.RestEndWatcher
+import io.github.tbgardner.fitness.app.rest.RestKeeper
+import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
+import io.github.tbgardner.fitness.app.rest.asRestServer
+import io.github.tbgardner.fitness.app.rest.rememberDeviceTimerStore
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
+import io.github.tbgardner.fitness.app.workouts.OnAppBackground
 import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.app.workouts.asWorkoutServer
 import io.github.tbgardner.fitness.app.workouts.reporting
@@ -38,8 +52,10 @@ import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
 import io.github.tbgardner.fitness.shared.auth.StorageChange
 import io.github.tbgardner.fitness.shared.draft.DraftStore
+import io.github.tbgardner.fitness.shared.rest.TimerStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
@@ -65,6 +81,10 @@ import kotlin.time.ExperimentalTime
  * default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29). The web entry
  * point emits on [storageChanges] when another tab may have changed the remembered login (ARCH-007 D-4): the client reads it
  * again; a login that is gone ends the session as it is, and another user's login calls [onOtherUserLogin] (the page loads again).
+ * [timerStore] keeps the rest timer's data beside the drafts (ARCH-006 §3.1) and [restAlert] alerts when a rest ends while the app
+ * is closed; the defaults are the platform's store and an alert that is not available. They are provided as [LocalTimerStore] and
+ * [LocalRestAlert]; the rest keeper of the session uses the store ([RestKeeper]). [openWorkoutRequest] is the platform's tap on a rest alert:
+ * the shell opens the unfinished workout when it is pending (CP-006/US-5.AC-2).
  */
 @Composable
 fun App(
@@ -77,10 +97,13 @@ fun App(
     providerCallback: ProviderCallback? = null,
     onProviderStart: (fromSignUp: Boolean) -> Unit = {},
     draftStore: DraftStore = rememberDeviceDraftStore(),
+    timerStore: TimerStore = rememberDeviceTimerStore(),
+    restAlert: RestAlert = UnavailableRestAlert,
+    openWorkoutRequest: OpenWorkoutRequest? = null,
     storageChanges: Flow<Unit> = emptyFlow(),
     onOtherUserLogin: () -> Unit = {},
 ) {
-    CompositionLocalProvider(LocalDraftStore provides draftStore) {
+    CompositionLocalProvider(LocalDraftStore provides draftStore, LocalTimerStore provides timerStore, LocalRestAlert provides restAlert) {
         ProvideAppTheme {
             ProvideAppTime(clock, timeZone) {
                 val session by cognitoClient.session.collectAsState()
@@ -229,12 +252,38 @@ fun App(
                                 keeper.close()
                             }
                         }
+                        // The rest keeper of the session, next to it (ARCH-006 §3.1): the rest timer's settings.
+                        val restKeeper =
+                            remember(userId, timerStore, restAlert) {
+                                RestKeeper(userId, timerStore, apiClient.asRestServer(), clock, scope, restAlert)
+                            }
+                        LaunchedEffect(restKeeper) { restKeeper.load() }
+                        DisposableEffect(restKeeper) {
+                            onDispose {
+                                restKeeper.close()
+                                // The session ended by itself (it expired): the rest ends without a flash, its alert with it
+                                // (ARCH-006 D-1). Closing the app keeps the session, so a rest then goes on.
+                                if (cognitoClient.session.value !is SessionState.SignedIn) restKeeper.sessionEnded()
+                            }
+                        }
+                        // A rest of a workout that the device no longer keeps is dropped, once both keepers have read the device.
+                        LaunchedEffect(restKeeper, keeper) {
+                            snapshotFlow { restKeeper.ready && keeper.ready }.first { it }
+                            restKeeper.dropIfNotKept(setOfNotNull(keeper.keptWorkoutId))
+                        }
+                        OnAppResume { restKeeper.returned() }
+                        RestEndWatcher(restKeeper)
+                        OnAppBackground { restKeeper.flush() }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()
                             onDispose {}
                         }
                         // The shell has its own frame, so that its navigation stays outside the scrolling area.
-                        CompositionLocalProvider(LocalNoticeRequired provides noticeRequired) {
+                        CompositionLocalProvider(
+                            LocalNoticeRequired provides noticeRequired,
+                            LocalRestKeeper provides restKeeper,
+                            LocalOpenWorkoutRequest provides openWorkoutRequest,
+                        ) {
                             SignedInShell(
                                 apiClient = apiClient,
                                 allowWide = allowWide,

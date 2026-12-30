@@ -1,0 +1,116 @@
+id: REV-TASK-24-r1
+type: review
+task: PLAN-006/TASK-24
+change_request: "pull request #1124"
+commit: "11351849bb3a51d10461356aae8d48948a2ac5f0"
+round: 1
+date: 2026-12-29
+packet: "0a0aa1b7ee506343c71d8397a6956ac34ffda9da5c0c3152a70f89a696356107"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-1.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:250-256 (setTimer(false) calls skip: rest null, store written, alert cancelled)"
+        - "RestKeeperRestTest.`turning the timer off ends the rest and cancels its alert`"
+        - "RestTimerSwitchUiTest.`tst_006_tc_1_4_1 turning the rest timer off ends the rest without a flash or an alert and keeps the set time`"
+    - id: CP-006/US-1.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:160-162 (restOffered false -> restKeeper.dateMovedOut())"
+        - "RestKeeperRestTest.`dateMovedOut ends the rest, empties the store and cancels the alert`"
+        - "RestTimerSwitchUiTest.`tst_006_tc_1_6_1 changing the date to two days back ends the rest at once and saves the workout without set times`"
+    - id: CP-006/US-2.AC-7
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:926-929 (mark on an empty set -> onDropMarked; finished set's mark changes no rest)"
+        - "LogWorkoutScreen.kt:476 (onDropMarked -> restKeeper.dropMarked())"
+        - "RestStartsByItselfUiTest.`tst_006_tc_2_7_1 marking set 2 as a drop ends the rest without a flash or an alert, finishing it starts a new rest`"
+        - "RestStartsByItselfUiTest.`tst_006_tc_2_7_2 marking a finished set 2 as a drop and taking the mark off changes no rest`"
+        - "The AC's own given and then are met; the wider trigger is F-1"
+    - id: CP-006/US-2.AC-8
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:323 (save through the keeper -> workoutEnded before leaving), :294 (save by send), :407 (discard)"
+        - "RestKeeper.kt clearAll (log out: rest null, alert cancelled, store cleared)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:202-208 (session ended by itself -> sessionEnded)"
+        - "RestKeeperRestTest.`workoutEnded ends the rest, empties the store and cancels the alert`, `logging out ends the rest and cancels the alert`, `sessionEnded ends the rest, empties the store and cancels the alert`"
+        - "RestStartsByItselfUiTest.`tst_006_tc_2_8_1 saving the workout ...`, `tst_006_tc_2_8_1 discarding the workout ...`, `tst_006_tc_2_8_1 logging out ...`"
+  test_cases:
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestTimerSwitchUiTest.kt:271 tst_006_tc_1_4_1: 18:00:00 start, 1:20 left, timer off, 2 minutes with no rest, no alert shown, set time 18:00:00 saved; level ui; result from the pipeline's ui job (pending)"
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "RestTimerSwitchUiTest.kt:355 tst_006_tc_1_6_1: two finished sets, date set to 2026-12-26 18:00, no rest or alert, saved with both sets and no set times; level ui; pipeline ui job (pending)"
+    - id: TC-2.7.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestStartsByItselfUiTest.kt:285 tst_006_tc_2_7_1: Lat Pulldown, set 2 marked, no rest or alert for 10 s, 10 × 45 starts a 2:00 rest; level ui; pipeline ui job (pending)"
+    - id: TC-2.7.2
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:309 tst_006_tc_2_7_2: 1:30 left after the mark and after its removal, no new alert scheduled; level ui; pipeline ui job (pending)"
+    - id: TC-2.8.1
+      verdict: proven
+      evidence:
+        - "RestStartsByItselfUiTest.kt:345, :353, :363 tst_006_tc_2_8_1, one test per example (save, discard, log out): 0:30 left, 1 minute with no flash, no alert and no \"Rest over\"; level ui; pipeline ui job (pending)"
+  architecture_conformance:
+    - id: D-1
+      verdict: not_met
+      evidence:
+        - "Met for timer off (RestKeeper.kt:253), no longer current (LogWorkoutScreen.kt:162), saved or discarded (LogWorkoutScreen.kt:294, :323, :407), log out (clearAll), session ended by itself (App.kt:207), and a rest of a workout the device no longer keeps (RestKeeper.kt dropIfNotKept, App.kt:211-214)"
+        - "Not met: the drop trigger is wider than 'the next set' (F-1)"
+    - id: CP-006/BR-1
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:155-162 (rest only in a new workout; it ends when the date leaves the 12 hours)"
+        - "RestTimerSwitchUiTest tst_006_tc_1_6_1 (saved without set times)"
+    - id: CP-006/BR-2
+      verdict: met
+      evidence:
+        - "RestKeeper.kt start/skip: one rest per account; every ending sets current to null and cancels the one alert; the next finished set starts a new rest (tst_006_tc_2_7_1)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-1, CP-006/US-2.AC-7; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:929"
+      text: "ARCH-006 D-1 and the task say the rest ends when 'the next set is marked as a drop while it is empty'. The screen calls onDropMarked for an empty set of any number of any exercise, and RestKeeper.dropMarked() skips whatever rest is running. Example: a rest runs after set 1 of Lat Pulldown, and the user marks an empty set 3 of Lat Pulldown (or an empty set 2 of Back Squat) as a drop ahead of time. The rest ends with no alert. The Change proposal doesn't describe this, and the user is left without the rest they are in."
+      suggestion: "Pass the exercise id and set number to dropMarked, and skip only when they are the running rest's exercise and setNumber + 1. Add a unit test for an empty set that isn't the next set, where the rest goes on."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeperRestTest.kt"
+      text: "The test `skip, used when a workout is saved or discarded, the date moves out or a drop is marked, ...` repeats what the per-way tests below it already check. The per-way tests also only check skip() through its one-line aliases. The screen's conditions (empty set only, restOffered false) have no unit test and rest on the ui cases alone."
+      suggestion: "Drop the duplicate skip test. Consider a unit test for the drop condition once F-1 moves it into the keeper."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:172-178 (not in this diff)"
+      text: "finishSetAndStartRest looks only at restKeeper.timerOn, not at restOffered. So after the date is moved out of the 12 hours, finishing another set with the timer still on may start a new rest. This is earlier code (TASK-14/16). TC-1.3.1 should show whether it matters; it is for the orchestrator to follow up."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

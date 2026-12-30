@@ -1,0 +1,41 @@
+id: GATE-FLC-122-v1-r1
+type: gate
+artifact: FLC-122
+version: 1
+part: null
+round: 1
+date: 2026-12-30
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked FLC-122 v1 against conventions Fast lane rules 1-7, the fastlane card''s Musts and its change (git diff
+  origin/epic/BRF-006...HEAD). The type is maintenance. Every eligibility check holds: only one pipeline step in COMP-11 changes,
+  size S, with no artifact, case, assertion or behaviour change. The diff changes only the record and the "Unit tests" step
+  of job kotlin-unit plus its comment in .github/workflows/pr-pipeline.yml, as `change` says line by line. The condition on
+  the file''s presence is how the record accepts both states, as the card requires, and origin says so. At fcccc4ea the class
+  is io.github.tbgardner.fitness.app.rest.AndroidRestAlertTest under app/src/androidUnitTest, with 13 tests and no Robolectric,
+  so the filter matches it. No cost, account, secret, identity or data concern. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: .github/workflows/pr-pipeline.yml, kotlin-unit, Unit tests step
+  text: 'Because of the file condition, a later rename or move of AndroidRestAlertTest.kt would drop :app:testDebugUnitTest
+    from the step without failing. This is an accepted consequence of the card''s "accept both states" rule, and origin and
+    the comment say so. The filter still fails if the file exists but no test matches.
+
+    '
+  fix: None needed now. A later change may remove the condition once TASK-31 has merged.
+- id: G-2
+  severity: note
+  where: run script
+  text: 'The script uses a bash array. That is fine: run steps on ubuntu-latest default to bash, and the quoted "${tasks[@]}"
+    keeps the --tests value as one argument, applied to :app:testDebugUnitTest, the task before it.
+
+    '
+  fix: None.
+earlier_findings: []
+needs_human: null

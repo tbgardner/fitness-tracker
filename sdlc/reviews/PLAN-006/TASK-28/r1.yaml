@@ -1,0 +1,119 @@
+id: REV-TASK-28-r1
+type: review
+task: PLAN-006/TASK-28
+change_request: "pull request #1148"
+commit: "32d5d1f7dbc68b2d2623e208f4313bbd7298f9ac"
+round: 1
+date: 2026-12-30
+packet: "bd8205820ab8e4c5c6e4b1830899014ac117d3f7b40b0c6e8e1e85134d9c151e"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending          # diff touches only app/src/commonMain/** and app/src/commonTest/** (COMP-2, COMP-3 in sdlc/scope.yaml:9-14); no acceptance test changed
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-5.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:295-305 (readAlert at load and at every return cancels the alert of a rest that is over)"
+        - "RestKeeper.kt:186-193 (start cancels the alert of the rest before it when that rest is over, then schedules the new one)"
+        - "App.kt:270 OnAppResume { restKeeper.returned() }; RestKeeper.kt:357-362"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestAlertUiTest.kt:125, :146 (both TC-5.2.2 examples)"
+        - "RestKeeperAlertTest: 'a return removes the alert of a rest that is over, and leaves a running rest's alone', 'the next rest removes the alert of a rest that was over'"
+        - "The tap that opens the workout belongs to the platform tasks (TASK-31, TASK-32), not this task"
+    - id: CP-006/US-5.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:426-434 (LaunchedEffect keyed on restShown and alertState calls askIfNeeded; the explanation replaces the workout)"
+        - "LogWorkoutScreen.kt:162 (the rest keeper exists only for a new workout, so the effect runs nowhere else)"
+        - "RestKeeper.kt:311-327 (asks only when the timer is on and the state is NotAsked; the phone's question comes only after Continue)"
+        - "RestTimerCard.kt NotificationsExplanation: heading, text and Continue from ScreenLabels.kt:37-41, which match ARCH-006 §3.2"
+        - "RestAlertUiTest.kt:182, :195, :208, :263, :268"
+    - id: CP-006/US-5.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestTimerCard.kt:54-72 (Refused shows the refused line and 'Open phone settings', only when the timer is on)"
+        - "RestKeeper.kt:330-332 openSettings; RestTimerCard.kt AlertLine is clickable with Role.Button"
+        - "RestAlertUiTest.kt:275 (line, countdown, flashing Rest over, link), :312 (the line goes after a return with the permission)"
+  test_cases:
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest.tst_006_tc_5_2_2 a rest alert that was not tapped is gone when the user opens the app from its icon (RestAlertUiTest.kt:125)"
+        - "RestAlertUiTest.tst_006_tc_5_2_2 a rest alert that was not tapped is gone when the user starts the next rest by finishing a set (RestAlertUiTest.kt:146)"
+        - "level ui; one test per example; the then 'the rest alert is gone' is asserted as app.alert.shown being empty"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest.tst_006_tc_5_3_1 turning the rest timer on in a new workout makes the app explain, and then the phone asks (:182)"
+        - "RestAlertUiTest.tst_006_tc_5_3_1 opening a new workout in which the rest timer is already on makes the app explain, and then the phone asks (:195)"
+        - "explainsThenAsks (:171-179) checks the order: the explanation is shown with asked == 0, then Continue, then asked == 1"
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest.tst_006_tc_5_3_2 with the rest timer off the app and the phone ask nothing about notifications (:208); every step of the case's when is covered: login, Calendar, PRs, Profile, a new workout, a finished set, save"
+    - id: TC-5.3.3
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest.tst_006_tc_5_3_3 after the answer allowed the app and the phone don't ask again (:263)"
+        - "RestAlertUiTest.tst_006_tc_5_3_3 after the answer refused the app and the phone don't ask again (:268)"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest.tst_006_tc_5_4_1 with notifications refused a line says no alert while closed, the countdown runs and Rest over flashes (:275): Dumbbell Fly, 1:00, the line, the link opening the settings, the countdown, the flash"
+    - id: TC-5.4.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest.tst_006_tc_5_4_2 the line is gone when the user allows notifications in the phone's settings and returns to the app (:312)"
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "RestTimerCard.kt:63-69: one line at a time; the late line only for AllowedMaybeLate, which is an allowed state; both links call openSettings"
+        - "RestAlertUiTest 'tst_006 the line for alerts that may be late ...' (:335)"
+        - "Setting a running rest again, exact, after a return with the permission is a definition-of-done item of the Android task (PLAN-006.yaml:1464), not of this task; see F-1"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "The ask moment: LogWorkoutScreen.kt:426-434 and RestKeeper.kt:311-327"
+        - "The state is read again at every return: RestKeeper.kt:287, :359; App.kt:270"
+        - "Stale alerts: RestKeeper.kt:186-193, :302"
+        - "The web never asks: no entry point passes restAlert, so UnavailableRestAlert gives NotAvailable (RestAlert.kt:48-60) and askIfNeeded returns at once"
+  findings:
+    - id: F-1
+      severity: note
+      about: "D-3"
+      text: "readAlert updates alertState but does not schedule a running rest again when the state changes from AllowedMaybeLate to Allowed. ARCH-006 D-3 asks for this. PLAN-006.yaml:1464 gives it to the Android task, which needs either the keeper to schedule again when the state changes, or the Android part to do it itself inside state()."
+      suggestion: "For the Android task: decide where the new schedule happens. The keeper already holds `current`, so scheduling again when alertState changes is a small change."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "CP-006/US-5.AC-3"
+      text: "The keeper shows the explanation only once per session (askedHere), even if the phone still says NotAsked afterwards, for example after Android's question was dismissed. In a later session the explanation can come again, unless the Android part's flag records the question. This reads AC-3's 'never at another moment' strictly, and the author listed it under Other choices."
+      suggestion: "None needed; the Android part's 'asked' flag (D-4) decides what a later session does."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-5.2.2 (second example)"
+      text: "On screen, RestEndWatcher's reachedZero (RestKeeper.kt:171-176) already cancels the alert when the zero is reached, so the UI test for the next rest may pass through that path and not through the new stale cancel in start(). The start() path is proven at unit level by 'the next rest removes the alert of a rest that was over'."
+      suggestion: "None needed."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,35 @@
+id: GATE-FLC-121-v1-r1
+type: gate
+artifact: FLC-121
+version: 1
+part: null
+round: 1
+date: 2026-12-30
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane (sdlc/agents/fastlane.md)
+outcome: approve
+summary: 'Checked the record against the Fast lane rules 1-7, the template''s fields and eligibility, and its change in `git
+  diff origin/epic/BRF-006...HEAD`. The record is a maintenance change. It resolves PLAN-006/Q-TASK-35-2, and the product
+  owner approved the 90 s limit. The diff touches only the record and tests/acceptance/build.gradle.kts. That file belongs
+  to COMP-11, which has no `review: human`. The diff makes exactly the two edits task.change describes: the Mocha timeout
+  goes from 30000 to 90000, and the comment is the given text on three lines. pingTimeout (60000) and browserNoActivityTimeout
+  (120000) are unchanged, and 120 s stays above 90 s. No test, data or assertion changes. A longer runner time limit checks
+  nothing less than any approved case. There is no cost, account, secret or platform setting. The approval checklist is empty.
+  Outcome: approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.definition_of_done[2] / origin (2)
+  text: '14 of the 288 ui tests already fail against https://fiare.app on epic/BRF-006, both before and after the change.
+    They fail on what they check, not on the time limit. So "the same ui tests pass and fail as before" is the right measure
+    here, and the record states it. Only the pipeline shows whether 90 s is enough on its machines, and the definition of
+    done names that run.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null

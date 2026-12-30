@@ -1,0 +1,71 @@
+id: REV-TASK-8-r2
+type: review
+task: PLAN-006/TASK-8
+change_request: "pull request #1003"
+commit: "3fe770a7cc8b73671b629a01032be6d4853da959"
+round: 2
+date: 2026-12-28
+packet: "eaec6511aa79b7c9e0537e987ab0c3581492fc11e58b946c0e6ae9853019e1c8"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-006 §8 (the Android e2e test gives both permissions through adb)"
+      verdict: met
+      evidence:
+        - "e2eAndroidBlackbox/AndroidManifest.xml declares POST_NOTIFICATIONS and SCHEDULE_EXACT_ALARM for the test app"
+        - "PhoneControl.kt:58-74: requests() reads `requested permissions:` from `dumpsys package`; allowExactAlarms answers false when the package doesn't request the permission, and otherwise sets the operation with appops"
+        - "PhoneHarnessSmokeBlackboxE2eTest smoke_both_permissions_...: asserts EXACT_ALARMS in the answer and AlarmManager.canScheduleExactAlarms() for the test app; a package that isn't installed gets an empty answer and no error; for Fiare, the answer equals requests(APP_PACKAGE, SCHEDULE_EXACT_ALARM)"
+        - "BlackboxApp.kt:78-80 gives the permissions after `pm clear`, before the app starts; assertNull(app.pid())"
+    - id: "ARCH-006 §4 D-3 (the Rest timer channel is high importance and visible on the lock screen)"
+      verdict: met
+      evidence:
+        - "Notifications.kt OwnNotification.post: IMPORTANCE_HIGH channel, VISIBILITY_PUBLIC"
+        - "smoke_the_lock_screen_is_up_shows_a_notification_and_is_undone"
+    - id: "TST-006 strategy e2e (lock, leave and close the app, read notifications, airplane mode, rests of 0:15 through the API, another tab on the web)"
+      verdict: met
+      evidence:
+        - "PhoneControl.kt lock/wake/unlock, openOtherApp, setAirplaneMode; PhoneState rule (before and after); BlackboxApp.sendToBackgroundAndEndProcess"
+        - "Notifications.kt keys/count/awaitCount/find/tap"
+        - "AcceptanceHelper.kt setRestSettings/setRestTime/setRestTimer; HelperService.kt OP_SET_REST_SETTINGS; Api.kt ApiRestSettingsSetter; ApiGateway.kt StandInRestSettingsSetter and the three routes of ARCH-006 §6"
+        - "BrowserNotifications.kt recordNotifications (one per context), allowNotifications, stayInOtherTab; the address comes only from Visitor (DevStack.WEB_APP_URL)"
+  findings:
+    - id: F-8
+      severity: note
+      about: "PhoneHarnessSmokeBlackboxE2eTest.kt:46 (alarms.canScheduleExactAlarms())"
+      text: "canScheduleExactAlarms() is API 31+, and the module's minSdk is 26. There is no SDK guard. On an image below Android 12, the assertion just before it already fails, because givePermissions gives no EXACT_ALARMS below S. The post-deployment job uses API 34. If Android lint covers this source set, the pull-request pipeline's lint job will report NewApi."
+      suggestion: "If a lower image is ever used, guard it with Build.VERSION.SDK_INT >= S, or use assumeTrue."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "Second-reviewer checks on security, data, cost and edited tests"
+      text: "Security: the shell commands use package names from constants or tests only, and the setters still never put the email or password in an error (HelperServiceTest setRestSettingsRefusesWhatItCannotDoWithoutNamingTheUser). Data: no new deletion. `pm clear` of Fiare and the browser was already there; the rest settings change only the fixed account's own rest items, through the API as that user. Cost: no new paid service. The browser smoke uses the existing fixed account and a few requests, within ARCH-006 §11.2. Edited existing acceptance test file: the instrumentation app's AndroidManifest.xml only gains two permissions for the test app itself. No case's test, data or assertion is changed or loosened."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-4
+  - F-6

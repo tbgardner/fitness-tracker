@@ -1,0 +1,42 @@
+id: GATE-FLC-124-v1-r1
+type: gate
+artifact: FLC-124
+version: 1
+part: null
+round: 1
+date: 2026-12-30
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked FLC-124 v1 against the Fast lane rules (conventions §5, Fast lane 1-6), the fastlane card''s Musts, and
+  its change (git diff origin/epic/BRF-006...HEAD: the record and RestAlertBlackboxE2eTest.kt only, both in acceptance_tests''
+  paths). Type maintenance is right: no behaviour, artifact or case changes. All eligibility checks hold. The diff does what
+  `change` lists, line by line: the rest''s start is taken just before closeKeyboard (which leaves the field, CP-006 §2 "Leaving
+  a field", and was already the first step of the removed pressInForm, so the rest starts at the same moment as before), the
+  search for "Add set" after it is gone, and assertOneRestAlert gains a check that the case''s state was reached while the
+  rest still runs. No check is removed or loosened; the new one makes the tests stricter, and brings them in line with TC-5.1.2''s
+  given. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: RestAlertBlackboxE2eTest.kt afterSet2Rest / BlackboxApp.kt UiDevice.closeKeyboard
+  text: 'UiDevice.closeKeyboard returns without a key press when the keyboard isn''t shown. Then the field isn''t left, no
+    rest starts and the test fails with "0 notification(s)"; it can''t pass wrongly. After typing in the weight field the
+    keyboard is shown, and the old flow relied on the same call, so this is not a new risk.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: definition_of_done item 4
+  text: 'The two failing tests weren''t run on dev with the change (the record says so). The definition of done names that
+    run and accepts a failure for another reason, as the card asks; the new check would name a too-slow run as the reason.
+
+    '
+  fix: None needed; `sdlc/run done FLC-124` waits for that run.
+earlier_findings: []
+needs_human: null

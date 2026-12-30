@@ -2,7 +2,8 @@
 # differs from its source, found in sdlc/artifacts/<area>/ or, once its Brief is archived, sdlc/archive/<area>/.
 # A task that implements a new Architecture or UX design copies its file here and names it below in the same change.
 openapi.yaml: ARCH-001.openapi.yaml
-catalogue.yaml: ARCH-005-catalogue.yaml
-theme.yaml: UXD-005-theme.yaml
+catalogue.yaml: ARCH-006-catalogue.yaml
+theme.yaml: UXD-006-theme.yaml
 ARCH-004.openapi.yaml: ARCH-004.openapi.yaml
 ARCH-005.openapi.yaml: ARCH-005.openapi.yaml
+ARCH-006.openapi.yaml: ARCH-006.openapi.yaml

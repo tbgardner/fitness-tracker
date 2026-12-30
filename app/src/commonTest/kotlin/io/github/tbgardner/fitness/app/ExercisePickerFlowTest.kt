@@ -277,6 +277,10 @@ private class ExerciseApi(listStatus: HttpStatusCode = HttpStatusCode.OK, create
                         ExerciseDto("c-1", input.name, input.mainMuscleGroup, input.secondaryMuscleGroup, ExerciseSource.CUSTOM)
                     respond(ApiJson.encodeToString(ExerciseDto.serializer(), saved), HttpStatusCode.Created, json)
                 }
+            } else if (request.url.encodedPath.trimEnd('/') != "/exercises") {
+                // Only listExercises is a read of the exercise list: not the rest keeper's read of the account's rest settings
+                // (ARCH-006 D-5), nor the calendar's of the month's workouts, which on iOS is sent before the calendar is left (FLC-123).
+                respond("{}", HttpStatusCode.NotFound, json)
             } else {
                 lists++
                 val bench = ExerciseDto("bench-press", "Bench Press", MuscleGroup.CHEST, source = ExerciseSource.CATALOGUE)

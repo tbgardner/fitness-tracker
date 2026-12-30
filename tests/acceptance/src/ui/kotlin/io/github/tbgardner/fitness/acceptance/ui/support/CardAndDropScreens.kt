@@ -144,7 +144,7 @@ class CardApi(val custom: MutableList<ExerciseDto> = mutableListOf(), val workou
                         id != null && request.method == HttpMethod.Get ->
                             workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), HttpStatusCode.OK, json) }
                                 ?: respond("""{"code":"NOT_FOUND","message":"no such workout"}""", HttpStatusCode.NotFound, json)
-                        else -> respond("[]", HttpStatusCode.OK, json)
+                        else -> respond(otherAnswer(request.method, request.url.encodedPath), HttpStatusCode.OK, json)
                     }
                 }
             },

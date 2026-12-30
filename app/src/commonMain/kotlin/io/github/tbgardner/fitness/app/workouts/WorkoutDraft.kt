@@ -15,6 +15,8 @@ import io.github.tbgardner.fitness.shared.draft.DraftSet
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.WorkoutSet
+import io.github.tbgardner.fitness.shared.rest.isCurrent
+import io.github.tbgardner.fitness.shared.rest.keepSetTimes
 import io.github.tbgardner.fitness.shared.validation.addExerciseViolation
 import io.github.tbgardner.fitness.shared.validation.addSetViolation
 import io.github.tbgardner.fitness.shared.validation.isEmptySet
@@ -68,6 +70,12 @@ internal class SetDraft(val bodyweight: Boolean = false) {
     /** The set is a drop of the set before it (CP-005/BR-5, ARCH-005 D-2). Only sets from the second on offer the button. */
     var drop by mutableStateOf(false)
 
+    /** The set is finished (ARCH-006 D-2): marked once, when its field was left in a current workout; a set that is added is not. */
+    var finished by mutableStateOf(false)
+
+    /** The set time (ARCH-006 D-7): in whole seconds, only for a set finished with the rest timer on; kept when the set is corrected. */
+    var finishedAt by mutableStateOf<Instant?>(null)
+
     /** A save was tried with this set on screen: from then on an empty field shows its error too. */
     var saveTried by mutableStateOf(false)
 
@@ -87,7 +95,7 @@ internal class SetDraft(val bodyweight: Boolean = false) {
     fun toSet(): SetDto? {
         val reps = repsOf(reps) ?: return null
         val weight = weightOf(weight, bodyweight) ?: return null
-        return SetDto(reps, weight, drop)
+        return SetDto(reps, weight, drop, finishedAt)
     }
 }
 
@@ -171,6 +179,20 @@ internal class WorkoutDraft(
     }
 
     /**
+     * A field of [set] was left (ARCH-006 D-2, CP-006/BR-1): in a current workout, a set that is complete and not yet finished is
+     * marked finished, and with the rest timer on ([timerOn]) it also gets its set time, [now] in whole seconds. A set that is
+     * finished already, or a workout that is not current, is left as it is. True when the set was marked.
+     */
+    fun finishSet(set: SetDraft, now: Instant, timerOn: Boolean): Boolean {
+        if (set.finished || !set.isComplete) return false
+        val at = performedAt() ?: return false
+        if (!isCurrent(at.instant, now)) return false
+        set.finished = true
+        if (timerOn) set.finishedAt = Instant.fromEpochSeconds(now.epochSeconds)
+        return true
+    }
+
+    /**
      * The moment the "Date and time" field names, with the zone's offset at that moment (D-8), or null when its text is not
      * a date and time.
      */
@@ -206,7 +228,7 @@ internal class WorkoutDraft(
     }
 
     /** The request of createWorkout, or null while something entered is not valid. */
-    fun toInput(): WorkoutInputDto? {
+    fun toInput(applyRule: Boolean = true): WorkoutInputDto? {
         val performedAt = performedAt() ?: return null
         val entries =
             exercises.map { entry ->
@@ -216,7 +238,9 @@ internal class WorkoutDraft(
                 if (sets.size != kept.size) return null
                 WorkoutExerciseInputDto(entry.exercise.id, sets)
             }
-        return WorkoutInputDto(performedAt, entries)
+        // The shared rule decides whether the set times are kept (ARCH-006 D-7, CP-006/BR-1).
+        val input = WorkoutInputDto(performedAt, entries)
+        return if (applyRule) keepSetTimes(input) else input
     }
 }
 
@@ -239,6 +263,8 @@ internal fun savedWorkoutDraft(workout: WorkoutDto, openedAt: Instant, timeZone:
             entry.sets += SetDraft(exercise.bodyweight).apply {
                 reps = set.reps.toString()
                 drop = set.drop
+                // The times the workout was opened with are sent again (ARCH-006 D-7, CP-006/US-7.AC-6).
+                finishedAt = set.finishedAt
                 weight = set.weightKg.let { if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString() }
             }
         }

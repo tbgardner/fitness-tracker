@@ -8,7 +8,8 @@ read `sdlc/artifacts/` or `sdlc/archive/` (which lets `sdlc/run archive` move a 
 | `openapi.yaml` | ARCH-001.openapi.yaml | backend and shared contract tests |
 | `ARCH-004.openapi.yaml` | ARCH-004.openapi.yaml | the delta on `openapi.yaml` (ARCH-004 §6), read through `fitness.openapi.arch004` by the merged-document loader in backend and shared tests |
 | `ARCH-005.openapi.yaml` | ARCH-005.openapi.yaml | the delta of ARCH-005 §6, merged last by the same loader (`fitness.openapi.arch005`) |
-| `catalogue.yaml` | ARCH-001-catalogue.yaml | backend (bundled as a resource), integration acceptance tests |
+| `ARCH-006.openapi.yaml` | ARCH-006.openapi.yaml | the delta of ARCH-006 §6, merged last, after ARCH-005 (`fitness.openapi.arch006`) |
+| `catalogue.yaml` | ARCH-006-catalogue.yaml | backend (bundled as a resource), integration acceptance tests |
 | `theme.yaml` | UXD-004-theme.yaml | `.github/scripts/generate-theme.py`, `check-visual-refresh.sh theme`, `generate_icons.py`, infra acceptance test |
 
 `sources.yaml` names each copy's source. `.github/scripts/check-contracts.py` (pr-pipeline, sdlc validators job) fails when a

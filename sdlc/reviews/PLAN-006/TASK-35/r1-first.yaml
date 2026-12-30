@@ -1,0 +1,126 @@
+id: REV-TASK-35-r1
+type: review
+task: PLAN-006/TASK-35
+change_request: "pull request #1144"
+commit: "431f1783708c1b4366798afd2c456408dad154a4"
+round: 1
+date: 2026-12-30
+packet: "564c051f100fdf4ba65142406643c2a3825d57a11bcc5d549423248ba3ca241d"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-7.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/TimeBetweenSets.kt:18-32 (texts from shared timesBetweenSets, RestRules.kt:127-143)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:484,787 (shown only when existing != null, i.e. a saved workout)"
+        - "SetTimesUiTest.tst_006_tc_7_1_1 ..., SetTimesUiTest.tst_006_tc_7_1_3 ...; TimeBetweenSetsTest.shows since set n and since the last set of another exercise"
+    - id: CP-006/US-7.AC-2
+      verdict: met
+      evidence:
+        - "RestRules.kt:136 (a set without finishedAt shows nothing); TimeBetweenSetsTest.shows nothing without set times"
+        - "SetTimesUiTest.tst_006_tc_7_2_1 (both example rows)"
+    - id: CP-006/US-7.AC-3
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:191 (finishedAt set when a set is finished, unchanged by this diff); the times are only read in TimeBetweenSets.kt"
+        - "SetTimesUiTest.tst_006_tc_7_3_1 ..., SetTimesUiTest.tst_006_tc_7_3_2 ..."
+    - id: CP-006/US-7.AC-4
+      verdict: met
+      evidence:
+        - "TimeBetweenSets.kt:27 (\"<m:ss> since the last set of <exercise name>\")"
+        - "SetTimesUiTest.tst_006_tc_7_4_1 the first set of Dumbbell Fly shows 3 10 since the last set of Back Squat"
+    - id: CP-006/US-7.AC-5
+      verdict: met
+      evidence:
+        - "RestRules.kt:136 (drop shows nothing), RestRules.kt:139 (gap > 3600 s shows nothing)"
+        - "SetTimesUiTest.tst_006_tc_7_5_1 (three example rows)"
+    - id: CP-006/US-7.AC-6
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:484 (worked out from the draft, so an added set without finishedAt shows nothing)"
+        - "SetTimesUiTest.tst_006_tc_7_6_1 changing a weight and adding set 4 keeps the set times of sets 2 and 3 and set 4 shows no time"
+  test_cases:
+    - id: TC-7.1.1
+      verdict: proven
+      evidence: ["SetTimesUiTest.tst_006_tc_7_1_1 a saved workout says 3 20 since set 1 at set 2 and 3 30 since set 2 at set 3 and nothing at set 1: case data 18:00:00/+200 s/+210 s, asserts all three parts of then; level ui (acceptance ui job, pending)"]
+    - id: TC-7.1.3
+      verdict: proven
+      evidence: ["SetTimesUiTest.tst_006_tc_7_1_3 neither the calendar's day view nor the previous performance of Back Squat shows a time between sets: saved workout of 2026-12-28 as TC-7.1.1, next workout 2026-12-29; level ui"]
+    - id: TC-7.2.1
+      verdict: proven
+      evidence: ["SetTimesUiTest.tst_006_tc_7_2_1 a workout logged with the rest timer off ...", "SetTimesUiTest.tst_006_tc_7_2_1 a workout saved before this change ...: one test per example row; date, exercise, reps, weights, drops and no times asserted; level ui"]
+    - id: TC-7.3.1
+      verdict: proven
+      evidence: ["SetTimesUiTest.tst_006_tc_7_3_1 correcting the weight of set 2 at 18 05 keeps its set time and it still says 3 20 since set 1: correction at +100 s (18:05:00), new weight and text asserted; level ui"]
+    - id: TC-7.3.2
+      verdict: proven
+      evidence: ["SetTimesUiTest.tst_006_tc_7_3_2 an unfinished workout keeps its set times when the app is closed and opened again: close, reopen, continue, save, open; level ui"]
+    - id: TC-7.4.1
+      verdict: proven
+      evidence: ["SetTimesUiTest.tst_006_tc_7_4_1 the first set of Dumbbell Fly shows 3 10 since the last set of Back Squat: 18:06:50 and 18:10:00 as in the case; level ui"]
+    - id: TC-7.5.1
+      verdict: proven
+      evidence: ["SetTimesUiTest.tst_006_tc_7_5_1 (3 tests, one per example: 19:15:40 none, 19:00:41 none, 19:00:40 \"60:00 since set 2\"); drop asserted without a time in each; level ui"]
+    - id: TC-7.6.1
+      verdict: proven
+      evidence: ["SetTimesUiTest.tst_006_tc_7_6_1 changing a weight and adding set 4 keeps the set times of sets 2 and 3 and set 4 shows no time: set 4 is 5 × 100 as in the case; level ui"]
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "TimeBetweenSets.kt:18-32 reuses COMP-1's shared timesBetweenSets (RestRules.kt:127): the latest earlier time over the whole workout, no drops, no first set, no gap over 60 min; same exercise -> \"since set <n>\", else \"since the last set of <exercise name>\""
+        - "Worked out when shown (LogWorkoutScreen.kt:484); nothing new is stored, and the DTO and store are not touched by the diff"
+    - id: CP-006/BR-5
+      verdict: met
+      evidence: ["RestRules.kt:133-141 (rule kept in the shared module, not re-implemented in the app)", "TimeBetweenSets.kt:21"]
+    - id: "ARCH-006 §3.2"
+      verdict: met
+      evidence: ["TimeBetweenSets.kt:10 (m:ss, 3600 s -> 60:00), TimeBetweenSets.kt:25-27; TimeBetweenSetsTest.formats sixty minutes"]
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetTimeScreens.kt:117-129 (harness fix 4caee061)"
+      text: "The helper now ignores time labels with empty bounds. performScrollTo brings the set's reps field into view, but not the line above it. If a set is ever scrolled upward to the top edge, the line above it is clipped, so it gets empty bounds and is dropped. assertNoTimeBetweenSets would then pass when a time is in fact drawn. No current case hits this: every saved workout opens at its top, so a scroll only goes downward. The change asserts nothing new and loosens no case data. The harness fix also makes this review human (scope.yaml acceptance_support)."
+      suggestion: "Scroll the time line into view as well, or keep partly visible labels and drop only fully clipped ones. A later harness fix can do this; the human reviewer should confirm it."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TimeBetweenSets.kt:24-27, RestRules.kt:140"
+      text: "When one exercise appears twice in a workout, the shared rule matches on exerciseId. A first set of the second entry would then read \"since set <n>\" instead of \"since the last set of <exercise name>\", and the name lookup uses the first entry. CP-006 and D-7 do not say whether the same exercise can appear twice, so this is not a finding against the task."
+      suggestion: "If this can happen, raise it with the Architecture or the Change proposal."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Decided by standing answer: SA-7 (time line in the small 14 sp style, textSecondary)"
+      text: "The line's style is drawn on the screen, but the packet's UXD-006 §3 and the theme give no style for it. Using an existing theme role with no new values fits SA-7's 'layout detail'. The human can overrule it against the UXD mockup 'Saved workout, time between sets'."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Definition of done: the pull-request pipeline is green"
+      text: "The pipeline is still running on 431f178, so this record counts only if it passes. I checked FLC-121's 90 s Mocha limit, the reason TC-7.1.1 had timed out. It comes in through the merge of epic/BRF-006 and is not in this task's diff (git diff origin/epic/BRF-006...HEAD touches no tests/acceptance/build.gradle.kts). Commit 8d5ff7fa is fully reverted by 65d3da25. finishAllSets in LogWorkoutScreen.kt:189-206 is base code."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -61,8 +61,11 @@ suspend fun ComposeUiTest.startApp(cognito: FakeCognitoClient): FitnessApiClient
             baseUrl = "https://api.example.com",
             tokenProvider = AccessTokenProvider { "fake-access-token" },
             engine =
-            MockEngine {
-                respond("[]", headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+            MockEngine { request ->
+                respond(
+                    otherAnswer(request.method, request.url.encodedPath),
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
             },
         )
     setAppContent(cognito, apiClient)

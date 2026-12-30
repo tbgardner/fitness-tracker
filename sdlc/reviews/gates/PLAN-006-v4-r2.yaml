@@ -1,0 +1,43 @@
+id: GATE-PLAN-006-v4-r2
+type: gate
+artifact: PLAN-006
+version: 4
+part: null
+round: 2
+date: 2026-12-29
+stands_in_for: tech_lead
+agent: gate-reviewer@current (Claude Code / claude-opus-5-5)
+author: planning (sdlc/agents/planning.md), Claude Sonnet 5.5
+outcome: approve
+summary: 'PLAN-006 v4 is a revision from TASK-16''s Q-TASK-16-1. The diff from v3 (14b2b6c4..f7372560) changes only the header,
+  TASK-23''s description, one new definition_of_done item for TASK-23, the changelog entry, and the regenerated view. TASK-23
+  already owns TC-2.8.2 and holds COMP-2 and COMP-3, which own app/src/commonMain/** with LogWorkoutScreen.kt in it. The code
+  claim holds: LogWorkoutScreen.kt:446-463 sets onRemoveSet and onRemove to null when existing == null. The behaviour is in
+  the parents: CP-006''s US-2 edge case "Removing the set that started the rest: the rest goes on, and Skip ends it" (a current
+  workout is new by CP-006''s glossary and BR-1), TC-2.8.2, UXD-006 §5 and ARCH-006 D-1 "Place". There is no new screen text,
+  no new dependency, and no change to coverage, numbering, cost or any human-review component. TASK-23 is not merged. Round
+  1''s G-1 is resolved. Approve.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TASK-23 / context
+  text: The description now names ARCH-005 D-2 (the drop rule for removals) and the CP-006 US-2 edge case about removing the
+    set that started the rest. Context lists CP-006/US-3, UXD-006 §5 and ARCH-006 D-1, but not CP-006/US-2 or ARCH-005 D-2.
+    The coding agent can still work from the description and from UXD-006 §5, which covers the removed set.
+  fix: Next time the Plan is revised, add CP-006/US-2 and ARCH-005 §4 D-2 (in a form build_context.py resolves) to TASK-23's
+    context.
+- id: G-2
+  severity: note
+  where: packet / earlier gate rounds
+  text: The packet points to .sdlc/gates/PLAN-006-v4-r1.yaml for round 1, but that file is not in this worktree. Round 1's
+    finding is taken from the merged change request's commit message ("name ARCH-005 D-2 as the drop rule in TASK-23 and the
+    changelog (gate G-1)").
+  fix: None in the artifact. The orchestrator may want to check where round records are kept for the next gate.
+earlier_findings:
+- id: GATE-PLAN-006-v4-r1/G-1
+  resolved: true
+  evidence: As given in commit f7372560's message (the r1 record could not be read). TASK-23's description now says "the drop
+    rule for removals (ARCH-005 D-2)", and the v4 changelog entry says "ARCH-005 D-2 drop rule". ARCH-006 is a delta on ARCH-005
+    (ARCH-006 §1), so ARCH-005 D-2 still applies.
+needs_human: null

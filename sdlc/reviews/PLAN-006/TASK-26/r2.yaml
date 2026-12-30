@@ -1,0 +1,127 @@
+id: REV-TASK-26-r2
+type: review
+task: PLAN-006/TASK-26
+change_request: "pull request #1072"
+commit: "ecc330c636c48e8f82e99d3b4b29e1f8443ed59e"
+round: 2
+date: 2026-12-28
+packet: "ab8accfeff8c44b1abf1c0ee030ba290e99c5004dfbb22d110da7d1d6d3c1779"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_1_1 Rest over replaces the countdown and only that part flashes, a phone vibrates once, no rest alert is shown`"
+        - "rest/RestOverUiTest.kt:108-109: the countdown is gone and Rest over is shown"
+        - "rest/RestOverUiTest.kt:115-118: the flash stays within its limits; the rest of the screen is checked with a 12x12 grid of the root outside the row in every frame (support/RestEndScreens.kt:109-121, 155-160), plus the set 2 weight field (F-2 resolved)"
+        - "rest/RestOverUiTest.kt:121-123: vibrated once, no rest alert scheduled or shown (assertRestAlertGone), no request since the mark. ARCH-006 v3 D-1 (ARCH-006.md:113) now has the alert cancelled at zero on screen (F-3 resolved)"
+        - "'No sound is played' can't be asserted at ui level (F-5, note from round 1)"
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_1_2 the rest ends while the user types in the reps field of set 2 and the cursor and what they typed stay`"
+        - "rest/RestOverUiTest.kt:144: hasCursor(squat.reps(2)) is asserted after waitForRestOver and before typeMore. A lost cursor now fails before performTextInput can focus the field again (F-1 resolved)"
+        - "rest/RestOverUiTest.kt:148-149: the cursor stayed and the field holds 12 reps"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_2_1 Rest over on Calendar|PRs|Profile flashes and choosing it opens the workout` (rest/RestOverUiTest.kt:154-195); unchanged since round 1"
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_3_1 on a device set to reduce motion nothing flashes, Rest over is shown and a phone vibrates once` (rest/RestOverUiTest.kt:199-217); unchanged"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_4_1 a screen reader is given nothing while the rest counts down and Rest over once at the end`"
+        - "rest/RestOverUiTest.kt:224-227: only live regions with a time or 'Rest' count, so another live region on the screen can't make the test fail (F-7 taken up)"
+        - "rest/RestOverUiTest.kt:236-251: nothing at 0:03/0:02/0:01, the time is read by moving to the row, one assertive 'Rest over', still one 5 s later"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "RestOverUiTest `tst_006_tc_4_5_1 finishing set 2 with 5 x 105 takes Rest over away and shows a rest of 3-00` (rest/RestOverUiTest.kt:256-275); unchanged"
+    - id: TC-5.1.3
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_1_3 a rest of 1-00 that ends with the workout on screen shows Rest over in the app and no rest alert on the phone` (rest/RestAlertUiTest.kt:101-120)"
+        - "Nothing is scheduled or shown after zero. This matches ARCH-006 v3 D-1 (ARCH-006.md:113), which TASK-29 builds (F-3 resolved)"
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_2_2 a rest alert that was not tapped is gone when the user opens the app from its icon` (rest/RestAlertUiTest.kt:125-143)"
+        - "RestAlertUiTest `tst_006_tc_5_2_2 a rest alert that was not tapped is gone when the user starts the next rest by finishing a set` (rest/RestAlertUiTest.kt:145-167)"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_3_1 turning the rest timer on in a new workout ...` and `... opening a new workout in which the rest timer is already on ...` (rest/RestAlertUiTest.kt:171-205)"
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_3_2 with the rest timer off the app and the phone ask nothing about notifications` (rest/RestAlertUiTest.kt:207-235). It now asserts only what the case states (F-4 resolved)"
+    - id: TC-5.3.3
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_3_3 after the answer allowed ...` and `... refused ...` (rest/RestAlertUiTest.kt:237-269)"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_4_1 with notifications refused a line says no alert while closed, the countdown runs and Rest over flashes` (rest/RestAlertUiTest.kt:273-306)"
+    - id: TC-5.4.2
+      verdict: proven
+      evidence:
+        - "RestAlertUiTest `tst_006_tc_5_4_2 the line is gone when the user allows notifications in the phone's settings and returns to the app` (rest/RestAlertUiTest.kt:308-327)"
+  architecture_conformance:
+    - id: ARCH-006 §3.2
+      verdict: met
+      evidence:
+        - "support/RestEndScreens.kt:37-47 copies the §3.2 texts word for word; RestRowTexts.RESTART = 'Restart' (support/RestRowScreens.kt:44)"
+    - id: D-3
+      verdict: met
+      evidence:
+        - "RestAlertUiTest `tst_006 the line for alerts that may be late is shown when the phone may show them late, and goes with the permission` (rest/RestAlertUiTest.kt:331-360)"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "The TC-5.3.x tests ask only when the timer is turned on or a new workout opens with it on; the state is read again on return (rest/RestAlertUiTest.kt:91-97)"
+  findings:
+    - id: F-8
+      severity: minor
+      about: "support/RestEndScreens.kt:74-82, 109-121, 155-160"
+      text: "rowAround walks up the merged semantics tree to the first ancestor that holds 'Restart'. Suppose the row has no semantics node of its own. Then that ancestor can be the card or the screen's container, because the root always holds 'Restart'. All or most grid points then count as in the row and are set to 0, so assertRestOfScreenStill would pass without checking anything. Nothing in the test shows that enough points lie outside the row."
+      suggestion: "Assert that, say, at least half of the 144 points are outside the row in every frame. Or fail when rowAround reaches the root."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "support/RestEndScreens.kt:157"
+      text: "A point is also skipped when its colour is fully transparent (ARGB 0), because 0 marks 'in the row'. A captured root is opaque, so this has no effect in practice."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3
+  - F-4
+  - F-7

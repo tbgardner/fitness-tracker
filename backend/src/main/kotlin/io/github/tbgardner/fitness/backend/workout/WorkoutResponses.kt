@@ -29,19 +29,24 @@ class VisibleExercises(catalogue: Catalogue, private val exercises: ExerciseStor
 }
 
 /** The schema `Workout`: each exercise with the name and main muscle group it has now ([exercises], by id). */
-internal fun workoutResponse(status: Int, workout: Workout, exercises: Map<String, Exercise>): ApiResponse = jsonResponse(
+internal fun workoutResponse(
+    status: Int,
+    workout: Workout,
+    exercises: Map<String, Exercise>,
+    setTimes: SetTimes = emptyList(),
+): ApiResponse = jsonResponse(
     status,
     WorkoutDto.serializer(),
     WorkoutDto(
         id = workout.id,
         performedAt = workout.performedAt,
         localDate = workout.localDate,
-        exercises = workout.exercises.map { logged ->
+        exercises = workout.exercises.mapIndexed { e, logged ->
             val exercise = exercises.getValue(logged.exerciseId)
             WorkoutExerciseDto(
                 logged.exerciseId,
-                logged.sets.map {
-                    SetDto(it.reps, it.weightKg, it.drop)
+                logged.sets.mapIndexed { s, it ->
+                    SetDto(it.reps, it.weightKg, it.drop, setTimes.timeOf(e, s))
                 },
                 exercise.name,
                 exercise.mainMuscleGroup,

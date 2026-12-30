@@ -113,4 +113,26 @@ class ApiModelsTest {
             ApiJson.decodeFromString(SetDto.serializer(), """{"reps":8,"weightKg":82.5,"rpe":8}""")
         }
     }
+
+    @Test
+    fun theClientJsonSkipsUnknownPropertiesAndTheStrictOneRefusesThem() {
+        val json = """{"reps":8,"weightKg":82.5,"rpe":8}"""
+        assertEquals(SetDto(reps = 8, weightKg = 82.5), ApiClientJson.decodeFromString(SetDto.serializer(), json))
+        assertFailsWith<SerializationException> { ApiJson.decodeFromString(SetDto.serializer(), json) }
+    }
+
+    @Test
+    fun aSetWithoutASetTimeIsWrittenWithoutFinishedAt() {
+        assertEquals("""{"reps":8,"weightKg":82.5}""", ApiJson.encodeToString(SetDto.serializer(), SetDto(reps = 8, weightKg = 82.5)))
+        assertEquals("""{"reps":8,"weightKg":82.5}""", ApiClientJson.encodeToString(SetDto.serializer(), SetDto(reps = 8, weightKg = 82.5)))
+    }
+
+    @Test
+    fun aSetTimeIsWrittenInUtcAndWholeSeconds() {
+        val set = SetDto(reps = 8, weightKg = 82.5, finishedAt = kotlin.time.Instant.parse("2026-12-28T18:03:20Z"))
+        assertEquals(
+            """{"reps":8,"weightKg":82.5,"finishedAt":"2026-12-28T18:03:20Z"}""",
+            ApiJson.encodeToString(SetDto.serializer(), set),
+        )
+    }
 }

@@ -1,0 +1,125 @@
+id: REV-TASK-23-r1
+type: review
+task: PLAN-006/TASK-23
+change_request: "pull request #1122"
+commit: "9c271d609d2df287daf057c4581837c62a0ff5ea"
+round: 1
+date: 2026-12-29
+packet: "2be44bebcae22c62d08dcc1bfa1b4ca49a2dd785dd19483ad4b441e8bbb13b0d"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-2.AC-8
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:470-480 (onRemoveSet/onRemove no longer null for a new workout; setRemoved keeps the rest)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:196-201 (only a set above the rest moves its number; the rest goes on)"
+        - "RestStartsByItselfUiTest.tst_006_tc_2_8_2 removing set 2 leaves the rest running and Skip ends it"
+    - id: CP-006/US-3.AC-2
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:185-190 (skip: no rest, persisted, alert cancelled)"
+        - "RestRow.kt RestRow: Skip button calls keeper.skip()"
+        - "RunningRestUiTest.tst_006_tc_3_2_1 skip ends the rest with 1-20 left at once, with no flash, no Rest over and no rest alert"
+    - id: CP-006/US-3.AC-3
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:178-183 (restart with restTimeOf(exerciseId) of now)"
+        - "RestRow.kt: Restart in the running row and in RestOverRow"
+        - "RunningRestUiTest.tst_006_tc_3_3_1 restart with 1-20 left starts a rest of 3-00 / restart when the rest is over starts a rest of 3-00"
+    - id: CP-006/US-3.AC-4
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:162-167 add -> shared/.../rest/RestRules.kt:70-82 (canAdd, addToRest move endsAt only)"
+        - "RestRow.kt: +15 enabled = canAdd(rest, now); disabled() semantics"
+        - "RunningRestUiTest.tst_006_tc_3_4_1, tst_006_tc_3_4_2, tc_3_4_3 (both rows)"
+    - id: CP-006/US-3.AC-5
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:169-176 takeOff -> RestRules.kt:85-88 (<= 15 s left gives null, then skip())"
+        - "RunningRestUiTest.tst_006_tc_3_5_1 minus 15 s with 0-10 left ends the rest as skip does"
+    - id: CP-006/US-3.AC-6
+      verdict: met
+      evidence:
+        - "RestRow.kt RestRow: left == 0 draws RestOverRow; time is always endsAt - now (rememberNow)"
+        - "RunningRestUiTest.tst_006_tc_3_6_1 (1 minute: 1:30; 3 minutes: Rest over)"
+        - "RestComeBackE2eTest.tst_006_tc_3_6_2 (web) and RestComeBackBlackboxE2eTest (Android), post-deployment job"
+    - id: CP-006/US-5.AC-5
+      verdict: met
+      evidence:
+        - "RestRow.kt rememberNow: no background counter, the end moment minus now"
+        - "RestComeBackE2eTest.tst_006_tc_5_5_1 (both rows), :acceptance:e2eBrowserTest in .github/workflows/deploy.yml:410"
+  test_cases:
+    - { id: TC-2.8.2, verdict: proven, evidence: ["tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestStartsByItselfUiTest.kt:373 tst_006_tc_2_8_2 removing set 2 leaves the rest running and Skip ends it (1:20, set 2, Skip)"] }
+    - { id: TC-3.2.1, verdict: proven, evidence: ["RunningRestUiTest.kt:168 tst_006_tc_3_2_1 (1:20 left, Skip, rest gone over 8 steps, no alert)"] }
+    - { id: TC-3.3.1, verdict: proven, evidence: ["RunningRestUiTest.kt:209 and :212 tst_006_tc_3_3_1 (both examples: running with 1:20 left, over)"] }
+    - { id: TC-3.4.1, verdict: proven, evidence: ["RunningRestUiTest.kt:217 tst_006_tc_3_4_1 (1:35, next rest 3:00, rest time still 3:00)"] }
+    - { id: TC-3.4.2, verdict: proven, evidence: ["RunningRestUiTest.kt:236 tst_006_tc_3_4_2 (1:20 -> 1:05)"] }
+    - { id: TC-3.4.3, verdict: proven, evidence: ["RunningRestUiTest.kt:271 tc_3_4_3 enabled with 9-45 left and gives 10-00", "RunningRestUiTest.kt:276 tc_3_4_3 disabled with 9-46 left", "RestRules.kt:70 canAdd: 586+15 > 600, 585+15 <= 600"] }
+    - { id: TC-3.5.1, verdict: proven, evidence: ["RunningRestUiTest.kt:281 tst_006_tc_3_5_1 (0:10 left, -15, no flash, Rest over or alert)"] }
+    - { id: TC-3.6.1, verdict: proven, evidence: ["RunningRestUiTest.kt:326 and :330 tst_006_tc_3_6_1 (both examples)"] }
+    - { id: TC-3.6.2, verdict: proven, evidence: ["tests/acceptance/src/e2eBrowser/.../RestComeBackE2eTest.kt tst_006_tc_3_6_2 (web row)", "tests/acceptance/src/e2eAndroidBlackbox/.../RestComeBackBlackboxE2eTest.kt (Android row); post-deployment job"] }
+    - { id: TC-5.5.1, verdict: proven, evidence: ["RestComeBackE2eTest.kt tst_006_tc_5_5_1 (1:00 -> 0:40 ± 3; 0:15 -> Rest over; no permission request or notification); post-deployment job"] }
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "+15/-15 move only the end moment and change no rest time: RestRules.kt:76-88, RestKeeperRestTest 'plus 15 moves the end moment and the alert, and changes no rest time'"
+        - "-15 with 15 s or less skips: RestRules.kt:85-86; +15 disabled above 10:00: RestRules.kt:70"
+        - "Restart uses the exercise's rest time of now: RestKeeper.kt:178-183"
+        - "Persisted at every change: RestKeeper.kt replace()/skip()/setRemoved() call persist(); alert moved or cancelled with it"
+        - "Place: number goes down when a set above is removed: RestKeeper.kt:196-201, RestKeeperRestTest 'removing a set above the rest moves it up...'"
+        - "Over at open shown as over without a flash: RestRow.kt left == 0 -> RestOverRow (no flash yet, as the task says)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done: No text of the row is cut at 360 dp with \"10:00\""
+      text: "This item has no evidence, and the change request leaves it unchecked. At 360 dp the time box gets the card width less 12 + 8 dp padding, 4 x 48 dp buttons and 4 x 6 dp gaps (RestRow.kt Row). That is about 92 to 108 dp, depending on the screen's side padding, for \"10:00\" in Barlow Condensed 700 at 40 sp. The text is maxLines = 1 and softWrap = false, so if it doesn't fit it is clipped silently. Nothing in the diff or in TC-3.1.1 checks that it fits."
+      suggestion: "Add proof inside the task's paths. For example, a compose test in app/src/commonTest that lays out RestRow with a 10:00 rest inside a Card at 360 dp and asserts that the time's TextLayoutResult has no visual overflow (and that \"Rest over\" fits too). Or attach a 360 dp screenshot from the harness to the change request."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "RestRow.kt acrossCard()"
+      text: "The row is measured 32 dp wider and placed 16 dp to the left, so it draws over the card's 1 dp border and its rounded corners at the sides. The Card doesn't clip, so this works. Whether it looks as UXD-006 means (\"over the full width of the card\") is a visual check."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "LogWorkoutScreen.kt onRemove / UXD-006 §5"
+      text: "Now that a new workout can remove an exercise, removing the exercise of the running rest leaves the rest and its alert running with no row shown. UXD-006 §5 says the bar stands in. The bar is not part of this task, so this is expected until the bar's task lands."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fix: tests/acceptance/src/ui/.../support/RestTimeScreens.kt"
+      text: "The file is under acceptance_support (sdlc/scope.yaml:73-74). It only scrolls to the rest time before tapping it (scrollToAndClick, WorkoutScreens.kt:273). The assertion and the case data are unchanged, and no case gets easier to pass. scope.yaml notes that a harness fix makes the review human: the orchestrator should apply that."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "RunningRestUiTest.kt:271, :276"
+      text: "The TC-3.4.3 tests are named tc_3_4_3 without the tst_006 prefix that the other cases in the file carry. This is an existing acceptance test owned by the test agent, outside this task."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

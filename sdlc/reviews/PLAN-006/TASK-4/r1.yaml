@@ -1,0 +1,99 @@
+id: REV-TASK-4-r1
+type: review
+task: PLAN-006/TASK-4
+change_request: "pull request #1005"
+commit: "9c0746763c0e8167de829d22bdcc5a07ada15687"
+round: 1
+date: 2026-12-28
+packet: "02374940a2c9e960fd387067da2ba433442623863dac34ee392fa50ae270d9b5"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending           # reviewer ran :shared:jvmTest locally at 9c07467: pass, koverVerifyJvm included
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending           # by reading: the diff adds only shared/src/**/shared/rest (COMP-1); no acceptance tests touched
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: CP-006/BR-1
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/rest/RestRules.kt:30 isCurrent: performedAt >= now - 12h"
+        - "RestRules.kt:101-108 keepSetTimes drops every set time when one lies more than 12h from the date"
+        - "RestRulesTest.isCurrent_limits (12:00:00 in, 12:00:01 and 12:00:00.001 out); RestRulesTest.keepSetTimes_twelveHoursBothWays (±12h kept, +12h01s and −12h01s drop all)"
+    - id: CP-006/BR-2
+      verdict: met
+      evidence:
+        - "RestRules.kt:65-66 startRest returns a single new Rest that replaces the earlier one; one Rest value per store (the store comes in a later task)"
+        - "RestRulesTest.start_setsEndMomentAndReplacesNothingElse"
+    - id: CP-006/BR-3
+      verdict: met
+      evidence:
+        - "RestRules.kt:37-38 stepRestTime coerceIn(15, 600), steps of 15"
+        - "RestRulesTest.step_limits (15 down → 15, 600 up → 600, 585 up → 600, 600 down → 585)"
+    - id: CP-006/BR-4
+      verdict: met
+      evidence:
+        - "RestRules.kt:33-34 restTimeOf: own ?: predefined ?: 60"
+        - "RestRulesTest.restTimeOf_ownThenPredefinedThenSixty"
+    - id: CP-006/BR-5
+      verdict: met
+      evidence:
+        - "RestRules.kt:128-142 timesBetweenSets: the latest strictly earlier set time across all exercises; null for a set without a time, a drop, no earlier set, gap > 3600 s"
+        - "RestRulesTest.timesBetweenSets_gapOfSixtyMinutes (3600 shown, 3601 not), timesBetweenSets_dropAndMissingTimes, timesBetweenSets_alternatingExercises, timesBetweenSets_sameExercise, timesBetweenSets_noEarlierSetTimeIsFirstSet"
+    - id: D-1
+      verdict: met
+      evidence:
+        - "RestRules.kt:44-52 Rest holds workoutId, exerciseId, exerciseName, setNumber, startedAt, endsAt, lengthSeconds; no counter"
+        - "RestRules.kt:55-63 remainingSeconds rounds up and never goes below 0; isOver when it is 0"
+        - "RestRules.kt:69 canAdd: left + 15 <= 600; RestRules.kt:75-81 addToRest moves endsAt +15, no rest time changed"
+        - "RestRules.kt:84-87 takeOffRest: null (skip) with <= 15 s left, else endsAt −15"
+        - "RestRules.kt:90-91 restartRest uses the rest time passed in for now; RestRules.kt:95 skipRest gives null"
+        - "RestRulesTest.remaining_roundsUp, add_disabledWhenMoreThanTenMinutesWouldBeLeft (9:45 enabled, 9:46 disabled), takeOff_skipsAtFifteenSecondsOrLess, restart_usesTheRestTimeOfNow, skip_givesNone"
+    - id: D-6
+      verdict: met
+      evidence:
+        - "RestRules.kt:21 DEFAULT_REST_SECONDS = 60 is the app's built-in value for an id with no value; RestRules.kt:33-34"
+    - id: D-7
+      verdict: met
+      evidence:
+        - "RestRules.kt:101-108 one function for the 12-hour rule on WorkoutInputDto, in COMP-1 for the app and the backend to share"
+        - "RestRules.kt:119 SinceSet.sameExercise tells 'since set <n>' from 'since the last set of <exercise name>'; the first set of a later exercise gets the time since the earlier exercise, as UXD-006 §'Saved workout' and CP-006/US-7.AC-4 describe"
+        - "RestRulesTest.timesBetweenSets_alternatingExercises"
+  findings:
+    - id: F-1
+      severity: note
+      about: "RestRules.kt:30 isCurrent"
+      text: "isCurrent returns true for a workout dated in the future, and it does not check 'new, not saved'. ARCH-006 §3.1 defines it only as 'at most 12 hours before now', so the callers in COMP-2/COMP-3 must check the saved state themselves. This is consistent with the source and is not a defect."
+      suggestion: "The rest keeper task should pass only new workouts to it."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "RestRules.kt:75-81 addToRest lengthSeconds"
+      text: "Raising lengthSeconds when '+15' leaves more than the line's length is the author's SA-7 choice. It is visible only as the line's fill, and D-1 leaves this open. It is a fair reading."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "shared/build.gradle.kts kover includes"
+      text: "RestRules is not in the 100% coverage filter of :shared:koverVerifyJvm. The DoD does not ask for that. The tests reach every branch I read, apart from a set time tied with another (strictly earlier only)."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

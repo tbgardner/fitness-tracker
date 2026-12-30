@@ -1,0 +1,131 @@
+id: REV-TASK-19-r1
+type: review
+task: PLAN-006/TASK-19
+change_request: "pull request #1052"
+commit: "7ffc6416d527916e61270b6eff277179f5cc7e07"
+round: 1
+date: 2026-12-28
+packet: "7a4531ecce56eb2c7bac4ea56abad44b2b8e463a1f789896922eee6b328f7c7d"
+agents:
+  author: "coder@7 (Claude Agent SDK / not stated)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:113 (off without a copy or a pending change)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:393-395 (the switch in a new workout)"
+        - "RestTimerSwitchUiTest.tst_006_tc_1_1_1 a user who never turned the rest timer on sees it off, can turn it on, and no rest starts"
+    - id: CP-006/US-1.AC-2
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:137 setTimer (written to the copy and the store, then sent with changedAt); RestKeeper.kt:122 load and :151 opened read getRestSettings"
+        - "RestTimerSwitchUiTest tst_006_tc_1_2_1 (both examples), tst_006_tc_1_2_2, tst_006_tc_1_2_3"
+    - id: CP-006/US-1.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:152 (no keeper for a saved workout), :156-157 (isCurrent from shared/rest RestRules.kt:30), :394 and :421 (the card only when offered)"
+        - "RestTimerSwitchUiTest tst_006_tc_1_3_2 (06-00 offered, 05-59 not offered)"
+    - id: CP-006/US-6.AC-6
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:225-245 (retries after 5 s, doubling to 5 min), :262-282 (no error shown; 404/422 drop, other failures keep)"
+        - "RestTimeOfEachExerciseUiTest.tst_006_tc_6_6_2 the rest timer turned on without a connection is on at once and is kept when it is back"
+        - "RestKeeperTest: with no connection a change is sent again after 5 seconds, doubling to 5 minutes"
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "RestTimerSwitchUiTest.tst_006_tc_1_1_1 ...: acceptance ui level; Back Squat, 5 × 100, weight left; asserts off, can turn on, no rest row and no alert. The test is unchanged by this diff"
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "RestTimerSwitchUiTest tst_006_tc_1_2_1 same phone / web app, same account: one test per example row; asserts on in the next new workout"
+    - id: TC-1.2.2
+      verdict: proven
+      evidence:
+        - "RestTimerSwitchUiTest.tst_006_tc_1_2_2 a rest timer turned off in the web app is off in the next new workout on the phone"
+    - id: TC-1.2.3
+      verdict: proven
+      evidence:
+        - "RestTimerSwitchUiTest.tst_006_tc_1_2_3 ...: asserts no \"Continue workout\" button and the timer on in the next workout. The toggle at LogWorkoutScreen.kt:395 does not call the draft's changed()"
+    - id: TC-1.3.2
+      verdict: proven
+      evidence:
+        - "RestTimerSwitchUiTest tst_006_tc_1_3_2 ... 06-00, 12 hours are allowed / ... 05-59: names renamed by FLC-100; data 2026-12-28 06:00 and 05:59, now 18:00"
+    - id: TC-6.6.2
+      verdict: proven
+      evidence:
+        - "RestTimeOfEachExerciseUiTest.tst_006_tc_6_6_2 ...: no connection, on at once, no error, and the account has it on once the connection is back"
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:113-116 (the copy with pending over it), :137-141 (changedAt from the clock), :225-245 (5 s doubling to 5 min; at once on load/opened/returned), :281 (404/422 drop, others keep), :202-222 (reads at start, on open, on return after 15 min; an answer never replaces pending), :164-172 (Log out clears pending too)"
+        - "App.kt:196-200 (keeper per signed-in session; returned on resume)"
+        - "SignedInShell.kt:115,128 (cleared at account deletion and Log out)"
+        - "RestKeeperTest (11 tests on a set clock)"
+    - id: CP-006/BR-1
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:152 (new workouts only), :157 (shared isCurrent; the rule is not re-implemented)"
+    - id: "ARCH-006 §3.1 rest keeper"
+      verdict: met
+      evidence:
+        - "app/rest/RestKeeper.kt in common code; App.kt:196 next to the WorkoutKeeper; LocalRestKeeper provided above SignedInShell"
+    - id: "ARCH-006 §3.2 Switch"
+      verdict: met
+      evidence:
+        - "ScreenLabels.kt REST_TIMER = \"Rest timer\"; RestTimerCard.kt Role.Switch with toggleableState"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:156-157"
+      text: "restOffered is a remembered state that composition writes after reading it (a backwards write). It settles after one extra recomposition and causes no defect, but it is fragile."
+      suggestion: "Derive it with derivedStateOf or remember(draft.dateTime), keeping the last value while the text is not a date and time."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:240-243"
+      text: "The wait doubles after any wake, including an at-once send from opened(), returned() or a new change. Retries then back off faster than one wait per failed attempt. This is still inside D-5's wording."
+      suggestion: "Optionally reset or keep the wait when the wake did not come from the timer."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Q-TASK-19-1 (lazy write of the copy)"
+      text: "A copy that only mirrors an answer reaches the store at ON_PAUSE or close(); changes are written at once. If a platform never sends ON_PAUSE (for example a web tab that is closed), the next start has no copy and shows off until the answer comes. D-5 allows this, and nothing pending is lost. This is a design choice for the human to confirm, as listed."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/ExercisePickerFlowTest.kt:280-282 (Q-TASK-19-2)"
+      text: "An existing app test's fake server now answers /rest-settings apart from the exercise list. Its assertions are unchanged. The DoD item about unchanged ui tests is read as the acceptance ui level, which this diff does not touch."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "SA-1"
+      text: "The SA-1 entry is right but not needed: \"Rest timer\" is already given by ARCH-006 §3.2."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

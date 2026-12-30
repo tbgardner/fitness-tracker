@@ -235,11 +235,16 @@ val generateKarmaConfig by tasks.registering {
             |// It never reaches the terminal, so the browser's console output stays out of the public CI log (DES-001 §9).
             |config.client = config.client || {};
             |config.client.captureConsole = true;
-            |// Each ui test gets 10 s instead of Mocha's 2 s default: TC-4.10.1's Given adds 40 exercises through the screen (FLC-010).
-            |config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 10000 });
+            |// Each ui test gets 90 s instead of Mocha's 2 s default: TC-4.10.1's Given adds 40 exercises through the screen (FLC-010),
+            |// TC-2.6.1 (230 s of test clock) and TC-2.8.3 (50 sets) of TST-006 take 6 to 9 s on a fast machine (FLC-102), and TC-7.1.1 of
+            |// TST-006 moves the test clock by 6 min 50 s, and the clock draws every frame (FLC-121).
+            |config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 90000 });
             |// Karma drops a browser that doesn't answer its ping. The tests that enter 40 to 50 sets keep the page busy for about 5 s
             |// on the pipeline's machines, which is Karma's default limit, so the browser gets 60 s to answer.
             |config.pingTimeout = 60000;
+            |// Karma also drops a browser that reports nothing for 30 s, its default. A ui test reports only when it ends, and TC-7.1.1 of
+            |// TST-006 keeps the page busy for about 17 s on a fast machine, longer on the pipeline's, so the limit is 120 s (FLC-101).
+            |config.browserNoActivityTimeout = 120000;
             |config.browserConsoleLogOptions = { terminal: false };
             |
             """.trimMargin(),

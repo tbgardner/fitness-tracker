@@ -1,0 +1,82 @@
+id: REV-TASK-32-r2
+type: review
+task: PLAN-006/TASK-32
+change_request: "pull request #1154"
+commit: "b988b5f02ed7e94e21bf4246a9b60d7f53224ee3"
+round: 2
+date: 2026-12-30
+packet: "3b3bdff6bc14c90f1578aacd1570292db18a07391a3e5f7264eedcb50f3c8d26"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-sonnet-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/rest/IosRestAlert.kt:50-56: schedule adds a request titled \"Rest over\". Its body is the exercise name and its identifier is REST_ALERT_IDENTIFIER"
+        - "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/rest/SystemNotificationCenter.kt:49-62: a local UNTimeIntervalNotificationTrigger with UNNotificationSound.defaultSound and the default interruption level. It needs no connection, and the phone's settings decide sound and vibration"
+        - "IosRestAlertTest.scheduleReplacesTheAlertBefore: title \"Rest over\", body the exercise name, 60.0 s"
+        - "Pipeline: .github/workflows/pr-pipeline.yml:286-288, job `ios`, step \"Unit tests (app rest alert on the iOS simulator)\", added by FLC-123 and merged into this branch in b988b5f0"
+  test_cases: []
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "One fixed identifier that replaces the request before: IosRestAlert.kt:32 and :53; IosRestAlertTest.scheduleReplacesTheAlertBefore"
+        - "The standard sound and the normal level: SystemNotificationCenter.kt:53-55"
+        - "The question asks for sound and alert only: SystemNotificationCenter.kt:42-46"
+        - "The delegate is set when the app starts: iosApp/iosApp/FitnessApp.swift (didFinishLaunching calls installRestAlertDelegate) and RestAlertHost.kt:21-23. The delegate is held strongly (RestAlertHost.kt:19)"
+        - "It shows nothing while the app is on screen: RestAlertHost.kt:27-31, with presentationOptions() = 0u at IosRestAlert.kt:81; IosRestAlertTest.theDelegateShowsNothingWhileTheAppIsOnScreen"
+        - "A tap reaches the workout, also at a cold start: RestAlertHost.kt:33-41 calls RestAlertTapHandler.onTap, which sets OpenWorkoutRequest. The request stays pending until the shell takes it. Test: IosRestAlertTest.aTapOnTheRestAlertOpensTheWorkoutAlsoWhenItStartedTheApp"
+        - "Stale alerts: schedule and cancel remove a shown alert (IosRestAlert.kt:55, :58-61); IosRestAlertTest.cancelRemovesAPendingAndAShownAlert and scheduleRemovesAShownAlertOfTheRestBefore"
+        - "No entitlement and no push entry: the diff touches no Info.plist and no .entitlements file"
+    - id: "ARCH-006 §3.1 (Rest alert)"
+      verdict: met
+      evidence:
+        - "state, ask, schedule, cancel, open settings and vibrate are all in IosRestAlert.kt:38-66"
+    - id: "ARCH-006 §9 (Logs)"
+      verdict: met
+      evidence:
+        - "No logging in IosRestAlert.kt, RestAlertHost.kt or SystemNotificationCenter.kt"
+  findings:
+    - id: F-6
+      severity: note
+      about: "Definition of done item 3 (iOS jobs green in a run started by hand)"
+      text: >-
+        The `ios` job runs only on workflow_dispatch (pr-pipeline.yml:268). Its new step is guarded by
+        hashFiles('app/src/**/IosRestAlertTest.kt'), which matches on this branch, so a run started by hand on
+        task/PLAN-006-TASK-32 runs the 10 tests. This item is proven by that run's `ios` job, which the human starts.
+        It is not proven by this review.
+      suggestion: "Start pr-pipeline by hand on task/PLAN-006-TASK-32 and check that the job `Kotlin (iOS)` is green."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Q-TASK-32-2 follow-up"
+      text: >-
+        FLC-123 also fixed ExercisePickerFlowTest, but the `--tests '*IosRestAlertTest'` filter is still in place. The
+        recorded answer allows dropping it so the `ios` job runs all of :app's iOS tests. That is COMP-11's file, and the
+        filter doesn't affect this task.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
