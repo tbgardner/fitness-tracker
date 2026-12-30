@@ -89,7 +89,7 @@ class FakeAccountApi(private val email: String) {
                                 )
                             }
                         }
-                        else -> respond("[]", headers = json)
+                        else -> respond(otherAnswer(request.method, request.url.encodedPath), headers = json)
                     }
                 }
             },

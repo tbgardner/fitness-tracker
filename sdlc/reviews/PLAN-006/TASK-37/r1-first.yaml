@@ -1,0 +1,77 @@
+id: REV-TASK-37-r1
+type: review
+task: PLAN-006/TASK-37
+change_request: "pull request #1097"
+commit: "8fb7be10d30479ed824cb74c42ecb6df3dd47781"
+round: 1
+date: 2026-12-28
+packet: "5161fe49c98adfc4c92656a9a0ac468bb89a13481adaa0d3bcbbdc6afe2ecd1f"
+agents:
+  author: "coder@7"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-8.AC-1
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:38-41 (Training data entry, word for word ARCH-006 §3.2)"
+        - "web/privacy/privacy.html:12 and :24 (version 2026-12-28, later than 2026-12-26)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:36 (PRIVACY_NOTICE_VERSION = 2026-12-28, sent by signUp at :74)"
+        - "TST-006 TC-8.1.1 the notice names the time each set was finished and the rest settings, and is a later version that new accounts accept"
+    - id: CP-006/US-8.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:153-188 (the notice step opens only on PRIVACY_NOTICE_REQUIRED from the server; no version comparison in the app; the diff changes no gate code)"
+        - "tst_006_tc_8_2_1 an account that accepted the notice of 2026-12-26 sees the calendar and is not asked to accept again"
+  test_cases:
+    - id: TC-8.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/privacy-notice-rest-timer.test.ts:15-30: name starts with TST-006 TC-8.1.1, infra level; asserts the exact §3.2 entry (:19), set time and rest settings (:20-21), version later than 2026-12-26 (:25), meta tag equals the Version line (:26), app PRIVACY_NOTICE_VERSION equals the page version (:29). Unchanged by this task"
+    - id: TC-8.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestPrivacyAndDeletionUiTest.kt:61-84: ui level; stored version 2026-12-26 (:65); asserts calendar selected (:73), no privacy-notice request shown (:74-81), version kept (:82). Unchanged by this task; result from the pipeline's UI test job"
+  architecture_conformance:
+    - id: "ARCH-006 §3.2 Privacy notice / Training data"
+      verdict: met
+      evidence: ["web/privacy/privacy.html:38-41"]
+    - id: "ARCH-006 §3.2 Privacy notice / Version"
+      verdict: met
+      evidence: ["web/privacy/privacy.html:12", "web/privacy/privacy.html:24", "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:36"]
+    - id: "ARCH-006 §10 Together with BRF-007"
+      verdict: met
+      evidence: ["web/privacy/privacy.html has no BRF-007 text to keep; the diff changes no other entry"]
+  findings:
+    - id: F-1
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/PrivacyNoticeLinkTest.kt:15"
+      text: "This existing unit test (COMP-2, not an acceptance test) was updated to the new date as the constant's own check. It is inside the task's paths and is no weakening."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "CP-006/US-8 edge case (BRF-007)"
+      text: "Whichever of BRF-006 and BRF-007 reaches production second must keep the other's notice text and take a date later than 2026-12-28. That is left to the BRF-007 change."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

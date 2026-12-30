@@ -1,0 +1,47 @@
+id: GATE-FLC-102-v1-r1
+type: gate
+artifact: FLC-102
+version: 1
+part: null
+round: 1
+date: 2026-12-29
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked the record against the Fast lane rules (conventions §Fast lane 1–7), the template and the Gates table, and
+  its change (git diff origin/epic/BRF-006...HEAD) as the review agent would. Type maintenance fits: one Mocha timeout of
+  the ui test runner, no behaviour, artifact, case, data or assertion change. Every eligibility check holds. The diff touches
+  only tests/acceptance/build.gradle.kts (COMP-11, AI review, not review: human) besides the record, and does exactly what
+  task.change says: timeout 10000 → 30000 and the comment above it replaced by the answer''s text; pingTimeout and browserNoActivityTimeout
+  unchanged. It resolves PLAN-006/Q-TASK-22-1 with the human''s option A. No cost, account, secret, identity or data concern.
+  Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.definition_of_done / origin
+  text: 'The record says plainly that a slow enough machine still exceeds 30 s (measurement 5) and that only the pipeline
+    shows whether 30 s is enough; the definition of done covers that with the after-merge re-run of TASK-22''s commit and
+    forbids raising the limit again. That is the right guard; nothing to change.
+
+    '
+  fix: ''
+- id: G-2
+  severity: note
+  where: tests/acceptance/build.gradle.kts:237
+  text: 'A hanging ui test now costs up to 30 s instead of 10 s of pipeline time. The 60 tests pending on epic/BRF-006 fail
+    on their assertions, not on the timeout (measurement 2: same 60 fail), so pipeline time does not grow in practice and
+    no paid service under Architecture §11.2 is involved.
+
+    '
+  fix: ''
+- id: G-3
+  severity: note
+  where: approvals
+  text: The pm approval line is left out; correct for type maintenance with no new test case (template, Gates table).
+  fix: ''
+earlier_findings: []
+needs_human: null

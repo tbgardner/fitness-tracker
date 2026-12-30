@@ -1,0 +1,95 @@
+id: REV-TASK-35-r1
+type: review
+task: PLAN-006/TASK-35
+change_request: "pull request #1144"
+commit: "431f1783708c1b4366798afd2c456408dad154a4"
+round: 1
+date: 2026-12-30
+packet: "564c051f100fdf4ba65142406643c2a3825d57a11bcc5d549423248ba3ca241d"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-7.AC-1
+      verdict: met
+      evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/TimeBetweenSets.kt:18-33", "LogWorkoutScreen.kt:484 (only when existing != null)", "LogWorkoutScreen.kt:787", "SetTimesUiTest.tst_006_tc_7_1_1", "SetTimesUiTest.tst_006_tc_7_1_3"]
+    - id: CP-006/US-7.AC-2
+      verdict: met
+      evidence: ["TimeBetweenSets.kt:20 + RestRules.kt:136 (no finishedAt gives null)", "TimeBetweenSetsTest.shows nothing without set times", "SetTimesUiTest.tst_006_tc_7_2_1 (both examples)"]
+    - id: CP-006/US-7.AC-3
+      verdict: met
+      evidence: ["WorkoutDraft.kt:186 (a finished set is not stamped again)", "SetTimesUiTest.tst_006_tc_7_3_1", "SetTimesUiTest.tst_006_tc_7_3_2"]
+    - id: CP-006/US-7.AC-4
+      verdict: met
+      evidence: ["TimeBetweenSets.kt:28", "TimeBetweenSetsTest.shows since set n and since the last set of another exercise", "SetTimesUiTest.tst_006_tc_7_4_1"]
+    - id: CP-006/US-7.AC-5
+      verdict: met
+      evidence: ["RestRules.kt:136-139 (drop, gap > 60 min)", "SetTimesUiTest.tst_006_tc_7_5_1 (three examples)"]
+    - id: CP-006/US-7.AC-6
+      verdict: met
+      evidence: ["WorkoutDraft.kt:267 (an opened workout keeps its set times)", "LogWorkoutScreen.kt:162,182 (no rest keeper in an edit, so an added set gets no time)", "SetTimesUiTest.tst_006_tc_7_6_1"]
+  test_cases:
+    - { id: TC-7.1.1, verdict: proven, evidence: ["SetTimesUiTest.`tst_006_tc_7_1_1 ...`: the case's times 18:00:00/18:03:20/18:06:50 via moveClock 200 s and 210 s; asserts set 1 none, set 2 '3:20 since set 1', set 3 '3:30 since set 2'; ui level; pipeline ui job"] }
+    - { id: TC-7.1.3, verdict: proven, evidence: ["SetTimesUiTest.`tst_006_tc_7_1_3 ...`: previous performance on 2026-12-29 and the calendar day view of 2026-12-28, assertNoTimesBetweenSetsOnScreen (helper not changed by this diff)"] }
+    - { id: TC-7.2.1, verdict: proven, evidence: ["SetTimesUiTest.`tst_006_tc_7_2_1 a workout logged with the rest timer off ...`", "SetTimesUiTest.`tst_006_tc_7_2_1 a workout saved before this change ...`: date, exercise, reps, weights, drop, no times"] }
+    - { id: TC-7.3.1, verdict: proven, evidence: ["SetTimesUiTest.`tst_006_tc_7_3_1 ...`: correction at 18:05:00 (moveClock 100 s), new weight 107.5 and '3:20 since set 1'"] }
+    - { id: TC-7.3.2, verdict: proven, evidence: ["SetTimesUiTest.`tst_006_tc_7_3_2 ...`: app closed and opened, Continue workout, saved, '3:20 since set 1'"] }
+    - { id: TC-7.4.1, verdict: proven, evidence: ["SetTimesUiTest.`tst_006_tc_7_4_1 ...`: 18:06:50 then 18:10:00, '3:10 since the last set of Back Squat'"] }
+    - { id: TC-7.5.1, verdict: proven, evidence: ["SetTimesUiTest: three tests tst_006_tc_7_5_1, one per example row (19:15:40, 19:00:41 none; 19:00:40 '60:00 since set 2'); the drop asserted with no time"] }
+    - { id: TC-7.6.1, verdict: proven, evidence: ["SetTimesUiTest.`tst_006_tc_7_6_1 ...`: weight of set 2 changed, set 4 5 × 100 added; sets 2/3 as before, set 4 none"] }
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence: ["TimeBetweenSets.kt:18-33 works out the texts when shown, from the set times; nothing stored", "uses the shared COMP-1 rule timesBetweenSets (shared/.../rest/RestRules.kt:127), not a copy", "LogWorkoutScreen.kt:484 limits it to a saved workout; previous performance and calendar unchanged"]
+    - id: CP-006/BR-5
+      verdict: met
+      evidence: ["RestRules.kt:136-139: latest earlier set time over all exercises; none for a first set, a drop or more than 60 min (LONGEST_GAP); 60:00 exactly shown (RestRulesTest.timesBetweenSets_gapOfSixtyMinutes)"]
+    - id: ARCH-006 §3.2
+      verdict: met
+      evidence: ["TimeBetweenSets.kt:11 m:ss format", "TimeBetweenSets.kt:26,28 '<m:ss> since set <n>' and '<m:ss> since the last set of <exercise name>'"]
+  findings:
+    - id: F-1
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetTimeScreens.kt:117-129 (harness fix 4caee061)"
+      text: "I compared the edited support code with the approved cases and with what it checked before. performScrollTo only brings the set on screen, which is what a user does. The new `!bounds.isEmpty` filter drops only labels that are fully clipped. Before the fix, such a label also failed the `top < setTop` filter or wasn't read at all, because the set's own bounds were empty, so no case now accepts more than it states. No assertion, case data or expected text changed. 98c55537 changes only the failure messages. One small leftover risk: if a set were scrolled up to the top edge, the label above it would be clipped. A negative assertion could then pass without seeing it. That is the same as the old behaviour, and no current case scrolls that way."
+      suggestion: "none needed"
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TimeBetweenSets.kt:25-28"
+      text: "`sameExercise` and the name lookup use exercise ids. If one workout held the same exercise twice as separate entries, a set could read 'since set n' for a set of the other entry. The sources describe no such workout, and the name would be the same anyway."
+      suggestion: "none for this task"
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Decided by standing answer: SA-7, style of the time line"
+      text: "The 14 sp `small` style in `textSecondary` is a layout detail inside COMP-2/COMP-3 that UXD-006 doesn't fix. It matches SA-7. The UX designer may want to confirm it."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Commit history"
+      text: "8d5ff7fa (finish sets on save) was reverted by 65d3da25, and fe5555de (90 s limit) was reverted by e4894f9a. The net diff has neither, as the human approved. The 90 s limit comes in through the merge of epic/BRF-006 (FLC-121, COMP-11, its own change). Security: no tokens, no queries, no stored data changed, no paid service."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

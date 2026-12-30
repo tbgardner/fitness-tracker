@@ -1,0 +1,117 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-006/TASK-17
+change_request: "pull request #1046"
+commit: "ec7268a6f77cd4846f84c788d2783a3b51c7935b"
+round: 1
+date: 2026-12-28
+packet: "944debb93fdf674aae5ccba03771d56fd15684eede31c85a802e86ad0f1ace9c"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-3.1.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RunningRestUiTest.kt:129 tst_006_tc_3_1_1 … 360 x 640 dp"
+        - "RunningRestUiTest.kt:133 tst_006_tc_3_1_1 … 1280 x 800 dp"
+        - "The data is the case's: own rest time of 2:00 (:101), five finished sets (:105-106), one second between positions (:113). It checks the time left one second lower, the four buttons and the set columns inside the window (:117-121). The middle position is not really scrolled to: F-1."
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:137 tst_006_tc_3_1_2 entering 5 x 105 in set 2 while the rest runs keeps the time left visible"
+        - "A rest with 2:00 left (:141). The reps and weight are typed without leaving the field, so set 2 doesn't finish (SetRowScreens.kt fill/typeInto). The time left is visible after each field (:145, :151). Set 2 holds 5 and 105 (:149-150)."
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:157 tst_006_tc_3_2_1 skip ends the rest with 1-20 left at once, with no flash, no Rest over and no rest alert"
+        - "The countdown is gone at once (:166). For 8 × 15 s = 2 minutes there is no row, no 'Rest over' and no live-region announcement at each clock step (:168; RestRowScreens.kt:177). No alert is scheduled, and none is shown or was ever shown (:169; RestRowScreens.kt:187). The fake alert's default state is Allowed (RestHarness.kt:217), so this check is not empty."
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:198 tst_006_tc_3_3_1 restart with 1-20 left starts a rest of 3-00"
+        - "RunningRestUiTest.kt:201 tst_006_tc_3_3_1 restart when the rest is over starts a rest of 3-00"
+        - "Both example rows: 1:20 left, and over after 200 s with 'Rest over' shown. Then 'Restart' gives 3:00 (:190-192)."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:206 tst_006_tc_3_4_1 plus 15 s gives 1-35 and changes neither the next rest of 3-00 nor the rest time next to Back Squat"
+        - "It checks 1:35 (:214), 3:00 for the next rest after set 2 is finished (:218), and 3:00 next to Back Squat (:219)."
+    - id: TC-3.4.2
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:225 tst_006_tc_3_4_2 minus 15 s with 1-20 left gives 1-05"
+    - id: TC-3.4.3
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:260 tc_3_4_3 plus 15 s is enabled with 9-45 left and gives 10-00"
+        - "RunningRestUiTest.kt:265 tc_3_4_3 plus 15 s is disabled with 9-46 left"
+        - "The own rest time of 10:00 is seeded (:239). Enabled is read from SemanticsProperties.Disabled (RestRowScreens.kt restRowButtonEnabled). The bare name is right: only TST-006 has TC-3.4.3 (conventions L-041)."
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:270 tst_006_tc_3_5_1 minus 15 s with 0-10 left ends the rest as skip does, without a flash, Rest over or a rest alert"
+        - "0:10 left (:275). 4 × 15 s = 1 minute with no rest shown (:282). No alert (:283)."
+    - id: TC-3.6.1
+      verdict: proven
+      evidence:
+        - "RunningRestUiTest.kt:315 tst_006_tc_3_6_1 opening the workout again after 1 minute shows the rest running with 1-30 left"
+        - "RunningRestUiTest.kt:319 tst_006_tc_3_6_1 opening the workout again after 3 minutes shows Rest over"
+        - "The app is closed 30 s after the rest started (:296-297). It opens as a new composition on the same stores (DraftHarness.kt open), as the TST-006 ui strategy says."
+  architecture_conformance:
+    - id: "ARCH-006 §3.2"
+      verdict: met
+      evidence:
+        - "RestRowScreens.kt:42-48 finds the buttons by the labels 'Skip', 'Restart', '15 seconds less' and '15 seconds more'."
+        - "RestRowScreens.kt:51-52 leaves out the buttons inside the 'Rest time of <exercise>' group."
+        - "RestScreens.kt restTimeLeft reads the group 'Rest, time left'."
+    - id: D-1
+      verdict: met
+      evidence:
+        - "The time left is driven only by the set clock (moveClock). A rest that is over when the app opens is shown as over (RunningRestUiTest.kt:319). '+15' is disabled past 10:00 (:265). '−15' with 15 s or less left skips (:270)."
+    - id: "ARCH-006 §13 / CP-006/NFR-3 (DoD extra tests)"
+      verdict: met
+      evidence:
+        - "RunningRestUiTest.kt:324 tst_006_nfr_3 … at least 48 dp (getBoundsInRoot gives a DpRect, RestRowScreens.kt:195)"
+        - "RunningRestUiTest.kt:335 tst_006_arch_13 a tap on the next field while the rest starts reaches that field"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-3.1.1; tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestRowScreens.kt:171"
+      text: "The case's When has three scroll positions: top, middle and end. The middle one is scrollWorkoutToSet(squat, 3) (RunningRestUiTest.kt:115). It calls reachable(), and reachable() returns at once when the node is already composed (WorkoutScreens.kt:202-205), without scrolling. Right after scrollWorkoutToTop, set 3 of a five-set workout is composed in both windows. So the second position repeats the top position, and nothing checks the time left, the buttons or the set columns at the middle of the workout. In the 360 × 640 window the middle is where the row can be half in view and the bar takes over. That is exactly what this position should check."
+      suggestion: "After scrolling to the top, scroll each scrolling list by half of its ScrollAxisRange (its maxValue / 2), with ScrollBy. Or compute the middle from the list's range. Assert that the offset differs from the top and the end when the list can scroll, and say in the test when the window shows the whole workout without scrolling."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestRowScreens.kt:137"
+      text: "The KDoc of assertSetColumnsVisible says the reps and weight fields are 'not empty'. The code checks only that their bounds are inside the window. The case asks only for visible columns, so the code is right and the comment is wrong."
+      suggestion: "Drop 'and not empty' from the KDoc."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Scope"
+      text: "The diff adds only two files, both under tests/acceptance/src/ui (COMP-11). No implementation code changes, and no existing test changes. The 'Decided by standing answer' list is empty. The author's SA-7 choices are inside the task's paths and are listed. The names follow conventions L-041: tst_006_ for IDs an earlier Test design also has, the bare form for TC-3.4.3."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

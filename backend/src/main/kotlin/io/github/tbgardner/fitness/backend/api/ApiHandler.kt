@@ -20,6 +20,11 @@ import io.github.tbgardner.fitness.backend.profile.DynamoDbProfileStore
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.NoticeGate
+import io.github.tbgardner.fitness.backend.rest.DynamoDbRestStore
+import io.github.tbgardner.fitness.backend.rest.GetRestSettings
+import io.github.tbgardner.fitness.backend.rest.RestSettingsReader
+import io.github.tbgardner.fitness.backend.rest.SetRestTime
+import io.github.tbgardner.fitness.backend.rest.SetRestTimer
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.DeleteWorkout
 import io.github.tbgardner.fitness.backend.workout.DynamoDbWorkoutStore
@@ -85,6 +90,9 @@ fun apiRouter(
     getPreviousPerformance: GetPreviousPerformance,
     listWorkouts: ListWorkouts,
     listPersonalRecords: ListPersonalRecords,
+    getRestSettings: GetRestSettings,
+    setRestTimer: SetRestTimer,
+    setRestTime: SetRestTime,
     acceptPrivacyNotice: AcceptPrivacyNotice? = null,
     noticeGate: NoticeGate? = null,
 ): Router = Router(
@@ -100,6 +108,9 @@ fun apiRouter(
         getPreviousPerformance.operation(),
         listWorkouts.operation(),
         listPersonalRecords.operation(),
+        getRestSettings.operation(),
+        setRestTimer.operation(),
+        setRestTime.operation(),
     ) + listOfNotNull(acceptPrivacyNotice?.operation()),
     gate = { caller -> noticeGate?.check(caller) },
 )
@@ -126,6 +137,8 @@ private fun productionRouter(): Router {
     val catalogue = Catalogue.bundled()
     val workouts = DynamoDbWorkoutStore(dynamoDb, tableName)
     val visibleExercises = VisibleExercises(catalogue, exercises)
+    val restStore = DynamoDbRestStore(dynamoDb, tableName)
+    val restSettings = RestSettingsReader(catalogue, restStore)
     return apiRouter(
         GetProfile(ensureProfile),
         ListExercises(catalogue, exercises),
@@ -138,6 +151,9 @@ private fun productionRouter(): Router {
         GetPreviousPerformance(visibleExercises, workouts),
         ListWorkouts(visibleExercises, workouts),
         ListPersonalRecords(visibleExercises, workouts),
+        GetRestSettings(restSettings),
+        SetRestTimer(restSettings, restStore, ensureProfile),
+        SetRestTime(restSettings, restStore, visibleExercises, ensureProfile),
         AcceptPrivacyNotice(profiles, accounts, accounts, ensureProfile),
         NoticeGate(profiles, accounts),
     )

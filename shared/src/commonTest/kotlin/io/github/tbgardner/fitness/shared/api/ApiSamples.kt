@@ -39,6 +39,21 @@ object ApiSamples {
     /** Sets with a drop (the second) and, for a bodyweight exercise, added weight 0 (ARCH-005 D-2, D-3). */
     val setsWithDrop = listOf(SetDto(reps = 8, weightKg = 0.0), SetDto(reps = 6, weightKg = 0.0, drop = true))
 
+    /** Sets with a set time (ARCH-006 D-7): in UTC and whole seconds. */
+    val setsWithTimes =
+        listOf(
+            SetDto(reps = 8, weightKg = 82.5, finishedAt = Instant.parse("2026-11-19T16:33:20Z")),
+            SetDto(reps = 6, weightKg = 85.25, drop = true, finishedAt = Instant.parse("2026-11-19T16:36:05Z")),
+        )
+
+    val restSettings =
+        RestSettingsDto(
+            timerOn = true,
+            predefined = mapOf("barbell-bench-press" to 180, "barbell-squat" to 240),
+            predefinedCustom = 90,
+            own = mapOf("barbell-bench-press" to 150, CUSTOM_EXERCISE_ID to 60),
+        )
+
     val workoutInput =
         WorkoutInputDto(
             performedAt = performedAt,
@@ -164,7 +179,20 @@ object ApiSamples {
                     ),
                     Sample(ExerciseInputDto(name = "Hanging leg raise", mainMuscleGroup = MuscleGroup.CORE), ExerciseInputDto.serializer()),
                 ),
-            "Set" to (sets + setsWithDrop).map { Sample(it, SetDto.serializer()) },
+            "RestSettings" to
+                listOf(
+                    Sample(restSettings, RestSettingsDto.serializer()),
+                    Sample(RestSettingsDto(false, restSettings.predefined, 90, emptyMap()), RestSettingsDto.serializer()),
+                ),
+            "RestTimerInput" to listOf(Sample(RestTimerInputDto(on = true, changedAt = createdAt), RestTimerInputDto.serializer())),
+            "RestTimeInput" to
+                listOf(
+                    Sample(
+                        RestTimeInputDto(seconds = 150, changedAt = Instant.parse("2026-11-19T16:45:00Z")),
+                        RestTimeInputDto.serializer(),
+                    ),
+                ),
+            "Set" to (sets + setsWithDrop + setsWithTimes).map { Sample(it, SetDto.serializer()) },
             "WorkoutExerciseInput" to workoutInput.exercises.map { Sample(it, WorkoutExerciseInputDto.serializer()) },
             "WorkoutInput" to listOf(Sample(workoutInput, WorkoutInputDto.serializer())),
             "CreateWorkoutInput" to

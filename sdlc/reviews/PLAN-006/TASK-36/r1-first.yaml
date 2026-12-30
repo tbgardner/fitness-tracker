@@ -1,0 +1,94 @@
+id: REV-TASK-36-r1
+type: review
+task: PLAN-006/TASK-36
+change_request: "pull request #1162"
+commit: "349b4e1c7970b4978e28ed93d3297e197298d133"
+round: 1
+date: 2026-12-30
+packet: "48d17fc642bd2d10e1eba6254d2d3bc42de4156c5c0060f1889cc88fceb414a2"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-8.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:116-119 (account deleted: keeper.clearAll, restKeeper.clearAll)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:262-266 (onAccountGone clears the rest keeper)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:372-385 (clearAll: pending, copy, rest dropped; alert cancelled; store.clear(userId))"
+        - "shared/src/commonTest/kotlin/io/github/tbgardner/fitness/shared/rest/TimerStoreTest.kt:67 clearRemovesTheUsersDataAndKeepsTheDeviceFlag"
+        - "RestPrivacyAndDeletionUiTest tst_006_tc_8_3_2 (pipeline)"
+  test_cases:
+    - id: TC-8.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestPrivacyAndDeletionUiTest.kt:87 tst_006_tc_8_3_2 deleting the account leaves nothing of the rest settings, the set times or the rest on the device"
+        - "Given data matches: own back-squat 120 s (2:00), timer on, unfinished workout with set times, running rest (lines 89-105)"
+        - "Then asserted: no settings, no pending, no rest, UserTimer() empty, drafts gone, rest alert gone (lines 117-126); level ui"
+        - "Run by the pull-request pipeline's UI acceptance job (pending)"
+    - id: TC-8.3.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestPrivacyAndDeletionUiTest.kt:130 tst_006_tc_8_3_3 logging out leaves no copy of the rest settings on the device and logging in brings back 2-00 for Back Squat"
+        - "After log-out: store holds UserTimer(), account keeps 120 s (lines 146-147); after log-in: Back Squat shows 2:00 (line 153); level ui"
+        - "The copy that must exist before log-out (line 138) is written at once by RestKeeper.kt:420-425 (349b4e1c)"
+        - "Run by the pull-request pipeline's UI acceptance job (pending)"
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:372-385: 'Log out' clears the copy with changes that never reached the server"
+        - "RestKeeper.kt:404-411 persist writes only while !cleared, under the store lock, so an answer or a read that lands after the clear writes nothing back"
+        - "RestKeeper.kt:475-476 applyAnswer ignores answers after clear; sender cancelled at RestKeeper.kt:374"
+        - "RestKeeper.kt:94-95: the keeper runs on the app scope, so the clear isn't cancelled with the signed-in screens"
+        - "RestKeeperTest 'a change on its way when the user logs out writes nothing back to the device'"
+    - id: "ARCH-006 §9"
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:380-382 alert.cancel() now runs whether or not a rest is current (a shown alert is removed too)"
+        - "Android-asked flag kept: TimerStoreTest.kt:67 clearRemovesTheUsersDataAndKeepsTheDeviceFlag"
+        - "Every log-out path in the shell clears: SignedInShell.kt:129-132 (with drafts), 254-260 (without), 116-119 (deletion), 262-266 (account gone)"
+    - id: CP-006/NFR-4
+      verdict: met
+      evidence:
+        - "Verified by TC-8.3.2: nothing of the rest data stays on the device after deletion"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:116-117, 386-389"
+      text: "Since 349b4e1c nothing sets copyUnwritten to true, so the flag and flush() are dead code. The comments on both still say the copy is written when the app pauses, which is no longer true."
+      suggestion: "Remove copyUnwritten and make flush() a no-op or remove it with its callers, or at least fix the two comments."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeperTest.kt:250"
+      text: "In the in-flight test, clearAll cancels the sender, so the held call ends with a CancellationException and applyAnswer never runs. The test proves the behaviour the definition of done asks for. It does not test the `cleared` guard in applyAnswer and persist on its own (for example, a refresh answer that lands after the clear)."
+      suggestion: "Optionally add a case where a getRestSettings read is held across clearAll."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Session expiry (handover noticed)"
+      text: "The author notes that the rest keeper isn't cleared when a session expires, or on a sign-out before the shell exists. CP-006/US-8 and ARCH-006 §9 name only 'Log out' and account deletion, and App.kt:265-269 ends a rest when a session expires. This is out of scope here; noted for the orchestrator."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

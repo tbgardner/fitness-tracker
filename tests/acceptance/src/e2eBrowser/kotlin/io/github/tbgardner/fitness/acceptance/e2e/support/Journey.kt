@@ -52,6 +52,11 @@ private const val MUSCLE_GROUPS = "Chest|Back|Legs|Shoulders|Arms|Core"
 /** Above the 15 s after which the app itself gives a save up (ARCH-005 Q-2). */
 private const val SAVE_LIMIT_MS = 20_000L
 
+/** How often "Add exercise" is clicked when it moved away under the click, and how long each click gets to open the search. */
+private const val MAX_OPENINGS = 3
+private const val OPENING_MS = 5_000.0
+private const val OPENING_POLL_MS = 100.0
+
 object Texts {
     const val SIGN_UP = "Sign up"
     const val LOG_IN = "Log in"
@@ -201,7 +206,10 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
 
     // The clock: the distance of the page's time from the real time, set by setClock. Null while the clock is not set.
     private var clockShift: Duration? = null
-    private var context: BrowserContext = launchProfile(playwright, profile, timeZone, javaScript)
+
+    /** The visitor's browser context; a new one after [restartBrowser] or [restartInTimeZone]. */
+    internal var context: BrowserContext = launchProfile(playwright, profile, timeZone, javaScript)
+        private set
     private val openTabs = mutableListOf<Tab>()
     private var current: Tab = openFirstScreen()
     private var shots = 0
@@ -358,7 +366,22 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
         waitUntil("the exercise search or the button \"${WorkoutTexts.ADD_EXERCISE}\" is shown") {
             search.count() > 0 || button.count() > 0
         }
-        if (search.count() == 0) button.clickByMouse()
+        // The button moves up when an old date takes the "Rest timer" card above it away (CP-006/BR-1), and the accessibility tree
+        // follows the canvas a moment later: a click can land where the button was. Only then is it clicked again: a click that
+        // hits a button that stays and opens nothing is a fault of the app.
+        repeat(MAX_OPENINGS) {
+            if (search.count() > 0) return
+            val before = button.first().boundingBox()
+            button.clickByMouse()
+            var waited = 0.0
+            while (search.count() == 0 && waited < OPENING_MS) {
+                page.waitForTimeout(OPENING_POLL_MS)
+                waited += OPENING_POLL_MS
+            }
+            if (search.count() > 0) return
+            val after = button.first().boundingBox()
+            check(before?.y != after?.y) { "a click on \"${WorkoutTexts.ADD_EXERCISE}\" did not open the exercise search" }
+        }
     }
 
     /**
@@ -491,6 +514,14 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
         closing.close()
         current = opened
         seeSignedIn()
+    }
+
+    /** The first half of [closeTabAndOpenAgain]: the current tab is closed, and the visitor has none until [openAppInNewTab]. */
+    fun closeTab() = current.close()
+
+    /** The second half of [closeTabAndOpenAgain]: a new tab opens the web app, in the same browser, and the visitor works in it. */
+    fun openAppInNewTab() {
+        openFirstScreen()
     }
 
     /**

@@ -1,0 +1,48 @@
+id: GATE-FLC-124-v1-r2
+type: gate
+artifact: FLC-124
+version: 1
+part: null
+round: 2
+date: 2026-12-30
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Second reviewer (the change touches an existing acceptance test). Checked FLC-124 v1 against conventions Fast lane
+  1-6, the fastlane card and its change (git diff origin/epic/BRF-006...HEAD: the record and RestAlertBlackboxE2eTest.kt only,
+  inside acceptance_tests'' paths; no acceptance_support file, no app code, no component with review: human). Compared with
+  TST-006 TC-5.1.2 and TC-5.2.1 and with what the test checked before: every check stays (one alert, none more after 3 s,
+  "Rest over", "Back Squat", the workout that opens, the alert gone), and one is added (the case''s state is reached while
+  the rest still runs), so it checks more, not less. The rest still starts by leaving the set 2 weight field: the app''s weight
+  fields use leaveOnDone = true (LogWorkoutScreen.kt:968, 982), and LabelledField clears focus when the keyboard closes (Controls.kt:380,
+  KeyboardClosing.kt), as CP-006 §2 says. No security, stored-data or cost effect. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: RestAlertBlackboxE2eTest.kt afterSet2Rest, lines 54-55
+  text: '`start` is taken just before closeKeyboard, so it is at or before the rest''s real start. Both uses are on the safe
+    side: sleepUntil(start + 15 s) waits no longer than the rest, and awaitCount allows 40 s after it, so an alert that comes
+    late still counts; the new check `taken < 15 s` is a little stricter than the real rest, so it can fail a run that is
+    just in time but never pass one in which the rest was over. The removed press of "Add set" only added an empty set 3,
+    which neither case''s given, when or then names.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: packet / earlier round
+  text: The packet names the earlier round at .sdlc/gates/; it is at .sdlc/gate/FLC-124-v1-r1.yaml, where it was read.
+  fix: None needed.
+earlier_findings:
+- id: GATE-FLC-124-v1-r1/G-1
+  resolved: true
+  evidence: 'A note, no fix asked. Confirmed: a closeKeyboard without a key press starts no rest and the test fails with 0
+    notifications; it can''t pass wrongly.'
+- id: GATE-FLC-124-v1-r1/G-2
+  resolved: true
+  evidence: A note, no fix asked. Definition of done item 4 names the dev run and `sdlc/run done FLC-124` waits for it.
+needs_human: null

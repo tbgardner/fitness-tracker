@@ -1,0 +1,95 @@
+id: REV-TASK-8-r1
+type: review
+task: PLAN-006/TASK-8
+change_request: "pull request #1003"
+commit: "10d893d480a7725f7a707731df9695276b63a78f"
+round: 1
+date: 2026-12-28
+packet: "eaec6511aa79b7c9e0537e987ab0c3581492fc11e58b946c0e6ae9853019e1c8"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-006 §8 (the Android e2e test gives both permissions through adb)"
+      verdict: not_met
+      evidence:
+        - "PhoneControl.kt:38-63 gives POST_NOTIFICATIONS with pm grant and SCHEDULE_EXACT_ALARM with appops"
+        - "Only the notification permission is proven to take effect (PhoneHarnessSmokeBlackboxE2eTest testAppWithPermission). The exact-alarm permission is never proven: see F-1"
+    - id: "ARCH-006 §4 D-3 (the Rest timer channel is high importance and visible on the lock screen)"
+      verdict: met
+      evidence:
+        - "Notifications.kt:113-117 makes a channel of IMPORTANCE_HIGH with VISIBILITY_PUBLIC"
+        - "smoke_the_lock_screen_is_up_shows_a_notification_and_is_undone finds the notification from the lock screen"
+    - id: "TST-006 strategy e2e (lock, leave and close the app, read notifications, airplane mode, rests of 0:15 through the API, another tab on the web)"
+      verdict: met
+      evidence:
+        - "PhoneControl.kt lock/wake/unlock, openOtherApp, setAirplaneMode; BlackboxApp.sendToBackgroundAndEndProcess (never am force-stop)"
+        - "Notifications.kt keys/count/awaitCount/find/tap"
+        - "AcceptanceHelper.kt setRestTime/setRestTimer; HelperService.kt OP_SET_REST_SETTINGS; Api.kt ApiRestSettingsSetter; ApiGateway.kt StandInRestSettingsSetter and the three routes of ARCH-006 §6"
+        - "BrowserNotifications.kt recordNotifications, allowNotifications, stayInOtherTab"
+  findings:
+    - id: F-1
+      severity: major
+      about: "DoD 1 and 3; PhoneControl.kt:58-62 (allowExactAlarms); tests/acceptance/src/e2eAndroidBlackbox/AndroidManifest.xml"
+      text: "No smoke test proves that the \"Alarms & reminders\" permission (SCHEDULE_EXACT_ALARM) is given through adb. The test app does not declare it, so no test gives it to an app that can use it. Fiare's call is checked only for not throwing. Also, allowExactAlarms decides it was given from `appops get ... contains(\"allow\")`. appops keeps a mode for any uid, including one that never declared the permission, so for an undeclared app givePermissions reports EXACT_ALARMS as given. That contradicts its own KDoc (\"a permission that the app does not declare ... stays not given\"), and a later e2e case would trust a wrong answer. This is one of the two permissions that ARCH-006 §8 and TST-006 e2e name, and the later rest-alert cases depend on it."
+      suggestion: "Declare SCHEDULE_EXACT_ALARM in the test app's manifest, next to POST_NOTIFICATIONS. In the permissions smoke, give it with givePermissions and assert AlarmManager.canScheduleExactAlarms() for the test app (and EXACT_ALARMS in the answer). Make allowExactAlarms answer false when the package does not request the permission (from the requested permissions in `dumpsys package`), and assert that on a package that doesn't declare it, as is done for READ_CONTACTS."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "Api.kt ApiRestSettingsSetter; ApiGateway.kt StandInRestSettingsSetter"
+      text: "Neither setter has a unit test. HelperServiceTest fakes the setter, so the routes, path parameter, status checks and the `own[exerciseId]` mapping are covered only by the browser smoke, and that smoke can't pass yet (F-3)."
+      suggestion: "Add a helper-server test that runs StandInRestSettingsSetter against an ApiGateway with a stub Router that answers the three routes. It checks the route keys, the exerciseId path parameter and the HelperRestKept it builds, and it doesn't need the backend."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DoD 1; NotificationsHarnessSmokeE2eTest `smoke a rest time of 15 seconds is set through the API for a fixed account`"
+      text: "This smoke fails until the backend has getRestSettings, setRestTimer and setRestTime. PLAN-006 puts them in the backend task 'Backend: read and change the rest settings' (COMP-6), and that task depends on TASK-8, so TASK-8 can't make it pass. The failure doesn't turn the pull-request pipeline red: pr-pipeline.yml doesn't run e2eBrowserTest; deploy.yml runs it only in the manual run from main. Not counted."
+      suggestion: "The backend task should run this smoke against the local stand-in as part of its 'same operations in the local stand-in' work."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "BrowserNotifications.kt:26-33 (NotificationRecord init)"
+      text: "A second recordNotifications() on the same Visitor calls context.exposeFunction with the same binding name again. Playwright then throws, and the KDoc doesn't say it can be called only once per context."
+      suggestion: "Keep one record per context (cache it on the Visitor), or say in the KDoc that it is called once per context."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "BrowserNotifications.kt stayInOtherTab"
+      text: "Playwright leaves the app's tab 'visible' while the other tab is in front (the author noticed this). The 'coming back during a rest' cases on the web may need the tab to be hidden, so that visibilitychange fires."
+      suggestion: "If a case needs it, a CDP session (Page.setWebLifecycleState or Emulation.setFocusEmulationEnabled) can make the page hidden or frozen."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "NotificationsHarnessSmokeE2eTest first test"
+      text: "`assertEquals(0, record.permissionRequests(), \"no request ... on its first screen\")` is a product expectation in a harness smoke. The class KDoc says the smokes assert none. It's harmless today, but it ties the smoke to the work of the later task 'Explain and ask for notifications at the right moment'."
+      suggestion: "Record the count before the test's own request and assert that the request adds exactly one."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Notifications.kt keys(); PhoneControl.kt isLocked()"
+      text: "Parsing `dumpsys notification --noredact` and `dumpsys window` has been checked on API 34 only (the author noticed this). It matches the emulator image the post-deployment job uses."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

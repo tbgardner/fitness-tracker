@@ -1,0 +1,74 @@
+id: REV-TASK-3-r2
+type: review
+task: PLAN-006/TASK-3
+change_request: "pull request #992"
+commit: "5a60b402ff988c25d148ca57f9acc89d2cf56f42"
+round: 2
+date: 2026-12-28
+packet: "b8614c1a2c109b5b338cb7038454a698c9d12736c168a895c83c65fa59267bad"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/api/ApiModels.kt:83-89: SetDto.finishedAt is Instant? = null with InstantIso8601Serializer. ApiJson writes no default values, so a set without a set time has no finishedAt in the JSON, not null"
+        - "ApiModelsTest.aSetWithoutASetTimeIsWrittenWithoutFinishedAt, ApiModelsTest.aSetTimeIsWrittenInUtcAndWholeSeconds, FitnessApiClientTest.aSetWithoutASetTimeIsSentWithoutFinishedAt (Kotlin unit tests job)"
+        - "Performance items untouched: PerformanceItem and the shared domain are not in the diff"
+        - "ContractTest.kt:23 uses mergedOpenApiDocumentWithArch006(); ApiSamples.setsWithTimes are added to the Set samples (contract job)"
+        - "The keep-or-drop rule (CP-006/BR-1) and truncation to whole seconds belong to PLAN-006/TASK-4, not to this task. The KDoc at ApiModels.kt:77-81 now says so"
+    - id: D-8
+      verdict: met
+      evidence:
+        - "ARCH-006 v2 D-8 (ARCH-006.md:158): the client ignores unknown properties; ApiJson and the contract tests stay strict; the backend readers keep their tolerance (DES-001)"
+        - "ApiModels.kt:34 defines ApiClientJson = Json(from = ApiJson) { ignoreUnknownKeys = true }; FitnessApiClient.kt:54 installs it"
+        - "ApiModels.kt:28: ApiJson is still the strict default Json"
+        - "Backend readers unchanged (CreateWorkout.kt:26, CreateExercise.kt:29, AcceptPrivacyNotice.kt:18, RequestAccountDeletion.kt:27), as Q-TASK-3-1 option A says"
+        - "FitnessApiClientTest.readsAnAnswerWithAnUnknownProperty, ApiModelsTest.theClientJsonSkipsUnknownPropertiesAndTheStrictOneRefusesThem, ApiModelsTest.unknownPropertiesAreRejected"
+    - id: "ARCH-006 §6 (getRestSettings, setRestTimer, setRestTime)"
+      verdict: met
+      evidence:
+        - "FitnessApiClient.kt:127-135: GET rest-settings, PUT rest-settings/timer, PUT rest-settings/exercises/{exerciseId} with the id URL-encoded"
+        - "ApiModels.kt RestSettingsDto, RestTimerInputDto, RestTimeInputDto match the schemas RestSettings, RestTimerInput and RestTimeInput; ContractTest has samples for each"
+        - "FitnessApiClientTest.readsTheRestSettings and FitnessApiClientTest.setsTheRestTimerAndTheRestTimeOfAnExercise assert the method, path and exact body"
+  definition_of_done:
+    - item: "Contract tests of the three new operations and createWorkout/getWorkout/updateWorkout pass on the client side against the merged contract"
+      evidence: "ContractTest on mergedOpenApiDocumentWithArch006 with the RestSettings, RestTimerInput, RestTimeInput and Set (finishedAt) samples; contract job pending"
+    - item: "A unit test shows the client reads an answer with an unknown property, and the shared strict ApiJson still refuses one (PLAN-006 v2)"
+      evidence: "FitnessApiClientTest.readsAnAnswerWithAnUnknownProperty; ApiModelsTest.theClientJsonSkipsUnknownPropertiesAndTheStrictOneRefusesThem"
+    - item: "A set without a set time is sent without finishedAt, not with null"
+      evidence: "ApiModelsTest.aSetWithoutASetTimeIsWrittenWithoutFinishedAt; FitnessApiClientTest.aSetWithoutASetTimeIsSentWithoutFinishedAt"
+    - item: "The pull-request pipeline is green"
+      evidence: "pending for 5a60b40 (green for 9ca59b4); the code changes since round 1 are KDoc only"
+    - item: "Lint, type checks and existing tests pass"
+      evidence: "pending: Kotlin lint and Kotlin unit tests jobs"
+    - item: "sdlc validators pass"
+      evidence: "pending: sdlc validators job"
+  findings: []
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - "REV-TASK-3-r1/F-1: settled by the answer to Q-TASK-3-1 (option A), ARCH-006 v2 D-8 and PLAN-006 v2 TASK-3 DoD item 2; the existing tests meet the reworded item"
+  - "REV-TASK-3-r1/F-2: the SetDto KDoc (ApiModels.kt:77-81) no longer claims the model makes set times whole seconds; it says whoever records the time truncates it"
+  - "REV-TASK-3-r1/F-3: the ApiJson KDoc (ApiModels.kt:23-27) now says the backend readers are built on ApiJson and add their own tolerance (DES-001)"

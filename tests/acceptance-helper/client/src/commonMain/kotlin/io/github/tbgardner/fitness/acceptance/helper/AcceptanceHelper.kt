@@ -86,6 +86,26 @@ class AcceptanceHelper(private val host: String = defaultHelperHost, private val
     }
 
     /**
+     * Sets rest settings of the test user [email] through the API (PLAN-006/TASK-8): see [HelperProtocol.OP_SET_REST_SETTINGS]. The
+     * helper signs in with [password] (the test data's).
+     */
+    suspend fun setRestSettings(email: String, password: String, settings: HelperRestSettings): HelperRestKept {
+        val request = HelperRequest(HelperProtocol.OP_SET_REST_SETTINGS, email = email, password = password, restSettings = settings)
+        return call(request).restKept ?: throw AcceptanceHelperException("no result in the response")
+    }
+
+    /**
+     * The user's own rest time of [exerciseId], [seconds] long: 15 makes the rest of 0:15 that the e2e cases wait for (ARCH-006 §8).
+     * Answers what the API kept.
+     */
+    suspend fun setRestTime(email: String, password: String, exerciseId: String, seconds: Int) =
+        setRestSettings(email, password, HelperRestSettings(exerciseId = exerciseId, seconds = seconds))
+
+    /** Turns the rest timer of the test user [email] on or off. Answers what the API kept. */
+    suspend fun setRestTimer(email: String, password: String, on: Boolean) =
+        setRestSettings(email, password, HelperRestSettings(timerOn = on))
+
+    /**
      * Removes all of the fixed test account [email]'s data except its profile (FLC-046): its workouts, performance items, custom
      * exercises and name locks. Returns how many items were removed. The helper refuses an email that is not a fixed account's.
      */
