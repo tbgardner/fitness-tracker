@@ -71,7 +71,7 @@ class AndroidRestAlertTest {
     )
 
     @Test
-    fun android8AndroidIs12AllowedAndExactWithNoQuestion() = runTest {
+    fun beforeAndroid13AllowedOrRefusedWithNoQuestion() = runTest {
         // Android 8: notifications are on, exact alarms need no permission.
         assertEquals(RestAlertState.Allowed, alert(Phone(android8, true, true)).state())
         // Notifications off on Android 8 or 12: the user turned them off, so there is no "not asked".

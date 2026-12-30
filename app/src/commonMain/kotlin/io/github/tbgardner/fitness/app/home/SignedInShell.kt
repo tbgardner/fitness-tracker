@@ -29,6 +29,7 @@ import io.github.tbgardner.fitness.app.calendar.SaveView
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.delete_account_warning
+import io.github.tbgardner.fitness.app.rest.LocalOpenWorkoutRequest
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.rest.RestOverBar
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
@@ -155,6 +156,14 @@ internal fun SignedInShell(
             openedWorkout = null
             coversNavigation = false
             loggingWorkout = true
+        }
+        // The tap on a rest alert opens the unfinished workout; with none left (it was saved or discarded) it opens nothing.
+        val request = LocalOpenWorkoutRequest.current
+        LaunchedEffect(request?.pending) {
+            if (request?.pending == true) {
+                request.consume()
+                if (keeper.hasUnfinished) openWorkout()
+            }
         }
         val screen: @Composable (Modifier) -> Unit = { modifier ->
             Box(modifier) {

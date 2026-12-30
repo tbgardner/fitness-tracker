@@ -57,7 +57,7 @@ internal class SystemAlertPlatform(context: Context) : AlertPlatform {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, alarmIntent(exerciseName))
         } catch (e: SecurityException) {
             // The permission went between the check and the call: late is better than none.
-            setWindow(atMillis, 10 * 60 * 1000L, exerciseName)
+            setWindow(atMillis, AndroidRestAlert.WINDOW_MILLIS, exerciseName)
         }
     }
 

@@ -6,6 +6,7 @@ import io.github.tbgardner.fitness.app.auth.MOBILE_REDIRECT_ADDRESS
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.auth.mobileProviderSignInLauncher
 import io.github.tbgardner.fitness.app.auth.signInStartPage
+import io.github.tbgardner.fitness.app.rest.OpenWorkoutRequest
 import io.github.tbgardner.fitness.app.rest.RestAlert
 import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
@@ -23,7 +24,7 @@ import io.github.tbgardner.fitness.shared.auth.SignInProvider
  * keeps the buttons as they were: a press ends as a failed sign-in. [restAlert] is the platform's rest alert (PLAN-006/TASK-31).
  */
 @Composable
-fun MobileApp(sheet: ProviderSheet, restAlert: RestAlert = UnavailableRestAlert) {
+fun MobileApp(sheet: ProviderSheet, restAlert: RestAlert = UnavailableRestAlert, openWorkoutRequest: OpenWorkoutRequest? = null) {
     val tokenStorage = rememberSecureTokenStorage()
     val cognito =
         remember(tokenStorage) {
@@ -57,7 +58,7 @@ fun MobileApp(sheet: ProviderSheet, restAlert: RestAlert = UnavailableRestAlert)
                 mobileProviderSignInLauncher(providerSignIn, sheet)
             }
         }
-    App(cognitoClient = cognito, providerSignIn = launcher, restAlert = restAlert)
+    App(cognitoClient = cognito, providerSignIn = launcher, restAlert = restAlert, openWorkoutRequest = openWorkoutRequest)
 }
 
 /** Cognito's names of the providers; a dev build with `testProviders` uses the stand-in's (ARCH-004 §3.1, D-8). */

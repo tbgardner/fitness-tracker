@@ -23,10 +23,12 @@ import io.github.tbgardner.fitness.app.auth.isNoticeRequired
 import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
+import io.github.tbgardner.fitness.app.rest.LocalOpenWorkoutRequest
 import io.github.tbgardner.fitness.app.rest.LocalRestAlert
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.rest.LocalTimerStore
 import io.github.tbgardner.fitness.app.rest.OnAppResume
+import io.github.tbgardner.fitness.app.rest.OpenWorkoutRequest
 import io.github.tbgardner.fitness.app.rest.RestAlert
 import io.github.tbgardner.fitness.app.rest.RestEndWatcher
 import io.github.tbgardner.fitness.app.rest.RestKeeper
@@ -81,7 +83,8 @@ import kotlin.time.ExperimentalTime
  * again; a login that is gone ends the session as it is, and another user's login calls [onOtherUserLogin] (the page loads again).
  * [timerStore] keeps the rest timer's data beside the drafts (ARCH-006 §3.1) and [restAlert] alerts when a rest ends while the app
  * is closed; the defaults are the platform's store and an alert that is not available. They are provided as [LocalTimerStore] and
- * [LocalRestAlert]; the rest keeper of the session uses the store ([RestKeeper]).
+ * [LocalRestAlert]; the rest keeper of the session uses the store ([RestKeeper]). [openWorkoutRequest] is the platform's tap on a rest alert:
+ * the shell opens the unfinished workout when it is pending (CP-006/US-5.AC-2).
  */
 @Composable
 fun App(
@@ -96,6 +99,7 @@ fun App(
     draftStore: DraftStore = rememberDeviceDraftStore(),
     timerStore: TimerStore = rememberDeviceTimerStore(),
     restAlert: RestAlert = UnavailableRestAlert,
+    openWorkoutRequest: OpenWorkoutRequest? = null,
     storageChanges: Flow<Unit> = emptyFlow(),
     onOtherUserLogin: () -> Unit = {},
 ) {
@@ -275,7 +279,11 @@ fun App(
                             onDispose {}
                         }
                         // The shell has its own frame, so that its navigation stays outside the scrolling area.
-                        CompositionLocalProvider(LocalNoticeRequired provides noticeRequired, LocalRestKeeper provides restKeeper) {
+                        CompositionLocalProvider(
+                            LocalNoticeRequired provides noticeRequired,
+                            LocalRestKeeper provides restKeeper,
+                            LocalOpenWorkoutRequest provides openWorkoutRequest,
+                        ) {
                             SignedInShell(
                                 apiClient = apiClient,
                                 allowWide = allowWide,
