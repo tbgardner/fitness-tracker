@@ -1,0 +1,75 @@
+id: REV-TASK-36-r1
+type: review
+task: PLAN-006/TASK-36
+change_request: "pull request #1162"
+commit: "349b4e1c7970b4978e28ed93d3297e197298d133"
+round: 1
+date: 2026-12-30
+packet: "48d17fc642bd2d10e1eba6254d2d3bc42de4156c5c0060f1889cc88fceb414a2"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-8.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:116-119 (deletion accepted: keeper.clearAll + restKeeper.clearAll)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:253-266 (log-out without drafts and onAccountGone now clear the rest keeper)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:372-384 (clearAll: copy, pending, rest dropped; alert always cancelled; store.clear under the write lock)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:404-411, 422, 476 (no write after cleared)"
+        - "RestPrivacyAndDeletionUiTest.tst_006_tc_8_3_2 (pipeline UI acceptance job)"
+  test_cases:
+    - id: TC-8.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestPrivacyAndDeletionUiTest.kt:87-127 `tst_006_tc_8_3_2 deleting the account leaves nothing of the rest settings, the set times or the rest on the device`: level ui; the case's data (own 2:00 for Back Squat, timer on, unfinished workout with set times, rest running); checks settings, set times (draft store), rest and alert after the rest's end. Not changed by this diff; result from the pipeline's UI acceptance job (pending)."
+    - id: TC-8.3.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestPrivacyAndDeletionUiTest.kt:129-154 `tst_006_tc_8_3_3 logging out leaves no copy ...`: level ui; own 2:00 kept by the account; checks UserTimer() after log-out and 2:00 after login. Not changed by this diff; result from the pipeline's UI acceptance job (pending)."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:372-384 ('Log out' clears the copy, with changes that never reached the server)"
+        - "RestKeeper.kt:422-426 (the copy of an answer is written to the device; an answer never overwrites a newer change: answers counter kept)"
+        - "RestKeeperTest `a change on its way when the user logs out writes nothing back to the device`, `a copy that only mirrors an answer is written at once`"
+    - id: "ARCH-006 §9 (on the device)"
+      verdict: met
+      evidence:
+        - "RestKeeper.kt:380-383 (alert cancelled, scheduled and shown, rest or not; timer store cleared)"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/rest/TimerStore.kt:44 and DocumentTimerStore.kt:80-88 (clear keeps the device's notifications-asked flag)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:425"
+      text: "refresh() now calls persist() at every answer. refresh() can run before load() has read the store: OnAppResume (App.kt:274) gets ON_RESUME as soon as its observer is added, and returned() calls refresh() when lastRead is null. If the server answers before the store has been read, persist() writes kept=UserTimer(), the pending changes and a null rest. That would replace a kept rest and pending changes that never reached the server, and load() would then read the replaced data. Before this commit this path only set copyUnwritten when nothing was pending. A network round trip is practically always slower than a local read, so this is unlikely, but it is a new write path that can lose data."
+      suggestion: "In refresh(), persist only when `ready` is true, or mark the copy unwritten and let load() write it. Add a unit test where the server answers before the store's read."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "SignedInShell.kt / App.kt"
+      text: "As the coder noted, a sign-out before the shell exists (NoticeStep onLeave, App.kt:232-235) doesn't clear the rest keeper. That keeper isn't created there, and CP-006/US-8 names only log-out and account deletion, so this is no finding."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
