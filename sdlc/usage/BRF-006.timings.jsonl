@@ -718,3 +718,13 @@
 {"at": "2026-12-30T06:51:42Z", "subject": "TASK-32", "phase": "agent", "name": "reviewer", "seconds": 39.6, "brief": "BRF-006", "task": "PLAN-006/TASK-32", "work": "review", "round": 2, "result": "pass"}
 {"at": "2026-12-30T07:02:03Z", "subject": "TASK-32", "phase": "pipeline_wait", "name": "#1154", "seconds": 620.6, "brief": "BRF-006", "task": "PLAN-006/TASK-32", "result": "pass"}
 {"at": "2026-12-30T07:26:02Z", "subject": "PLAN-006", "phase": "branch_wait", "name": "epic/BRF-006 after d242201", "seconds": 43.9, "brief": "BRF-006", "task": "PLAN-006/TASK-32"}
+{"at": "2026-12-30T07:26:58Z", "subject": "Records: PLAN-006/TASK-32 (#1158)", "phase": "pipeline_wait", "name": "#1158", "seconds": 47.7, "brief": "BRF-006", "task": "PLAN-006/TASK-32", "result": "pass"}
+{"at": "2026-12-30T07:53:37Z", "subject": "PLAN-006/MS-3", "phase": "local_check", "name": "local tests", "seconds": 1588.8, "brief": "BRF-006", "result": "fail"}
+{"at": "2026-12-30T08:43:13Z", "subject": "PLAN-006/MS-3", "phase": "dev_tests", "name": "deploy", "seconds": 2967.4, "brief": "BRF-006", "number": "52706805360", "result": "fail"}
+{"at": "2026-12-30T09:17:08Z", "subject": "PLAN-006/MS-3", "phase": "dev_tests", "name": "deploy", "seconds": 1998.4, "brief": "BRF-006", "number": "52706805360", "result": "fail"}
+{"at": "2026-12-30T09:34:15Z", "subject": "TASK-31", "phase": "agent", "name": "fastlane", "seconds": 1001.7, "brief": "BRF-006", "task": "PLAN-006/TASK-31", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-30T09:34:26Z", "subject": "FLC-124", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 5.5, "brief": "BRF-006", "task": "PLAN-006/TASK-31", "result": "pass"}
+{"at": "2026-12-30T09:34:27Z", "subject": "FLC-124", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.5, "brief": "BRF-006", "task": "PLAN-006/TASK-31", "result": "pass"}
+{"at": "2026-12-30T09:35:24Z", "subject": "FLC-124", "phase": "agent", "name": "gate-reviewer", "seconds": 50.7, "brief": "BRF-006", "task": "PLAN-006/TASK-31", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-30T09:36:24Z", "subject": "FLC-124", "phase": "agent", "name": "gate-reviewer", "seconds": 59.6, "brief": "BRF-006", "task": "PLAN-006/TASK-31", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-30T09:47:49Z", "subject": "FLC-124/TASK-1: Leave the app while the rest still runs in TC-5.1.2's Android tests (#1159)", "phase": "pipeline_wait", "name": "#1159", "seconds": 676.9, "brief": "BRF-006", "task": "PLAN-006/TASK-31", "result": "pass"}

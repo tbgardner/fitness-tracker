@@ -4,7 +4,7 @@ id: FLC-124
 version: 1
 type: maintenance          # when a test's rest starts and is left: no behaviour, no artifact and no case changes, and no check is dropped
 title: "Leave the app while the rest still runs in TC-5.1.2's Android tests"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-30: #1159 merged (c5196a2)
 resolves_questions: [PLAN-006/Q-TASK-31-901]
 origin: >
   PLAN-006/TASK-31's Q-TASK-31-901, found by sdlc/run on dev (run 52706805360, epic/BRF-006 at 552ba5af): two of the four tests of
