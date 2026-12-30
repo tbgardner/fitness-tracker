@@ -15,7 +15,7 @@ BRF-006, BRF-010 and BRF-008 are on `main`.
 6. **iPhone, the button:** with Fiare closed, unlock on the lock screen with Face ID and tap "+15". The time must rise without Fiare opening.
 7. **Samsung:** start a rest and lock the phone. Is the card a Live Update (at the top, with a chip in the status bar when another app is open) or a normal notification? Is the time large and readable?
 8. Fill in the table. If the card turned lime later than 2 minutes or not at all, stop: you decide again on ARCH-009/Q-1 first.
-9. `sdlc/run --plan PLAN-009 confirm TASK-1`.
+9. `sdlc/run --plan PLAN-009 confirm TASK-1`. It works only once PR 1095 is merged and the Mac's folder has the newest `main`; before that it says "no Plan file".
 
 ## Outputs
 | What | Name | Where |

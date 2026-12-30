@@ -15,7 +15,7 @@ The card on the iPhone's lock screen is a small second program inside the app. A
    ```
    Check the file's name first; the browser may have changed it. Don't commit the file and don't paste it anywhere else.
 4. Note the day on which the profile expires, and the app's profile too: both are renewed together.
-5. `sdlc/run --plan PLAN-009 confirm TASK-2`.
+5. `sdlc/run --plan PLAN-009 confirm TASK-2`. It works only once PR 1095 is merged and the Mac's folder has the newest `main`; before that it says "no Plan file". The step at Apple can be done earlier; Claude then reminds you to run this command.
 
 ## Outputs
 | What | Name | Where |
