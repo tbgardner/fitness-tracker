@@ -1,0 +1,685 @@
+# TST-009 — acceptance test design for CP-009
+# Part 1 (test_cases) is written from CP-009 v3 only: no case names a component, an operation or a decision of the Architecture.
+# Part 2 (strategy and levels) comes from ARCH-009 v1. A business rule that a case proves is named in a comment on `verifies`.
+# "5 × 100" means 5 reps with 100 kg. "Closed" means closed by the user, not stopped by force in the phone's settings.
+
+id: TST-009
+type: test
+title: "Fiare — the workout on the lock screen"
+version: 1
+status: approved         # draft | in_review | approved | superseded
+parents:
+  - id: CP-009
+    version: 3           # cases are written from this
+  - id: ARCH-009
+    version: 1           # strategy and levels are based on this
+owner: "Tiberiu (PM for cases, tech lead for strategy)"
+drafted_by: "AI (Claude, project thread)"
+created: 2026-12-30
+updated: 2026-12-30
+approvals:
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-30 } # PM
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-30 } # tech lead
+
+strategy:
+  levels:
+    unit: >
+      Shared module tests (COMP-1, commonTest) on every pull request, as in TST-001: the view rule of ARCH-009 D-1 with every state
+      and the moment of the next change, the view record, a stored workout with and without its last used exercise, and the rest
+      commands without a screen. In the Android app's own tests: which layout each Android version gets, and that the line and the
+      time limit are passed on. No case has this level.
+    ui: >
+      Compose UI tests on the shared screens with a faked API, a set clock, a faked rest alert, in-memory stores that outlive the
+      app's composition, and a workout view that remembers every state it was given, on every pull request. "The workout view shows"
+      is that state at the time of the set clock, its planned change included. The test says which phone it is: an Android phone,
+      whose view goes at the planned change, or an iPhone, whose view changes. A button of the view is the rest command it calls.
+      These cases prove what the phone is told, not what it draws; e2e and the manual cases do that.
+    e2e: >
+      The full Android app against dev in the blackbox suite, which can lock the phone, close the app and read the notifications,
+      in the post-deployment run started by hand from main, as in TST-006, on Android 14. TC-5.4.1 needs Android 17 and runs in
+      the release matrix, which has it. Sound and vibration are read from the phone's record of the notification. Turning a
+      category off is done in the phone's settings. Shorter rests are own rest times set through the API. Times are compared with
+      the phone's clock, with 1 second of room.
+    manual: >
+      The iPhone's lock screen and Dynamic Island can't be reached by the test tools the project has, so the iPhone's own part is
+      checked by hand, on the PM's iPhone; TC-3.3.2 in a simulator with iOS 16. About 45 minutes, without the waiting of TC-4.3.4 and
+      TC-4.4.2, which need no attention. In the same session: tapping the view on the iPhone opens the workout, larger text, and
+      a pass with VoiceOver on the iPhone and TalkBack on the PM's Samsung. TC-2.2.2 is also tried before anything is built (ARCH-009 §10).
+  environments:
+    - "pull request: unit and ui, without AWS; the iPhone's extension is built when the iOS jobs are started by hand"
+    - "dev (`fitness-dev`): e2e, in a deploy run started by hand, and TC-5.4.1 in the release matrix"
+    - "the PM's iPhone and Samsung, and a simulator with iOS 16: the manual cases, with builds that talk to dev"
+  paid_services:
+    - { service: "Cognito (dev), password users", levels: [e2e], per_run: "the fixed accounts that exist, no new sign-up, $0 (ARCH-009 §11.2)" }
+    - { service: "Lambda, API Gateway, DynamoDB (dev)", levels: [e2e], per_run: "a few hundred requests, < $0.01 (ARCH-009 §11.2)" }
+  test_data: >
+    Accounts follow TST-001's strategy: a fixed account per group of tests, whose fixture removes its workouts, custom exercises and
+    rest settings before each test. No case signs up or deletes a real account: deleting is done against the faked API. At e2e level
+    a workout is dated now.
+  ownership: >
+    Cases at ui and e2e level are turned into tests by a test agent in `tests/acceptance/`; implementing agents may not change them:
+    a needed change becomes an open question. Every test is named after its Test design and case, for example
+    `TST-009 TC-1.2.1 the view shows the next set` (L-041).
+  retired_cases: >
+    None. CP-009 replaces no criterion. TST-006's TC-5.1.2 stays true: there is still one rest alert with "Rest over" and "Back Squat".
+  nfr_approach:
+    CP-009/NFR-1: "TC-2.1.1, by hand on both phones, 10 rests each."
+    CP-009/NFR-2: "TC-3.2.1 on Android; TC-3.1.2 and TC-3.2.2 by hand on the iPhone."
+    CP-009/NFR-3: "TC-4.1.2 by hand on both phones, 10 workouts each; TC-4.1.3 on Android; TC-4.1.1 for each way a workout ends."
+    CP-009/NFR-4: "The contrast by `check_ux.py`; TC-1.2.5 for a long name; a pass by the PM with VoiceOver and TalkBack and with the largest text before release."
+    CP-009/NFR-5: "TC-2.1.4 counts the requests during a rest."
+    CP-009/NFR-6: "The estimate of ARCH-009 §11 and the monthly cost review; the e2e cases use the fixed accounts. No case."
+  automation_target: 95
+  automation_exception: "84% (Tiberiu Gradinariu, 2026-12-30) instead of 95%. 11 of the 73 cases stay manual, because they judge what a real phone's lock screen shows over time, mostly the iPhone's, which the project's test tools can't reach. What the phone is told in these cases is automated at ui level."
+  exit_criteria:
+    - "A story is accepted when all its cases pass: ui cases on the pull-request pipeline, e2e cases on dev and in the release matrix, manual cases with the PM's note."
+    - "A milestone is accepted when its stories are accepted, its NFR checks pass and the PM signs off."
+    - "No case is quarantined."
+    - "62 of 73 cases are automated (84%)."
+
+test_cases:
+
+  # US-1: See the next set on the locked phone
+  - id: TC-1.1.1
+    verifies: [CP-009/US-1.AC-1]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and no exercise."
+    when: "The user adds Back Squat and locks the phone."
+    then: "The workout view shows \"Back Squat\" and set 1, without a time."
+  - id: TC-1.1.2
+    verifies: [CP-009/US-1.AC-1]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer off and Back Squat, set 1 finished."
+    when: "The user turns the rest timer on and locks the phone."
+    then: "The workout view shows \"Back Squat\" and set 2."
+  - id: TC-1.1.3
+    verifies: [CP-009/US-1.AC-1]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and no exercise."
+    when: "The user locks the phone."
+    then: "No workout view is shown."
+  - id: TC-1.1.4
+    verifies: [CP-009/US-1.AC-1]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, and a current workout with the rest timer on and no exercise."
+    when: "The user adds Back Squat and locks the phone."
+    then: "The lock screen shows the workout view with \"Back Squat\" and set 1."
+  - id: TC-1.2.1
+    verifies: [CP-009/US-1.AC-2]   # BR-2
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, Back Squat with 5 × 100 in sets 1 and 2, both finished, and no rest running."
+    when: "The user looks at the locked phone."
+    then: "The workout view shows \"Back Squat\" and set 3, and neither 5 nor 100."
+  - id: TC-1.2.2
+    verifies: [CP-009/US-1.AC-2]
+    kind: boundary
+    level: ui
+    given: "A current workout with the rest timer on and Back Squat, in which all 50 sets are filled in, and no rest running."
+    when: "The user looks at the locked phone."
+    then: "The workout view shows \"Back Squat\" without a set."
+  - id: TC-1.2.3
+    verifies: [CP-009/US-1.AC-2]   # BR-2: drops count
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on. In Lat Pulldown set 1 is finished, set 2 is finished and marked as a drop, and set 3 is empty. No rest is running."
+    when: "The user looks at the locked phone."
+    then: "The workout view shows \"Lat Pulldown\" and set 3."
+  - id: TC-1.2.4
+    verifies: [CP-009/US-1.AC-2]
+    kind: boundary
+    level: ui
+    given: "A current workout with the rest timer on. In Back Squat sets 1 and 2 are finished, set 3 has 5 reps and no weight, and no rest is running."
+    when: "The user locks the phone."
+    then: "The workout view shows \"Back Squat\" and set 3."
+  - id: TC-1.2.5
+    verifies: [CP-009/US-1.AC-2]
+    kind: boundary
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, and a current workout with a custom exercise whose name has 60 characters, set 1 finished and a rest of 3:00 running."
+    when: "The user looks at the locked phone."
+    then: "The number of the next set and the time left are visible in full; only the name may be cut off with \"…\"."
+  - id: TC-1.3.1
+    verifies: [CP-009/US-1.AC-3]   # BR-2
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and Back Squat, sets 1 and 2 finished."
+    when: "The user adds Lat Pulldown and locks the phone."
+    then: "The workout view shows \"Lat Pulldown\" and set 1."
+  - id: TC-1.3.2
+    verifies: [CP-009/US-1.AC-3]   # BR-2
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, Back Squat with sets 1 and 2 finished, and Lat Pulldown, which was added after them."
+    when: "The user goes back to Back Squat, finishes its set 3 and skips the rest."
+    then: "The workout view shows \"Back Squat\" and set 4."
+  - id: TC-1.3.3
+    verifies: [CP-009/US-1.AC-3]   # BR-2: changed a set
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, Back Squat with sets 1 and 2 finished, and Lat Pulldown, which was added after them."
+    when: "The user changes the weight of set 1 of Back Squat from 100 to 105 and locks the phone."
+    then: "The workout view shows \"Back Squat\" and set 3."
+  - id: TC-1.3.4
+    verifies: [CP-009/US-1.AC-3]   # BR-2
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on. The user finished set 1 of Back Squat last; Lat Pulldown was there before."
+    when: "They look at Lat Pulldown without changing anything, and lock the phone."
+    then: "The workout view shows \"Back Squat\" and set 2."
+  - id: TC-1.3.5
+    verifies: [CP-009/US-1.AC-3]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and the exercises shown, of which the workout view shows the last one."
+    when: "The user removes that exercise."
+    then: "The workout view shows what is expected."
+    examples:
+      - { exercises: "Back Squat with set 1 finished, then Lat Pulldown added", expected: "\"Back Squat\" and set 2" }
+      - { exercises: "Back Squat and Lat Pulldown, both without a set entered, Lat Pulldown added last", expected: "\"Back Squat\" and set 1" }
+  - id: TC-1.3.6
+    verifies: [CP-009/US-1.AC-3]   # BR-1
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and only Back Squat, shown in the workout view."
+    when: "The user removes Back Squat."
+    then: "The workout view is gone."
+  - id: TC-1.4.1
+    verifies: [CP-009/US-1.AC-4]   # BR-1
+    kind: negative
+    level: ui
+    given: "The workout shown, with Back Squat."
+    when: "The user enters a set of 5 × 100 and locks the phone."
+    then: "No workout view is shown."
+    examples:
+      - { workout: "a new workout with the rest timer off" }
+      - { workout: "a new workout for a day of last week" }
+      - { workout: "a saved workout that was opened" }
+  - id: TC-1.5.1
+    verifies: [CP-009/US-1.AC-5]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone, unlocked, with a workout view and a rest of 3:00 running after set 2 of Back Squat."
+    when: "The user opens another app, and then holds the Dynamic Island."
+    then: "The time left is visible at once; after holding, \"Back Squat\" and set 3 are visible too."
+  - id: TC-1.5.2
+    verifies: [CP-009/US-1.AC-5]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, unlocked, with a rest of 3:00 running after set 2 of Back Squat."
+    when: "The user opens another app and opens the notifications."
+    then: "The workout view shows \"Back Squat\", set 3 and the time left."
+  - id: TC-1.6.1
+    verifies: [CP-009/US-1.AC-6]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, and a workout view of a workout with Back Squat. The app is in the state shown."
+    when: "The user taps the workout view outside its buttons."
+    then: "The app opens the workout with Back Squat."
+    examples:
+      - { state: "in the background" }
+      - { state: "closed" }
+
+  # US-2: Follow the rest on the locked phone
+  - id: TC-2.1.1
+    verifies: [CP-009/US-2.AC-1, CP-009/NFR-1]
+    kind: boundary
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The phone shown, locked, with a current workout, the rest timer on and Back Squat with a rest time of 1:00."
+    when: "The user finishes a set and looks at the locked phone and at the app on filmed pictures during the rest. This is repeated 10 times."
+    then: "In 10 of 10 rests the workout view shows \"Back Squat\", the right next set and a time that goes down every second and is at most 1 second apart from the app."
+    examples:
+      - { phone: "the PM's Android phone" }
+      - { phone: "the PM's iPhone" }
+  - id: TC-2.1.2
+    verifies: [CP-009/US-2.AC-1]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, and Back Squat with a rest time of 3:00 and set 1 finished."
+    when: "The user enters set 2 with 5 × 100, finishes it in the way shown, and looks at the locked phone 20 seconds later."
+    then: "The workout view shows \"Back Squat\", set 3 and 2:40."
+    examples:
+      - { way: "leaves the weight field, then locks the phone" }
+      - { way: "locks the phone while still in the weight field" }
+  - id: TC-2.1.3
+    verifies: [CP-009/US-2.AC-1]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, without a connection, and a rest of 3:00 running after set 2 of Back Squat."
+    when: "The user closes the app and looks at the locked phone twice, 10 seconds apart."
+    then: "The second time left is 10 seconds less than the first, at most 1 second more or less."
+  - id: TC-2.1.4
+    verifies: [CP-009/US-2.AC-1, CP-009/NFR-5]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and a workout view."
+    when: "A rest of 3:00 runs from its start to its end with the phone locked."
+    then: "No request is sent to a server because of the workout view."
+  - id: TC-2.2.1
+    verifies: [CP-009/US-2.AC-2]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, in the state shown, and a rest of 0:15 running after set 2 of Back Squat."
+    when: "The rest ends."
+    then: "The phone shows one notification of Fiare, which says \"Rest over\", \"Back Squat\" and set 3."
+    examples:
+      - { state: "the phone is locked" }
+      - { state: "the app is closed" }
+  - id: TC-2.2.2
+    verifies: [CP-009/US-2.AC-2]
+    kind: boundary
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone, locked, with Fiare closed, and a rest of the length shown running after set 2 of Back Squat."
+    when: "The rest ends."
+    then: "The rest alert comes on time. The workout view shows 0:00 and at most 2 minutes after the end \"Rest over\", \"Back Squat\" and set 3."
+    examples:
+      - { length: "1:00" }
+      - { length: "3:00" }
+  - id: TC-2.2.3
+    verifies: [CP-009/US-2.AC-2]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, in the background, showing \"Rest over\" after set 2 of Back Squat."
+    when: "The user opens the app from its icon and leaves it again."
+    then: "The rest alert is gone, and the workout view with \"Back Squat\" and set 3 is shown."
+  - id: TC-2.2.4
+    verifies: [CP-009/US-2.AC-2]
+    kind: positive
+    level: e2e
+    given: "The Android app with the notifications for rest alerts turned off and those for the workout view turned on, and a rest of 0:15 running after set 2 of Back Squat."
+    when: "The rest ends."
+    then: "The workout view says \"Rest over\" and set 3, without a sound, and no rest alert is shown."
+  - id: TC-2.2.5
+    verifies: [CP-009/US-2.AC-2]
+    kind: negative
+    level: e2e
+    given: "The Android app with notifications allowed and without the permission for alerts on time, the app closed, and a rest of 0:15 running."
+    when: "The rest ends."
+    then: "Until \"Rest over\" is shown, no negative time is shown."
+  - id: TC-2.3.1
+    verifies: [CP-009/US-2.AC-3]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on and a workout view that shows \"Rest over\" and set 3 of Back Squat, rest time 3:00."
+    when: "The user finishes set 3 and locks the phone."
+    then: "The workout view shows set 4 and the time left of the new rest, 3:00 at its start."
+  - id: TC-2.4.1
+    verifies: [CP-009/US-2.AC-4]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, and a rest of Back Squat, rest time 3:00, with 1:20 left."
+    when: "The user chooses the button shown in the app and locks the phone."
+    then: "The workout view shows the time left that is expected, the same as the app."
+    examples:
+      - { button: "+15 s", expected: "1:35" }
+      - { button: "−15 s", expected: "1:05" }
+      - { button: "Restart", expected: "3:00" }
+  - id: TC-2.4.2
+    verifies: [CP-009/US-2.AC-4]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, set 2 of Lat Pulldown empty, and a rest running after set 1."
+    when: "The user does what is shown in the app."
+    then: "The workout view shows \"Lat Pulldown\" and set 2 without a time."
+    examples:
+      - { action: "chooses \"Skip\"" }
+      - { action: "marks set 2 as a drop" }
+  - id: TC-2.5.1
+    verifies: [CP-009/US-2.AC-5]
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, on screen while the rest after set 2 of Back Squat ends."
+    when: "The user locks the phone."
+    then: "The workout view shows \"Rest over\", \"Back Squat\" and set 3, and no rest alert comes for that rest."
+
+  # US-3: Change the rest on the lock screen
+  - id: TC-3.1.1
+    verifies: [CP-009/US-3.AC-1]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, locked, and a rest of 1:30 running after set 2 of Back Squat."
+    when: "The user chooses \"+15\" once in the workout view."
+    then: "The time left is 15 seconds more, the app isn't opened, and the app shows the same time left when it is opened."
+  - id: TC-3.1.2
+    verifies: [CP-009/US-3.AC-1, CP-009/NFR-2]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone with iOS 17 or later, unlocked on the lock screen with Face ID, and a workout view with a rest that has 1:20 left."
+    when: "The user taps \"+15\" once."
+    then: "The view shows 1:35 left without Fiare opening, the rest alert comes at the new end, and the app shows the same time when it is opened."
+  - id: TC-3.1.3
+    verifies: [CP-009/US-3.AC-1]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, locked, and a rest of 0:30 running."
+    when: "The user chooses \"+15\" once in the workout view."
+    then: "No rest alert comes at the old end of the rest; it comes at the new end, 15 seconds later."
+  - id: TC-3.1.4
+    verifies: [CP-009/US-3.AC-1]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on, Back Squat with a rest time of 3:00, and a rest running after set 1."
+    when: "The user chooses \"+15\" in the workout view, and finishes set 2 after that rest."
+    then: "The new rest is 3:00 long."
+  - id: TC-3.1.5
+    verifies: [CP-009/US-3.AC-1]
+    kind: boundary
+    level: ui
+    given: "A current workout with the rest timer on and a rest with the time left shown."
+    when: "The user chooses \"+15\" in the workout view."
+    then: "The time left is what is expected."
+    examples:
+      - { left: "9:45", expected: "10:00" }
+      - { left: "9:46", expected: "9:46, unchanged" }
+  - id: TC-3.1.6
+    verifies: [CP-009/US-3.AC-1]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and a rest that is over at the moment the button is chosen."
+    when: "The user chooses the button shown in the workout view."
+    then: "Nothing changes, and no new rest starts."
+    examples:
+      - { button: "+15" }
+      - { button: "Skip" }
+  - id: TC-3.2.1
+    verifies: [CP-009/US-3.AC-2, CP-009/NFR-2]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, locked, and a rest of 0:30 running after set 2 of Back Squat."
+    when: "The user chooses \"Skip\" once in the workout view."
+    then: "The view shows \"Back Squat\" and set 3 without a time, no rest alert comes, and the app shows no rest when it is opened."
+  - id: TC-3.2.2
+    verifies: [CP-009/US-3.AC-2, CP-009/NFR-2]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone with iOS 17 or later, unlocked on the lock screen with Face ID, and a workout view with a rest that has 0:30 left after set 2 of Back Squat."
+    when: "The user taps the skip button once."
+    then: "The view shows \"Back Squat\" and set 3 without a time, no rest alert comes, and the app shows no rest when it is opened."
+  - id: TC-3.3.1
+    verifies: [CP-009/US-3.AC-3]
+    kind: negative
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, and a workout view in the state shown."
+    when: "The user looks at it."
+    then: "It has no buttons."
+    examples:
+      - { state: "no rest was started" }
+      - { state: "the rest is over" }
+  - id: TC-3.3.2
+    verifies: [CP-009/US-3.AC-3]
+    kind: negative
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "An iPhone with iOS 16.2 or a later version of iOS 16, and a workout view with a rest of 3:00 running."
+    when: "The user looks at it."
+    then: "It shows the time left and has no buttons."
+  - id: TC-3.4.1
+    verifies: [CP-009/US-3.AC-4]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, closed during a rest of 0:45, and the workout view with the time left."
+    when: "The user chooses \"+15\" in the workout view."
+    then: "The time left is 15 seconds more, and the rest alert comes at the new end."
+  - id: TC-3.4.2
+    verifies: [CP-009/US-3.AC-4]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, closed during a rest of 0:30, and the workout view with the time left."
+    when: "The user chooses \"Skip\" in the workout view."
+    then: "The view has no time, no rest alert comes, and the app shows no rest when it is opened."
+
+  # US-4: Nothing is left behind
+  - id: TC-4.1.1
+    verifies: [CP-009/US-4.AC-1]   # BR-1
+    kind: positive
+    level: ui
+    given: "A current workout with the rest timer on, Back Squat with 5 × 100 in set 1, and a workout view."
+    when: "The user does what is shown."
+    then: "The workout view is gone within 5 seconds."
+    examples:
+      - { action: "chooses \"Save workout\"" }
+      - { action: "discards the workout" }
+      - { action: "turns the rest timer off" }
+  - id: TC-4.1.2
+    verifies: [CP-009/US-4.AC-1, CP-009/NFR-3]
+    kind: boundary
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The phone shown and a workout view."
+    when: "The user saves or discards the workout and locks the phone. This is repeated 10 times."
+    then: "In 10 of 10 workouts the lock screen shows no workout view 5 seconds later."
+    examples:
+      - { phone: "the PM's Android phone" }
+      - { phone: "the PM's iPhone" }
+  - id: TC-4.1.3
+    verifies: [CP-009/US-4.AC-1, CP-009/NFR-3]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, and a workout view during a rest."
+    when: "The user saves the workout."
+    then: "5 seconds later the phone shows no notification of Fiare."
+  - id: TC-4.1.4
+    verifies: [CP-009/US-4.AC-1]
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and a workout view, without a connection to the server."
+    when: "The user chooses \"Save workout\", saving fails, and they open the workout again."
+    then: "The workout view is shown again."
+  - id: TC-4.2.1
+    verifies: [CP-009/US-4.AC-2]
+    kind: positive
+    level: ui
+    given: "A workout view of user A."
+    when: "What is shown happens while the app is open."
+    then: "The workout view is gone within 5 seconds."
+    examples:
+      - { event: "user A logs out" }
+      - { event: "user A deletes the account" }
+      - { event: "user A's session ends by itself" }
+  - id: TC-4.2.2
+    verifies: [CP-009/US-4.AC-2]
+    kind: negative
+    level: ui
+    given: "User A had a workout view and logged out."
+    when: "User B, who has no current workout, logs in on the same phone and locks it."
+    then: "No workout view is shown."
+  - id: TC-4.3.1
+    verifies: [CP-009/US-4.AC-3]   # BR-3
+    kind: boundary
+    level: ui
+    given: "An Android phone with a workout view, on which the last rest was over at 18:00:00 and nothing was entered since."
+    when: "The user looks at the phone at the time shown."
+    then: "The workout view is in the state expected."
+    examples:
+      - { time: "18:59:59", expected: "shown" }
+      - { time: "19:00:00", expected: "gone" }
+  - id: TC-4.3.2
+    verifies: [CP-009/US-4.AC-3]
+    kind: positive
+    level: ui
+    given: "An Android phone whose workout view went after 60 minutes."
+    when: "The user opens the app."
+    then: "The workout is there as \"Continue workout\", with all its sets."
+  - id: TC-4.3.3
+    verifies: [CP-009/US-4.AC-3]   # BR-3: whichever is later
+    kind: positive
+    level: ui
+    given: "An Android phone with a workout view. The last rest was over at 18:00, and at 18:30 the user changed the weight of set 1."
+    when: "It is 19:00, and then 19:30."
+    then: "The workout view is shown at 19:00 and gone at 19:30."
+  - id: TC-4.3.4
+    verifies: [CP-009/US-4.AC-3]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's Android phone, locked, with Fiare closed, and a workout view after a rest that is over."
+    when: "60 minutes pass."
+    then: "The lock screen shows nothing of the workout."
+  - id: TC-4.4.1
+    verifies: [CP-009/US-4.AC-4]   # BR-3
+    kind: boundary
+    level: ui
+    given: "An iPhone with a workout view of Back Squat without a time, after \"Skip\" at 18:00:00, and nothing entered since."
+    when: "The user looks at the phone at the time shown, without opening Fiare."
+    then: "The workout view shows what is expected."
+    examples:
+      - { time: "18:59:59", expected: "\"Back Squat\" and the next set" }
+      - { time: "19:00:00", expected: "\"Workout not saved\", without the exercise and the set" }
+  - id: TC-4.4.2
+    verifies: [CP-009/US-4.AC-4]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone, locked, with Fiare closed, and a workout view after \"Skip\"."
+    when: "The user looks at it after 65 minutes, and again the next morning, more than 12 hours later."
+    then: "It says \"Workout not saved\" first, and is gone the next morning."
+  - id: TC-4.5.1
+    verifies: [CP-009/US-4.AC-5]
+    kind: positive
+    level: ui
+    given: "A workout with Back Squat, sets 1 and 2 finished, left open for 2 hours, whose workout view is as shown."
+    when: "The user opens the workout in the app and locks the phone."
+    then: "The workout view shows \"Back Squat\" and set 3."
+    examples:
+      - { view: "gone, on an Android phone" }
+      - { view: "\"Workout not saved\", on an iPhone" }
+  - id: TC-4.5.2
+    verifies: [CP-009/US-4.AC-5]   # BR-1
+    kind: boundary
+    level: ui
+    given: "An iPhone with a workout view, and a workout dated 08:00 today."
+    when: "The user opens the workout in the app at the time shown and locks the phone."
+    then: "The workout view is in the state expected."
+    examples:
+      - { time: "20:00", expected: "shown" }
+      - { time: "20:01", expected: "gone" }
+  - id: TC-4.5.3
+    verifies: [CP-009/US-4.AC-5]   # BR-1
+    kind: negative
+    level: ui
+    given: "A current workout with the rest timer on and a workout view."
+    when: "The user moves the date of the workout to yesterday, 13 hours back."
+    then: "The workout view is gone."
+  - id: TC-4.5.4
+    verifies: [CP-009/US-4.AC-5]   # BR-1: at most one
+    kind: positive
+    level: ui
+    given: "A workout view that stayed because the app was closed by a crash, with set 1 of Back Squat finished."
+    when: "The user opens the app again and opens the workout."
+    then: "There is one workout view, and it shows \"Back Squat\" and set 2."
+  - id: TC-4.6.1
+    verifies: [CP-009/US-4.AC-6]
+    kind: positive
+    level: ui
+    given: "An iPhone whose last rest ran out at 18:00 after set 2 of Back Squat, and Fiare not opened since."
+    when: "The user looks at the locked phone at 19:30."
+    then: "The workout view shows \"Rest over\", \"Back Squat\" and set 3."
+
+  # US-5: The phone decides where and whether it is shown
+  - id: TC-5.1.1
+    verifies: [CP-009/US-5.AC-1]
+    kind: positive
+    level: e2e
+    given: "The Android app with the notifications for the workout view turned off and those for rest alerts turned on."
+    when: "The user trains with the rest timer on, finishes set 1 of Back Squat with a rest of 0:15 and locks the phone."
+    then: "No workout view is shown during the rest; at its end the rest alert says \"Rest over\" and \"Back Squat\"."
+  - id: TC-5.1.2
+    verifies: [CP-009/US-5.AC-1]
+    kind: negative
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone with Live Activities turned off for Fiare, and notifications allowed."
+    when: "The user trains with the rest timer on, finishes a set with a rest of 0:30 and locks the phone."
+    then: "No workout view is shown, and the rest alert comes at the end of the rest."
+  - id: TC-5.2.1
+    verifies: [CP-009/US-5.AC-2]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, unlocked, and a workout view during a rest of 0:30 after set 1 of Back Squat."
+    when: "The user swipes the workout view away, waits for the end of the rest, and then finishes set 2."
+    then: "The rest alert comes, and the workout view doesn't come back."
+  - id: TC-5.2.2
+    verifies: [CP-009/US-5.AC-2]
+    kind: positive
+    level: ui
+    given: "A current workout whose workout view was swiped away."
+    when: "The user saves it, starts a new workout with the rest timer on and adds Back Squat."
+    then: "The workout view shows \"Back Squat\" and set 1."
+  - id: TC-5.2.3
+    verifies: [CP-009/US-5.AC-2]
+    kind: positive
+    level: manual
+    manual_reason: physical_device_or_service
+    given: "The PM's iPhone with a workout view during a rest of 1:00."
+    when: "The user swipes it away, and then finishes another set in the app and locks the phone."
+    then: "The rest alerts come, and the workout view doesn't come back during this workout."
+  - id: TC-5.3.1
+    verifies: [CP-009/US-5.AC-3]
+    kind: positive
+    level: e2e
+    given: "An Android phone with Android 14 and notifications allowed."
+    when: "The user finishes set 1 of Back Squat with a rest of 3:00."
+    then: "The workout view is a normal notification with \"Back Squat\", set 2, the time left, \"+15\" and \"Skip\"."
+  - id: TC-5.3.2
+    verifies: [CP-009/US-5.AC-3]
+    kind: negative
+    level: e2e
+    given: "An Android phone with Android 14 and a workout view."
+    when: "A rest starts, \"+15\" is chosen, and the rest is skipped."
+    then: "The workout view makes no sound and no vibration."
+  - id: TC-5.3.3
+    verifies: [CP-009/US-5.AC-3]
+    kind: negative
+    level: e2e
+    given: "An Android phone with Android 14, locked, and a workout view."
+    when: "The user swipes over the workout view."
+    then: "It is still there."
+  - id: TC-5.4.1
+    verifies: [CP-009/US-5.AC-4]
+    kind: positive
+    level: e2e
+    given: "A phone with Android 17 that shows Fiare's Live Updates."
+    when: "The user finishes set 1 of Back Squat with a rest of 3:00."
+    then: "The workout view is a Live Update."
+  - id: TC-5.5.1
+    verifies: [CP-009/US-5.AC-5]
+    kind: negative
+    level: ui
+    given: "The phone shown."
+    when: "The user trains with the rest timer on, finishes a set and locks the phone."
+    then: "No workout view is shown, the app asks for nothing new, and the rest runs in the app."
+    examples:
+      - { phone: "an Android phone on which the user refused notifications" }
+      - { phone: "an iPhone with iOS 16.0" }
+      - { phone: "an iPhone with iOS 16.1" }
+  - id: TC-5.5.2
+    verifies: [CP-009/US-5.AC-5]
+    kind: positive
+    level: ui
+    given: "An iPhone on which notifications for Fiare are refused and Live Activities are allowed."
+    when: "A rest after set 1 of Back Squat runs to its end with the phone locked."
+    then: "The workout view shows the rest and then \"Rest over\"; no rest alert comes."
+  - id: TC-5.6.1
+    verifies: [CP-009/US-5.AC-6]
+    kind: positive
+    level: e2e
+    given: "The Android app with notifications and alerts on time allowed, unlocked, showing \"Rest over\" after set 1 of Back Squat, rest time 0:30."
+    when: "The user swipes it away, and then finishes set 2 in the app and locks the phone."
+    then: "The notification goes when it is swiped away, and the workout view is shown with the new rest and set 3."
+
+open_questions: []
+
+changelog:
+  - version: 1
+    date: 2026-12-30
+    author: "AI (Claude, project thread)"
+    change: Initial test design from CP-009 v3 (cases) and ARCH-009 v1 (strategy and levels)

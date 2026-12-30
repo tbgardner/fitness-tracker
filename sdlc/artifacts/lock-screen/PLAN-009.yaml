@@ -1,0 +1,1374 @@
+# PLAN-009 — implementation plan from ARCH-009, TST-009 and UXD-009. Progress lives in the tracker, not here.
+id: PLAN-009
+type: plan
+title: Fiare — the workout on the lock screen
+version: 1
+status: approved
+parents:
+  - id: ARCH-009
+    version: 1
+  - id: TST-009
+    version: 1
+  - id: UXD-009
+    version: 2
+owner: Tiberiu (tech lead)
+drafted_by: AI (Claude, project thread)
+created: '2026-12-30'
+updated: '2026-12-30'
+approved_by: Tiberiu Gradinariu (tech lead)
+approved_at: '2026-12-30'
+milestones:
+  - id: MS-1
+    name: Trials and groundwork
+    goal: Real phones have shown how the lock screen behaves, and the rule, the record and the test harnesses are proven. The app still looks as before.
+  - id: MS-2
+    name: The view follows the workout
+    goal: In the app's tests, the workout view says the right thing at every moment of a workout; phones don't show it yet.
+  - id: MS-3
+    name: The lock screen on Android
+    goal: On dev, an Android phone shows the next set and the time left, has "+15" and "Skip", and shows one card when a rest is over.
+  - id: MS-4
+    name: The lock screen on the iPhone
+    goal: The same on the iPhone, with the Dynamic Island, and the PM has tried the result on both phones.
+tasks:
+  - id: TASK-1
+    title: Try the lock screen on the iPhone and the Samsung
+    milestone: MS-1
+    type: setup
+    executor: human
+    when: setup
+    verify:
+      - test -f sdlc/artifacts/lock-screen/runbooks/TASK-1.md && ! grep -q 'to fill in' sdlc/artifacts/lock-screen/runbooks/TASK-1.md
+    size: S
+    description: 'Human task, before any agent starts. Claude prepares it in the project thread: a comparison of ARCH-009 with main after BRF-006, BRF-010
+      and BRF-008 have landed, and a throwaway trial build with a Live Activity that changes by itself and an Android Live Update. The PM measures on their
+      phones how late the iPhone''s card turns lime, and looks at how the Samsung shows the card.'
+    covers:
+      - CP-009/US-2.AC-2
+      - CP-009/US-5.AC-4
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-4
+        - D-5
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on: []
+    context:
+      - runbooks/TASK-1.md
+      - ARCH-009 §4 D-4
+      - ARCH-009 §4 D-5
+      - ARCH-009 §10
+    definition_of_done:
+      - The Outputs table of runbooks/TASK-1.md is filled in and on the branch of this Brief
+      - 'The differences between ARCH-009 and main are settled: none, or a new approved version of the documents'
+      - The card turned lime at most 2 minutes after the end in every try, or the PM has decided again
+      - The trial code is not merged
+  - id: TASK-2
+    title: Create the identifier and the profile of the iPhone extension
+    milestone: MS-1
+    type: setup
+    executor: human
+    when: setup
+    verify:
+      - gh secret list --env release | grep -q IOS_WIDGET_PROVISIONING_PROFILE_BASE64
+    size: S
+    description: 'Human task: at Apple, the App ID io.github.tbgardner.fitness.WorkoutView and its distribution profile, stored as the secret IOS_WIDGET_PROVISIONING_PROFILE_BASE64
+      of the GitHub environment `release`. About 10 minutes.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-6
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    depends_on: []
+    context:
+      - runbooks/TASK-2.md
+      - ARCH-009 §4 D-6
+    definition_of_done:
+      - The Outputs table of runbooks/TASK-2.md is filled in
+      - The secret exists in the environment `release`
+  - id: TASK-3
+    title: Copy the UXD-009 theme and generate the workout view values
+    milestone: MS-1
+    type: infra
+    executor: agent
+    size: S
+    review: two_ai
+    description: 'Copy UXD-009-theme.yaml to contracts/theme.yaml, name it in contracts/sources.yaml and extend .github/scripts/generate-theme.py with the
+      block workout_view: Kotlin values for Android and one Swift file for the extension. Every other generated value stays as it is.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-5
+    verifies_nfr:
+      - CP-009/NFR-4
+    components:
+      - COMP-2
+      - COMP-11
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-1
+    context:
+      - UXD-009 §6
+      - UXD-009-theme.yaml
+      - ARCH-009 §4 D-5
+    definition_of_done:
+      - The generated files have every value of workout_view, and no other generated value changed
+      - The check that generated files are fresh covers the Swift file
+      - The generator's own tests cover the new block, also a missing value
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-4
+    title: Build the Android app against Android 17
+    milestone: MS-1
+    type: infra
+    executor: agent
+    size: M
+    review: two_ai
+    description: Raise androidx.core to 1.19 and the SDK the apps are compiled against to 37; the app keeps targeting 36. Try it with the present Android
+      Gradle plugin first, and upgrade the plugin (and Gradle, if it asks for it) only when the build needs it.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-4
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-11
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-1
+    context:
+      - ARCH-009 §4 D-4
+      - ARCH-009 §13
+      - UXD-009 §3
+    definition_of_done:
+      - targetSdk stays 36 and minSdk stays 26
+      - 'The app looks and behaves as before: all existing tests pass'
+      - The change request says which versions changed and why
+      - No other library was raised, unless the build needs it
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-5
+    title: Add the rule of the workout view to the shared module
+    milestone: MS-1
+    type: shared
+    executor: agent
+    size: M
+    review: ai
+    description: 'Add shared/workoutview: the pure rule that gives nothing or one view state from the unfinished workout, the rest, the view record and
+      the current time, with the moment and kind of the next change. Add the optional lastExerciseId to the stored draft and keep it up to date in the workout
+      keeper''s changes. Nothing is shown yet.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-009/BR-1
+        - CP-009/BR-2
+        - CP-009/BR-3
+      decisions:
+        - D-1
+    verifies_nfr: []
+    components:
+      - COMP-1
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-1
+    context:
+      - ARCH-009 §3.1
+      - ARCH-009 §4 D-1
+      - ARCH-009 §5.1
+      - ARCH-009 §5.2
+      - CP-009/BR-1
+      - CP-009/BR-2
+      - CP-009/BR-3
+      - UXD-009 §3
+    definition_of_done:
+      - Unit tests of every kind of state, with the moment of the next change, for an Android phone and an iPhone
+      - 'Unit tests of lastExerciseId: typing, a drop mark, adding and removing an exercise, removing the one shown'
+      - A draft written by the build before this change is read without a difference
+      - An exercise that was only opened never becomes the next one
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-6
+    title: Add the view record and the rest commands without a screen
+    milestone: MS-1
+    type: shared
+    executor: agent
+    size: M
+    review: ai
+    description: Add the view record, one JSON document per device next to the timer store, with a version in memory for tests; and the rest commands "15
+      seconds more" and "skip", which change the stored rest with the rules of the rest timer and give back the new view state.
+    covers: []
+    implements:
+      operations: []
+      access_patterns:
+        - AP-1
+      rules: []
+      decisions:
+        - D-2
+        - D-3
+    verifies_nfr: []
+    components:
+      - COMP-1
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-5
+    context:
+      - ARCH-009 §3.1
+      - ARCH-009 §4 D-2
+      - ARCH-009 §4 D-3
+      - ARCH-009 §5.1
+      - ARCH-009 §5.2
+      - ARCH-009 §5.3
+      - ARCH-009 §9
+    definition_of_done:
+      - 'Unit tests: a document that cannot be read counts as empty; a command without a rest, after its end or beyond 10:00 changes nothing'
+      - The commands read no token and use no network
+      - The record is left out of backups, and on iPhones readable after the first unlock
+      - Neither the exercise nor the rest is written to a log
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-7
+    title: Hand the workout view to the app and start the rest before any screen
+    milestone: MS-1
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: Add the workout view interface of ARCH-009 §3.1, with a version that does nothing as the default, and hand it to the app like the rest
+      alert. Create the rest keeper, the timer store and the rest alert with the process instead of the first screen, and send the rest commands to the
+      living rest keeper when there is one.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-2
+        - D-3
+    verifies_nfr: []
+    components:
+      - COMP-1
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-6
+    context:
+      - ARCH-009 §3.1
+      - ARCH-009 §4 D-3
+      - UXD-009 §3
+    definition_of_done:
+      - 'Tests: a command with the app alive changes the same rest that the screen shows, and one without it leaves the same stored rest'
+      - On the web nothing changes
+      - All rest timer tests of BRF-006 pass unchanged
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-8
+    title: 'Extend the ui harness: a workout view that remembers its states'
+    milestone: MS-1
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: The scenario hands in a workout view that records every state with the time of the set clock, applies its planned change, says whether
+      it is an Android phone or an iPhone, can be turned off or swiped away, and offers the two buttons.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    harness_for:
+      - ui
+    depends_on:
+      - TASK-7
+    context:
+      - TST-009 strategy
+      - ARCH-009 §3.1
+      - ARCH-009 §8
+    definition_of_done:
+      - A smoke test proves each new part without any feature of this Brief
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-9
+    title: 'Extend the e2e harness: buttons, swiping and the settings of notifications'
+    milestone: MS-1
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: 'Blackbox suite on Android: read the text, the time left, the buttons and the category of a notification, press its buttons and swipe it
+      away, also on the lock screen; turn one category off in the phone''s settings; tell a Live Update from a normal notification; read whether a notification
+      made a sound. The release matrix runs the cases marked for Android 17 there.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    harness_for:
+      - e2e
+    depends_on:
+      - TASK-4
+    context:
+      - TST-009 strategy
+      - ARCH-009 §8
+      - ARCH-009 §3.2
+    definition_of_done:
+      - A smoke test proves each new part on the emulator with a notification of the test itself, as the harness of BRF-006 does
+      - The part for Android 17 is proven in a run of the release matrix
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-10
+    title: Write the ui cases of the next exercise and set
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases into tests with the harness of TASK-8.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-1.2.1
+      - TC-1.2.2
+      - TC-1.2.3
+      - TC-1.2.4
+      - TC-1.3.1
+      - TC-1.3.2
+      - TC-1.3.3
+      - TC-1.3.4
+      - TC-1.3.5
+      - TC-1.3.6
+    depends_on:
+      - TASK-8
+    context:
+      - TST-009 cases in writes_tests
+      - TST-009 strategy
+      - ARCH-009 §3.1
+      - ARCH-009 §3.2
+      - CP-009/US-1
+    definition_of_done:
+      - Every case of writes_tests is a test named after it; the tests fail only because the feature is missing
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-11
+    title: Write the ui cases of when the view is there
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases into tests with the harness of TASK-8.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-1.1.1
+      - TC-1.1.2
+      - TC-1.1.3
+      - TC-1.4.1
+      - TC-4.1.1
+      - TC-4.1.4
+      - TC-4.2.1
+      - TC-4.2.2
+      - TC-5.2.2
+      - TC-5.5.1
+      - TC-5.5.2
+    depends_on:
+      - TASK-8
+    context:
+      - TST-009 cases in writes_tests
+      - TST-009 strategy
+      - ARCH-009 §3.1
+      - ARCH-009 §3.2
+      - CP-009/US-4
+      - CP-009/US-5
+    definition_of_done:
+      - Every case of writes_tests is a test named after it; the tests fail only because the feature is missing
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-12
+    title: Write the ui cases of the rest in the view
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases into tests with the harness of TASK-8.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-2.1.2
+      - TC-2.1.4
+      - TC-2.3.1
+      - TC-2.4.1
+      - TC-2.4.2
+      - TC-2.5.1
+      - TC-3.1.4
+      - TC-3.1.5
+      - TC-3.1.6
+    depends_on:
+      - TASK-8
+    context:
+      - TST-009 cases in writes_tests
+      - TST-009 strategy
+      - ARCH-009 §3.1
+      - ARCH-009 §3.2
+      - CP-009/US-2
+      - CP-009/US-3
+    definition_of_done:
+      - Every case of writes_tests is a test named after it; the tests fail only because the feature is missing
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-13
+    title: Write the ui cases of a workout left open
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases into tests with the harness of TASK-8.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-4.3.1
+      - TC-4.3.2
+      - TC-4.3.3
+      - TC-4.4.1
+      - TC-4.5.1
+      - TC-4.5.2
+      - TC-4.5.3
+      - TC-4.5.4
+      - TC-4.6.1
+    depends_on:
+      - TASK-8
+    context:
+      - TST-009 cases in writes_tests
+      - TST-009 strategy
+      - ARCH-009 §3.1
+      - ARCH-009 §3.2
+      - CP-009/US-4
+    definition_of_done:
+      - Every case of writes_tests is a test named after it; the tests fail only because the feature is missing
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-14
+    title: Show the next exercise and set in the workout view
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: Add the view keeper, created per signed-in session next to the workout keeper and the rest keeper. It asks the rule after every change
+      of the workout and calls "show" only when the state is another one. It shows nothing when the rest timer is off or the workout isn't a current one.
+    covers:
+      - CP-009/US-1.AC-1
+      - CP-009/US-1.AC-2
+      - CP-009/US-1.AC-3
+      - CP-009/US-1.AC-4
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-009/BR-1
+        - CP-009/BR-2
+      decisions:
+        - D-2
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests:
+      - TC-1.2.1
+      - TC-1.2.2
+      - TC-1.2.3
+      - TC-1.2.4
+      - TC-1.3.1
+      - TC-1.3.2
+      - TC-1.3.3
+      - TC-1.3.4
+      - TC-1.3.5
+      - TC-1.3.6
+      - TC-1.1.1
+      - TC-1.1.2
+      - TC-1.1.3
+      - TC-1.4.1
+    writes_tests: []
+    depends_on:
+      - TASK-10
+      - TASK-11
+    context:
+      - ARCH-009 §4 D-1
+      - ARCH-009 §4 D-2
+      - CP-009/US-1
+      - UXD-009 §3
+    definition_of_done:
+      - 'Test cases pass: TC-1.2.1, TC-1.2.2, TC-1.2.3, TC-1.2.4, TC-1.3.1, TC-1.3.2, TC-1.3.3, TC-1.3.4, TC-1.3.5, TC-1.3.6, TC-1.1.1, TC-1.1.2, TC-1.1.3,
+        TC-1.4.1'
+      - Typing a number without another state calls nothing
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-15
+    title: Take the workout view away when it is over
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: two_ai
+    description: The keeper calls "remove" when the workout is saved or discarded, the timer is turned off, the user logs out or deletes the account, or
+      the session ends; brings the view back after a failed save; respects a view that was swiped away or isn't allowed; and removes a view left by an earlier
+      run at the app's start.
+    covers:
+      - CP-009/US-4.AC-1
+      - CP-009/US-4.AC-2
+      - CP-009/US-5.AC-2
+      - CP-009/US-5.AC-5
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-009/BR-1
+      decisions:
+        - D-2
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests:
+      - TC-4.1.1
+      - TC-4.1.4
+      - TC-4.2.1
+      - TC-4.2.2
+      - TC-5.2.2
+      - TC-5.5.1
+    writes_tests: []
+    depends_on:
+      - TASK-14
+    context:
+      - ARCH-009 §4 D-2
+      - ARCH-009 §9
+      - CP-009/US-4
+      - CP-009/US-5
+      - UXD-009 §3
+    definition_of_done:
+      - 'Test cases pass: TC-4.1.1, TC-4.1.4, TC-4.2.1, TC-4.2.2, TC-5.2.2, TC-5.5.1'
+      - The view record is cleared at log-out and account deletion
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-16
+    title: Follow the rest in the workout view
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'The keeper passes on every change of the rest, from the app and from the two commands: running, over, none. Locking the phone finishes
+      a set and passes the new rest on before the app sleeps.'
+    covers:
+      - CP-009/US-2.AC-1
+      - CP-009/US-2.AC-3
+      - CP-009/US-2.AC-4
+      - CP-009/US-2.AC-5
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-2
+        - D-3
+    verifies_nfr:
+      - CP-009/NFR-5
+    components:
+      - COMP-2
+    tests:
+      - TC-2.1.2
+      - TC-2.1.4
+      - TC-2.3.1
+      - TC-2.4.1
+      - TC-2.4.2
+      - TC-2.5.1
+      - TC-3.1.4
+      - TC-3.1.5
+      - TC-3.1.6
+      - TC-5.5.2
+    writes_tests: []
+    depends_on:
+      - TASK-12
+      - TASK-15
+    context:
+      - ARCH-009 §4 D-1
+      - ARCH-009 §4 D-2
+      - ARCH-009 §4 D-3
+      - CP-009/US-2
+      - CP-009/US-3
+      - UXD-009 §3
+    definition_of_done:
+      - 'Test cases pass: TC-2.1.2, TC-2.1.4, TC-2.3.1, TC-2.4.1, TC-2.4.2, TC-2.5.1, TC-3.1.4, TC-3.1.5, TC-3.1.6, TC-5.5.2'
+      - No request is sent because of the view
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-17
+    title: Handle a workout that is left open
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Use the moment of the next change: 60 minutes after the last change, rest or opening of the workout the view goes on Android and says
+      "Workout not saved" on iPhones without a rest; opening the workout brings it back, and a workout that is no longer current has none.'
+    covers:
+      - CP-009/US-4.AC-3
+      - CP-009/US-4.AC-4
+      - CP-009/US-4.AC-5
+      - CP-009/US-4.AC-6
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-009/BR-3
+      decisions:
+        - D-1
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests:
+      - TC-4.3.1
+      - TC-4.3.2
+      - TC-4.3.3
+      - TC-4.4.1
+      - TC-4.5.1
+      - TC-4.5.2
+      - TC-4.5.3
+      - TC-4.5.4
+      - TC-4.6.1
+    writes_tests: []
+    depends_on:
+      - TASK-13
+      - TASK-16
+    context:
+      - ARCH-009 §4 D-1
+      - CP-009/US-4
+      - CP-009/BR-3
+      - UXD-009 §3
+    definition_of_done:
+      - 'Test cases pass: TC-4.3.1, TC-4.3.2, TC-4.3.3, TC-4.4.1, TC-4.5.1, TC-4.5.2, TC-4.5.3, TC-4.5.4, TC-4.6.1'
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-18
+    title: Write the e2e cases of the card and the end of a rest
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases into tests in the blackbox suite with the harness of TASK-9.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-1.1.4
+      - TC-1.2.5
+      - TC-1.5.2
+      - TC-1.6.1
+      - TC-2.1.3
+      - TC-2.2.1
+      - TC-2.2.3
+      - TC-2.2.4
+      - TC-2.2.5
+    depends_on:
+      - TASK-9
+    context:
+      - TST-009 cases in writes_tests
+      - TST-009 strategy
+      - ARCH-009 §3.2
+      - CP-009/US-1
+      - CP-009/US-2
+    definition_of_done:
+      - Every case of writes_tests is a test named after it; the tests fail only because the feature is missing
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-19
+    title: Write the e2e cases of the two buttons and of saving
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases into tests in the blackbox suite with the harness of TASK-9.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-3.1.1
+      - TC-3.1.3
+      - TC-3.2.1
+      - TC-3.3.1
+      - TC-3.4.1
+      - TC-3.4.2
+      - TC-4.1.3
+    depends_on:
+      - TASK-9
+    context:
+      - TST-009 cases in writes_tests
+      - TST-009 strategy
+      - ARCH-009 §3.2
+      - CP-009/US-3
+      - CP-009/US-4
+    definition_of_done:
+      - Every case of writes_tests is a test named after it; the tests fail only because the feature is missing
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-20
+    title: Write the e2e cases of settings, swiping and layouts
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases into tests in the blackbox suite with the harness of TASK-9. TC-5.4.1 is marked for Android 17.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-5.1.1
+      - TC-5.2.1
+      - TC-5.3.1
+      - TC-5.3.2
+      - TC-5.3.3
+      - TC-5.4.1
+      - TC-5.6.1
+    depends_on:
+      - TASK-9
+    context:
+      - TST-009 cases in writes_tests
+      - TST-009 strategy
+      - ARCH-009 §3.2
+      - CP-009/US-5
+    definition_of_done:
+      - Every case of writes_tests is a test named after it; the tests fail only because the feature is missing
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-21
+    title: 'Android: show the workout as a notification'
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Fill the workout view on Android: the category "Workout" without sound and vibration, one ongoing notification with a fixed id, Fiare''s
+      own layout with the large time that Android counts down, the standard layout without a rest, and the tap that opens the workout. The buttons come
+      with the next task.'
+    covers:
+      - CP-009/US-1.AC-5
+      - CP-009/US-1.AC-6
+      - CP-009/US-2.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-4
+    verifies_nfr:
+      - CP-009/NFR-3
+      - CP-009/NFR-4
+    components:
+      - COMP-2
+    tests:
+      - TC-1.1.4
+      - TC-1.2.5
+      - TC-1.5.2
+      - TC-1.6.1
+      - TC-2.1.3
+      - TC-4.1.3
+      - TC-5.3.3
+    writes_tests: []
+    depends_on:
+      - TASK-3
+      - TASK-17
+      - TASK-18
+      - TASK-19
+      - TASK-20
+    context:
+      - UXD-009 §3
+      - UXD-009 §5
+      - UXD-009-theme.yaml
+      - ARCH-009 §3.2
+      - ARCH-009 §4 D-4
+      - ARCH-009 §9
+    definition_of_done:
+      - 'Test cases pass: TC-1.1.4, TC-1.2.5, TC-1.5.2, TC-1.6.1, TC-2.1.3, TC-4.1.3, TC-5.3.3'
+      - The time is counted by Android; nothing of Fiare runs during a rest
+      - The tap carries no data
+      - The words can be read in dark and light notification shades
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-22
+    title: 'Android: "+15" and "Skip" without opening the app'
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: two_ai
+    description: Add the two buttons to the notification while a rest runs, and the receiver that calls the rest commands, sets the rest alert again and
+      shows the new state, also when Fiare was closed.
+    covers:
+      - CP-009/US-3.AC-1
+      - CP-009/US-3.AC-2
+      - CP-009/US-3.AC-4
+      - CP-009/US-5.AC-3
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-3
+        - D-4
+    verifies_nfr:
+      - CP-009/NFR-2
+    components:
+      - COMP-2
+    tests:
+      - TC-3.1.1
+      - TC-3.1.3
+      - TC-3.2.1
+      - TC-3.4.1
+      - TC-3.4.2
+      - TC-5.3.1
+      - TC-5.3.2
+    writes_tests: []
+    depends_on:
+      - TASK-21
+    context:
+      - UXD-009 §3
+      - UXD-009 §5
+      - UXD-009-theme.yaml
+      - ARCH-009 §3.2
+      - ARCH-009 §4 D-3
+      - ARCH-009 §4 D-4
+      - ARCH-009 §9
+      - CP-009/US-3
+    definition_of_done:
+      - 'Test cases pass: TC-3.1.1, TC-3.1.3, TC-3.2.1, TC-3.4.1, TC-3.4.2, TC-5.3.1, TC-5.3.2'
+      - The receiver is not exported, and its intents are fixed and cannot be changed
+      - It reads no token and uses no network
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-23
+    title: 'Android: one card at the end of a rest'
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: two_ai
+    description: The alarm of the rest alert carries the line with the next set, shows the alert as the one card and removes the view in the same step.
+      Opening the app brings the view back silently. With one of the two categories turned off, the other stands alone. Without alerts on time, the view
+      ends at 0:00.
+    covers:
+      - CP-009/US-2.AC-2
+      - CP-009/US-3.AC-3
+      - CP-009/US-5.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-4
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests:
+      - TC-2.2.1
+      - TC-2.2.3
+      - TC-2.2.4
+      - TC-2.2.5
+      - TC-3.3.1
+      - TC-5.1.1
+    writes_tests: []
+    depends_on:
+      - TASK-22
+    context:
+      - UXD-009 §3
+      - UXD-009 §5
+      - UXD-009-theme.yaml
+      - ARCH-009 §3.2
+      - ARCH-009 §4 D-4
+      - CP-009/US-2
+    definition_of_done:
+      - 'Test cases pass: TC-2.2.1, TC-2.2.3, TC-2.2.4, TC-2.2.5, TC-3.3.1, TC-5.1.1'
+      - At no moment are there two cards of Fiare
+      - Without a view the alert is the one of BRF-006, and its tests pass unchanged
+      - The receiver still reads no store
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-24
+    title: 'Android: swiping away and going after an hour'
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: S
+    review: ai
+    description: Write a view that was swiped away into the view record, except "Rest over", which only goes itself. Give every notification the time limit
+      of the next change, so that Android removes it after 60 minutes without Fiare running.
+    covers:
+      - CP-009/US-5.AC-2
+      - CP-009/US-5.AC-6
+      - CP-009/US-4.AC-3
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-2
+        - D-4
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests:
+      - TC-5.2.1
+      - TC-5.6.1
+    writes_tests: []
+    depends_on:
+      - TASK-23
+    context:
+      - UXD-009 §3
+      - UXD-009 §5
+      - UXD-009-theme.yaml
+      - ARCH-009 §3.2
+      - ARCH-009 §4 D-2
+      - ARCH-009 §4 D-4
+      - CP-009/US-5
+    definition_of_done:
+      - 'Test cases pass: TC-5.2.1, TC-5.6.1'
+      - 'Tests: going at the time limit is not counted as swiping away'
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-25
+    title: 'Android: the Live Update on Android 16 and later'
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: two_ai
+    description: 'Ask Android for a Live Update: the layout for values on Android 17, the standard layout on Android 16, with the chip''s words. After showing
+      it, look at whether Android made it one; if not, use Fiare''s own layout until the app''s next start.'
+    covers:
+      - CP-009/US-5.AC-4
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-4
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests:
+      - TC-5.4.1
+    writes_tests: []
+    depends_on:
+      - TASK-24
+    context:
+      - UXD-009 §3
+      - UXD-009 §5
+      - UXD-009-theme.yaml
+      - ARCH-009 §3.2
+      - ARCH-009 §4 D-4
+      - CP-009/US-5
+    definition_of_done:
+      - 'Test cases pass: TC-5.4.1'
+      - 'Tests of the Android app: which layout each version gets, and the change to Fiare''s own'
+      - The manifest gets only POST_PROMOTED_NOTIFICATIONS
+      - No list of phone makers is in the code
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-26
+    title: Write the checklists for real phones and allow a second iPhone identifier
+    milestone: MS-4
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: 'One checklist per manual case in tests/acceptance/src/manual/. The check behind TST-002/TC-9.7.1 (the store ids are unchanged) reads every
+      identifier of the iPhone project: it accepts the recorded identifier of an extension besides the app''s own, which must stay the same.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests:
+      - TC-1.5.1
+      - TC-2.1.1
+      - TC-2.2.2
+      - TC-3.1.2
+      - TC-3.2.2
+      - TC-3.3.2
+      - TC-4.1.2
+      - TC-4.3.4
+      - TC-4.4.2
+      - TC-5.1.2
+      - TC-5.2.3
+    depends_on:
+      - TASK-8
+    context:
+      - TST-009 cases in writes_tests
+      - TST-009 strategy
+      - UXD-009 §3
+      - ARCH-009 §4 D-6
+    definition_of_done:
+      - Every case of writes_tests is a test named after it; the tests fail only because the feature is missing
+      - TC-9.7.1 of TST-002 still fails when the app's own identifier changes, and when an identifier is there that isn't recorded
+      - It passes on today's project, and with .github/store-ids.txt naming the extension
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-27
+    title: 'iPhone: draw the card and the Dynamic Island'
+    milestone: MS-4
+    type: mobile
+    executor: agent
+    size: M
+    review: two_ai
+    description: 'Add the widget extension "WorkoutView" to the iPhone project: the attributes, the card and the Dynamic Island in every state of UXD-009,
+      drawn from the view state and from context.isStale, with the generated theme, the app''s fonts, labels for VoiceOver and the drawing for a dimmed
+      screen. Record its identifier in .github/store-ids.txt. The pipeline''s iOS job builds the app with its extension, unsigned.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-5
+        - D-6
+    verifies_nfr:
+      - CP-009/NFR-4
+    components:
+      - COMP-2
+      - COMP-11
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-3
+      - TASK-17
+      - TASK-26
+    context:
+      - UXD-009 §3
+      - UXD-009 §5
+      - UXD-009-theme.yaml
+      - ARCH-009 §3.2
+      - ARCH-009 §4 D-5
+      - ARCH-009 §4 D-6
+      - ARCH-009 §3.1
+    definition_of_done:
+      - A preview for every state, also with the largest text and a long name; pictures of them are in the change request
+      - The extension holds no rule and no Kotlin code
+      - The app still runs on iOS 16.0
+      - The check of the store ids passes with the app's identifier unchanged
+      - The iOS jobs of the pull-request pipeline are green in a run started by hand on the task's branch
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-28
+    title: 'iPhone: start, change and end the Live Activity'
+    milestone: MS-4
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Implement the workout view with ActivityKit in Swift and hand it to the shared code when the process starts: start with the app open,
+      update, end at once, one activity at most, and the moment of the next change as the stale date. Ask iOS for the seconds it takes when the phone is
+      locked. From iOS 16.2 on.'
+    covers:
+      - CP-009/US-1.AC-5
+      - CP-009/US-2.AC-2
+      - CP-009/US-4.AC-4
+      - CP-009/US-5.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-5
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-27
+    context:
+      - UXD-009 §3
+      - UXD-009 §5
+      - UXD-009-theme.yaml
+      - ARCH-009 §3.2
+      - ARCH-009 §4 D-2
+      - ARCH-009 §4 D-5
+      - CP-009/US-2
+    definition_of_done:
+      - 'Tests in app/src/iosTest with a faked activity: start, update, end, a second start, the stale date of a rest and of a workout left open'
+      - Below iOS 16.2, or with Live Activities turned off, nothing is called
+      - The iOS jobs of the pull-request pipeline are green in a run started by hand on the task's branch
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-29
+    title: 'iPhone: the two buttons and swiping away'
+    milestone: MS-4
+    type: mobile
+    executor: agent
+    size: M
+    review: two_ai
+    description: 'Add the two intents, which iOS 17 runs in the app without opening it, and draw the buttons while a rest runs. Notice a view that was swiped
+      away: at once while the app is alive, and at its next start, but not after a restart of the phone or 8 hours.'
+    covers:
+      - CP-009/US-3.AC-1
+      - CP-009/US-3.AC-2
+      - CP-009/US-3.AC-3
+      - CP-009/US-5.AC-2
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-3
+        - D-5
+    verifies_nfr:
+      - CP-009/NFR-2
+    components:
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-28
+    context:
+      - UXD-009 §3
+      - UXD-009 §5
+      - UXD-009-theme.yaml
+      - ARCH-009 §3.2
+      - ARCH-009 §4 D-3
+      - ARCH-009 §4 D-5
+      - ARCH-009 §9
+      - CP-009/US-3
+    definition_of_done:
+      - 'Tests in app/src/iosTest: a command without a screen, and when a missing activity counts as swiped away'
+      - On iOS 16 the card has no buttons
+      - The intents take no input and are hidden from Shortcuts and Siri
+      - The iOS jobs of the pull-request pipeline are green in a run started by hand on the task's branch
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-30
+    title: Sign the extension in a release
+    milestone: MS-4
+    type: infra
+    executor: agent
+    size: S
+    review: two_ai
+    description: release.yml writes the second profile from the secret of TASK-2, and the Fastfile installs both profiles and gives each target its own
+      instead of one for the whole build.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-6
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-2
+      - TASK-27
+    context:
+      - runbooks/TASK-2.md
+      - ARCH-009 §4 D-6
+    definition_of_done:
+      - The lanes load, and a test of the settings shows each identifier with its own profile
+      - The profile files are removed at the end of the job, also after a failure
+      - What only a real release can show is named in the change request, for the next release's checklist
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-31
+    title: Try the result on phones and deploy to production
+    milestone: MS-4
+    type: setup
+    executor: human
+    when: final
+    size: M
+    description: 'Human task, after the last agent task: the eleven checklists on the iPhone, the Samsung and in a simulator, a pass with VoiceOver, TalkBack
+      and larger text, a look at the AWS costs, the production deployment and new test builds.'
+    covers:
+      - CP-009/US-1.AC-5
+      - CP-009/US-2.AC-1
+      - CP-009/US-2.AC-2
+      - CP-009/US-3.AC-1
+      - CP-009/US-3.AC-2
+      - CP-009/US-3.AC-3
+      - CP-009/US-4.AC-1
+      - CP-009/US-4.AC-3
+      - CP-009/US-4.AC-4
+      - CP-009/US-5.AC-1
+      - CP-009/US-5.AC-2
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr:
+      - CP-009/NFR-1
+      - CP-009/NFR-2
+      - CP-009/NFR-3
+      - CP-009/NFR-4
+      - CP-009/NFR-6
+    components:
+      - COMP-2
+    tests:
+      - TC-1.5.1
+      - TC-2.1.1
+      - TC-2.2.2
+      - TC-3.1.2
+      - TC-3.2.2
+      - TC-3.3.2
+      - TC-4.1.2
+      - TC-4.3.4
+      - TC-4.4.2
+      - TC-5.1.2
+      - TC-5.2.3
+    writes_tests: []
+    depends_on:
+      - TASK-25
+      - TASK-29
+      - TASK-30
+    context:
+      - runbooks/TASK-31.md
+      - ARCH-009 §10
+      - ARCH-009 §11
+    definition_of_done:
+      - The Outputs table of runbooks/TASK-31.md is filled in
+      - The eleven manual cases pass on their checklists
+      - 10 of 10 rests on each phone are at most 1 second apart from the app
+      - The daily AWS costs show no new service
+renumbered: []
+open_questions: []
+changelog:
+  - version: 1
+    date: '2026-12-30'
+    author: AI (Claude, project thread)
+    change: Initial plan from ARCH-009 v1, TST-009 v1 and UXD-009 v2

@@ -1,0 +1,13 @@
+# ARCH-009 adds, changes and removes no API operation. The product's contract in contracts/openapi.yaml stays as it is.
+openapi: 3.1.0
+info:
+  title: Fitness tracker API (the workout on the lock screen)
+  version: 1.0.0
+  description: No operation of its own (ARCH-009 §6).
+  x-sdlc-artifact: ARCH-009
+servers:
+  - url: https://api.fiare.app
+    description: prod
+  - url: https://api.dev.fiare.app
+    description: dev
+paths: {}
