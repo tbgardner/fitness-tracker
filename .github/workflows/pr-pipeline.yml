@@ -281,6 +281,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests (shared on the iOS simulator)
         run: ./gradlew :shared:iosSimulatorArm64Test
+      # FLC-123 (Q-TASK-32-1): PLAN-006/TASK-32 adds the class IosRestAlertTest; until its file is there the step is skipped, as Gradle
+      # fails on a filter without a match.
+      - name: Unit tests (app rest alert on the iOS simulator)
+        if: hashFiles('app/src/**/IosRestAlertTest.kt') != ''
+        run: ./gradlew :app:iosSimulatorArm64Test --tests '*IosRestAlertTest'
       - name: Build the iOS app framework
         run: ./gradlew :app:linkDebugFrameworkIosSimulatorArm64 :app:compileKotlinIosArm64
       # PLAN-001/TASK-12: the e2e level compiles for the iOS simulator (it runs nightly against dev).
