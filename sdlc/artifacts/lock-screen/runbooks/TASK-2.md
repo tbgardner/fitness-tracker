@@ -23,4 +23,5 @@ The card on the iPhone's lock screen is a small second program inside the app. A
 | Identifier of the extension | `io.github.tbgardner.fitness.WorkoutView` | Apple Developer, Identifiers |
 | Distribution profile | `Fiare WorkoutView App Store` | Apple Developer, Profiles |
 | The profile, base64 | `IOS_WIDGET_PROVISIONING_PROFILE_BASE64` | secret of the GitHub environment `release` |
-| The profiles expire on | two dates, to fill in | this table |
+| The extension's profile expires on | 2027-12-13 (steps 1 to 3 done by Tiberiu, 2026-12-30; name, identifier and secret checked from the commands' output) | this table |
+| The app's profile expires on | to fill in | this table |
