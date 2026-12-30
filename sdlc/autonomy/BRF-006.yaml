@@ -757,3 +757,52 @@ entries:
     resolved by FLC-123'
   link: '#1155 merged (ebbf7f1)'
   status: to_confirm
+- id: D-60
+  at: '2026-12-30T07:26:07Z'
+  kind: review_mode
+  subject: PLAN-006/TASK-32
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1154
+  status: to_confirm
+  risk: sensitive code
+- id: D-61
+  at: '2026-12-30T07:26:07Z'
+  kind: decision
+  subject: PLAN-006/TASK-32
+  text: 'Q-TASK-32-1: - **Q-TASK-32-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): the `ios` job of `.github/workflows/pr-pipeline.yml`
+    doesn''t run the iOS tests of `:app`, and the file belongs to COMP-11. - Option A (recommended): a fast-lane change adds
+    `./gradlew :app:iosSimulatorArm64Test --tests ''*IosRestAlertTest''` before "Build the iOS app framework", and the `ios`
+    job is then run by hand on this branch. - Option B: leave the tests proven only by a local run (DoD items 1 and 3 then
+    rest on the author''s run). — decided: Option A. A fast-lane change in COMP-11 edits .github/workflows/pr-pipeline.yml,
+    job `ios`. It adds a step right after "Unit tests (shared on the iOS simulator)" and before "Build the iOS app framework":
+    `- name: Unit tests (app rest alert on the iOS simulator)` with `run: ./gradlew :app:iosSimulatorArm64Test --tests ''*IosRestAlertTest''`.
+    Keep the `--tests` filter until Q-TASK-32-2''s fix is merged. Change nothing else in the job: its `if:` stays as FLC-035
+    set it. After the change is merged, merge the protected branch into task/PLAN-006-TASK-32 and start the pipeline by hand
+    (workflow_dispatch) on that branch. DoD item 3 is met when the `ios` job of that run is green.. Why: The Plan''s done-list
+    asks for a hand-started iOS run that proves the tests. Without this step, that run would pass without running any of them.
+    It adds no cost: macOS runs already happen only by hand under FLC-035. The filter keeps the unrelated ExercisePickerFlowTest
+    failure from turning the job red. Rejected: Option B (rely on the author''s local run) would leave DoD items 1 and 3 unproven
+    in CI and weaken the done-list. Running all of :app:iosSimulatorArm64Test without a filter would fail on Q-TASK-32-2''s
+    test, for a reason this task doesn''t own.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1154
+  status: to_confirm
+  risk: unsettled question
+- id: D-62
+  at: '2026-12-30T07:26:07Z'
+  kind: decision
+  subject: PLAN-006/TASK-32
+  text: 'Q-TASK-32-2: - **Q-TASK-32-2** (status: open, blocking: no, needs_change_in: [COMP-2]): `ExercisePickerFlowTest.aCreatedExerciseIsListedAtOnceUnderTheNameTheApiSaved`
+    fails on the iOS simulator (expected 1, got 2). Should a fast-lane change fix it, or exclude it on iOS? — decided: Fix
+    it; don''t exclude it. A separate fast-lane change in COMP-2 finds why the create-exercise flow reads the exercise list
+    twice on iOS (api.lists == 2) and fixes the code so the created exercise is added to the list without reading it again,
+    as the test expects. Change no assertion of app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/ExercisePickerFlowTest.kt:57-70.
+    If the second read comes only from the test''s own fake or its setup, the fix goes there instead, still without weakening
+    the assertion. Once it is merged, the `--tests ''*IosRestAlertTest''` filter from Q-TASK-32-1 may be dropped so the `ios`
+    job runs all of :app''s iOS tests. TASK-32 doesn''t wait for this fix.. Why: The test checks behaviour that SPEC-001 describes:
+    the list is not read again after a create. Excluding it on iOS would make the test check less than it does now, which
+    is not allowed. Fixing it is the change that keeps the test whole. Rejected: Excluding the test on iOS weakens an existing
+    check, and on the very platform where it found a difference. Leaving it as it is keeps :app''s full iOS test run out of
+    the pipeline for good.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1154
+  status: to_confirm
+  risk: unsettled question
