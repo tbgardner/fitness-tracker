@@ -172,3 +172,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1241
   status: to_confirm
   risk: sensitive code
+- id: D-17
+  at: '2026-12-31T22:51:42Z'
+  kind: gate_approval
+  subject: FLC-201 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: I am the second reviewer. I checked the record against Fast
+    lane rules 1–7, the fastlane card''s Musts and the template. I checked the diff (origin/epic/BRF-010...HEAD) line by line
+    against `task.change`. I compared both tests with their approved cases, TST-001/TC-4.5.1 and TC-10.1.2 in sdlc/features/workout-logging/tests.yaml,
+    and with what they checked before. The diff only adds lines: in each file three imports, one comment and `if (hasControl(TopBarTexts.OK))
+    pressAlertOk()`, at the places the record names. Every earlier assertion, name, data item and step is still there. The
+    added call presses "OK" only, and only when that button is shown, so neither test checks less than its case. It touches
+    tests/acceptance/src/** only: no support file, no infrastructure, identity, cost, secret, production or stored data. I
+    ran :acceptance:ktlintCheck and :acceptance:uiTest myself on this branch, without TASK-16: both tests pass. Approve.'
+  link: sdlc/reviews/gates/FLC-201-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-16

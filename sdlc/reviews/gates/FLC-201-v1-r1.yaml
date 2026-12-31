@@ -1,0 +1,43 @@
+id: GATE-FLC-201-v1-r1
+type: gate
+artifact: FLC-201
+version: 1
+part: null
+round: 1
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I checked the record against Fast lane rules 1–7, the fastlane card''s Musts and the template. I checked the diff
+  (origin/epic/BRF-010...HEAD) against the record''s `change`, line by line. The type is maintenance: no behaviour or artifact
+  change, `pm` stays commented out, and the review is `two_ai` for the hands-off mode. Every eligibility check holds. The
+  diff stays in acceptance_tests (tests/acceptance/src/**, no support/** file). It only adds lines: three imports, one comment
+  and the guarded `pressAlertOk()` in each test, at the places the record names. No name, data, step or assertion changes,
+  so neither test checks less than its case. The guard goes beyond the human''s bare-call answer, but the fastlane card asks
+  for exactly this ("accept both states and say so in origin"), and origin explains it with measurements of both states. The
+  alert itself is proven by TST-010 TC-3.4.x. Nothing touches cost, accounts, secrets, identity, prod or stored data. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.change / both test files, the comment line
+  text: 'The guard `if (hasControl(TopBarTexts.OK))` checks once and doesn''t wait. That holds up only because the earlier
+    steps already wait for the blocked save''s message, which is part of the same alert (assertMessageShownAs in tc_10_1_2;
+    saveWorkout''s idle wait before messageCount in tc_4_5_1). The record''s measurement (4) shows both pass with TASK-16.
+    PLAN-010/TASK-16''s rerun (definition of done item 5) is where a timing problem would show.
+
+    '
+  fix: None needed. The TASK-16 rerun in the definition of done covers it.
+- id: G-2
+  severity: minor
+  where: LogWorkoutUiTest.kt and EditWorkoutUiTest.kt, the added comment
+  text: 'The comment "an alert that says it is closed first" is hard to read. Something like "close the alert of the blocked
+    save first, if shown" would say what it means. No rule asks for this wording, so it doesn''t block.
+
+    '
+  fix: Optional.
+earlier_findings: []
+needs_human: null
