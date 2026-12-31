@@ -1,7 +1,9 @@
 package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
 
 import android.app.AlarmManager
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.Description
@@ -29,13 +31,17 @@ class PhoneHarnessSmokeBlackboxE2eTest {
     private fun testAppWithPermission(): String {
         val own = OwnNotification("probe")
         own.close()
-        val given = phone.givePermissions(own.packageName, setOf(PhonePermission.NOTIFICATIONS))
-        assertTrue(PhonePermission.NOTIFICATIONS in given, "the notification permission is given to the test app")
+        // Before Android 13 there is no such permission: every app may post (FLC-165).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val given = phone.givePermissions(own.packageName, setOf(PhonePermission.NOTIFICATIONS))
+            assertTrue(PhonePermission.NOTIFICATIONS in given, "the notification permission is given to the test app")
+        }
         return own.packageName
     }
 
     @Test
     fun smoke_both_permissions_are_given_through_adb_before_the_app_starts_and_one_the_app_does_not_declare_is_no_error() {
+        assumeTrue("both permissions exist from Android 13 on", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
         val testApp = testAppWithPermission()
         assertTrue(phone.isGranted(testApp, PhoneControl.POST_NOTIFICATIONS), "the notification permission of the test app is read back")
         // A permission that the package does not declare is no error and stays not given.

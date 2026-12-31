@@ -32,7 +32,10 @@ internal fun UiObject2.setTextQuietly(value: String) {
             if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text)) fail("the field did not take the text")
             return
         }
-        if (System.currentTimeMillis() > deadline) fail("the field did not take the focus")
+        if (System.currentTimeMillis() > deadline) {
+            UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).saveScreen()
+            fail("the field did not take the focus")
+        }
         Thread.sleep(FOCUS_LOOK)
     }
 }
