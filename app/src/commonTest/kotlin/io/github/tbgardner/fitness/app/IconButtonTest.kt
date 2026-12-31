@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -39,6 +40,9 @@ import io.github.tbgardner.fitness.app.ui.TopBarAction
 import io.github.tbgardner.fitness.app.ui.TopBarMenuEntry
 import io.github.tbgardner.fitness.app.ui.TopBarSpec
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -194,10 +198,20 @@ class IconButtonTest {
             }
         }
         onNode(hasText("Add at least one exercise.")).assertExists()
-        // The words of "OK" come from the resources, which load after the first frame.
-        waitUntil { onAllNodes(hasText("OK")).fetchSemanticsNodes().isNotEmpty() }
+        // The words of "OK" come from the resources, which load after the first frame. Not waitUntil: it blocks the browser's one
+        // thread, so the resource can't arrive while it waits.
+        waitForNode(hasText("OK"))
         onNode(hasText("Delete workout instead")).performClick()
         onNode(hasText("OK")).performClick()
         assertTrue(ok == 1 && instead == 1)
+    }
+
+    private suspend fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) {
+        repeat(500) {
+            waitForIdle()
+            if (onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+        onNode(matcher).assertExists()
     }
 }
