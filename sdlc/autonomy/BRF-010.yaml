@@ -84,3 +84,29 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1232
   status: to_confirm
   risk: changed tests
+- id: D-10
+  at: '2026-12-31T19:44:28Z'
+  kind: decision
+  subject: PLAN-010/TASK-14
+  text: '(standing answer) SA-1: the title "Edit workout" is added as `ScreenLabels.EDIT_WORKOUT`. It is already in ARCH-010
+    §3.2, so there is no new text.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1235
+  status: to_confirm
+- id: D-11
+  at: '2026-12-31T19:44:28Z'
+  kind: decision
+  subject: PLAN-010/TASK-14
+  text: '(standing answer) SA-7 (other choices, internal): The names `BackOrder`, `BackLevel`, `ClosesOnBack` and `SlideIn`
+    are my own. The `slidesInFromRight` expect/actual is true only on iOS. A new `BackOrder` is made for each workout that
+    is opened.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1235
+  status: to_confirm
+- id: D-12
+  at: '2026-12-31T19:44:28Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-14
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1235
+  status: to_confirm
+  risk: sensitive code

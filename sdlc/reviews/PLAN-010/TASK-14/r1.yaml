@@ -1,0 +1,149 @@
+id: REV-TASK-14-r1
+type: review
+task: PLAN-010/TASK-14
+change_request: "pull request #1235"
+commit: "4bd6657e7c6d4daef0645d462f46969af551a948"
+round: 1
+date: 2026-12-31
+packet: "1c753759cefe44f911a82fc8c2a05dbe9e7a00d8a00b0882d480570c84c3ad4d"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:186 (phoneWorkout = workoutShown && mode != Wide)"
+        - "SignedInShell.kt:380 (if (!coversNavigation && !phoneWorkout) navigation())"
+        - "RoomForSetsUiTest.tst_010_tc_1_1_2 going back from a new workout opened from Calendar shows Calendar with the navigation bar"
+        - "RoomForSetsUiTest.tst_010_tc_1_1_3 at 1280 px a workout keeps the navigation rail at the left"
+    - id: CP-010/US-2.AC-1
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:175-182 (leaveWorkout: shown = cameFrom, no question)"
+        - "SignedInShell.kt:318-323 (TopBarSpec onBack = backOrder.goBack(leaveWorkout))"
+        - "LogWorkoutScreen.kt:553-554 (the draft is still tracked on leave; no extra set while leaving)"
+        - "GoingBackUiTest.tst_010_tc_2_1_1, tst_010_tc_2_1_2, tst_010_tc_2_1_3, tst_010_tc_2_1_4 (three examples)"
+    - id: CP-010/US-2.AC-2
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:187 BackHandler(enabled = phoneWorkout) { backOrder.goBack(leaveWorkout) }, the same call as the bar"
+        - "GoingBackUiTest.tst_010_tc_2_2_2 the phone's own way back does what the back button does"
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_2_2_1_theBackButtonFirstClosesTheKeyboardAndThenShowsCalendarWithContinueWorkout (e2e; not run here, the Android e2e job runs it)"
+    - id: CP-010/US-2.AC-3
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:163-164 (openWorkout(from) records cameFrom); :346 and :378 (Rest over passes `shown`); :193 (rest alert passes Calendar)"
+        - "GoingBackUiTest.tst_010_tc_2_3_1 Rest over opened from PRs and then back shows PRs"
+    - id: CP-010/US-2.AC-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:367-375: the four questions register at BackLevel.Question and close as their Cancel does; the picker registers at BackLevel.Picker"
+        - "ui/BackOrder.kt:48-58 (goBack closes the first open level)"
+        - "BackOrderTest (5 unit tests)"
+        - "Menus (TASK-15) and the bins (TASK-25) are not built yet. TC-2.5.1, the case that proves this AC, belongs to TASK-25 and is not in this task's tests."
+  test_cases:
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.tst_010_tc_1_1_2 going back from a new workout opened from Calendar shows Calendar with the navigation bar: phone 440 × 956, back icon, assertCalendarShown + assertBarAtBottom"
+    - id: TC-1.1.3
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.tst_010_tc_1_1_3 at 1280 px a workout keeps the navigation rail at the left: WindowWidth.WIDER, assertBarAtLeft"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest.tst_010_tc_2_1_1 the back button shows Calendar at once and Continue workout opens the same workout: Back Squat 5 × 100, assertCalendarShownAtOnce(Continue workout) with no question, then the same date and time, Back Squat, 5 × 100 and no set 2"
+    - id: TC-2.1.2
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest.tst_010_tc_2_1_2 the back button from a new workout with nothing entered leaves Log workout on Calendar"
+    - id: TC-2.1.3
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest.tst_010_tc_2_1_3 back keeps a changed saved workout as unsaved changes, the server keeps 5 × 100: asserts 5 × 105, the unsaved-changes line, saveCalls == 0 and a server set of 5 × 100"
+    - id: TC-2.1.4
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest.tst_010_tc_2_1_4 back from a saved workout that is still loading shows Calendar and changes nothing (ApiBehaviour.NeverAnswers)"
+        - "GoingBackUiTest.tst_010_tc_2_1_4 back from a saved workout that can't be loaded shows Calendar and changes nothing (500)"
+        - "GoingBackUiTest.tst_010_tc_2_1_4 back from the explanation of the notifications shows Calendar and changes nothing (alert.asked == 0, state NotAsked)"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_2_2_1_theBackButtonFirstClosesTheKeyboardAndThenShowsCalendarWithContinueWorkout: e2e level, 5 × 100, keyboard open, two presses, Continue workout, app pid present. Judged by reading only; the hand-over says it was not run, and the Android e2e job runs it."
+    - id: TC-2.2.2
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest.tst_010_tc_2_2_2 the phone's own way back does what the back button does (pressPhoneBack through the navigation event dispatcher; same assertions as TC-2.1.1)"
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest.tst_010_tc_2_3_1 Rest over opened from PRs and then back shows PRs: SetClock(RestNow.AT), moveClock 180 s, chooseRestOver, back, assertPrsShown (PRs entry marked in the navigation bar)"
+    - id: TC-2.3.2
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest.tst_010_tc_2_3_2 a workout opened by tapping a rest alert leads back to Calendar (opened from PRs by phone.openWorkout.request(); Calendar after back)"
+  architecture_conformance:
+    - id: D-8
+      verdict: met
+      evidence:
+        - "One function: BackOrder.goBack, ui/BackOrder.kt:48-58; called by the bar (SignedInShell.kt:320) and by BackHandler (SignedInShell.kt:187), which covers Android and the iPhone's edge (Compose's BackHandler, as D-8 names)"
+        - "Order menu, question, bins, exercise screen, picker, workout: BackLevel, BackOrder.kt:10-25; BackOrderTest"
+        - "Return to the origin, Calendar from a rest alert: SignedInShell.kt:83, 163, 193, 346, 378"
+        - "Bar with back alone in the workout's place: ScreenWithTopBar wraps OpenedWorkout's loading and failed states and the explanation (SignedInShell.kt:314-326); TC-2.1.4 checks hasBackIcon"
+        - "Calendar, PRs and Profile unchanged: BackHandler only while phoneWorkout"
+        - "Leaving writes the draft through the existing dispose path; LogWorkoutScreen.kt:553-557 still tracks it"
+  findings:
+    - id: F-1
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt:189-193 (harness fix)"
+      text: "I compared this harness fix with its cases. It changes only the window's placement; no test, case data or assertion changes. For the 800 dp windows (360 × 800 and 1280 × 800) the placement is the same as before: 16 dp above the 768 dp root, as centring gave. For 956 dp windows the top is now 20 dp outside the root instead of 94 dp, and the bottom 168 dp instead of 94 dp. The positions that cases assert are measured from the window tag, so no case becomes easier to pass. Windows shorter than the root are now placed at the top instead of the centre. The fix does make the bottom of the 956 dp window harder to reach, which the author notes for TC-1.2.1 (TASK-18/19)."
+      suggestion: "When TC-1.2.1's task runs, consider a test root as high as the largest window instead of shifting the window."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt:280-286 (harness fix)"
+      text: "openScreen presses the back icon (contentDescription exactly \"Back\", not the \"Back filter\") only when the requested entry is missing. This is the only way a phone user leaves a workout now, and per D-8 it writes the draft as choosing Calendar did, so the legacy cases that use it (TST-005 TC-1.1.2, TC-2.3.1/2.3.2 givens) check no less than before. No case is made easier."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DoD: the workout slides in from the right on iPhones; US-2.AC-2 iPhone edge"
+      text: "SlideIn.kt and SlideIn.ios.kt are correct by reading: they slide only when slidesInFromRight is set and rememberReducedMotion() is false. The iPhone's edge swipe relies on Compose Multiplatform 1.10's BackHandler handling the iOS back gesture. ARCH-010 D-8 names this, and MainViewController.kt does not turn it off. Neither was run on an iPhone."
+      suggestion: "Confirm both on an iPhone or the simulator at acceptance."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "LogWorkoutScreen.kt:375; BackLevel.ExerciseScreen"
+      text: "Nothing registers BackLevel.ExerciseScreen yet. Until TASK-17 does, back from an exercise's details closes the whole picker. This is US-2.AC-4 (TC-2.4.1), outside this task's covers, and is not a regression: before this change, Android's back from the picker had no handler at all."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Decided by standing answer: SA-1 \"Edit workout\""
+      text: "\"Edit workout\" is already in ARCH-010 §3.2 and UXD-010 §5, so no standing answer is needed. The text is correct."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
