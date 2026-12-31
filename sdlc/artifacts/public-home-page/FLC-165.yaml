@@ -4,7 +4,7 @@ id: FLC-165
 version: 1
 type: maintenance          # tests, their setup and one workflow; no product, artifact or case changes
 title: "Repair what the second run of the release matrix found"
-status: in_review             # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   The second run of release-matrix.yml (52933454665, 2026-12-31), which FLC-163 asks for. One fault found in the app (below). FLC-163 cured the
@@ -77,7 +77,7 @@ task:
     - "After the merge: a run of release-matrix.yml, started by the tech lead, shows which of the causes are gone"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-31 }   # always
 
 links:
   reviews: []
