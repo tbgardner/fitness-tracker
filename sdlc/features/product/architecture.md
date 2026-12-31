@@ -288,3 +288,54 @@ BRF-006 also needs a new privacy notice version: whichever Brief reaches product
 |---|---|---|---|---|
 | Cognito (dev) | Browser tests of the remembered login and of the provider sign-in | Monthly active user, 10,000 free on Lite | $0 | The fixed accounts and the stand-in's fixed Apple and Google accounts; no new sign-up. Day 30 and the deleted account are proven with a set clock and a faked Cognito |
 | CloudFront (dev) | The same runs | Requests and data, inside the free allowance | $0 | None needed |
+
+<!-- from: ARCH-006#d-8 -->
+### <a id="d-8"></a>D-8: From this build on, the apps skip properties they don't know
+- **Decision:** The API client reads answers with "ignore unknown properties". The shared `ApiJson` and the contract tests stay strict. The backend's request readers keep their current tolerance of unknown properties (DES-001).
+- **Alternatives:** Keep refusing (every new optional property breaks the installed apps, which after the store launch can't all be updated at once); an API version per app version (two contracts to keep for one reader).
+- **Consequences:** Builds from before this change can't open a workout with set times (§13). Later additions don't have this problem.
+
+<!-- from: ARCH-006 §8 "[CP-006/NFR-3](CP-006.md#nfr-3)" -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-006/NFR-3](../../artifacts/rest-timer/CP-006.md#nfr-3) | Words next to every colour, names for the icon buttons (§3.2), 2 flashes a second, sizes of UXD-006-theme.yaml. This also keeps [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7), which `check_architecture.py` reads as `CP-006/NFR-7` | The accessibility scan in every ui run; a ui test that counts the flash's changes on a set clock; a screen-reader pass before release |
+
+<!-- from: ARCH-006 §8 "[CP-006/NFR-6](CP-006.md#nfr-6)" -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-006/NFR-6](../../artifacts/rest-timer/CP-006.md#nfr-6) | No new AWS resource, no message from a server (§11). This also keeps [CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4) | §11 and the monthly cost review; a ui test that counts requests from the start of a rest to its alert: 0 for the alert |
+
+<!-- from: ARCH-006 §9 -->
+- **Who can see what:** the three operations take the user from the token only; an exercise id that is neither in the catalogue nor the caller's own answers 404, so nobody learns another user's ids.
+- **On the device:** the timer store holds rest settings, an exercise's name and moments; no email and no token. "Log out" and account deletion clear it, cancel the alert and remove a shown one; what is left is the flag that Android was asked.
+- **On the lock screen:** the alert shows the exercise's name, as [CP-006/US-5.AC-1](../../artifacts/rest-timer/CP-006.md#us-5-ac-1) asks. The phone's own setting for sensitive notifications can hide it.
+- **Android's receiver** is not open to other apps. The tap's intent carries no data, only "open the workout"; it goes past the provider sign-in's callback check, which accepts its own address only.
+- **Logs:** neither side logs set times or rest settings (CON/P-6).
+
+<!-- from: ARCH-006 §10 -->
+| Environment | Purpose | Deploys |
+|---|---|---|
+| dev | Integration and end-to-end tests, shared with BRF-007 | The API function first, then the web app, in the existing deploy run |
+| prod | Users | The same run after the tech lead's approval, started by the PM |
+
+Order of the work: (1) the contract copies, the catalogue, the backend's operations and `finishedAt`; (2) the shared rules and the timer store; (3) the keeper and the screens, with an alert that does nothing; (4) the alerts of Android and iOS; (5) the privacy notice. No secret and no console step. New builds for Android and iOS are needed for the phones.
+
+**Together with BRF-007:**
+- Both change the privacy notice and its version: whichever reaches production second keeps the other's text and takes a later date.
+- Both change `App.kt`; this Brief adds the rest keeper next to the workout keeper only.
+- New browser tests open the web app at the address in `DevStack`: once PLAN-007/TASK-1 is there, at `DevStack.APP_URL`. Whichever Brief lands second changes its own tests (PLAN-007/Q-1).
+
+<!-- from: ARCH-006 §11 -->
+### 11.1 Running cost
+| Service | Assumption | Estimate / month |
+|---|---|---|
+| Lambda, API Gateway | 100 users × 13 workouts × 3 reads of the settings, and 5 changes per user: about 4,400 requests | < $0.01 |
+| DynamoDB | The same, one read each; a transaction per change; about 40 bytes more per set | < $0.01 |
+| Notifications | Made by the phone itself | $0 |
+| **Added** | | **< $0.02**; the product stays at the ≈ $6.70–7.65 of ARCH-004 §11 and ARCH-005 §11, within $10 |
+
+### 11.2 Paid services in development and tests
+| Service | Used by | Billed unit, free allowance | Estimate per run / month | Guard |
+|---|---|---|---|---|
+| Cognito (dev), password users | Integration and end-to-end runs, with the fixed accounts that exist | Monthly active user, 10,000 free on Lite | $0 | No case needs a new sign-up. The deletion of rest items is proven against the local database and in the existing weekly deletion run |
+| Lambda, API Gateway, DynamoDB (dev) | The same runs | Requests, mostly inside the free allowance | < $0.01 | None needed |

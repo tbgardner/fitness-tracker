@@ -6,8 +6,8 @@
 | `getProfile` | `GET /profile` | CP-001/US-2.AC-1, CP-004/US-2.AC-3, CP-004/US-5.AC-4 |
 | `requestAccountDeletion` | `POST /profile/deletion` | CP-001/US-3.AC-1, CP-004/US-6.AC-1, CP-004/US-6.AC-2, CP-004/US-6.AC-3, CP-004/US-6.AC-4, CP-004/US-6.AC-5, CP-004/US-7.AC-2, CP-004/US-5.AC-5 |
 | `getPreviousPerformance` | `GET /exercises/{exerciseId}/previous-performance` | CP-001/US-5.AC-1, CP-001/US-5.AC-3, CP-001/US-5.AC-4, CP-001/US-2.AC-4, CP-005/US-4.AC-5 |
-| `getWorkout` | `GET /workouts/{workoutId}` | CP-001/US-2.AC-4, CP-001/US-4.AC-3, CP-005/US-3.AC-6, CP-005/US-5.AC-2, CP-005/US-7.AC-1 |
-| `updateWorkout` | `PUT /workouts/{workoutId}` | CP-001/US-10.AC-1, CP-001/US-10.AC-2, CP-001/US-2.AC-4, CP-001/US-4.AC-9, CP-001/US-4.AC-10, CP-001/US-4.AC-11, CP-005/US-2.AC-6, CP-005/US-2.AC-7, CP-005/US-3.AC-4, CP-005/US-5.AC-3, CP-005/US-5.AC-5, CP-005/US-5.AC-6 |
+| `getWorkout` | `GET /workouts/{workoutId}` | CP-001/US-2.AC-4, CP-001/US-4.AC-3, CP-005/US-3.AC-6, CP-005/US-5.AC-2, CP-005/US-7.AC-1, CP-006/US-7.AC-1, CP-006/US-7.AC-2, CP-006/US-7.AC-4, CP-006/US-7.AC-5 |
+| `updateWorkout` | `PUT /workouts/{workoutId}` | CP-001/US-10.AC-1, CP-001/US-10.AC-2, CP-001/US-2.AC-4, CP-001/US-4.AC-9, CP-001/US-4.AC-10, CP-001/US-4.AC-11, CP-005/US-2.AC-6, CP-005/US-2.AC-7, CP-005/US-3.AC-4, CP-005/US-5.AC-3, CP-005/US-5.AC-5, CP-005/US-5.AC-6, CP-006/US-1.AC-6, CP-006/US-7.AC-6 |
 | `deleteWorkout` | `DELETE /workouts/{workoutId}` | CP-001/US-11.AC-1, CP-001/US-2.AC-4 |
 | `acceptPrivacyNotice` | `PUT /profile/privacy-notice` | CP-004/US-1.AC-3, CP-004/US-5.AC-2, CP-004/US-5.AC-3, CP-004/US-7.AC-1 |
 
@@ -406,3 +406,14 @@ On the server nothing changes. In the browser: the four keys of §3.1 in `localS
 - **No open redirect:** the script and the start page know only the fixed address `/app/`; the `/app` rule only adds the slash.
 - **Addresses:** the return from Apple or Google carries a one-time code, never a token, and the app removes it from the address, as since ARCH-004.
 - **Personal data:** the notice says what the browser keeps and for how long, with a new version date (§3.2). Accounts that accepted an earlier version are not asked again.
+
+<!-- from: ARCH-006 §3.2 "Privacy notice" -->
+| Screen | Control | Text |
+|---|---|---|
+| Privacy notice | Training data | The entry becomes: "**Training data:** your workouts (date and time, exercises, sets, repetitions, weights and, when you use the rest timer, the time you finished each set), the exercises you create (name and muscle groups) and your rest settings (whether the rest timer is on and the rest times you chose). Your personal records are calculated from your workouts." |
+| Privacy notice | Version | "Version <yyyy-mm-dd>", a new date; the app's `PRIVACY_NOTICE_VERSION` is the same date |
+
+<!-- from: ARCH-006 §8 "[CP-006/NFR-4](CP-006.md#nfr-4)" -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-006/NFR-4](../../artifacts/rest-timer/CP-006.md#nfr-4) | Every key starts with the caller's user id; account deletion removes the whole partition (§5.2) | Isolation tests of the three new operations with two users; the deletion test with rest items and set times in place |

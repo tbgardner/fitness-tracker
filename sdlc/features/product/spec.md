@@ -5,7 +5,7 @@ title: "Product"
 status: live
 owner: "Tiberiu (PM)"
 updated: 2026-12-31
-change_proposals: [CP-001, CP-002, CP-003, CP-004, CP-005, CP-007]
+change_proposals: [CP-001, CP-002, CP-003, CP-004, CP-005, CP-007, CP-006]
 ---
 
 # Product — Feature Spec
@@ -100,6 +100,8 @@ As the PM, I want the apps and documents to name only addresses on the domain, s
 | **CP-007/NFR-4** | The remembered login never leaves the browser except to the sign-in service and the API over HTTPS, and never shows up in an address or a log ([CP-001/NFR-8](../../archive/fitness-tracker/CP-001.md#nfr-8)) (security) | 0 tokens in page addresses and in application logs; after a log-out the old login is refused | Tests of the addresses and of a log-out, log review, review by two review agents |
 | **CP-007/NFR-5** | The home page, the app address and the remembered login work in every browser of [CP-001/NFR-6](../../archive/fitness-tracker/CP-001.md#nfr-6) (compatibility) | Every AC of [US-1](../../artifacts/public-home-page/CP-007.md#us-1) to [US-4](../../artifacts/public-home-page/CP-007.md#us-4) passes in the latest 2 versions of Chrome, Safari, Firefox and Edge | Browser test matrix |
 | **CP-007/NFR-6** | The change adds no running cost beyond the product budget, and automated tests add none (cost) | AWS running cost ≤ $10 / month in total ([CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4)); $0 of identity-service charges per test run | Cost estimate in the Architecture, Cost Explorer review |
+| **CP-006/NFR-3** | The changed screens keep [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7); the end of a rest is never shown by colour or movement alone (accessibility) | 0 violations in the automated accessibility scan (WCAG 2.1 AA); touch targets ≥ 48 dp; ≤ 3 flashes a second | Automated accessibility scan in every UI test run, UI test of the flash, manual screen-reader review before release |
+| **CP-006/NFR-6** | The product stays inside its budget, and the rest alert uses no server (cost) | AWS running cost ≤ $10 / month in total ([CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4)); 0 requests to a server for a rest alert | Cost estimate in the Architecture, Cost Explorer review |
 
 ## 5. Out of scope
 - AI suggestions, social features, nutrition or body tracking, wearables.
@@ -111,7 +113,7 @@ As the PM, I want the apps and documents to name only addresses on the domain, s
 - Hints about the new address of the web app, and keeping what browsers hold from before the move to it.
 - A redirect from, or other work on, the old `cloudfront.net` address.
 - Keeping builds installed before the move working: the old API address may stop answering, and testers install a new build.
-- The rest timer and timed workouts, scheduling, reminders, recaps, leaderboards, and importing from photos (roadmap items 4, 5 and 9 to 12).
+- Timed exercises, scheduling, reminders, recaps, leaderboards, and importing from photos (roadmap items 4, 5 and 9 to 12).
 - Progress on the login screens (roadmap item 7), and a store release (REL).
 
 ## 6. Change log
@@ -121,3 +123,4 @@ As the PM, I want the apps and documents to name only addresses on the domain, s
 - 2026-12-31 CP-004 (BRF-004): the cost, secrets and compatibility requirements of sign-in with Apple and Google.
 - 2026-12-31 CP-005 (BRF-005): the accessibility and cost requirements of quicker logging and the clearer calendar.
 - 2026-12-31 CP-007 (BRF-007): the home page at `https://fiare.app` and the web app at its own address, `https://fiare.app/app` (replaces CP-003/US-1.AC-1, CP-003/US-1.AC-3, CP-003/US-6.AC-1 and CP-003/US-6.AC-2), and its performance, accessibility, privacy, security, compatibility and cost requirements.
+- 2026-12-31 CP-006 (BRF-006): the accessibility and cost requirements of the rest timer.
