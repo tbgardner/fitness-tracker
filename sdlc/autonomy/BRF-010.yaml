@@ -13,3 +13,24 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1190
   status: to_confirm
   risk: sensitive code
+- id: D-2
+  at: '2026-12-31T09:08:57Z'
+  kind: decision
+  subject: PLAN-010/TASK-5
+  text: '(standing answer) SA-1: "OK" is the string resource `alert_ok`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1197
+  status: to_confirm
+- id: D-3
+  at: '2026-12-31T09:08:57Z'
+  kind: decision
+  subject: PLAN-010/TASK-5
+  text: '(standing answer) SA-7: names stay 1.5 s after the finger lets go; the drawn icons are my own simple line drawings.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1197
+  status: to_confirm
+- id: D-4
+  at: '2026-12-31T09:08:57Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52884670255
+  status: to_confirm
