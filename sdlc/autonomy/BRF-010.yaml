@@ -1,0 +1,15 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-010
+type: autonomy_digest
+brief: BRF-010
+entries:
+- id: D-1
+  at: '2026-12-30T23:59:51Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-2
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1190
+  status: to_confirm
+  risk: sensitive code

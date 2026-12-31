@@ -1,0 +1,74 @@
+id: REV-TASK-2-r1
+type: review
+task: PLAN-010/TASK-2
+change_request: "pull request #1190"
+commit: "de1d69922dc475cb830cfff7800d8af6f8b79759"
+round: 1
+date: 2026-12-31
+packet: "1b095f14935379ce80eb73864cbcf6928c4df94a889bd260094befb228bec10f"
+agents:
+  author: "coder@8 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-010/D-10
+      verdict: met
+      evidence:
+        - "contracts/theme.yaml:86-106 — workout_screen block; cmp with sdlc/artifacts/log-workout-screen/UXD-010-theme.yaml reports identical"
+        - "contracts/sources.yaml:6 — theme.yaml: UXD-010-theme.yaml"
+        - ".github/scripts/generate-theme.py:107-128 — WORKOUT_SCREEN spec; its 97 leaves equal the 97 leaves of contracts/theme.yaml workout_screen (checked by script, symmetric difference empty)"
+        - ".github/scripts/generate-theme.py:131-165 — workout_screen(): every leaf written, narrow values included, missing value and unknown role stop the generation"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt:192-290 — generated values, e.g. workoutScreenSetRowNarrowPrevious = 1.25f, workoutScreenDropNarrowIndent = 16.dp; the diff against origin/epic/BRF-010 has no removed lines, so no other generated value changed"
+        - ".github/scripts/test-generate-theme.py:79-129 — written values, a missing block, each of the 97 leaves removed in turn, an unknown role in workout_screen; run locally: 'generate-theme: ok'; pipeline job step at .github/workflows/pr-pipeline.yml:488"
+        - "generate-theme.py --check exit 0 (run locally); pipeline step 'Check the theme (visual refresh)' at .github/workflows/pr-pipeline.yml:208"
+    - id: CP-010/NFR-3
+      verdict: met
+      evidence:
+        - "Every workout_screen colour is written as a role reference (e.g. Theme.kt workoutScreenSwipeFill = error), not as a literal; a value that is not a role fails (generate-theme.py:149-151, test-generate-theme.py:122-129)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: ".github/scripts/generate-theme.py:131-165"
+      text: "walk() only reads the keys in WORKOUT_SCREEN. A value added to workout_screen in a later theme version, but not to the spec, would be skipped without any error. Right now the spec and the theme match exactly (97 leaves each), so nothing is lost today."
+      suggestion: "Fail when the theme's node has a key that the spec doesn't have, and add a test case that adds an unknown key."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: ".github/scripts/generate-theme.py:265 / Theme.kt:193"
+      text: "The generated KDoc line for the block starts at column 0 inside object AppTheme. The other block comments are indented 4 spaces (e.g. the rest_timer comment at generate-theme.py:262)."
+      suggestion: "Prefix the comment string with four spaces and regenerate."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: ".github/scripts/test-generate-theme.py:100"
+      text: "The comment says 'a missing block, group or value'. The test removes the whole block and each leaf, but never a whole group (e.g. set_row.narrow). The code handles a missing group (generate-theme.py:144-146), but no test proves it."
+      suggestion: "Also delete each nested group in turn, or reword the comment."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: ".github/scripts/generate-theme.py:174"
+      text: "The generated file's header still says 'from UXD-004-theme.yaml'. This is older than this change and outside its scope."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

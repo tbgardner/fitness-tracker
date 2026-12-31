@@ -1,0 +1,10 @@
+{"at": "2026-12-30T23:29:43Z", "subject": "PLAN-010/TASK-1: Try Apple's bar and the keyboard on the iPhone (#1186)", "phase": "pipeline_wait", "name": "#1186", "seconds": 53.1, "brief": "BRF-010", "task": "PLAN-010/TASK-1", "result": "pass"}
+{"at": "2026-12-30T23:33:14Z", "subject": "TASK-2", "phase": "agent", "name": "coder", "seconds": 55.6, "brief": "BRF-010", "task": "PLAN-010/TASK-2", "work": "implementation", "result": "pass"}
+{"at": "2026-12-30T23:33:15Z", "subject": "TASK-2", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-010", "task": "PLAN-010/TASK-2", "result": "pass"}
+{"at": "2026-12-30T23:33:22Z", "subject": "TASK-2", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 6.5, "brief": "BRF-010", "task": "PLAN-010/TASK-2", "result": "pass"}
+{"at": "2026-12-30T23:33:25Z", "subject": "TASK-2", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 3.4, "brief": "BRF-010", "task": "PLAN-010/TASK-2", "result": "pass"}
+{"at": "2026-12-30T23:33:27Z", "subject": "TASK-2", "phase": "push", "name": "git push", "seconds": 1.9, "brief": "BRF-010", "task": "PLAN-010/TASK-2", "result": "pass"}
+{"at": "2026-12-30T23:34:10Z", "subject": "TASK-2", "phase": "agent", "name": "reviewer", "seconds": 38.8, "brief": "BRF-010", "task": "PLAN-010/TASK-2", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-30T23:35:10Z", "subject": "TASK-2", "phase": "agent", "name": "reviewer", "seconds": 60.3, "brief": "BRF-010", "task": "PLAN-010/TASK-2", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-30T23:45:47Z", "subject": "TASK-2", "phase": "pipeline_wait", "name": "#1190", "seconds": 637.0, "brief": "BRF-010", "task": "PLAN-010/TASK-2", "result": "pass"}
+{"at": "2026-12-30T23:59:46Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 687ef74", "seconds": 830.1, "brief": "BRF-010", "task": "PLAN-010/TASK-2"}

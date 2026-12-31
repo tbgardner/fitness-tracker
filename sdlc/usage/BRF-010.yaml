@@ -1,0 +1,60 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py BRF-010
+brief: BRF-010
+title: Fiare — a better Log workout screen
+not_measured: []
+entries:
+- kind: agent
+  at: '2026-12-30T23:33:14Z'
+  phase: implementation
+  subject: PLAN-010/TASK-2
+  round: null
+  role: coder@8
+  runtime: Claude Code 2.1.358
+  packet: 696b2758d2e28c35acb08d018dd94dc4a07273dd3fe1b6d46b3d7d148f85081d
+  duration_s: 55
+  models:
+    claude-sonnet-5-5:
+      input: 17
+      output: 5945
+      cache_read: 413208
+      cache_write: 44276
+  cost: 0.2779087999999999
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-30T23:34:10Z'
+  phase: review
+  subject: PLAN-010/TASK-2
+  round: 1
+  role: reviewer@10
+  runtime: Claude Code 2.1.358
+  packet: 1b095f14935379ce80eb73864cbcf6928c4df94a889bd260094befb228bec10f
+  duration_s: 39
+  models:
+    claude-opus-5-5:
+      input: 6
+      output: 3599
+      cache_read: 109670
+      cache_write: 41028
+  cost: 0.422162
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-30T23:35:10Z'
+  phase: review
+  subject: PLAN-010/TASK-2
+  round: 1
+  role: reviewer@10
+  runtime: Claude Code 2.1.358
+  packet: 1b095f14935379ce80eb73864cbcf6928c4df94a889bd260094befb228bec10f
+  duration_s: 60
+  models:
+    claude-opus-5-5:
+      input: 18
+      output: 4473
+      cache_read: 434562
+      cache_write: 42938
+  cost: 0.5199484
+  unit: usd_estimate
+  outcome: done
