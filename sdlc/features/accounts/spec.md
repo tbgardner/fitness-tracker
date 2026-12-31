@@ -5,13 +5,13 @@ title: "Accounts"
 status: live
 owner: "Tiberiu (PM)"
 updated: 2026-12-31
-change_proposals: [CP-001, CP-003, CP-004]
+change_proposals: [CP-001, CP-003, CP-004, CP-007, CP-006]
 ---
 
 # Accounts — Feature Spec
 
 ## 1. Purpose
-Lifters create an account with an email and a password, or with Apple or Google, verify a password account with an emailed code, log in and out, reset a forgotten password, and delete the account, whichever way they signed in, with all its data. A provider sign-in gets into the account that has the same verified email. A new Apple or Google user accepts the privacy notice once, on a step after the first sign-in. Each user sees only their own data.
+Lifters create an account with an email and a password, or with Apple or Google, verify a password account with an emailed code, log in and out, stay logged in on the web for up to 30 days, reset a forgotten password, and delete the account, whichever way they signed in, with all its data. A provider sign-in gets into the account that has the same verified email. A new Apple or Google user accepts the privacy notice once, on a step after the first sign-in. Each user sees only their own data. The privacy notice names the time at which each set was finished and the rest settings, and deleting the account deletes them.
 
 ## 2. Stories and acceptance criteria
 
@@ -112,6 +112,24 @@ As a privacy-minded lifter, I want to hide my email address with Apple and still
 - **CP-004/US-7.AC-2**: Given a logged-in user whose account has a hidden email, when they delete their account, then they type only DELETE ([CP-004/US-6.AC-1](../../artifacts/social-sign-in/CP-004.md#us-6-ac-1)) and deletion completes as in [CP-004/US-6.AC-3](../../artifacts/social-sign-in/CP-004.md#us-6-ac-3), without knowing the hidden address.
 - **CP-004/US-7.AC-3**: Given a user with a password account who signs in with Apple and hides their email, when they accept the notice step, then a second account with no workouts is created, as nothing links the two addresses, and the password account stays as it was.
 
+### Stay logged in on the web (CP-007/US-4)
+As a lifter who uses the web app, I want my browser to remember that I'm logged in, so that fiare.app takes me straight to my workouts.
+
+- **CP-007/US-4.AC-1**: Given a user who logged in on a browser less than 30 days ago and did not log out, when they close the tab, or the whole browser, and open `https://fiare.app` in a new tab, then the calendar with their workouts is shown at the app address, without a tap or a typed field, whether they logged in with an email and a password, with Apple or with Google.
+- **CP-007/US-4.AC-2**: Given a user who logged in on a browser 30 days ago and has used the app every day since, when they open `https://fiare.app`, and then the app address, then the first shows the home page and the second the login screen.
+- **CP-007/US-4.AC-3**: Given a user who is logged in on a browser, when they log out, or delete their account, and open `https://fiare.app` in a new tab, then the home page is shown, and the app address shows the login screen.
+- **CP-007/US-4.AC-4**: Given a user with the web app open in two tabs of one browser, when they log out in one of them, then within 5 seconds the other tab shows the login screen and no workout data.
+- **CP-007/US-4.AC-5**: Given a browser that remembers a login of an account that was deleted on another device, when someone opens `https://fiare.app`, then no data of the account is shown, the login screen says that the session has ended, and the browser no longer remembers the login, so `https://fiare.app` shows the home page the next time.
+- **CP-007/US-4.AC-6**: Given a new user who signed in with Apple or Google and closed the tab on the notice step without accepting, when they open `https://fiare.app` in a new tab, then the notice step is shown, and until they accept, no workout or other data of theirs can be read or written ([CP-004/BR-5](../../artifacts/social-sign-in/CP-004.md#br-5)).
+- **CP-007/US-4.AC-7**: Given the privacy notice at `https://fiare.app/privacy`, when a visitor reads it, then it has a new version date; it says that the web app keeps the login in the browser until the user logs out, for at most 30 days, and no longer that it is kept only for the tab session; and it says that an account deletion is confirmed by typing DELETE.
+
+### Sign in with Apple or Google at the new address (CP-007/US-5)
+As a lifter, I want Apple and Google sign-in to keep working on the web and in my phone app, so that the new address doesn't lock me out.
+
+- **CP-007/US-5.AC-1**: Given a provider account that accepted the privacy notice, on the login screen of the web app, when the user chooses Google, or Apple, and finishes the provider's page, then the calendar is shown at the app address and the home page is not shown on the way.
+- **CP-007/US-5.AC-2**: Given a visitor who started a provider sign-in on the login or the sign-up screen of the web app, when they cancel it in the provider's page, then they are back on that screen at the app address with the message of [CP-004/US-4.AC-3](../../artifacts/social-sign-in/CP-004.md#us-4-ac-3), not on the home page.
+- **CP-007/US-5.AC-3**: Given an Android app and an iOS app installed before this change, when a user signs in with Apple and with Google, and opens the privacy-notice link on the sign-up screen, then both sign-ins show the calendar, and the link shows the privacy notice, without an update of the app.
+
 ### The privacy notice is at fiare.app/privacy (CP-003/US-2)
 As a store visitor or new user, I want the privacy-notice link to show the product's own domain, so that I can trust where it leads.
 
@@ -128,6 +146,13 @@ As a user or store visitor, I want to write to an address on Fiare's domain, so 
 - **CP-003/US-3.AC-4**: Given the prod privacy notice with the contact address, when a visitor signs up in the Android app, the iOS app or the web app, then the privacy-notice page shows a new version date, later than the one before the contact change, and the new account stores that same date.
 - **CP-003/US-3.AC-5**: Given an account that accepted the privacy notice before the contact change, when its user logs in after the change, then they are not asked to accept the notice again, and the account keeps the version date it accepted.
 
+### Know and remove what is kept (CP-006/US-8)
+As a user, I want the privacy notice to name the new data and account deletion to remove it, so that I stay in control of it.
+
+- **CP-006/US-8.AC-1**: Given the privacy notice at `https://fiare.app/privacy`, when anyone opens it after this change is in production, then it names the time at which each set was finished and the rest settings among the training data, and has a new version date; new accounts accept that version.
+- **CP-006/US-8.AC-2**: Given an account that accepted an earlier version of the notice, when its user opens the app, then they are not asked to accept again, as in [CP-003/US-3.AC-5](../../artifacts/custom-domain/CP-003.md#us-3-ac-5).
+- **CP-006/US-8.AC-3**: Given a user with own rest times, the rest timer turned on, and workouts with set times, when they delete their account, then all of these are deleted with the account, and nothing of them stays on that device.
+
 ## 3. Business rules
 | Rule | Statement | Applies to |
 |---|---|---|
@@ -138,6 +163,8 @@ As a user or store visitor, I want to write to an address on Fiare's domain, so 
 | **CP-004/BR-5** | A provider account can be used only after the privacy notice is accepted and its version is recorded. | [CP-004/US-5](../../artifacts/social-sign-in/CP-004.md#us-5) |
 | **CP-004/BR-6** | Account deletion is confirmed by typing the confirmation word DELETE, in any capitalisation, for every account. | [CP-004/US-6](../../artifacts/social-sign-in/CP-004.md#us-6), [CP-004/US-7](../../artifacts/social-sign-in/CP-004.md#us-7) |
 | **CP-004/BR-7** | Email and password stays: Apple and Google are a choice, never a requirement. | [CP-004/US-4](../../artifacts/social-sign-in/CP-004.md#us-4) |
+| **CP-007/BR-2** | A remembered login ends when the user logs out, when the account is deleted, or 30 days after the user logged in, whichever comes first. Using the app doesn't extend it. Safari may end it earlier, after 7 days in which the user doesn't tap or type on the site ([Q-1](../../artifacts/public-home-page/CP-007.md#q-1)). | [CP-007/US-4](../../artifacts/public-home-page/CP-007.md#us-4) |
+| **CP-007/BR-3** | A browser has at most one remembered login, and all its tabs share it. | [CP-007/US-4](../../artifacts/public-home-page/CP-007.md#us-4) |
 
 ## 4. Non-functional requirements
 | NFR | Requirement | Threshold | Verified by |
@@ -149,6 +176,7 @@ As a user or store visitor, I want to write to an address on Fiare's domain, so 
 | **CP-004/NFR-4** | Fiare's own data of provider accounts stays in AWS eu-central-1 ([CP-001/NFR-3](../../archive/fitness-tracker/CP-001.md#nfr-3)) and holds only the fields of [CP-004/BR-4](../../artifacts/social-sign-in/CP-004.md#br-4) (privacy) | 100% of resources in eu-central-1; 0 stored provider fields other than email address, provider id and, for Apple, the refresh token; 0 refresh tokens left of a deleted account | Infrastructure assertions, test of [CP-004/US-1.AC-5](../../artifacts/social-sign-in/CP-004.md#us-1-ac-5), check of the stored token after a deletion |
 | **CP-004/NFR-5** | The new buttons and the notice step keep [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7) and follow Apple's and Google's button rules (accessibility) | 0 violations in the automated accessibility scan (WCAG 2.1 AA); touch targets ≥ 48 dp; each button's design checked against the provider's rules | Automated accessibility scan in every UI test run, manual review before release |
 | **CP-004/NFR-6** | Time from the sign-up screen to the calendar for a new user on a phone already signed in to the provider ([BRF-004/M-2](../../artifacts/social-sign-in/BRF-004.md#m-2)) (performance) | ≤ 30 s, on Apple and on Google | Timed manual test at acceptance, one per provider |
+| **CP-006/NFR-4** | Set times and rest settings are readable only by their own account (privacy) | 0 cross-user reads or writes in the isolation tests; 0 items left after account deletion | Integration tests |
 
 ## 5. Out of scope
 - Removing or replacing email and password; any other sign-in (Facebook, passkeys, SMS codes, links by email).
@@ -156,6 +184,8 @@ As a user or store visitor, I want to write to an address on Fiare's domain, so 
 - A screen to connect or disconnect Apple and Google on an existing account, and adding a password to a provider account ([CP-004/BR-3](../../artifacts/social-sign-in/CP-004.md#br-3)).
 - Matching a hidden Apple email to an existing account: the second account of [CP-004/US-7.AC-3](../../artifacts/social-sign-in/CP-004.md#us-7-ac-3) is accepted.
 - Progress indicators on the "Log in" button and other account screens.
+- Changes to what the app does after the login, to the look of the login and sign-up screens, and to how long the phone apps stay logged in.
+- A login kept after a private window is closed, or without a connection.
 - Asking existing users to accept the new privacy-notice version ([CP-004/Q-3](../../artifacts/social-sign-in/CP-004.md#q-3)).
 - Recovering a provider account whose owner lost their Apple or Google account: they write to the contact address.
 - Emails to hidden Apple addresses: no account email goes to provider accounts.
@@ -170,3 +200,5 @@ As a user or store visitor, I want to write to an address on Fiare's domain, so 
 - 2026-12-19 CP-001 (BRF-001): sign-up with email verification and "Verify your email", login and logout, data isolation, account deletion.
 - 2026-12-31 CP-003 (BRF-002): the privacy notice at `https://fiare.app/privacy`, the contact address `contact@fiare.app` with the notice's new version date, and where the data stays.
 - 2026-12-31 CP-004 (BRF-004): sign-in and sign-up with Apple or Google on all three platforms, joining the account with the same verified email, the notice step, deletion confirmed by typing DELETE (which replaces typing the email), ending Fiare's access to an Apple account at deletion, and the hidden Apple email.
+- 2026-12-31 CP-007 (BRF-007): the web app remembers a login for up to 30 days, its tabs follow a log-out, a remembered login of a new provider user comes back to the notice step, Apple and Google return to the web app at `/app/`, and the privacy notice says how long the browser keeps the login.
+- 2026-12-31 CP-006 (BRF-006): the privacy notice names the set times and the rest settings, with a new version date, and account deletion removes them; set times and rest settings are readable only by their own account.

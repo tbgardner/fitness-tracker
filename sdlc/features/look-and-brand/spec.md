@@ -5,13 +5,13 @@ title: "Look, navigation and brand"
 status: live
 owner: "Tiberiu (PM)"
 updated: 2026-12-31
-change_proposals: [CP-002, CP-003]
+change_proposals: [CP-002, CP-003, CP-007]
 ---
 
 # Look, navigation and brand — Feature Spec
 
 ## 1. Purpose
-Every screen takes the product's dark theme (direction A, "Iron"), the signed-in screens share a navigation bar with Log out on Profile, and the product is named Fiare, with its app icon, wordmark and store screenshots.
+Every screen takes the product's dark theme (direction A, "Iron"), the signed-in screens share a navigation bar with Log out on Profile, and the product is named Fiare, with its app icon, wordmark and store screenshots. A public home page at `fiare.app`, the same page as `/about`, says what Fiare does and leads to the login screen.
 
 ## 2. Stories and acceptance criteria
 
@@ -65,6 +65,28 @@ As the PM, I want store screenshots of the restyled screens, so that I can creat
 - **CP-002/US-10.AC-3**: Given the Android and iOS end-to-end runs, when the screenshots are made, then there are three screenshots per store: Calendar, log workout (with previous performance) and PRs, in the sizes Google Play and the App Store require for one phone size each; the web app has none, as it is not in the stores.
 - **CP-002/US-10.AC-2**: Given the screenshots for both stores, when the PM reviews them, then the PM signs off that they show the restyled screens and are good enough to publish ([BRF-003/M-5](../../archive/visual-refresh/BRF-003.md#m-5)).
 
+### The home page says what Fiare does (CP-007/US-1)
+As a visitor, I want to see at fiare.app what Fiare does, so that I can decide whether to sign up without creating an account first.
+
+- **CP-007/US-1.AC-2**: Given the home page, when a visitor reads it, then it names Fiare, says that it is a workout log for people who lift weights, and says that a user can log workouts, compare with the last time, see their training days and follow their records; it links the privacy notice (`https://fiare.app/privacy`) and the contact address (`contact@fiare.app`).
+- **CP-007/US-1.AC-3**: Given the home page, when a visitor looks at it, then it shows three app pictures: logging a workout, the calendar and the records; each has a text alternative that says what it shows, and shows only made-up workouts and no email address.
+- **CP-007/US-1.AC-4**: Given a browser with JavaScript turned off, with or without a remembered login, when a visitor opens `https://fiare.app`, then the home page is shown with all its text, app pictures and links.
+- **CP-007/US-1.AC-5**: Given the home page, when a visitor reads it, then it does not mention the App Store, Google Play or apps to install.
+- **CP-007/US-1.AC-6**: Given a browser window 360 px wide, and one 1280 px wide, when a visitor opens the home page, then all of it can be read without scrolling sideways.
+
+### One button from the home page to the login (CP-007/US-2)
+As a visitor, I want one button on the home page that takes me to the login screen, so that I don't have to choose before I start.
+
+- **CP-007/US-2.AC-1**: Given the home page and a browser that remembers no login, when the visitor chooses "Get started", then the login screen of the web app is shown, in the same tab, and "Sign up" on it opens the sign-up screen, as today.
+- **CP-007/US-2.AC-3**: Given the home page, when a visitor looks for a way into the app, then "Get started" is the only button, and no other control of the page leads to the app.
+
+### Keep the page Google checked (CP-007/US-6)
+As the PM, I want `/about` to stay as Google checked it, so that the sign-in keeps showing the name Fiare.
+
+- **CP-007/US-6.AC-1**: Given the prod deployment, and a browser with or without a remembered login, when someone opens `https://fiare.app/about`, then the same page as the home page is shown at that address, without a login and without leading to another address.
+- **CP-007/US-6.AC-2**: Given the page at `https://fiare.app/about`, when a visitor reads it, then it says why Fiare asks for a Google account, that it takes only the email address and the Google user id and uses them only to sign the user in, and it links the same privacy notice as Google's branding settings.
+- **CP-007/US-6.AC-3**: Given the prod deployment of this change, when the PM opens the branding settings in Google's console, then the branding is shown as published, with `https://fiare.app/about` as the home page.
+
 ### Account emails come from Fiare (CP-003/US-4)
 As a new user, I want the code email to come from Fiare, so that I recognise it and don't take it for spam.
 
@@ -76,6 +98,7 @@ As a new user, I want the code email to come from Fiare, so that I recognise it 
 |---|---|---|
 | **CP-002/BR-4** | The wide layout is used in the web app when the window is at least 1024 px wide; narrower windows use the phone layout. | CP-002/US-2, CP-002/US-6 |
 | **CP-002/BR-5** | The product's name is "Fiare", written like that everywhere the name shows. | CP-002/US-9 |
+| **CP-007/BR-4** | The home page and `/about` have the same content, and `/about` never leads to another address. | [CP-007/US-6](../../artifacts/public-home-page/CP-007.md#us-6) |
 
 ## 4. Non-functional requirements
 | NFR | Requirement | Threshold | Verified by |
@@ -91,9 +114,12 @@ As a new user, I want the code email to come from Fiare, so that I recognise it 
 - New kinds of email, and any change to the account emails other than the sender.
 - A sender for dev: dev sends no real email.
 - Which folder (inbox or spam) a mail provider puts an account email in.
+- Changing Google's branding settings.
+- A store release (REL).
 
 ## 6. Change log
 - 2026-12-19 CP-002 (BRF-003): dark theme, navigation bar, Liftbook name, app icon, wordmark, store screenshots.
 - 2026-12-21 FLC-058 (CP-002 v4): the product is named Fiare, not Liftbook.
 - 2026-12-26 FLC-078: test case TST-002/TC-2.8.2 starts from the exercise picker that is already open in the wide layout; no behaviour changes.
 - 2026-12-31 CP-003 (BRF-002): account emails come from "Fiare" at `no-reply@fiare.app` (replaces CP-002/US-9.AC-5) and pass the sender checks.
+- 2026-12-31 CP-007 (BRF-007): the public home page at `https://fiare.app` and at `/about`, with its app pictures and one button, "Get started", to the login screen.
