@@ -525,8 +525,14 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
         seeSignedIn()
     }
 
-    /** The first half of [closeTabAndOpenAgain]: the current tab is closed, and the visitor has none until [openAppInNewTab]. */
-    fun closeTab() = current.close()
+    /**
+     * The first half of [closeTabAndOpenAgain]: the current tab is closed, and the visitor has none until [openAppInNewTab]. An empty
+     * page stays open, because WebKit ends the whole browser with its last page (FLC-165); [openTab] then uses that page.
+     */
+    fun closeTab() {
+        context.newPage()
+        current.close()
+    }
 
     /** The second half of [closeTabAndOpenAgain]: a new tab opens the web app, in the same browser, and the visitor works in it. */
     fun openAppInNewTab() {
@@ -562,15 +568,20 @@ private val selectedBrowser: String = System.getProperty("acceptance.browser") ?
 
 /**
  * The web app draws with WebGL, and a machine without a graphics card, such as GitHub's, has only a software one. Chromium and WebKit
- * bring theirs; Firefox may refuse the machine's, and then the page stays empty (release-matrix run 52553316030, FLC-163).
+ * bring theirs; Firefox may refuse the machine's, and then the page stays empty (release-matrix run 52553316030, FLC-163). Allowing it
+ * was not enough without a window (run 52933454665), so with acceptance.headed Firefox opens one, on the workflow's virtual screen
+ * (FLC-165).
  */
 private val firefoxPreferences: Map<String, Any> = mapOf("webgl.disabled" to false, "webgl.force-enabled" to true)
+private val firefoxHeadless: Boolean = !System.getProperty("acceptance.headed").toBoolean()
 
 /** Launches the browser of acceptance.browser (default chromium); msedge is Chromium with the Edge channel (FLC-013). */
 fun launchSelectedBrowser(playwright: Playwright): Browser = when (selectedBrowser) {
     "chromium" -> playwright.chromium().launch()
     "msedge" -> playwright.chromium().launch(BrowserType.LaunchOptions().setChannel("msedge"))
-    "firefox" -> playwright.firefox().launch(BrowserType.LaunchOptions().setFirefoxUserPrefs(firefoxPreferences))
+    "firefox" -> playwright.firefox().launch(
+        BrowserType.LaunchOptions().setHeadless(firefoxHeadless).setFirefoxUserPrefs(firefoxPreferences),
+    )
     "webkit" -> playwright.webkit().launch()
     else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
 }
@@ -586,7 +597,10 @@ internal fun launchProfile(playwright: Playwright, profile: Path, zoneId: String
     return when (selectedBrowser) {
         "chromium" -> playwright.chromium().launchPersistentContext(profile, options)
         "msedge" -> playwright.chromium().launchPersistentContext(profile, options.setChannel("msedge"))
-        "firefox" -> playwright.firefox().launchPersistentContext(profile, options.setFirefoxUserPrefs(firefoxPreferences))
+        "firefox" -> playwright.firefox().launchPersistentContext(
+            profile,
+            options.setHeadless(firefoxHeadless).setFirefoxUserPrefs(firefoxPreferences),
+        )
         "webkit" -> playwright.webkit().launchPersistentContext(profile, options)
         else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
     }

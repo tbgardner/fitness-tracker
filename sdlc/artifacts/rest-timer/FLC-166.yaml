@@ -4,7 +4,7 @@ id: FLC-166
 version: 1
 type: maintenance          # descriptions only; no behaviour, criterion, operation, schema or test changes
 title: "Restore the texts that the consolidations of CP-003 to CP-007 dropped or left outdated"
-status: approved           # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-31: #1220 merged (5099bf6)
 resolves_questions: []
 origin: >
   Found while the consolidations of CP-004 to CP-007 were checked (#1200, #1203, #1216, #1217). When a later Architecture's contract is

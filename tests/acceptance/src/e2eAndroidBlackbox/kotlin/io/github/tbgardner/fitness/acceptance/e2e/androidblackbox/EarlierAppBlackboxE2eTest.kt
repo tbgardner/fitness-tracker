@@ -67,7 +67,8 @@ class EarlierAppBlackboxE2eTest {
 
         /** The home page's only button (ARCH-007 §3.2). */
         private const val HOME_PAGE_BUTTON = "Get started"
-        private val FIRST_RUN = listOf("Use without an account", "No thanks", "No, thanks", "Accept & continue", "Got it")
+        private val FIRST_RUN =
+            listOf("Use without an account", "Stay signed out", "No thanks", "No, thanks", "Accept & continue", "Got it")
 
         /** The earlier app is in place for the tests of this class only. */
         @get:ClassRule

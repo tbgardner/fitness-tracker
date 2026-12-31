@@ -127,12 +127,15 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         device.pressHome()
         device.waitForIdle()
         // `am kill` does nothing while Android still counts the app as in front, which it can for a moment after Home: asked again
-        // until the process is gone.
-        val deadline = System.currentTimeMillis() + TIMEOUT
+        // until the process is gone. On Android 8 it did nothing at all (FLC-165): after half the time the process gets the signal that
+        // Android itself ends a background process with. The shell may send it as the app, because the tested build is debuggable.
+        val start = System.currentTimeMillis()
         do {
             shell("am kill $packageName")
             Thread.sleep(KILL_POLL)
-        } while (pid() != null && System.currentTimeMillis() < deadline)
+            val left = pid()
+            if (left != null && System.currentTimeMillis() > start + TIMEOUT / 2) shell("run-as $packageName kill -9 $left")
+        } while (pid() != null && System.currentTimeMillis() < start + TIMEOUT)
         assertTrue(pid() == null, "the app's process ended")
     }
 

@@ -1,0 +1,84 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) after BRF-007's run had ended.
+
+id: FLC-165
+version: 1
+type: maintenance          # tests, their setup and one workflow; no product, artifact or case changes
+title: "Repair what the second run of the release matrix found"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  The second run of release-matrix.yml (52933454665, 2026-12-31), which FLC-163 asks for. One fault found in the app (below). FLC-163 cured the
+  WebKit, Edge and Firefox ui legs and the e2e-prod level in Chromium, Edge and WebKit. Still red, with the causes found in its results:
+  on iOS, tst_001_tc_3_1_1 gave up waiting for the emailed code after about 10 s, because it waited in the test's virtual time; in WebKit,
+  tst_006_tc_3_6_2 closed the last tab, which ends that browser; Firefox still shows an empty page in the e2e and e2e-prod levels, most
+  likely because it has no WebGL without a screen (not proven); and the case gate of the e2e legs counted the cases of the other clients
+  as missing, although every test of the leg had passed.
+
+  On Android 8 (API 26), 26 of the 28 tests that drive the phone failed, most of them because of the phone or the tests: Android asked "Open with"
+  at every sign-in, because the emulator has a second browser that phones don't have; the notification permission doesn't exist before Android 13;
+  the airplane mode, the lock screen and `am kill` work differently there. One is a fault of the app and is not repaired here:
+  tst_006_tc_3_6_2 shows that closing the keyboard doesn't start the rest on Android 8 (by reading the code also on 9 and 10), because the
+  activity doesn't ask for `adjustResize`. That test stays red until the app is corrected in a change of its own, which follows.
+
+  On Android 17 (API 37), 10 of 44 tests failed, for two causes in the tests: Chrome 145 shows a bar above the keyboard that covers the last
+  field of the stand-in's sign-in page, and doesn't tell whether a checkbox is ticked; and it asks a first question the tests didn't know.
+created: 2026-12-31
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-001/TC-3.1.1, TST-006/TC-3.6.2]   # how they wait and close a tab; given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M: tests, their build file, one script and one workflow
+
+artifact_changes: []
+
+task:
+  id: FLC-165/TASK-1
+  title: "Repair what the second run of the release matrix found"
+  type: test
+  executor: agent
+  size: M
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: [TST-001/TC-3.1.1, TST-006/TC-3.6.2]
+  writes_tests: []
+  components: [acceptance_tests, COMP-11]
+  context:
+    - "FLC-163"
+    - "PLAN-007/TASK-24, runbooks/TASK-24.md"
+  change: >
+    Tests: on iOS, the wait for the emailed code runs in real time; closing a tab in the browser tests opens an empty page first, so
+    that the browser stays; a new smoke test says whether the browser draws with WebGL, and why not.
+
+    Android 8: the second browser is switched off on the emulator; the harness doesn't ask for permissions that the version doesn't have, turns
+    the radios off for the airplane mode, turns the lock screen on when the version can't say whether it is, asks Android itself whether the
+    phone is locked, ends the app with the signal Android uses when `am kill` does nothing, and pulls the notifications down a second time.
+    What the cases check is unchanged. Tried on an Android 8 emulator against the stand-in: every one of these steps works.
+
+    Android 17: the keyboard is closed before each field of the sign-in page, a checkbox is also found when Chrome doesn't call it checkable,
+    and "Stay signed out" is answered. Tried on Android 17 in a real Custom Tab with a copy of the page, not through the app.
+
+    Setup: Firefox runs with a window on a virtual screen in the matrix, in the e2e and e2e-prod levels (property acceptance.headed).
+
+    Gate: the matrix's e2e legs pass when every test that ran passed and at least one ran, as the nightly iOS run does. Only
+    TST-004/TC-5.5.1 and TC-6.4.1 may be skipped, in the browsers (dev-destructive.yml runs them). The case gate of the pipeline and of the deployment is unchanged.
+  definition_of_done:
+    - "The pull request's pipeline passes"
+    - "After the merge: a run of release-matrix.yml, started by the tech lead, shows which of the causes are gone"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-31 }   # always
+
+links:
+  reviews: []
+  release: null
