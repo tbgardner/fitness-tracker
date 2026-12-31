@@ -11,7 +11,7 @@ change_proposals: [CP-002, CP-003, CP-007]
 # Look, navigation and brand — Feature Spec
 
 ## 1. Purpose
-Every screen takes the product's dark theme (direction A, "Iron"), the signed-in screens share a navigation bar with Log out on Profile, and the product is named Fiare, with its app icon, wordmark and store screenshots.
+Every screen takes the product's dark theme (direction A, "Iron"), the signed-in screens share a navigation bar with Log out on Profile, and the product is named Fiare, with its app icon, wordmark and store screenshots. A public home page at `fiare.app`, the same page as `/about`, says what Fiare does and leads to the login screen.
 
 ## 2. Stories and acceptance criteria
 

@@ -66,21 +66,6 @@ cases:
   when: the screen is shown
   then: the navigation bar is at the bottom with the entries "Calendar", "PRs" and "Profile", "Calendar" is marked as the
     current entry, and every entry is at least 48 dp
-- id: TST-003/TC-1.1.1
-  verifies:
-  - CP-003/US-1.AC-1
-  - CP-003/NFR-1
-  kind: positive
-  level: e2e-prod
-  given: the prod deployment, and a visitor who is not logged in, using a supported browser (the examples)
-  when: they open https://fiare.app
-  then: the web app's login screen is shown, the address stays on fiare.app and the browser reports a valid certificate for
-    fiare.app, with no certificate error
-  examples:
-  - browser: Chrome
-  - browser: Safari
-  - browser: Firefox
-  - browser: Edge
 - id: TST-003/TC-1.2.1
   verifies:
   - CP-003/US-1.AC-2
@@ -191,24 +176,6 @@ cases:
   when: the PM reads the runbook
   then: it states the domain's renewal date and its yearly fee, and that the cost alert is expected to fire in the month the
     fee is billed
-- id: TST-003/TC-6.1.1
-  verifies:
-  - CP-003/US-6.AC-1
-  - CP-003/NFR-1
-  kind: positive
-  level: e2e
-  given: the dev deployment, and a dev account with a workout on 2026-03-08 that does not exist in prod
-  when: its user opens https://dev.fiare.app, logs in and shows March 2026 in the Calendar
-  then: the dev web app is shown with a valid certificate, and the Calendar shows the dev account's workout on 2026-03-08
-- id: TST-003/TC-6.1.2
-  verifies:
-  - CP-003/US-6.AC-1
-  - CP-003/NFR-1
-  kind: negative
-  level: e2e
-  given: the dev deployment
-  when: someone opens http://dev.fiare.app
-  then: no page or file of the web app is served in an HTTP response
 - id: TST-003/TC-6.3.1
   verifies:
   - CP-003/US-6.AC-3

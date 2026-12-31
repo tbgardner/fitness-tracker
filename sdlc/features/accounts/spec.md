@@ -11,7 +11,7 @@ change_proposals: [CP-001, CP-003, CP-004, CP-007]
 # Accounts — Feature Spec
 
 ## 1. Purpose
-Lifters create an account with an email and a password, or with Apple or Google, verify a password account with an emailed code, log in and out, reset a forgotten password, and delete the account, whichever way they signed in, with all its data. A provider sign-in gets into the account that has the same verified email. A new Apple or Google user accepts the privacy notice once, on a step after the first sign-in. Each user sees only their own data.
+Lifters create an account with an email and a password, or with Apple or Google, verify a password account with an emailed code, log in and out, stay logged in on the web for up to 30 days, reset a forgotten password, and delete the account, whichever way they signed in, with all its data. A provider sign-in gets into the account that has the same verified email. A new Apple or Google user accepts the privacy notice once, on a step after the first sign-in. Each user sees only their own data.
 
 ## 2. Stories and acceptance criteria
 

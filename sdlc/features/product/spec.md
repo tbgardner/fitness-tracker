@@ -17,8 +17,8 @@ What every feature shares: the theme and the API contract (theme.yaml, openapi.y
 
 The stories below are about the product's addresses and domain; the requirements apply to every feature.
 
-### Open the web app at fiare.app (CP-003/US-1)
-As a lifter (web), I want to open the web app at `fiare.app`, so that I can remember, bookmark and share its address.
+### Reach Fiare at fiare.app (CP-003/US-1)
+As a lifter (web), I want to open Fiare at `fiare.app`, so that I can remember, bookmark and share its address.
 
 - **CP-003/US-1.AC-2**: Given the prod deployment, when a visitor opens `http://fiare.app`, then the browser is redirected to `https://fiare.app` and nothing of the web app is served over HTTP.
 - **CP-003/US-1.AC-4**: Given the prod deployment, when a visitor opens `https://www.fiare.app` or `http://www.fiare.app`, then the browser is redirected to `https://fiare.app`, with no certificate error.
