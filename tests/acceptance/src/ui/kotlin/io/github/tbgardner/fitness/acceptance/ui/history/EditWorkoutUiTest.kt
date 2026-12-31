@@ -9,6 +9,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeExercises
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeHistoryApi
 import io.github.tbgardner.fitness.acceptance.ui.support.HistoryTexts
+import io.github.tbgardner.fitness.acceptance.ui.support.TopBarTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.addExercise
 import io.github.tbgardner.fitness.acceptance.ui.support.addSet
@@ -17,10 +18,12 @@ import io.github.tbgardner.fitness.acceptance.ui.support.assertMessageShownAs
 import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.enterSet
 import io.github.tbgardner.fitness.acceptance.ui.support.fieldShowsError
+import io.github.tbgardner.fitness.acceptance.ui.support.hasControl
 import io.github.tbgardner.fitness.acceptance.ui.support.newMessagesAfter
 import io.github.tbgardner.fitness.acceptance.ui.support.openDay
 import io.github.tbgardner.fitness.acceptance.ui.support.openScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.openWorkoutAt
+import io.github.tbgardner.fitness.acceptance.ui.support.pressAlertOk
 import io.github.tbgardner.fitness.acceptance.ui.support.pressControl
 import io.github.tbgardner.fitness.acceptance.ui.support.pressDeleteWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.pressRemoveExercise
@@ -93,6 +96,8 @@ class EditWorkoutUiTest {
             // Then saving is blocked with "Workouts can't be dated in the future" and nothing is sent
             assertMessageShownAs(HistoryTexts.FUTURE_DATE)
             assertEquals(0, api.updateCalls, "nothing was sent to the API for a date in the future")
+            // an alert that says it is closed first (CP-010/US-3.AC-4)
+            if (hasControl(TopBarTexts.OK)) pressAlertOk()
 
             // And the messages are the same as when logging: the new-workout screen shows the same for the same input
             openScreen(HistoryTexts.CALENDAR)
