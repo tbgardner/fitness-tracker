@@ -240,6 +240,10 @@ jobs:
       # PLAN-003/TASK-3: the ui level is built with the prod configuration (TST-003 ui): the web address https://fiare.app.
       - name: Acceptance tests (run ui)
         run: ./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app
+      # FLC-164: the tests of the ui harness carry no case id, so the acceptance gate doesn't count them, and the Gradle task never
+      # fails on a failing test. One of them failed unnoticed in every pipeline from #1162 on.
+      - name: The ui harness's own tests passed
+        run: .github/scripts/require-passing.sh tests/acceptance/build/test-results/wasmJsBrowserTest SmokeTest
       # PLAN-007/TASK-21: the whole e2e-prod level against its local stand-in (the prod host names lead to 127.0.0.1, a test
       # certificate), in the layout with the home page at the root and the app at /app/ (the default since PLAN-007/TASK-23).
       # No network, no account (CP-003/NFR-6).

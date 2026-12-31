@@ -1,0 +1,66 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) after BRF-006's run had ended.
+
+id: FLC-164
+version: 1
+type: maintenance          # a harness test and a pipeline step; no product, artifact or case changes
+title: "Correct the second-device harness test and fail the pipeline when a harness test fails"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  RestHarnessSmokeTest, "a second device with stores of its own, and the app closed and opened on the same stores" (ui level,
+  PLAN-006/TASK-6, no case id), fails in every pipeline from #1162 (PLAN-006/TASK-36) on. Reported by the thread of BRF-010 on
+  2026-12-31. The test is out of date, the app is right: it opens the app on a second device and then expects that device's timer store to
+  hold no settings. Since #1162 the app writes the server's settings to the device as soon as they are read, so that they are there whenever
+  the app is closed (ARCH-006 D-5). Before, it wrote them only when the app paused or closed. Found by reading the code and the
+  pipelines' logs: #1019 to #1152 don't have the failure, #1162 and #1167 do.
+
+  Nobody noticed, because the acceptance gate counts only tests with a case id and the Gradle task never fails on a failing test.
+created: 2026-12-31
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test and one pipeline step
+
+artifact_changes: []
+
+task:
+  id: FLC-164/TASK-1
+  title: "Correct the second-device harness test and fail the pipeline when a harness test fails"
+  type: test
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [acceptance_tests, COMP-11]
+  context:
+    - "ARCH-006 D-5"
+    - "PLAN-006/TASK-6, PLAN-006/TASK-36"
+  change: >
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestHarnessSmokeTest.kt: the test looks at the second
+    device's store before the app is opened on it, which is what "stores of its own" means. No check is removed.
+
+    .github/workflows/pr-pipeline.yml: after the ui level, a step fails the pipeline when a harness test of that level (a class named
+    ...SmokeTest) failed or none ran, with the script that the e2e-prod level uses already.
+  definition_of_done:
+    - "The pull request's pipeline passes, with the new step green: RestHarnessSmokeTest passes"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-31 }   # always
+
+links:
+  reviews: []
+  release: null

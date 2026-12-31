@@ -7,7 +7,7 @@ Definition of done (PLAN-006): the Outputs table is filled in; 10 of 10 rests on
 1. **Builds for the phones:** install builds of this Brief's branch that talk to dev on the Samsung and the iPhone.
 2. **Demo on dev**, on both phones and in a desktop browser. Turn "Rest timer" on, continue after the explanation and allow notifications. On the Samsung also choose "Allow alerts on time" if the line is shown. Finish a set of Back Squat: 3:00 runs. Try "−15", "+15", restart and skip, change the rest time to 2:00, and see it in the browser with the same account.
 3. **With the app open:** let a rest of 0:15 end. The row flashes, the phone vibrates once, no sound. Then on Calendar: "Rest over" is there and opens the workout.
-4. **Ten rests on each phone (TC-5.1.1):** set the rest time of Back Squat to 1:00. Finish a set, lock the phone, and film it next to a clock with seconds until the alert comes. Ten times on the Samsung, ten times on the iPhone, with the checklist `tests/acceptance/src/manual/TC-5.1.1.md`. Tap one alert on each phone, once with Fiare closed: the workout opens.
+4. **Ten rests on each phone (TC-5.1.1):** set the rest time of Back Squat to 1:00. Finish a set, lock the phone, and film it next to a clock with seconds until the alert comes. Ten times on the Samsung, ten times on the iPhone, with the checklist `tests/acceptance/src/manual/TST-006-TC-5.1.1.md`. Tap one alert on each phone, once with Fiare closed: the workout opens.
 5. **Time the logging (CP-006/NFR-2)** on one phone with the timer on: one exercise with 3 sets, three times, the rests left out by choosing skip.
 6. **Log a real workout** with the timer on, then open it from the calendar: the times between the sets are right.
 7. **Screen reader** (VoiceOver or TalkBack): the switch, a rest time, the four buttons of the row and "Rest over" are read as words, and the countdown is not read by itself.
@@ -19,12 +19,12 @@ Definition of done (PLAN-006): the Outputs table is filled in; 10 of 10 rests on
 ## Outputs
 | What | Name | Where |
 |---|---|---|
-| Demo on dev, Samsung, iPhone and browser | date, findings, to fill in | this table |
-| Ten rests on the Samsung | delays in seconds, Android version, to fill in | tests/acceptance/src/manual/TC-5.1.1.md |
-| Ten rests on the iPhone | delays in seconds, iOS version, to fill in | tests/acceptance/src/manual/TC-5.1.1.md |
-| Times of logging 3 sets | three times in seconds, phone, to fill in | this table |
-| Real workout with the timer | date, findings, to fill in | this table |
-| Screen-reader pass | date, findings, to fill in | this table |
-| Production deployment | run and date, to fill in | this table |
-| New test builds | version numbers, to fill in | TestFlight, Play testing |
-| AWS costs since the first deployment to dev | daily average before and after, new services, to fill in | this table |
+| Demo on dev, Samsung, iPhone and browser | 2026-12-30, builds of cb8b9448: works, with the app open and with the phone locked. Finding: on the iPhone the rest starts only when another field is tapped, because its number keyboard has no "Done" key; left to BRF-010 by the PM | this table |
+| Ten rests on the Samsung | 2026-12-30, Android 17: 10 of 10 at most 2 s after the end; single delays not written down | tests/acceptance/src/manual/TST-006-TC-5.1.1.md |
+| Ten rests on the iPhone | 2026-12-30, iOS 27.2.1: 10 of 10 at most 2 s after the end; single delays not written down | tests/acceptance/src/manual/TST-006-TC-5.1.1.md |
+| Times of logging 3 sets | 20, 19 and 20 s (2026-12-30; which phone was not written down) | this table |
+| Real workout with the timer | 2026-12-30: the saved workout shows 0:51, 0:53, 3:38 and 2:56 since the set before, which is right | this table |
+| Screen-reader pass | 2026-12-30: works, no findings | this table |
+| Production deployment | run 52795670127 of 7d86f67c, live 2026-12-31 01:20 (Bucharest), TC-8.1.2 green. fiare.app/privacy names the rest settings, is dated 2026-12-28 and still has the home page's change (web sign-in kept for at most 30 days), checked 2026-12-31 | this table |
+| New test builds | 1.3.0 (9), release run 52914049390, 2026-12-31; the PM tried it on both phones: works | TestFlight, Play testing |
+| AWS costs since the first deployment to dev | before (22 to 27 December): $0.62 to $3.80 a day; after: $1.37 on 28 December, $2.79 on 29 December. No new service; nearly all of it is Cognito, for the tests' sign-ups | this table |
