@@ -160,7 +160,7 @@ class ExercisePickerFlowTest {
 
         waitForMessage(Res.string.auth_error_network)
         onNode(hasSetTextAction() and hasText("Name")).assertExists()
-        onNode(hasText("Save") and hasClickAction()).assertExists()
+        onNode(hasContentDescription("Save") and hasClickAction()).assertExists()
     }
 
     @Test
@@ -171,7 +171,7 @@ class ExercisePickerFlowTest {
     }
 
     @Test
-    fun aFilterPressedAgainIsOffAndCancelLeavesThePicker() = runComposeUiTest {
+    fun aFilterPressedAgainIsOffAndBackLeavesThePicker() = runComposeUiTest {
         openPicker(ExerciseApi())
         waitForNode(hasText("Bench Press"))
         val arms = hasContentDescription("Arms filter")
@@ -183,7 +183,9 @@ class ExercisePickerFlowTest {
         onNode(arms).assertIsNotSelected()
         onNode(hasText("Bench Press")).assertExists()
 
-        press("Cancel")
+        // The icon named exactly "Back", not the muscle group's chip, whose text is also "Back".
+        onNode(hasContentDescription("Back") and hasClickAction()).performClick()
+        waitForIdle()
 
         onNode(hasText("Add exercise") and hasClickAction()).assertExists()
     }
@@ -224,7 +226,8 @@ class ExercisePickerFlowTest {
     }
 
     private fun ComposeUiTest.press(text: String) {
-        onNode(hasText(text) and hasClickAction()).performClick()
+        // An icon of the top bar has its name as the accessibility label, a button its text.
+        onNode((hasText(text) or hasContentDescription(text)) and hasClickAction()).performClick()
         waitForIdle()
     }
 

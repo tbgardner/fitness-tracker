@@ -317,19 +317,19 @@ internal fun SignedInShell(
                         ) { content() }
                     }
                     if (phoneWorkout) {
-                        // The bar stays off while an exercise screen is shown over the workout: it has its own (PLAN-010/TASK-17).
+                        // An exercise screen over the workout puts its own title and icon in the bar (PLAN-010/TASK-17).
                         val title = if (loggingWorkout) ScreenLabels.LOG_WORKOUT else ScreenLabels.EDIT_WORKOUT
                         CompositionLocalProvider(LocalBackOrder provides backOrder, LocalTopBarControls provides barControls) {
                             SlideIn {
+                                val cover = barControls.cover
                                 ScreenWithTopBar(
                                     TopBarSpec(
-                                        title,
+                                        cover?.title ?: title,
                                         onBack = { backOrder.goBack(leaveWorkout) },
-                                        action = barControls.action,
-                                        menu = barControls.menu,
+                                        action = if (cover != null) cover.action else barControls.action,
+                                        menu = if (cover != null) emptyList() else barControls.menu,
                                         menuEnabled = barControls.menuEnabled,
                                     ),
-                                    shown = !coversNavigation,
                                 ) {
                                     frame()
                                 }

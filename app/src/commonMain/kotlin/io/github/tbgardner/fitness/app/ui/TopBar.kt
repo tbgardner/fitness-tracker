@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +67,25 @@ class TopBarControls {
     var action by mutableStateOf<TopBarAction?>(null)
     var menu by mutableStateOf<List<TopBarMenuEntry>>(emptyList())
     var menuEnabled by mutableStateOf(true)
+
+    /** What an exercise screen (picker, details, create) shows in the bar in place of the workout's own; `null` for none. */
+    var cover by mutableStateOf<TopBarCover?>(null)
+}
+
+/** The bar of an exercise screen shown over the workout: its [title] and at most one icon, and no menu (PLAN-010/TASK-17). */
+class TopBarCover(val title: String, val action: TopBarAction? = null, internal val owner: Any = Any())
+
+/**
+ * Puts the bar of an exercise screen in the top bar while this is composed: [title] and [action] replace the workout's. Back is the
+ * order's (D-8). Where there is no bar of the shell (the wide layout, a screen shown alone) it does nothing and returns false.
+ */
+@Composable
+fun CoversTopBar(title: String, action: TopBarAction? = null): Boolean {
+    val controls = LocalTopBarControls.current ?: return false
+    val owner = remember { Any() }
+    SideEffect { controls.cover = TopBarCover(title, action, owner) }
+    DisposableEffect(controls) { onDispose { if (controls.cover?.owner === owner) controls.cover = null } }
+    return true
 }
 
 /** The controls of the bar above the screen; `null` where the screen has no bar of its own (the wide layout). */
