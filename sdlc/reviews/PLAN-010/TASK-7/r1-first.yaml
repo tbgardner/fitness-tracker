@@ -1,0 +1,72 @@
+id: REV-TASK-7-r1
+type: review
+task: PLAN-010/TASK-7
+change_request: "pull request #1212"
+commit: "a1ee9d8fa5537a0a742d9456edf1cd27adc2f469"
+round: 1
+date: 2026-12-31
+packet: "10b72b105427d1f325f831db4448d044f91edbe403de8d5587481aa4c6eeaa08"
+agents:
+  author: "implementation-test@8 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-010 §8"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt:98-112: pressDiscardWorkout, pressDiscardChanges, pressDeleteWorkout open the More menu when it exists, else press today's button; pressRemoveExercise opens the exercise and its menu first"
+        - "support/WorkoutControls.kt:131-136: setValue opens a closed exercise before reading; used by repsOf/weightOf (SetRowScreens.kt:65-67) and assertSet (CardAndDropScreens.kt:219-230)"
+        - "support/WorkoutControls.kt:127-129: pressLeaveExercisePicker presses today's 'Cancel' or the 'Back' icon (ARCH-010 §3.2: 'Back' replaces 'Cancel')"
+        - "Call sites: UnsavedChangesUiTest.kt:148,168; EditWorkoutUiTest.kt:122,141; UnfinishedWorkoutUiTest.kt:296,316; RestStartsByItselfUiTest.kt:355; NavigationBarUiTest.kt:244; ExercisePickerUiTest.kt:76; LogWorkoutUiTest.kt:106-107"
+    - id: CP-010/NFR-3
+      verdict: met
+      evidence:
+        - "Existing ui tests find the moved controls only through the helpers. A grep of tests/acceptance/src/ui outside support/ for DISCARD_WORKOUT, DISCARD_CHANGES, DELETE_WORKOUT, removeExercise( and valueOf( on set fields finds only dialog buttons (pressInQuestion, pressDialogButton), assertions, and the workout's date field"
+        - "Pipeline job running :acceptance:uiTest (pending). Hand-over: 297 tests, 0 failed, on the screen of today"
+  findings:
+    - id: F-1
+      severity: note
+      about: "NavigationBarUiTest tst_002_tc_2_8_1 (line 240); UnsavedChangesUiTest tst_005_tc_1_5_x (line 135)"
+      text: "Some assertions name controls that CP-010 moves: assertShownText(HistoryTexts.CANCEL) on the picker, and assertButtonShown(UnsavedTexts.DISCARD_CHANGES) on the edited workout (on the new screen it is an entry of the More menu). They pass on today's screen. The hand-over names only the first one. This task can't change assertions, so the task that changes the screen will meet both."
+      suggestion: "The orchestrator should tell the task that moves the controls into the menu and the picker's 'Back' about both assertions, so it can raise questions on them early."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "support/WorkoutControls.kt:118-122 (pressBackIcon), used by ExercisePickerUiTest tc_6_3_1"
+      text: "The old call click(ExerciseTexts.BACK) ran scanAccessibility() after the click (AuthScreens.kt:102). pressBackIcon does not, so this test runs one fewer accessibility scan. No assertion of the case changes."
+      suggestion: "Call scanAccessibility() at the end of pressBackIcon, as pressControl and pressMenuEntry do."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DropSetUiTest tst_005_tc_5_5_1 and tc_5_6_1 (lines 129, 145); RestStartsByItselfUiTest tst_006_tc_2_8_2 (line 382)"
+      text: "These tests still press 'Remove <exercise> set <n>' with pressControl. That is acceptable: ARCH-010 §3.2 keeps the bin in every set's tree, and these workouts have one exercise, which ARCH-010 D-4 opens on start. The same applies to setCountOf, assertSetShown and the drop reads, which don't open a closed exercise."
+      suggestion: "If a later test removes or counts a set of a closed exercise, it should open the exercise first through a helper."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Definition of done: 'The pull-request pipeline is green'"
+      text: "Reviewed while the pipeline ran. This record counts only if the pipeline passes."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

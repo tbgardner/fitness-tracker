@@ -1,0 +1,69 @@
+id: REV-TASK-7-r3
+type: review
+task: PLAN-010/TASK-7
+change_request: "pull request #1212"
+commit: "cf9a8262ee3c6cc79e0e315f55673b9848a44616"
+round: 3
+date: 2026-12-31
+packet: "10b72b105427d1f325f831db4448d044f91edbe403de8d5587481aa4c6eeaa08"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-010 §8 (How tests reach it)"
+      verdict: met
+      evidence:
+        - "WorkoutControls.kt:96-115: Discard workout, Discard changes, Delete workout and Remove <exercise> open the menu first when there is one"
+        - "WorkoutControls.kt:132-136: setValue opens a closed exercise first; SetRowScreens.kt:65-67 and CardAndDropScreens.kt:219-230 read through it"
+        - "UnsavedChangesUiTest.kt:136 (tst_005_tc_1_5_2) checks the workout screen's Discard changes through assertDiscardChangesOffered (WorkoutControls.kt:143-149)"
+        - "UnsavedChangesUiTest.kt:366 (tst_005_tc_1_10_1) is back to assertButtonShown(UnsavedTexts.DISCARD_CHANGES): the question's button, which CP-010 doesn't move (F-5 resolved)"
+        - "NavigationBarUiTest.kt:241,245 (tst_002_tc_2_8_1) checks and leaves the picker through helpers; WorkoutControls.kt:155-164 now also needs the picker's field 'Search exercises' (WorkoutScreens.kt:64), which the workout screen does not have (F-6 resolved)"
+    - id: CP-010/NFR-3
+      verdict: met
+      evidence:
+        - "The changed ui tests run on the shared screens; :acceptance:uiTest in the pull-request pipeline (pending for cf9a826; passed for a1ee9d8 and 241a894)"
+  findings:
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt:128"
+      text: "Carried over from round 1. Once PLAN-010/TASK-32 gives the picker its top bar, pressBackIcon() in the picker could also match the muscle group chip \"Back\". That would make the test fail loudly, not pass falsely."
+      suggestion: "When PLAN-010/TASK-32 lands, match the icon by its content description alone."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Changes since round 2 (241a894..cf9a826), and the definition of done"
+      text: >-
+        tst_005_tc_1_10_1 is identical to the protected branch again. The change request now says it is unchanged and why,
+        so its list of changed tests matches the diff. assertExercisePickerShown() now has two checks. The first needs a node
+        named "Search exercises", which only the picker has (LogWorkoutUiTest.kt:108 uses the same field to tell that the
+        picker is closed). The second needs "Cancel" or "Back". On the screen of today, it is stricter than the old
+        assertShownText(CANCEL), not looser. No test name, case data or other assertion changed. Every moved control in the
+        changed tests is found through a helper. Nothing in the diff touches tokens, stored data or a paid service. I judged
+        this by reading the code; the ui results for cf9a826 are pending.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-5
+  - F-6
