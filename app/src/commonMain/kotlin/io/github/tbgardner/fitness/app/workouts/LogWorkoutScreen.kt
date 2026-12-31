@@ -70,6 +70,7 @@ import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.exercises.ExercisePicker
 import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.alert_ok
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
 import io.github.tbgardner.fitness.app.resources.workout_error_no_exercises
@@ -283,6 +284,9 @@ internal fun LogWorkoutScreen(
     // On the web a text is fetched when first read. Read here, when the screen opens, the first-time line is loaded before
     // the first exercise is added, so that it doesn't grow after the first frame of an entry (FLC-042).
     val firstTime = stringResource(Res.string.workout_first_time)
+    // The same for the "OK" of the alert of a failed save: read when the screen opens, so that the button has its name the moment
+    // the alert is shown, also on a slow machine (a control without a name is found by the accessibility scan).
+    stringResource(Res.string.alert_ok)
 
     // What the screen said about the workout no longer holds once it is changed.
     fun changed() {
