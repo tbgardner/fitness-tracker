@@ -898,3 +898,7 @@
 {"at": "2026-12-27T08:02:15Z", "subject": "PLAN-004/MS-3", "phase": "dev_tests", "name": "deploy", "seconds": 1877.0, "brief": "BRF-004", "number": "52071351739", "result": "fail"}
 {"at": "2026-12-27T08:03:23Z", "subject": "Digest BRF-004: what the run decided (#940)", "phase": "pipeline_wait", "name": "#940", "seconds": 47.4, "brief": "BRF-004", "result": "pass"}
 {"at": "2026-12-27T08:16:03Z", "subject": "Digest BRF-004: confirm D-16\u2013D-157 (#943)", "phase": "pipeline_wait", "name": "#943", "seconds": 47.6, "brief": "BRF-004", "result": "pass"}
+{"at": "2026-12-30T17:01:04Z", "subject": "PLAN-004/TASK-40: Accept the production deployment and review the bill (#1172)", "phase": "pipeline_wait", "name": "#1172", "seconds": 53.1, "brief": "BRF-004", "task": "PLAN-004/TASK-40", "result": "pass"}
+{"at": "2026-12-30T17:42:39Z", "subject": "Accept PLAN-004/MS-1 (ACC-004-MS-1) (#1177)", "phase": "pipeline_wait", "name": "#1177", "seconds": 58.8, "brief": "BRF-004", "result": "pass"}
+{"at": "2026-12-30T17:47:22Z", "subject": "Accept PLAN-004/MS-2 (ACC-004-MS-2) (#1178)", "phase": "pipeline_wait", "name": "#1178", "seconds": 64.5, "brief": "BRF-004", "result": "pass"}
+{"at": "2026-12-30T17:49:30Z", "subject": "Accept PLAN-004/MS-3 (ACC-004-MS-3) (#1179)", "phase": "pipeline_wait", "name": "#1179", "seconds": 59.1, "brief": "BRF-004", "result": "pass"}
