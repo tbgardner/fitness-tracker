@@ -113,8 +113,8 @@ As the PM, I want the apps and documents to name only addresses on the domain, s
 - Hints about the new address of the web app, and keeping what browsers hold from before the move to it.
 - A redirect from, or other work on, the old `cloudfront.net` address.
 - Keeping builds installed before the move working: the old API address may stop answering, and testers install a new build.
-- Timed exercises, scheduling, reminders, recaps, leaderboards, and importing from photos (roadmap items 4, 5 and 9 to 12).
-- Progress on the login screens (roadmap item 7), and a store release (REL).
+- Timed exercises, scheduling, reminders, recaps, leaderboards, and importing from photos.
+- Progress on the login screens (a roadmap item of its own), and a store release (REL).
 
 ## 6. Change log
 - 2026-12-19 CP-001 (BRF-001): performance, cost, availability, compatibility, accessibility, observability, data structure and localisation requirements.

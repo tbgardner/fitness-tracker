@@ -1,6 +1,8 @@
 # Workout logging — UX
 
 ## Screens
+In a wide window, Calendar, PRs and Profile show "Rest over" at the bottom right in the same size as the bar of the workout screen; on the calendar it stands above "Continue workout" ([UXD-006 §3](../../artifacts/rest-timer/UXD-006.md)).
+
 <!-- from: UXD-002 §3 "Exercise details" -->
 | Screen | Stories | Layout | Mockup |
 |---|---|---|---|
@@ -160,7 +162,7 @@
 - **Loading:** grey shapes as today, for a selected day's sets too.
 - **Saving:** the ring turns. With reduced motion set on the device it stands still; the words carry the meaning.
 - **Error:** a day's sets that can't be loaded show the exercises and the existing error message on the card. Field errors stay under their row.
-- **Empty:** an empty month and an empty day have a text and no button. A new workout without exercises shows "Date and time" and "Add exercise".
+- **Empty:** an empty month and an empty day have a text and no button. A new workout without exercises shows "Date and time", the "Rest timer" switch when the rest timer is offered ([CP-006/BR-1](../../artifacts/rest-timer/CP-006.md#br-1)), and "Add exercise".
 - **Next set:** an empty row appears under the last one without moving the focus or scrolling the screen.
 - **New words** ([Q-2](../../artifacts/logging-and-calendar/UXD-005.md#q-2)):
 
