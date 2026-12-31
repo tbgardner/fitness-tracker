@@ -64,7 +64,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.wideWorkoutLayoutShown
 import io.github.tbgardner.fitness.acceptance.ui.support.windowSize
 import io.github.tbgardner.fitness.acceptance.ui.support.workoutOn
 import io.github.tbgardner.fitness.shared.api.SetDto
-import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -172,20 +171,19 @@ class RoomForSetsUiTest {
     }
 
     @Test
-    fun `tst_010_tc_1_1_2 going back from a new workout opened from Calendar shows Calendar with the navigation bar`() =
-        runComposeUiTest {
-            // Given a user on a phone in a new workout opened from Calendar
-            openPhoneApp(PhoneScreen.LARGE_WIDTH, PhoneScreen.LARGE_HEIGHT)
-            startNewWorkout()
-            assertTrue(hasControl(WorkoutTexts.SAVE_WORKOUT), "a new workout is shown")
+    fun `tst_010_tc_1_1_2 going back from a new workout opened from Calendar shows Calendar with the navigation bar`() = runComposeUiTest {
+        // Given a user on a phone in a new workout opened from Calendar
+        openPhoneApp(PhoneScreen.LARGE_WIDTH, PhoneScreen.LARGE_HEIGHT)
+        startNewWorkout()
+        assertTrue(hasControl(WorkoutTexts.SAVE_WORKOUT), "a new workout is shown")
 
-            // When they go back
-            pressBackIcon()
+        // When they go back
+        pressBackIcon()
 
-            // Then Calendar is shown with the navigation bar
-            assertShownText(HistoryTexts.CALENDAR)
-            assertBarAtBottom()
-        }
+        // Then Calendar is shown with the navigation bar
+        assertShownText(HistoryTexts.CALENDAR)
+        assertBarAtBottom()
+    }
 
     @Test
     fun `tst_010_tc_1_1_3 at 1280 px a workout keeps the navigation rail at the left`() = runComposeUiTest {
@@ -260,7 +258,10 @@ class RoomForSetsUiTest {
         val topBar = requireTopBar()
         val keyboardBar = requireKeyboardBar()
         val box = fieldBox(field)
-        assertTrue(box != null && box.isBetween(topBar.bottom, keyboardBar.top), "the field \"$field\" at $box is between the top bar ($topBar) and the keyboard bar ($keyboardBar)")
+        assertTrue(
+            box != null && box.isBetween(topBar.bottom, keyboardBar.top),
+            "the field \"$field\" at $box is between the top bar ($topBar) and the keyboard bar ($keyboardBar)",
+        )
         // the top bar hasn't moved
         assertSameBox(topBarBefore, topBar, "the top bar hasn't moved")
         // and the keyboard bar stands directly on the keyboard with no empty space in between
@@ -284,15 +285,16 @@ class RoomForSetsUiTest {
     }
 
     @Test
-    fun `tst_010_tc_1_3_1 scrolled to the middle, tapping the weight of set 5 leaves it in view above the keyboard bar`() = runComposeUiTest {
-        val phone = openPhoneApp(PhoneScreen.SMALL_WIDTH, RoomForSets.SHORT_PHONE_HEIGHT)
-        keyboardLeavesRoomForField(phone, ScrollPosition.Middle, squat.weight(5))
-    }
+    fun `tst_010_tc_1_3_1 scrolled to the middle, tapping the weight of set 5 leaves it in view above the keyboard bar`() =
+        runComposeUiTest {
+            val phone = openPhoneApp(PhoneScreen.SMALL_WIDTH, RoomForSets.SHORT_PHONE_HEIGHT)
+            keyboardLeavesRoomForField(phone, ScrollPosition.Middle, squat.weight(5))
+        }
 
     // ---- CP-010/US-1.AC-4: the numbers fit and stand in the middle of their fields -----------------------------------------------
 
     @Test
-    fun `tst_010_tc_1_4_1 at 360 dp 10, 102 point 5 and the previous performance are drawn in full, the numbers in the middle of their fields`() =
+    fun `tst_010_tc_1_4_1 at 360 dp 10, 102 point 5 and the previous performance are drawn in full, numbers in the middle`() =
         runComposeUiTest {
             // Given a set of 10 reps and 102.5 kg, whose previous performance is 10 × 102.5, on a phone 360 dp wide
             openPhoneApp(PhoneScreen.SMALL_WIDTH, PhoneScreen.SMALL_HEIGHT, earlierSquat())
@@ -311,11 +313,20 @@ class RoomForSetsUiTest {
             // both numbers stand in the middle of the height of their fields, whole and not touching the field's edges
             listOf(squat.reps(1) to "10", squat.weight(1) to "102.5").forEach { (field, value) ->
                 val ink = inkOf(field)
-                assertTrue(ink.top > 0.5.dp && ink.bottom < ink.fieldHeight - 0.5.dp, "\"$value\" is drawn in full, not cut at the top or the bottom of its field")
-                assertTrue(ink.left > 0.5.dp && ink.right < ink.fieldWidth - 0.5.dp, "\"$value\" is drawn in full, not cut at the sides of its field")
+                assertTrue(
+                    ink.top > 0.5.dp && ink.bottom < ink.fieldHeight - 0.5.dp,
+                    "\"$value\" is drawn in full, not cut at the top or the bottom of its field",
+                )
+                assertTrue(
+                    ink.left > 0.5.dp && ink.right < ink.fieldWidth - 0.5.dp,
+                    "\"$value\" is drawn in full, not cut at the sides of its field",
+                )
                 assertTrue(ink.bottom - ink.top >= 8.dp, "\"$value\" is drawn at a readable size, not ${ink.bottom - ink.top} high")
                 val off = ink.centre - ink.fieldHeight / 2
-                assertTrue(off.value in -3f..3f, "\"$value\" stands in the middle of its field's height of ${ink.fieldHeight}: its ink is centred ${off.value} dp away")
+                assertTrue(
+                    off.value in -3f..3f,
+                    "\"$value\" stands in the middle of its field's height of ${ink.fieldHeight}: its ink is centred ${off.value} dp away",
+                )
             }
         }
 
@@ -337,7 +348,10 @@ class RoomForSetsUiTest {
         val row = setRowBox(squat, 1)
         assertTrue(row != null, "the first set is shown")
         val gap = row.top - dateBox.bottom
-        assertTrue(gap < dateBox.height, "the first set starts $gap below the date, which is a line or more (the line is ${dateBox.height} high)")
+        assertTrue(
+            gap < dateBox.height,
+            "the first set starts $gap below the date, which is a line or more (the line is ${dateBox.height} high)",
+        )
     }
 
     private fun ComposeUiTest.textNodeCount(text: String): Int =
@@ -354,7 +368,10 @@ class RoomForSetsUiTest {
         assertTextDrawnInFull(textNode(CalendarTexts.FIRST_TIME), "\"${CalendarTexts.FIRST_TIME}\"")
         val window = windowSize()
         val box = drawnBounds(CalendarTexts.FIRST_TIME)
-        assertTrue(box.left >= window.left && box.right <= window.right, "\"${CalendarTexts.FIRST_TIME}\" ($box) is inside the window width ($window)")
+        assertTrue(
+            box.left >= window.left && box.right <= window.right,
+            "\"${CalendarTexts.FIRST_TIME}\" ($box) is inside the window width ($window)",
+        )
     }
 
     // ---- CP-010/US-1.AC-6: at most 16 dp at each side of an exercise ----------------------------------------------------------------

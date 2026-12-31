@@ -15,7 +15,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -82,7 +81,12 @@ fun ComposeUiTest.requireKeyboardBar(): DrawnBox =
     assertNotNull(keyboardBarBox(), "the keyboard bar is shown: a bar holds the icon \"${KeyboardBarTexts.CLOSE_KEYBOARD}\"")
 
 fun assertSameBox(expected: DrawnBox, actual: DrawnBox, what: String) {
-    val same = listOf(expected.left - actual.left, expected.top - actual.top, expected.right - actual.right, expected.bottom - actual.bottom)
+    val same = listOf(
+        expected.left - actual.left,
+        expected.top - actual.top,
+        expected.right - actual.right,
+        expected.bottom - actual.bottom,
+    )
         .all { abs(it.value) <= 0.5f }
     assertTrue(same, "$what: it stood at $expected and stands at $actual")
 }
@@ -102,7 +106,12 @@ fun ComposeUiTest.fieldBox(label: String): DrawnBox? {
 fun ComposeUiTest.setRowBox(lift: Lift, set: Int): DrawnBox? {
     val reps = fieldBox(lift.reps(set)) ?: return null
     val weight = fieldBox(lift.weight(set)) ?: return null
-    return DrawnBox(minOf(reps.left, weight.left), minOf(reps.top, weight.top), maxOf(reps.right, weight.right), maxOf(reps.bottom, weight.bottom))
+    return DrawnBox(
+        minOf(reps.left, weight.left),
+        minOf(reps.top, weight.top),
+        maxOf(reps.right, weight.right),
+        maxOf(reps.bottom, weight.bottom),
+    )
 }
 
 /** Whether [box] lies fully between [top] and [bottom], measured from the top of the window. */
