@@ -76,6 +76,16 @@
 |---|---|---|---|
 | Wordmark | US-8, US-9 | Option 1, "Badge and name" ([Q-2](../../archive/visual-refresh/UXD-002.md#q-2)): icon A's badge, then "Fi" in `text` and "are" in `accent`, upper case in the display face | Wordmark options |
 
+<!-- from: UXD-007 §3 "Home page, wide" -->
+| Screen | Stories | Layout | Mockup |
+|---|---|---|---|
+| Home page, wide | US-1, US-2, US-6 | The wordmark at the top; headline, introduction and "Get started" in the middle; three columns, each a picture with its text under it; "Your account"; the privacy notice and the contact address | B, wide window |
+
+<!-- from: UXD-007 §3 "Home page, phone" -->
+| Screen | Stories | Layout | Mockup |
+|---|---|---|---|
+| Home page, phone | US-1, US-2, US-6 | The same in one column; each picture stands above its text | B, phone |
+
 ## Navigation
 
 <!-- from: UXD-002 §4 -->
@@ -83,3 +93,26 @@
 - **Web, 1024 px and wider:** the same three entries in a rail on the left, 240 px wide, with the wordmark on top; the current entry is filled with the accent ([CP-002/US-2.AC-6](../../archive/visual-refresh/CP-002.md#us-2-ac-6)). Narrower windows switch to the bottom bar ([CP-002/BR-4](../../archive/visual-refresh/CP-002.md#br-4), [ARCH-002/D-4](../../archive/visual-refresh/ARCH-002.md#d-4)).
 - **"Log out"** is only on Profile ([CP-002/US-2.AC-3](../../archive/visual-refresh/CP-002.md#us-2-ac-3), AC-4; [ARCH-002/D-5](../../archive/visual-refresh/ARCH-002.md#d-5)).
 - **Where the wordmark appears** ([CP-002/US-8.AC-1](../../archive/visual-refresh/CP-002.md#us-8-ac-1)): at the top of the four screens before login (Log in, Sign up, Verify your email, Password reset), replacing the "Fitness tracker" heading of the login screen, and at the top of the web rail. The signed-in phone screens show no logo: their title takes the space.
+
+<!-- from: UXD-007 §4 -->
+- **"Get started"**, under the introduction, opens the app's login screen in the same tab. New users choose "Sign up" there.
+- **"Privacy notice"** opens the notice; the contact address opens the mail program.
+- The app has no link back to the home page.
+- The page has no menu; phones and wide windows have the same controls.
+
+## States
+
+<!-- from: UXD-007 §5 -->
+- **Loading and empty:** none; the page is complete without JavaScript. The space of a picture is reserved, so nothing moves when it arrives.
+- **Error:** a picture that doesn't load leaves its frame with its text alternative.
+- **Remembered login:** fiare.app opens the app; the home page is not drawn first and then replaced.
+- **Session ended** ([US-4.AC-5](../../artifacts/public-home-page/CP-007.md#us-4-ac-5)): the login screen with the app's existing message, "Your session has expired. Please log in again."
+- **Words:** the texts are today's `/about` texts, with "Get started" in place of "Open Fiare" and one short part, "Your account", in place of "Signing in with Google" (PM, 2026-12-28): "You can sign up with an email address, or continue with Google or Apple. From Google, Fiare takes only your email address and your Google user id, and uses them only to sign you in. Fiare doesn't sell your data and shows no ads. The privacy notice has the details." It keeps what Google's brand check needs ([US-6.AC-2](../../artifacts/public-home-page/CP-007.md#us-6-ac-2)), so it can't be cut further. The example table for the bench press goes, since a real picture shows the same. New are only the text alternatives:
+
+| Picture | Text alternative |
+|---|---|
+| Workout | Logging a workout in Fiare: for each set of Lat Pulldown, the reps and weight of the previous workout stand next to the new ones. |
+| Calendar | The calendar in Fiare: December 2026 with coloured dots on the training days, and the sets of the workout on 25 December. |
+| Records | The records in Fiare: the best set for each exercise, such as Back Squat 5 × 105 kg. |
+
+They are adapted to what the final pictures show.

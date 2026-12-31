@@ -5,9 +5,9 @@
 |---|---|---|
 | `getProfile` | `GET /profile` | CP-001/US-2.AC-1, CP-004/US-2.AC-3, CP-004/US-5.AC-4 |
 | `requestAccountDeletion` | `POST /profile/deletion` | CP-001/US-3.AC-1, CP-004/US-6.AC-1, CP-004/US-6.AC-2, CP-004/US-6.AC-3, CP-004/US-6.AC-4, CP-004/US-6.AC-5, CP-004/US-7.AC-2, CP-004/US-5.AC-5 |
-| `getPreviousPerformance` | `GET /exercises/{exerciseId}/previous-performance` | CP-001/US-5.AC-1, CP-001/US-5.AC-3, CP-001/US-5.AC-4, CP-001/US-2.AC-4 |
-| `getWorkout` | `GET /workouts/{workoutId}` | CP-001/US-2.AC-4, CP-001/US-4.AC-3, CP-001/US-8.AC-4 |
-| `updateWorkout` | `PUT /workouts/{workoutId}` | CP-001/US-10.AC-1, CP-001/US-10.AC-2, CP-001/US-2.AC-4, CP-001/US-4.AC-9, CP-001/US-4.AC-10, CP-001/US-4.AC-11 |
+| `getPreviousPerformance` | `GET /exercises/{exerciseId}/previous-performance` | CP-001/US-5.AC-1, CP-001/US-5.AC-3, CP-001/US-5.AC-4, CP-001/US-2.AC-4, CP-005/US-4.AC-5 |
+| `getWorkout` | `GET /workouts/{workoutId}` | CP-001/US-2.AC-4, CP-001/US-4.AC-3, CP-005/US-3.AC-6, CP-005/US-5.AC-2, CP-005/US-7.AC-1 |
+| `updateWorkout` | `PUT /workouts/{workoutId}` | CP-001/US-10.AC-1, CP-001/US-10.AC-2, CP-001/US-2.AC-4, CP-001/US-4.AC-9, CP-001/US-4.AC-10, CP-001/US-4.AC-11, CP-005/US-2.AC-6, CP-005/US-2.AC-7, CP-005/US-3.AC-4, CP-005/US-5.AC-3, CP-005/US-5.AC-5, CP-005/US-5.AC-6 |
 | `deleteWorkout` | `DELETE /workouts/{workoutId}` | CP-001/US-11.AC-1, CP-001/US-2.AC-4 |
 | `acceptPrivacyNotice` | `PUT /profile/privacy-notice` | CP-004/US-1.AC-3, CP-004/US-5.AC-2, CP-004/US-5.AC-3, CP-004/US-7.AC-1 |
 
@@ -21,7 +21,7 @@
 
 <!-- from: ARCH-001#d-11 -->
 ### <a id="d-11"></a>D-11: Clients call Cognito's HTTPS API directly, with SRP sign-in
-- **Decision:** [COMP-1](../../archive/fitness-tracker/ARCH-001.md#comp-1) implements a small Cognito client with Ktor against the Cognito Identity Provider HTTPS API (sign-up, confirm sign-up, resend code, sign-in with the SRP flow, token refresh, forgot/confirm password, sign-out). With SRP the password never leaves the device. Tokens are kept in platform secure storage behind an `expect`/`actual` interface: Android Keystore, iOS Keychain; on the web the access token stays in memory and the refresh token in session storage.
+- **Decision:** [COMP-1](../../archive/fitness-tracker/ARCH-001.md#comp-1) implements a small Cognito client with Ktor against the Cognito Identity Provider HTTPS API (sign-up, confirm sign-up, resend code, sign-in with the SRP flow, token refresh, forgot/confirm password, sign-out). With SRP the password never leaves the device. Tokens are kept in platform secure storage behind an `expect`/`actual` interface: Android Keystore, iOS Keychain; on the web the access token stays in memory and the refresh token in local storage, for at most 30 days ([ARCH-007 D-3](../../artifacts/public-home-page/ARCH-007.md#d-3)).
 - **Alternatives:** AWS Amplify per platform (Android and iOS SDKs plus the JavaScript library for web — three integrations and no shared code); Cognito managed login pages via an OAuth browser redirect (no SRP code to maintain, but sign-up leaves the app and the screens can only be branded, not built to [CP-001/US-1](../../archive/fitness-tracker/CP-001.md#us-1)); the simpler password flow without SRP (the password is sent to Cognito over TLS — weaker).
 - **Consequences:** SRP maths must be implemented and tested carefully (known test values plus integration tests against the dev user pool). One code path for Android, iOS and web. Revisit if AWS ships an official Kotlin Multiplatform SDK for Cognito. The client's public interface, session state and error mapping are in §3.1.
 
@@ -71,7 +71,7 @@ The Cognito client in [COMP-1](../../archive/fitness-tracker/ARCH-001.md#comp-1)
 | `auth_error_network` | Network |
 | `auth_error_unexpected` | Unexpected |
 
-**Session.** "Logged in" is observed through a session state that the client publishes and updates on every change: *signed out*, or *signed in* with the user id (the token's `sub`) and email. Tokens are kept only through the token storage of [D-11](../../archive/fitness-tracker/ARCH-001.md#d-11) (Android Keystore, iOS Keychain; on the web the access token in memory and the refresh token in session storage). At start-up the client reads the token storage: a stored refresh token means *signed in*, nothing stored means *signed out*. Screens with user data are shown only while the session is *signed in*.
+**Session.** "Logged in" is observed through a session state that the client publishes and updates on every change: *signed out*, or *signed in* with the user id (the token's `sub`) and email. Tokens are kept only through the token storage of [D-11](../../archive/fitness-tracker/ARCH-001.md#d-11) (Android Keystore, iOS Keychain; on the web the access token in memory and the refresh token in local storage, for at most 30 days, [ARCH-007 D-3](../../artifacts/public-home-page/ARCH-007.md#d-3)). At start-up the client reads the token storage: a stored refresh token means *signed in*, nothing stored means *signed out*. Screens with user data are shown only while the session is *signed in*.
 
 **Auth errors.** One closed set of cases; screens choose the text for each case.
 
@@ -229,7 +229,7 @@ The browser sheet shows Apple's or Google's own page; its words are theirs and n
 
 <!-- from: ARCH-004#d-7 -->
 ### <a id="d-7"></a>D-7: Where the sheet returns to
-- **Decision:** Android and iOS return to `fiare://auth/callback`; the web returns to its own root address (`https://fiare.app/`, `https://dev.fiare.app/`), where the app, when it starts with `code` and `state` in its address and a stored state, completes the sign-in and shows "Signing you in" meanwhile, then removes the parameters from the address. The mobile callback is registered in both mobile clients' callback lists and the web address in the web client's; no `localhost` address ([Q-4](../../artifacts/social-sign-in/ARCH-004.md#q-4)). Android opens the address in a Custom Tab (`androidx.browser`, a new dependency named in `gradle/libs.versions.toml` by the task that adds it, CON/P-3) and receives the callback through an intent filter on the `fiare` scheme; iOS uses `ASWebAuthenticationSession` with the callback scheme `fiare`, in a session that is not ephemeral (so Apple's and Google's own sign-in is remembered by the system); the web navigates the whole page. Closing the sheet (or cancelling the system's consent alert) is *ProviderCancelled* on the mobile apps, for the first sheet and for the retry (§3.1); a sheet that can't open is *ProviderFailed*; on the web the user comes back by the browser's back button, where the app shows no error and nobody is signed in (the page was left, [CP-004/US-4.AC-3](../../artifacts/social-sign-in/CP-004.md#us-4-ac-3) is met by a callback with `error=access_denied`, which both providers give on Cancel).
+- **Decision:** Android and iOS return to `fiare://auth/callback`; the web returns to the app's folder at its own address (`https://fiare.app/app/`, `https://dev.fiare.app/app/`, [ARCH-007 D-6](../../artifacts/public-home-page/ARCH-007.md#d-6)), where the app, when it starts with `code` and `state` in its address and a stored state, completes the sign-in and shows "Signing you in" meanwhile, then removes the parameters from the address. The mobile callback is registered in both mobile clients' callback lists and the web address in the web client's; no `localhost` address ([Q-4](../../artifacts/social-sign-in/ARCH-004.md#q-4)). Android opens the address in a Custom Tab (`androidx.browser`, a new dependency named in `gradle/libs.versions.toml` by the task that adds it, CON/P-3) and receives the callback through an intent filter on the `fiare` scheme; iOS uses `ASWebAuthenticationSession` with the callback scheme `fiare`, in a session that is not ephemeral (so Apple's and Google's own sign-in is remembered by the system); the web navigates the whole page. Closing the sheet (or cancelling the system's consent alert) is *ProviderCancelled* on the mobile apps, for the first sheet and for the retry (§3.1); a sheet that can't open is *ProviderFailed*; on the web the user comes back by the browser's back button, where the app shows no error and nobody is signed in (the page was left, [CP-004/US-4.AC-3](../../artifacts/social-sign-in/CP-004.md#us-4-ac-3) is met by a callback with `error=access_denied`, which both providers give on Cancel).
 - **Alternatives:** Universal and app links (a domain-association file per platform and a second way for the page to claim the address, for a flow that PKCE already protects); the `execute-api` or other addresses (not stable).
 - **Consequences:** Another app can register the `fiare` scheme; it still can't use the code without the PKCE verifier. `app/src/androidMain` and `iosApp` changes (manifest, `Info.plist`) belong to [COMP-2](../../artifacts/social-sign-in/ARCH-004.md#comp-2). The store id check of [ARCH-002/D-10](../../archive/visual-refresh/ARCH-002.md#d-10) is unaffected.
 
@@ -255,7 +255,7 @@ The browser sheet shows Apple's or Google's own page; its words are theirs and n
   2. The page keeps them in session storage, clears its address and goes to `https://auth.<its own host>/logout?client_id=…&logout_uri=<its own address>`. Cognito ends its session, if there is one, and returns to the page.
   3. The page takes the parameters out of session storage and goes to `https://auth.<its own host>/oauth2/authorize` with them. No session is left, so Cognito goes on to the provider named.
 
-  The page replaces its own history entry at each step, so the browser's back button returns to the app. It shows "Signing you in", the text the web app already shows on the return (§3.2), in the app's colours, and has no other text or control. Opened with nothing after `#` and nothing stored, it goes to the web address's root. [COMP-4](../../artifacts/social-sign-in/ARCH-004.md#comp-4) registers the page's address as the only sign-out address (`logoutUrls`) of the mobile and the web client. Fiare's own log-out is unchanged: it opens no page and no sheet.
+  The page replaces its own history entry at each step, so the browser's back button returns to the app. It shows "Signing you in", the text the web app already shows on the return (§3.2), in the app's colours, and has no other text or control. Opened with nothing after `#` and nothing stored, it goes to `/app/`. [COMP-4](../../artifacts/social-sign-in/ARCH-004.md#comp-4) registers the page's address as the only sign-out address (`logoutUrls`) of the mobile and the web client. Fiare's own log-out is unchanged: it opens no page and no sheet.
 - **No open redirect.** The host is always `auth.` plus the page's own host, the two paths are fixed, and the page passes on only the parameter names of §3.1, encoded again. Cognito itself refuses an unknown client id, redirect address or sign-out address. A link to the page can do no more than a link to the authorize address could before.
 - **Alternatives:** Going to Cognito's `/logout` when the user logs out (on the phones that opens a browser sheet, and on iOS its consent alert, for a user who only wants to leave; on the web it reloads the app and would lose the note of [CP-004/US-6.AC-5](../../artifacts/social-sign-in/CP-004.md#us-6-ac-5) after a deletion; a session left by an expired sign-in would stay); `prompt=login` (the classic hosted pages of the Lite plan don't support it); an ephemeral sheet on iOS (the system would forget Apple's and Google's own sign-in, [D-7](../../artifacts/social-sign-in/ARCH-004.md#d-7), and Android has no equal); `/logout` with `redirect_uri` (stops on Cognito's own page with buttons).
 - **Consequences:** Two more redirects at each provider sign-in, estimated under a second, inside [CP-004/NFR-6](../../artifacts/social-sign-in/CP-004.md#nfr-6). iOS's consent alert names the web address. The session cookie itself stays until the next provider sign-in or for its hour: somebody with the same browser who writes an authorize address by hand could still use it (§13). The provider's own page may offer the account it remembers; that is the provider's session, not Fiare's.
@@ -309,3 +309,100 @@ The browser sheet shows Apple's or Google's own page; its words are theirs and n
 - **Apple's refresh token.** Kept only in the item of [D-6](../../artifacts/social-sign-in/ARCH-004.md#d-6), encrypted at rest by DynamoDB's default encryption, and useless without the Apple key in Secrets Manager. Never logged, never returned by an operation, never put in a Cognito attribute. A leaked Apple key is replaced as in §10.1.
 - **Hidden emails.** The relay address is an ordinary email to Fiare; no email is sent to it today.
 - **Review.** Changes to [COMP-4](../../artifacts/social-sign-in/ARCH-004.md#comp-4) and the trigger get two review agents, and the PM and tech lead read them in the digest before the production deployment (CON/P-13). A change that deletes or replaces the user pool, a table, a key or a secret needs the tech lead's entry in `sdlc/approved-infra-changes.txt`.
+
+<!-- from: ARCH-007 §3.1 -->
+**Addresses** (prod; dev the same under `dev.fiare.app`):
+
+| Address | Answer |
+|---|---|
+| `/` | The home page, file `about.html` |
+| `/about`, `/about/` | The same file; never leads elsewhere |
+| `/app` | 301 to `/app/`, with its query string |
+| `/app/` | The web app, file `app/index.html` |
+| `/app/<file>` | A file of the web app |
+| `/privacy`, `/privacy/`, `/sign-in-start.html` | As today |
+| `www.fiare.app/<path>`, `http://…` | As today: to `https://fiare.app/<path>`, then the rules above |
+
+**The remembered login** (`localStorage` of the web address), written only by the web's `SecureTokenStorage` in [COMP-1](../../artifacts/public-home-page/ARCH-007.md#comp-1):
+
+| Key | Content | Read by |
+|---|---|---|
+| `fitness.auth.refreshToken` | The refresh token | [COMP-1](../../artifacts/public-home-page/ARCH-007.md#comp-1) |
+| `fitness.auth.userId`, `fitness.auth.email` | As today | [COMP-1](../../artifacts/public-home-page/ARCH-007.md#comp-1) |
+| `fitness.auth.endsAt` | The end of the login, in milliseconds since 1970. Written last, removed first, so it never stands without a login | [COMP-1](../../artifacts/public-home-page/ARCH-007.md#comp-1), the home page's script |
+
+**`TokenStorage`** gets one operation next to read, write and clear: *update* (the tokens of a refresh, the refresh token that was used) answers whether they were kept. *write* is for a login and sets a new end; *update* never does, and keeps nothing when the stored refresh token is no longer the one that was used. On Android, iOS and in memory the same rule holds, without the end.
+
+**`CognitoClient`** gets *storageChanged*: read the storage again after another tab changed it ([D-4](../../artifacts/public-home-page/ARCH-007.md#d-4)).
+
+**App address:** `infra/lib/config.ts` `webAppAddress(env)`; stack output `AppUrl`; test setting `appUrl` in `infra/dev-stack.json`, `DevStack.APP_URL` ([D-7](../../artifacts/public-home-page/ARCH-007.md#d-7)). `WebAppUrl` keeps its meaning, the address without a path: privacy links and the API's allowed origin use it.
+
+<!-- from: ARCH-007#d-3 -->
+### <a id="d-3"></a>D-3: The login in local storage, with its end
+- **Decision:** On the web, `SecureTokenStorage` keeps the refresh token, the user id and the email in `localStorage`; the access and ID tokens stay in memory. A login writes the end as well, 30 days after it, from one constant in [COMP-1](../../artifacts/public-home-page/ARCH-007.md#comp-1). A token refresh doesn't move it: Cognito gives no new refresh token, and token rotation stays off. A read after the end, or without one, clears the login and answers "nobody". The user pool's clients get `refreshTokenValidity` of 30 days written into the CDK; it is Cognito's default and today's value, so nothing changes there except that a test can hold it.
+- **Alternatives:** An HttpOnly cookie set by our own service: scripts couldn't read the token, but every sign-in and refresh would go through a new service, and it would be the product's first cookie. IndexedDB: the same exposure as `localStorage`, and slower for the home page's script to ask. Only the end in `localStorage` and the token in the tab: the login would not survive the tab.
+- **Consequences:** A script that got into fiare.app could read a login that lives up to 30 days instead of one tab's. [D-8](../../artifacts/public-home-page/ARCH-007.md#d-8) answers that. Logins kept by today's version are not carried over; those users log in once more. Safari may delete the storage after 7 days without a tap ([CP-007/BR-2](../../artifacts/public-home-page/CP-007.md#br-2)); token and end go together.
+
+<!-- from: ARCH-007#d-4 -->
+### <a id="d-4"></a>D-4: Tabs follow each other through the browser's storage event
+- **Decision:** The browser tells every other tab of the same address when `localStorage` changes. The web app listens, and checks again when a tab becomes visible, because a sleeping tab may miss the event. Then, for the tab that is told:
+  - The login is gone: the tokens in memory are dropped, the session turns signed out at once, and the login screen shows the existing message. No request is needed.
+  - Another user's login is there while this tab is signed in: the page loads itself again and so shows that user's calendar ([CP-007/BR-3](../../artifacts/public-home-page/CP-007.md#br-3)).
+  - The same user has a newer login: it is used from the next refresh on.
+  - A tab on the login or sign-up screen stays there, so that nothing typed is lost; a reload opens the calendar.
+- **Late refresh:** a refresh that was under way during a log-out must not bring the login back. *update* (§3.1) keeps nothing then, and the session ends.
+- **Alternatives:** `BroadcastChannel` (a second channel that can disagree with the storage); asking every few seconds (work for nothing, and browsers slow down timers of hidden tabs).
+- **Consequences:** A log-out reaches the other tab well within the 5 seconds. "Log out" still clears the unfinished workout for that user (ARCH-005 [D-5](../../artifacts/public-home-page/ARCH-007.md#d-5)); the other tab's workout keeper is closed and must not write it back. With one unfinished workout in two tabs the last change is kept, as [CP-005](../../artifacts/logging-and-calendar/CP-005.md) already says.
+
+<!-- from: ARCH-007#d-5 -->
+### <a id="d-5"></a>D-5: The notice step whenever the API asks for it
+- **Decision:** Today only a fresh provider sign-in asks whether the notice was accepted. From now on, an answer 403 `PRIVACY_NOTICE_REQUIRED` to any request of the signed-in screens puts the notice step in their place, in the common code. The calendar's first request at a start gets that answer, so a remembered login of someone who left the notice step comes back to it ([CP-007/US-4.AC-6](../../artifacts/public-home-page/CP-007.md#us-4-ac-6)).
+- **Alternatives:** Asking for the profile at every start before anything is shown (every user waits for one more request, and a lost connection would end the session); a mark in the browser that the step is open (a second truth next to the server's).
+- **Consequences:** The calendar's empty frame can be seen for a moment before the step. The API refuses all data until then, as since ARCH-004 [D-4](../../artifacts/public-home-page/ARCH-007.md#d-4). The phone apps have the same gap today and get the fix with their next build.
+
+<!-- from: ARCH-007#d-6 -->
+### <a id="d-6"></a>D-6: Apple and Google return to /app/
+- **Decision:** The web client's return address in Cognito changes from `https://<host>/` to `https://<host>/app/`, in the same deployment as the move. Only the new one is registered. The web app's fallback without a setting is the page's own folder. The sign-in start page stays at `/sign-in-start.html`, where the installed phone apps look for it and where Cognito's sign-out address points; with nothing to do it now goes to `/app/`. The pending sign-in stays in the tab's own storage.
+- **Alternatives:** Keeping the old address registered too: a sign-in from a tab opened before the deployment would then return to the home page and end there, which helps nobody, and the address would have to be removed later.
+- **Consequences:** A sign-in under way at the deployment fails and is started again (out of scope in CP-007). Apple's and Google's own settings don't change: they return to `auth.fiare.app`. The phone apps return to `fiare://auth/callback` as before ([CP-007/US-5.AC-3](../../artifacts/public-home-page/CP-007.md#us-5-ac-3)).
+
+<!-- from: ARCH-007 §3.2 "Login, after the remembered login was refused, or ended by another tab" -->
+| Screen | Control | Text |
+|---|---|---|
+| Login, after the remembered login was refused, or ended by another tab | Message | The existing "Your session has expired. Please log in again." |
+
+<!-- from: ARCH-007 §3.2 "Privacy notice" -->
+| Screen | Control | Text |
+|---|---|---|
+| Privacy notice | "On your device" | "The apps keep you signed in with sign-in tokens. The Android and iOS apps keep them in the device's secure storage. The web app keeps them in the browser until you log out, for at most 30 days. We use no cookies." |
+| Privacy notice | Deleting the account | "You can delete your account in the app: open "Profile", choose "Delete account" and confirm by typing DELETE." The rest of the paragraph stays |
+
+<!-- from: ARCH-007 §5.2 -->
+On the server nothing changes. In the browser: the four keys of §3.1 in `localStorage`, in place of three in `sessionStorage`. The drafts (ARCH-005 [D-5](../../artifacts/public-home-page/ARCH-007.md#d-5)) stay where they are, under the same address, so they survive the move.
+
+<!-- from: ARCH-007 §5.3 -->
+| Query | Served by |
+|---|---|
+| Does this browser remember a login? | `fitness.auth.endsAt`, read by the home page's script and by the token storage |
+
+<!-- from: ARCH-007 §7 "[CP-007/BR-2](CP-007.md#br-2)" -->
+| Rule | Implemented in | Enforced at |
+|---|---|---|
+| [CP-007/BR-2](../../artifacts/public-home-page/CP-007.md#br-2) | [COMP-1](../../artifacts/public-home-page/ARCH-007.md#comp-1), [COMP-4](../../artifacts/public-home-page/ARCH-007.md#comp-4) | The end next to the token ([D-3](../../artifacts/public-home-page/ARCH-007.md#d-3)); Cognito refuses the refresh token after 30 days, after a log-out and after a deletion |
+
+<!-- from: ARCH-007 §7 "[CP-007/BR-3](CP-007.md#br-3)" -->
+| Rule | Implemented in | Enforced at |
+|---|---|---|
+| [CP-007/BR-3](../../artifacts/public-home-page/CP-007.md#br-3) | [COMP-1](../../artifacts/public-home-page/ARCH-007.md#comp-1), [COMP-3](../../artifacts/public-home-page/ARCH-007.md#comp-3) | One set of keys per browser; tabs follow it ([D-4](../../artifacts/public-home-page/ARCH-007.md#d-4)) |
+
+<!-- from: ARCH-007 §7 "[CP-004/BR-5](../social-sign-in/CP-004.md#br-5) (no data before the notice is accepted), which CP-007 cites and `check_architecture.py` reads as `CP-007/BR-5`" -->
+| Rule | Implemented in | Enforced at |
+|---|---|---|
+| [CP-004/BR-5](../../artifacts/social-sign-in/CP-004.md#br-5) (no data before the notice is accepted), which CP-007 cites and `check_architecture.py` reads as `CP-007/BR-5` | [COMP-2](../../artifacts/public-home-page/ARCH-007.md#comp-2), [COMP-6 of ARCH-004](../../artifacts/social-sign-in/ARCH-004.md#comp-6) | The API refuses as today; the app shows the step ([D-5](../../artifacts/public-home-page/ARCH-007.md#d-5)) |
+
+<!-- from: ARCH-007 §9 -->
+- **What is new at risk:** the refresh token stays on disk in the browser profile for up to 30 days. Someone who uses the same profile is logged in, as on every site that remembers a login; "Log out" ends it. Someone who can run a script on fiare.app could take it: no script of others is on any page, text from users is drawn and never run, and [D-8](../../artifacts/public-home-page/ARCH-007.md#d-8) closes the rest.
+- **After a log-out** the refresh token is revoked at Cognito and removed from the browser. Without a connection it is only removed. An access token in memory is dropped; it would end within the hour.
+- **No open redirect:** the script and the start page know only the fixed address `/app/`; the `/app` rule only adds the slash.
+- **Addresses:** the return from Apple or Google carries a one-time code, never a token, and the app removes it from the address, as since ARCH-004.
+- **Personal data:** the notice says what the browser keeps and for how long, with a new version date (§3.2). Accounts that accepted an earlier version are not asked again.

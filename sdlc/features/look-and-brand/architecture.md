@@ -49,3 +49,23 @@
 - **Decision:** The fonts the theme names (a condensed display face and a body face with fixed-width digits) are bundled as Compose resources, under a free licence, in the Latin subset the app needs; nothing is loaded from a third-party host, so no user data reaches one (CON/P-8). The wordmark is a vector drawable in Compose resources, drawn once and used on every platform. The app icon is an Android adaptive icon (`app/src/androidMain/res/`), an iOS app-icon set (`iosApp/iosApp/Assets.xcassets`) and a favicon in `app/src/wasmJsMain/resources/`, all from the one design the PM signed off ([CP-002/US-7.AC-2](../../archive/visual-refresh/CP-002.md#us-7-ac-2)). The store screenshots are the screenshot evidence that the Android and iOS end-to-end cases for Calendar, log workout (with previous performance) and PRs already save (Test design rule 12), named after their screen, on one device profile per store whose screenshot size the store accepts ([CP-002/US-10.AC-3](../../archive/visual-refresh/CP-002.md#us-10-ac-3)); a step in the e2e workflows copies those three files per platform into a pipeline output, and `check-visual-refresh.sh screenshots` checks their dimensions against the store rules recorded in the script's header. The store rules (sizes, formats) are confirmed by the PM against the live store pages when the listings are made (PLAN-001/TASK-57).
 - **Alternatives:** A font loaded from a font service (a GDPR and availability cost); the wordmark as live text in the display font (no logo shape, and a missing font would change the logo); a separate screenshot job with its own device scripts (a second harness to keep).
 - **Consequences:** The fonts count toward [CP-002/NFR-4](../../archive/visual-refresh/CP-002.md#nfr-4) and the theme must pick faces small enough to stay inside it. The icon and the wordmark are drawn by agents as several options on the design canvas first; the PM picks ([CP-002/US-7.AC-2](../../archive/visual-refresh/CP-002.md#us-7-ac-2), [CP-002/US-8.AC-3](../../archive/visual-refresh/CP-002.md#us-8-ac-3)). The screenshots can only be made once every screen is restyled, so the screenshots task is the last one (BRF-003 §9).
+
+<!-- from: ARCH-007#d-2 -->
+### <a id="d-2"></a>D-2: One file for the home page and /about, with a script that acts only at the root
+- **Decision:** `web/about/about.html` is the home page and `/about`. A small inline script in its head runs before anything is drawn: when the path is `/` and `fitness.auth.endsAt` is in the future, it hides the page and calls `location.replace('/app/')`. In every other case, and when storage can't be read, it does nothing. It never reads a token. The page has no other script, loads nothing from other hosts and is complete without JavaScript ([CP-007/US-1.AC-4](../../artifacts/public-home-page/CP-007.md#us-1-ac-4)). Both addresses get the same bytes ([CP-007/BR-4](../../artifacts/public-home-page/CP-007.md#br-4)).
+- **Pictures:** three WebP files of 780 × 1400 pixels in `web/about/`, taken by a ui test from the real app in Chromium with made-up workouts and committed, with their size in the page. The font stays the one the page has. A test holds the page's downloads at 1 MB or less.
+- **Alternatives:** A cookie read by the CloudFront function (the server would know before it answers, but the notice says there are no cookies, and it would travel with every request); two files (they would drift apart, against BR-4); a redirect from the app's side (13.9 MB before the home page shows).
+- **Consequences:** With JavaScript off, a remembered login shows the home page, as the Change proposal says. `location.replace` leaves no entry in the history, so "back" from the app doesn't return to a page that leads forward again.
+
+<!-- from: ARCH-007 §3.2 "Home page" -->
+| Screen | Control | Text |
+|---|---|---|
+| Home page | Button (a link to `/app/`) | "Get started" (UXD); the only button |
+| Home page | Heading of the part about the account | "Your account" (UXD), with the text of UXD-007 §5 |
+| Home page | Links at the bottom | "Privacy notice" to `/privacy` and "contact@fiare.app" (UXD) |
+| Home page | Three pictures | The text alternatives of UXD-007 §5, adapted to the final pictures |
+
+<!-- from: ARCH-007 §7 "[CP-007/BR-4](CP-007.md#br-4)" -->
+| Rule | Implemented in | Enforced at |
+|---|---|---|
+| [CP-007/BR-4](../../artifacts/public-home-page/CP-007.md#br-4) | [COMP-8](../../artifacts/public-home-page/ARCH-007.md#comp-8) | One file for both addresses; the script acts only at `/` ([D-2](../../artifacts/public-home-page/ARCH-007.md#d-2)) |
