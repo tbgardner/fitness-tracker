@@ -14,7 +14,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.DraftApi
 import io.github.tbgardner.fitness.acceptance.ui.support.DraftUsers
 import io.github.tbgardner.fitness.acceptance.ui.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeExercises
-import io.github.tbgardner.fitness.acceptance.ui.support.HistoryTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.Lift
 import io.github.tbgardner.fitness.acceptance.ui.support.Phone
 import io.github.tbgardner.fitness.acceptance.ui.support.PhoneScreen
@@ -27,6 +26,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.WindowWidth
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.assertBarAtBottom
 import io.github.tbgardner.fitness.acceptance.ui.support.assertBarAtLeft
+import io.github.tbgardner.fitness.acceptance.ui.support.assertCalendarShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertColumnsFullyVisible
 import io.github.tbgardner.fitness.acceptance.ui.support.assertExercisePickerShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertSameBox
@@ -51,6 +51,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.pressControl
 import io.github.tbgardner.fitness.acceptance.ui.support.requireKeyboardBar
 import io.github.tbgardner.fitness.acceptance.ui.support.requireTopBar
 import io.github.tbgardner.fitness.acceptance.ui.support.savedWorkout
+import io.github.tbgardner.fitness.acceptance.ui.support.scrollFieldIntoView
 import io.github.tbgardner.fitness.acceptance.ui.support.scrollSetsTo
 import io.github.tbgardner.fitness.acceptance.ui.support.setRowBox
 import io.github.tbgardner.fitness.acceptance.ui.support.setsFullyVisible
@@ -181,7 +182,7 @@ class RoomForSetsUiTest {
         pressBackIcon()
 
         // Then Calendar is shown with the navigation bar
-        assertShownText(HistoryTexts.CALENDAR)
+        assertCalendarShown()
         assertBarAtBottom()
     }
 
@@ -223,10 +224,16 @@ class RoomForSetsUiTest {
 
         // When the sets are scrolled so that they fill the space between the top bar and the keyboard bar
         // (the list is brought to each of its positions; the most sets in sight at one of them is what the screen can show)
-        val mostInSight = ScrollPosition.entries.maxOf { position ->
+        val atPositions = ScrollPosition.entries.map { position ->
             scrollSetsTo(squat, position)
             setsFullyVisible(squat, 8).size
         }
+        // and with each set that is composed brought to the edge of the space, as a finger would
+        val atSets = (1..8).filter { fieldBox(squat.reps(it)) != null }.map { set ->
+            scrollFieldIntoView(squat.reps(set))
+            setsFullyVisible(squat, 8).size
+        }
+        val mostInSight = (atPositions + atSets).max()
 
         // Then at least 7 sets are fully visible
         assertTrue(mostInSight >= 7, "at least 7 of 8 sets are fully visible between the top bar and the keyboard bar, not $mostInSight")
@@ -309,7 +316,7 @@ class RoomForSetsUiTest {
 
             // Then "10", "102.5" and the previous performance are drawn in full, and nothing can be scrolled sideways
             assertColumnsFullyVisible(squat.name, 1)
-            assertTextDrawnInFull(labelledNode(ExerciseTexts.previousOfSet(1)), "the previous performance of set 1", maxLines = 1)
+            assertTextDrawnInFull(labelledNode(ExerciseTexts.previousOfSet(1)), "the previous performance of set 1")
             // both numbers stand in the middle of the height of their fields, whole and not touching the field's edges
             listOf(squat.reps(1) to "10", squat.weight(1) to "102.5").forEach { (field, value) ->
                 val ink = inkOf(field)

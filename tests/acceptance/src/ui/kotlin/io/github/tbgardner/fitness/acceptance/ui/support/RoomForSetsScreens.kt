@@ -219,8 +219,9 @@ fun ComposeUiTest.inkOf(label: String): Ink {
     val pixels = image.toPixelMap()
     val perDpY = image.height / (box.bottom - box.top).value
     val perDpX = image.width / (box.right - box.left).value
-    // Text is near white (sum 720); the field and its outline are dark (below 200); the threshold lies between and keeps the core of a glyph
-    val isInk = { x: Int, y: Int -> pixels[x, y].sum() > 450 }
+    // Text is near white (sum 720); the field and its outline are dark (below 200); the threshold keeps the core of a glyph
+    // Only near-white counts: the accent cursor (#C8F03C) has a dark blue channel and is not ink
+    val isInk = { x: Int, y: Int -> pixels[x, y].let { it.red > 0.78f && it.green > 0.78f && it.blue > 0.78f } }
     val xs = (0 until image.width).filter { x -> (0 until image.height).any { y -> isInk(x, y) } }
     val ys = (0 until image.height).filter { y -> (0 until image.width).any { x -> isInk(x, y) } }
     assertTrue(xs.isNotEmpty() && ys.isNotEmpty(), "the field \"$label\" shows text")
