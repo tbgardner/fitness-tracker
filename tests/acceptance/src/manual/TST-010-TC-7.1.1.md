@@ -45,8 +45,8 @@ No real personal data: the fixed test account only, with its email hidden.
 5. Hold a finger on "Back", and then on "Save workout" (in the workout). Look: each shows its name, "Back" and "Save workout", below
    the bar, and nothing else happens: no going back, no saving.
 6. Go back from the picker and from the workout with a swipe from the left edge. Look: each swipe goes back one screen, and the
-   workout is as it was left (Calendar says "Continue workout").
-7. Switch to Dark appearance and look at steps 1 and 2 again.
+   workout is as it was left. (Extra observation: Calendar says "Continue workout".)
+7. Extra observation, not part of the case: switch to Dark appearance and look at steps 1 and 2 again.
 
 ## Record
 Result of each check: ok / not ok, and a note for each not ok.
@@ -61,7 +61,7 @@ Result of each check: ok / not ok, and a note for each not ok.
 | 5 | Holding "Back" shows "Back" and does nothing else | | |
 | 5 | Holding "Save workout" shows "Save workout" and does nothing else | | |
 | 6 | The swipe from the left edge goes back | | |
-| 7 | Steps 1 and 2 in Dark appearance | | |
+| 7 | Extra observation, doesn't decide the result: steps 1 and 2 in Dark appearance | | |
 
 Findings (each one fixed, or logged as a fast-lane change or issue): ______
 

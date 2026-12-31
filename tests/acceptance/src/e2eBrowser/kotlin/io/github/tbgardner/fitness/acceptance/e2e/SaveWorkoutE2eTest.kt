@@ -27,6 +27,7 @@ class SaveWorkoutE2eTest {
             visitor.seeSignedIn()
 
             // When the user logs Back Squat with 5 × 100 and 5 × 105, chooses "Save workout" and opens the workout again
+            val day = visitor.today()
             val exercise = "Back Squat"
             val sets = listOf(5 to "100", 5 to "105")
             visitor.startNewWorkout()
@@ -43,7 +44,7 @@ class SaveWorkoutE2eTest {
             visitor.saveWorkout()
             // The user logs out and in again, so that what is shown is what the API holds
             visitor.logOutAndIn(email, "Lift2026")
-            visitor.click(WorkoutTexts.dayCell(visitor.today()))
+            visitor.click(WorkoutTexts.dayCell(day))
             visitor.workoutOfSelectedDay().clickByMouse()
             visitor.field(WorkoutTexts.reps(exercise, 2)).waitFor()
 

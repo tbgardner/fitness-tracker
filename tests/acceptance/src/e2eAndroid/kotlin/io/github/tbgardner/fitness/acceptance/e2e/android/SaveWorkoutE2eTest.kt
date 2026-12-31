@@ -34,6 +34,7 @@ class SaveWorkoutE2eTest {
                 app.assertLoggedIn()
 
                 // When the user logs Back Squat with 5 × 100 and 5 × 105, chooses "Save workout" and opens the workout again
+                val day = LocalDate.now()
                 val exercise = "Back Squat"
                 val sets = listOf(5 to "100", 5 to "105")
                 app.startNewWorkout()
@@ -53,7 +54,7 @@ class SaveWorkoutE2eTest {
                 app.assertLoginScreenShown()
                 app.logIn(account.email, account.password)
                 app.see(HistoryTexts.CALENDAR)
-                app.selectDay(LocalDate.now().toString())
+                app.selectDay(day.toString())
                 app.openWorkoutOfSelectedDay()
                 app.see(WorkoutTexts.reps(exercise, 2))
 

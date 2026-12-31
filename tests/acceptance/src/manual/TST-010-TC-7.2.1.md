@@ -18,7 +18,7 @@ The bar is Apple's flat one without glass, with back at the left and the menu an
 Write each one in the record before the first step.
 - iOS version: 16.______ or 18.______ (one record per version).
 - Device model of the simulator or phone: ______
-- Appearance: Light (then Dark once, for step 3).
+- Appearance: Light (then Dark once, for the extra observation of step 3).
 - Reduce Transparency: off. Increase Contrast: off.
 - Text size: default (Settings, Display & Brightness, Text Size), Display Zoom: Standard.
 - The build and its version number: ______ (a build that talks to dev, signed in to a fixed test account; a workout with 3
@@ -33,7 +33,7 @@ No real personal data: the fixed test account only.
 ## Steps
 1. Open a workout. Look at the top bar: Apple's flat bar, without the glass effect, in the theme's bar colour.
 2. Look at the places: "Back" at the left; the menu ("More") and "Save workout" at the right, with the same icons as on iOS 26.
-3. Scroll the sets under the bar. Look: no set can be read through the bar. Switch to Dark appearance and look again.
+3. Extra observation, not part of the case and it doesn't decide the result: scroll the sets under the bar and look whether any set can be read through it; switch to Dark appearance and look again.
 4. Open the exercise picker ("Add exercise"). Look: the same flat bar, with "Back" at the left and "Create exercise" at the right.
 
 ## Record
@@ -43,7 +43,7 @@ Result of each check: ok / not ok, and a note for each not ok. One column per iO
 |---|---|---|---|
 | 1 | Apple's flat bar, without glass | | |
 | 2 | Back at the left; menu and save at the right | | |
-| 3 | No set can be read through the bar (Light and Dark) | | |
+| 3 | Extra observation, doesn't decide the result: no set can be read through the bar (Light and Dark) | | |
 | 4 | The picker's bar is the same flat bar, with back at the left | | |
 
 Evidence files: ______

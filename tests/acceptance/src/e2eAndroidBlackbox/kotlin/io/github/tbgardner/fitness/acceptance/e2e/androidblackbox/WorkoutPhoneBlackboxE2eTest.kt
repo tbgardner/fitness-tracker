@@ -53,13 +53,13 @@ class WorkoutPhoneBlackboxE2eTest {
         app.type(weight(n), weightValue)
     }
 
-    /** The saved workout of today is opened from Calendar after logging in again, and has exactly these sets, in this order. */
-    private fun seeSavedSets(app: BlackboxApp, account: TestAccount, sets: List<Pair<String, String>>) {
+    /** The saved workout of [day] (taken before the workout was started) is opened from Calendar after logging in again, and has exactly these sets, in this order. */
+    private fun seeSavedSets(app: BlackboxApp, account: TestAccount, day: LocalDate, sets: List<Pair<String, String>>) {
         app.signOut()
         app.assertLoginScreenShown()
         app.logIn(account.email, account.password)
         app.assertLoggedIn()
-        app.pressLabelContaining("Calendar day ${LocalDate.now()}")
+        app.pressLabelContaining("Calendar day $day")
         app.pressLabelContaining("Workout ")
         app.see(reps(sets.size))
         sets.forEachIndexed { index, (repsValue, weightValue) ->
@@ -76,7 +76,8 @@ class WorkoutPhoneBlackboxE2eTest {
             val app = newWorkoutWithSquat(account)
             (1..8).forEach { fillSet(app, it, "5", (100 + it).toString()) }
             app.closeKeyboard()
-            app.scrollToField(weight(8))
+            app.scrollToEnd()
+            app.see(weight(8))
             app.screenshot("TC-1.3.3", "android-scrolled-to-the-end")
 
             // When the user taps the weight of the last set
@@ -118,6 +119,7 @@ class WorkoutPhoneBlackboxE2eTest {
     fun tst_010_tc_4_1_3_aSetSwipedFarToTheLeftAndTakenBackWithUndoIsInTheSavedWorkout() {
         TestAccount.fixed("lifter@example.com", "Lift2026", "WorkoutPhoneBlackboxE2eTest.tc_4_1_3").use { account ->
             // Given Back Squat with the sets 5 × 100 and 5 × 105
+            val day = LocalDate.now()
             val app = newWorkoutWithSquat(account)
             fillSet(app, 1, "5", "100")
             fillSet(app, 2, "5", "105")
@@ -132,7 +134,7 @@ class WorkoutPhoneBlackboxE2eTest {
             app.saveWorkout()
 
             // Then the saved workout has both sets
-            seeSavedSets(app, account, listOf("5" to "100", "5" to "105"))
+            seeSavedSets(app, account, day, listOf("5" to "100", "5" to "105"))
             app.screenshot("TC-4.1.3", "android-saved-workout")
         }
     }
@@ -141,6 +143,7 @@ class WorkoutPhoneBlackboxE2eTest {
     fun tst_010_tc_5_1_3_threeSetsEnteredWithOnlyTheKeyboardAndTheNextIconAreInTheSavedWorkout() {
         TestAccount.fixed("lifter@example.com", "Lift2026", "WorkoutPhoneBlackboxE2eTest.tc_5_1_3").use { account ->
             // Given a new workout with Back Squat
+            val day = LocalDate.now()
             val app = newWorkoutWithSquat(account)
             val sets = listOf("5" to "100", "5" to "105", "5" to "110")
 
@@ -159,7 +162,7 @@ class WorkoutPhoneBlackboxE2eTest {
             app.saveWorkout()
 
             // Then the saved workout has the three sets
-            seeSavedSets(app, account, sets)
+            seeSavedSets(app, account, day, sets)
             app.screenshot("TC-5.1.3", "android-saved-workout")
         }
     }
