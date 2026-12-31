@@ -120,11 +120,10 @@ class ComeBackE2eTest {
 
                 // Evidence only, not asserted: a short-lived mark against dev would make the case flaky (TC-3.1.1 proves it appears)
                 println("TC-3.2.1: the saving mark was ${if (sawSaving) "" else "not "}seen before the server confirmed")
-                // Then the saving mark goes
-                assertTrue(
-                    rule.onAllNodes(hasText("Saving workout…") or hasContentDescription("Saving workout…")).fetchSemanticsNodes().isEmpty(),
-                    "no \"Saving workout…\" is shown",
-                )
+                // Then the saving mark goes. The day cell has no mark before the save starts either, so this waits too (FLC-163).
+                rule.waitUntil("no \"Saving workout…\" is shown", 20_000) {
+                    rule.onAllNodes(hasText("Saving workout…") or hasContentDescription("Saving workout…")).fetchSemanticsNodes().isEmpty()
+                }
                 // the day shows the dot for legs and the set 5 × 100
                 app.seeInsideDay(day, "Legs dot")
                 app.selectDay(day)

@@ -18,9 +18,12 @@ import java.nio.file.Path
 
 private val selectedBrowser: String = System.getProperty("acceptance.browser") ?: "chromium"
 
+/** True when the chosen browser can open the stand-in (see above): a test that starts its own stand-in skips the others. */
+fun browserReachesStandIn(): Boolean = selectedBrowser in setOf("chromium", "msedge")
+
 private fun launch(playwright: Playwright, target: ProdTarget): Browser {
     val chromium = BrowserType.LaunchOptions().setArgs(target.chromiumArgs())
-    check(target.chromiumArgs().isEmpty() || selectedBrowser in setOf("chromium", "msedge")) {
+    check(target.chromiumArgs().isEmpty() || browserReachesStandIn()) {
         "against the stand-in only chromium (or msedge) runs; acceptance.browser is $selectedBrowser"
     }
     return when (selectedBrowser) {

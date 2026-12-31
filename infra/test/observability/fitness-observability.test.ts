@@ -25,9 +25,9 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
     expect(alarms.map((a) => a.Properties.AlarmName).sort()).toEqual([
       `fitness-${environmentName}-account-deletion-failed`,
       `fitness-${environmentName}-account-deletion-start-failed`,
-      `fitness-${environmentName}-api-5xx-rate`,
-      `fitness-${environmentName}-api-latency`,
-      ...(environmentName === 'prod' ? ['fitness-prod-mail-forwarder-errors'] : ['fitness-dev-test-provider-cap-reached']),
+      ...(environmentName === 'prod'
+        ? ['fitness-prod-api-5xx-rate', 'fitness-prod-api-latency', 'fitness-prod-mail-forwarder-errors']
+        : ['fitness-dev-test-provider-cap-reached']),
     ].sort());
     for (const alarm of alarms) {
       expect(alarm.Properties.AlarmActions).toEqual([topic]);
@@ -104,6 +104,14 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
     });
   });
 
+  // FLC-161: AWS bills an alarm per metric it reads, and 10 are free for the whole account.
+  test('has alarms that read 7 metrics in prod and 3 in dev, the 10 that are free', () => {
+    const metrics = Object.values(template.findResources('AWS::CloudWatch::Alarm')).map(
+      (a) => a.Properties.Metrics?.filter((q: { MetricStat?: object }) => q.MetricStat).length ?? 1,
+    );
+    expect(metrics.reduce((sum, n) => sum + n, 0)).toBe(environmentName === 'prod' ? 7 : 3);
+  });
+
   /** The alarm's properties, its expression and the API Gateway metrics the expression reads. */
   const mathAlarm = (name: string) => {
     const [alarm] = Object.values(
@@ -123,14 +131,20 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
     Metric: { Namespace: 'AWS/ApiGateway', MetricName: name, Dimensions: [{ Name: 'ApiId', Value: apiId }] },
   });
 
-  test('alarms when over 0.5% of the requests, and at least 3, answer 5xx in 15 minutes (NFR-5)', () => {
+  test('alarms when over 0.5% of the requests, and at least 3, answer 5xx in 15 minutes (NFR-5), in prod only', () => {
+    if (environmentName === 'dev') {
+      return; // the first test lists dev's alarms
+    }
     const alarm = mathAlarm('api-5xx-rate');
     expect(alarm.expression).toBe('IF(FILL(errors, 0) >= 3, 100 * FILL(errors, 0) / requests, 0)');
     expect(alarm.metrics).toEqual({ errors: apiMetric('5xx', 'Sum', 900), requests: apiMetric('Count', 'Sum', 900) });
     expect(alarm.properties).toMatchObject({ Threshold: 0.5, EvaluationPeriods: 1 });
   });
 
-  test('alarms when the p95 latency of three busy 5-minute periods in a row is above 500 ms', () => {
+  test('alarms when the p95 latency of three busy 5-minute periods in a row is above 500 ms, in prod only', () => {
+    if (environmentName === 'dev') {
+      return; // the first test lists dev's alarms
+    }
     const alarm = mathAlarm('api-latency');
     expect(alarm.expression).toBe('IF(requests >= 20, latency, 0)');
     expect(alarm.metrics).toEqual({ latency: apiMetric('Latency', 'p95', 300), requests: apiMetric('Count', 'Sum', 300) });

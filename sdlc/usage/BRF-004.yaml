@@ -6376,3 +6376,39 @@ entries:
   cost: 0.509536
   unit: usd_estimate
   outcome: done
+- kind: agent
+  at: '2026-12-30T23:37:54Z'
+  phase: proposal
+  subject: CP-004
+  round: null
+  role: proposal@6
+  runtime: Claude Code 2.1.358
+  packet: 76a2d5bb7aaa8a4ed5e7e6860fa043f988ad0cdc7477ecd1b6d3fdce0063a4c1
+  duration_s: 211
+  models:
+    claude-sonnet-5-5:
+      input: 52
+      output: 27490
+      cache_read: 3306381
+      cache_write: 160250
+  cost: 1.2466421000000003
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-31T06:19:40Z'
+  phase: proposal
+  subject: CP-004
+  round: null
+  role: proposal@6
+  runtime: Claude Code 2.1.358
+  packet: ab1d975b811c777a02a4794a54e5ff69b9c668adace34264b8f2b170a45889a6
+  duration_s: 128
+  models:
+    claude-sonnet-5-5:
+      input: 44
+      output: 16419
+      cache_read: 2275199
+      cache_write: 141623
+  cost: 0.9582899000000001
+  unit: usd_estimate
+  outcome: done

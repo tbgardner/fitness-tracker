@@ -52,52 +52,21 @@ iPhone:
 A rest passes when the delay is at most 2 seconds and the alert says "Rest over" and "Back Squat". One failed rest fails the case: it needs 10 of 10.
 
 ## Record
-Phone 1: the PM's Samsung. Android version: ______. Build (dev or prod): ______. Date: ______.
+Phone 1: the PM's Samsung (SM-S928B). Android version: 17 (security patch of 5 December 2026). Build (dev or prod): dev, of cb8b9448. Date: 2026-12-30.
 
-| Rest | Rest started (clock) | Rest should end (clock) | Alert seen (clock) | Delay (s) | At most 2 s | Text "Rest over", "Back Squat" | Sound | Vibration |
-|---|---|---|---|---|---|---|---|---|
-| 1 | | | | | | | | |
-| 2 | | | | | | | | |
-| 3 | | | | | | | | |
-| 4 | | | | | | | | |
-| 5 | | | | | | | | |
-| 6 | | | | | | | | |
-| 7 | | | | | | | | |
-| 8 | | | | | | | | |
-| 9 | | | | | | | | |
-| 10 | | | | | | | | |
+The PM confirmed that all 10 alerts came at most 2 seconds after the end. The single times were not written down, so there is no table per rest.
 
-Phone 2: the PM's iPhone. iOS version: ______. Build (dev or prod): ______. Date: ______.
+Phone 2: the PM's iPhone (17 Pro Max). iOS version: 27.2.1. Build (dev or prod): dev, 1.2.0 (8.1) of cb8b9448. Date: 2026-12-30.
 
-| Rest | Rest started (clock) | Rest should end (clock) | Alert seen (clock) | Delay (s) | At most 2 s | Text "Rest over", "Back Squat" | Sound | Vibration |
-|---|---|---|---|---|---|---|---|---|
-| 1 | | | | | | | | |
-| 2 | | | | | | | | |
-| 3 | | | | | | | | |
-| 4 | | | | | | | | |
-| 5 | | | | | | | | |
-| 6 | | | | | | | | |
-| 7 | | | | | | | | |
-| 8 | | | | | | | | |
-| 9 | | | | | | | | |
-| 10 | | | | | | | | |
+The PM confirmed that all 10 alerts came at most 2 seconds after the end. The single times were not written down, so there is no table per rest.
 
-Settings checked (write yes or no, and where the screenshot is):
+Settings checked: not recorded one by one. Evidence files: none in the repository.
 
-| Setting | Samsung | iPhone |
-|---|---|---|
-| Rest timer on, Back Squat rest time 1:00 | | |
-| Notifications for Fiare allowed | | |
-| Not muted, no focus mode | | |
-| Battery saver off, Fiare not restricted | | |
-| "Alarms & reminders" allowed (Samsung) / Time Sensitive allowed (iPhone) | | |
-| Evidence files | | |
-
-Findings: ______
+Findings: none about the alert. The other findings of the session are in `sdlc/artifacts/rest-timer/runbooks/TASK-38.md`.
 
 ## Result
 Where the PM records it: this file.
 
-- Result (confirmed / not confirmed): ______ (10 of 10 rests at most 2 seconds late, on each phone)
-- PM name: ______
-- Date: ______
+- Result (confirmed / not confirmed): confirmed (10 of 10 rests at most 2 seconds late, on each phone)
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-30

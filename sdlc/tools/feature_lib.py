@@ -19,7 +19,7 @@ PRODUCT = 'product'
 FILES = ('spec.md', 'tests.yaml', 'ux.md', 'architecture.md')
 ITEM = re.compile(r'\*\*(CP-\d+/(?:US-\d+\.AC-\d+|BR-\d+|NFR-\d+))\*\*')
 MARKER = re.compile(r'^<!--\s*from:\s*(.+?)\s*-->\s*$')
-REF = re.compile(r'^(?P<id>(?:ARCH|UXD|TST|CP)-\d+)\s*(?:#(?P<anchor>[\w.-]+)|§(?P<sec>[\d.]+)(?:\s+"(?P<row>[^"]+)")?)$')
+REF = re.compile(r'^(?P<id>(?:ARCH|UXD|TST|CP)-\d+)\s*(?:#(?P<anchor>[\w.-]+)|§(?P<sec>[\d.]+)(?:\s+"(?P<row>.+)")?)$')
 
 
 def features_dir(root):
@@ -135,26 +135,15 @@ def contract(path, data):
     return yaml.safe_load(open(p, encoding='utf-8')) if p and os.path.isfile(p) else None
 
 
-def contract_operations(doc, arch=None, by_route=None):
-    """operationId -> {'method', 'path', 'covers', 'arch'} of an API contract; with `by_route`, adds to it (a later
-    operation on the same method and path replaces the earlier one)."""
-    by_route = {} if by_route is None else by_route
+def contract_operations(doc):
+    """operationId -> {'id', 'method', 'path', 'covers'} of an API contract."""
+    out = {}
     for route, ops in ((doc or {}).get('paths') or {}).items():
         for method, op in (ops or {}).items():
             if isinstance(op, dict) and op.get('operationId'):
-                by_route[(method.upper(), route)] = {'id': op['operationId'], 'method': method.upper(), 'path': route,
-                                                     'covers': [str(c) for c in op.get('x-sdlc-covers') or []],
-                                                     'arch': arch}
-    return {o['id']: o for o in by_route.values()}
-
-
-def operations(root, cps):
-    """operationId -> {'method', 'path', 'covers', 'arch'} from the contracts of the Architectures of `cps`; a later
-    Change proposal's operation on the same method and path replaces the earlier one."""
-    by_route = {}
-    for aid, p, data in sources(root, cps)['ARCH']:
-        contract_operations(contract(p, data) or {}, aid, by_route)
-    return {o['id']: o for o in by_route.values()}
+                out[op['operationId']] = {'id': op['operationId'], 'method': method.upper(), 'path': route,
+                                          'covers': [str(c) for c in op.get('x-sdlc-covers') or []]}
+    return out
 
 
 def current_operations(root):
@@ -163,7 +152,7 @@ def current_operations(root):
     p = os.path.join(features_dir(root), PRODUCT, 'openapi.yaml')
     if os.path.isfile(p):
         return contract_operations(yaml.safe_load(open(p, encoding='utf-8')) or {})
-    return operations(root, consolidated_cps(root))
+    return contract_operations(product_contract(root))
 
 
 def consolidated_supersessions(root):
@@ -333,6 +322,30 @@ def ux_screens(root, cps, stories):
     return out
 
 
+def operations_table(ops, items):
+    """The rows of an `## Operations` table: the operations that cover one of `items`."""
+    rows = [f"| `{o['id']}` | `{o['method']} {o['path']}` | {', '.join(o['covers'])} |" for o in ops.values()
+            if set(o['covers']) & items]
+    return '\n'.join(['| Operation | Method and path | Covers |', '|---|---|---|'] + (rows or ['| — | — | — |']))
+
+
+def with_operations(text, table):
+    """An architecture.md with `table` in place of the one in its `## Operations` section (what else the section says
+    stays), or None when it has no such section."""
+    lines = text.split('\n')
+    start = next((i for i, l in enumerate(lines) if re.match(r'^##\s+(\d+\.\s*)?Operations\b', l)), None)
+    if start is None:
+        return None
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r'^##\s', lines[i])), len(lines))
+    first = next((i for i in range(start + 1, end) if lines[i].lstrip().startswith('|')), None)
+    if first is None:
+        return '\n'.join(lines[:start + 1] + table.split('\n') + lines[start + 1:])
+    last = first
+    while last < end and lines[last].lstrip().startswith('|'):
+        last += 1
+    return '\n'.join(lines[:first] + table.split('\n') + lines[last:])
+
+
 def ops_table(text):
     """operationId -> (method, path, covers) from the `## Operations` table of an architecture.md."""
     out, inside = {}, False
@@ -377,9 +390,12 @@ def product_theme(root, cps=None):
 def product_contract(root, cps=None, base=None):
     """The current API contract: the contracts of the consolidated Change proposals' Architectures (or of `cps`) merged
     in order into `base` (the contract already there, when consolidating one Change proposal, L-063); a later operation
-    on the same method and path, or a later component of the same name, replaces the earlier one; the header (openapi,
-    info, servers, …) is the latest contract's that has paths. None without any path."""
+    on the same method and path, or a later component of the same name, replaces the earlier one, but keeps the earlier
+    one's `x-sdlc-covers` that no consolidated Change proposal supersedes: an Architecture names only its own Change
+    proposal's items (L-101). The header (openapi, info, servers, …) is the latest contract's that has paths. None
+    without any path."""
     cps = consolidated_cps(root) if cps is None else cps
+    sup = consolidated_supersessions(root)
     merged, header = {'paths': {}, 'components': {}}, None
     if base:
         for route, ops in (base.get('paths') or {}).items():
@@ -390,7 +406,15 @@ def product_contract(root, cps=None, base=None):
     for aid, p, data in sources(root, cps)['ARCH']:
         doc = contract(p, data) or {}
         for route, ops in (doc.get('paths') or {}).items():
-            merged['paths'].setdefault(route, {}).update(copy.deepcopy(ops or {}))
+            there = merged['paths'].setdefault(route, {})
+            for method, op in copy.deepcopy(ops or {}).items():
+                old = there.get(method)
+                if isinstance(op, dict) and isinstance(old, dict):
+                    own = op.get('x-sdlc-covers') or []
+                    kept = [c for c in old.get('x-sdlc-covers') or [] if c not in own and str(c) not in sup]
+                    if kept:
+                        op['x-sdlc-covers'] = kept + own
+                there[method] = op
         for sect, entries in (doc.get('components') or {}).items():
             merged['components'].setdefault(sect, {}).update(copy.deepcopy(entries or {}))
         if doc.get('paths'):

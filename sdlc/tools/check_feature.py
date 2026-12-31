@@ -35,8 +35,8 @@ ux.md, architecture.md
   B2. Consolidating: ux.md copies every §3 screen row of the Change proposal's UX designs whose Stories name a story
       of spec.md.
   B3. architecture.md's `## Operations` table lists every operation of the current contract (`product/openapi.yaml`)
-      whose `x-sdlc-covers` names an item of spec.md, with its method, path and covers as the contract has them, and
-      no other operation.
+      whose `x-sdlc-covers` names an item of spec.md, with its method, path and the items of spec.md it covers as the
+      contract has them, and no other operation. Another feature's items in a row aren't compared (L-101).
 product (with no folder given)
   P1. Consolidating: `product/openapi.yaml` has every operation of the Change proposal's Architectures as their
       contracts have it, `product/theme.yaml` is the theme of its latest approved UX design (when it has one), and each
@@ -209,9 +209,10 @@ def check_arch(root, name, text, ops, items, err):
             err.append(f'{name}/architecture.md: operation {o} is in no current contract (B3)')
         elif o not in want:
             err.append(f'{name}/architecture.md: operation {o} covers no item of this feature (B3)')
-        elif (method, route, covers) != (d['method'], d['path'], sorted(d['covers'])):
+        elif (method, route, set(covers) & items) != (d['method'], d['path'], set(d['covers']) & items):
+            # only this feature's items: another feature's consolidation may add its own to the operation (L-101)
             err.append(f'{name}/architecture.md: operation {o} must read {d["method"]} {d["path"]} covering '
-                       f'{", ".join(d["covers"])} (B3)')
+                       f'{", ".join(c for c in d["covers"] if c in items)} (B3)')
 
 
 def check_folder(root, name, metas, sup, ops, cp_new, err, warn):
@@ -238,6 +239,14 @@ def check_folder(root, name, metas, sup, ops, cp_new, err, warn):
     return items
 
 
+def same_operation(now, op):
+    """The contract's operation is `op`, whose `x-sdlc-covers` may stand among others."""
+    if not (isinstance(now, dict) and isinstance(op, dict)):
+        return now == op
+    rest = [{k: v for k, v in o.items() if k != 'x-sdlc-covers'} for o in (now, op)]
+    return rest[0] == rest[1] and set(op.get('x-sdlc-covers') or []) <= set(now.get('x-sdlc-covers') or [])
+
+
 def check_product(root, cp, err):
     """P1 for the Change proposal being consolidated: its contract, theme and data files are in product/."""
     d = os.path.join(fl.features_dir(root), fl.PRODUCT)
@@ -247,7 +256,9 @@ def check_product(root, cp, err):
         doc = fl.contract(p, data) or {}
         for route, ops in (doc.get('paths') or {}).items():
             for method, op in (ops or {}).items():
-                if ((have.get('paths') or {}).get(route) or {}).get(method) != op:
+                now = ((have.get('paths') or {}).get(route) or {}).get(method)
+                # covers: at least its own; the merge keeps those of earlier Change proposals beside them (L-101)
+                if not same_operation(now, op):
                     err.append(f'product/openapi.yaml: {method.upper()} {route} is not as {aid}\'s contract has it: '
                                f'run `python3 sdlc/tools/build_feature.py --product --consolidating {cp}` (P1)')
         for fname in data.get('data_files') or []:

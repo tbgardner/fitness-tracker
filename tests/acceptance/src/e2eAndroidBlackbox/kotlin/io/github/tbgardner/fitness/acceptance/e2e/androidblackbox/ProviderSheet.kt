@@ -134,7 +134,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
 
     /** Chrome's first-run screens that can come before the page when the emulator's browser was never opened. */
     private fun dismissFirstRun() {
-        listOf("Use without an account", "No thanks", "No, thanks", "Accept & continue", "Got it").forEach { name ->
+        listOf("Use without an account", "Stay signed out", "No thanks", "No, thanks", "Accept & continue", "Got it").forEach { name ->
             device.findObject(By.text(name))?.click()
         }
     }

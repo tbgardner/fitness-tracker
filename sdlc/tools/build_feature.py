@@ -13,7 +13,8 @@ files for its contract, theme and data (L-063), so they are copied in once, whil
   missing product file the same way and leaves one that exists alone.
 - `untested` lists the acceptance criteria no case verifies and keeps the reasons already written there (an empty
   reason fails check_feature.py until someone writes one).
-- `<folder>/architecture.md`, when it doesn't exist yet: its `## Operations` table, from the current contract.
+- `<folder>/architecture.md`: its `## Operations` table, from the current contract, when the file doesn't exist yet and
+  each time with `--consolidating` (L-101).
 - `<folder>/ux.md`, when it doesn't exist yet: a `from` block for each UX design screen that shows one of its stories.
 `sdlc/run consolidate` runs it with `--consolidating` before check_feature.py."""
 import argparse, os, sys
@@ -46,13 +47,15 @@ def build_folder(root, name, cp=None):
     title = fm.get('title') or name
     items = set(fl.spec_items(spec))
     ap = os.path.join(folder, 'architecture.md')
-    if not os.path.isfile(ap):
-        ops = [o for o in fl.current_operations(root).values() if set(o['covers']) & items]
-        rows = '\n'.join(f"| `{o['id']}` | `{o['method']} {o['path']}` | {', '.join(o['covers'])} |" for o in ops)
-        with open(ap, 'w', encoding='utf-8') as f:
-            f.write(f"# {title} — Architecture\n\n## Operations\n| Operation | Method and path | Covers |\n|---|---|---|\n"
-                    f"{rows or '| — | — | — |'}\n\n## Design\n<!-- Copy the decisions, screen texts and rules of the "
-                    f"Architectures that still apply, each under its own from marker (ARCH-NNN#d-n). -->\n")
+    arch = fl.read(ap)
+    if arch is None or cp:
+        table = fl.operations_table(fl.current_operations(root), items)
+        new = fl.with_operations(arch, table) if arch is not None else (
+            f"# {title} — Architecture\n\n## Operations\n{table}\n\n## Design\n<!-- Copy the decisions, screen texts and "
+            f"rules of the Architectures that still apply, each under its own from marker (ARCH-NNN#d-n). -->\n")
+        if new and new != arch:
+            with open(ap, 'w', encoding='utf-8') as f:
+                f.write(new)
     up = os.path.join(folder, 'ux.md')
     if not os.path.isfile(up):
         stories = {i.split('.')[0] for i in items if '.AC-' in i}
@@ -102,10 +105,10 @@ def main():
                                                               'data (L-063)')
     a = ap.parse_args()
     root = os.path.abspath(a.root) if a.root else find_root(os.path.abspath(a.folders[0]) if a.folders else os.getcwd())
+    if a.product:   # first: the folders' Operations tables come from the contract
+        build_product(root, a.consolidating)
     for f in a.folders:
         build_folder(root, os.path.basename(os.path.normpath(f)), a.consolidating)
-    if a.product:
-        build_product(root, a.consolidating)
 
 
 if __name__ == '__main__':
