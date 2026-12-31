@@ -10,7 +10,7 @@ import java.util.regex.Pattern
 import kotlin.test.assertEquals
 
 /*
- * How the browser e2e tests of PLAN-005/TASK-21 (TC-4.3.1, TC-5.2.1, TC-7.1.1) log a workout of one exercise with its sets and read
+ * How the browser e2e tests of PLAN-005/TASK-21 (TST-005_TC-4.3.1, TC-5.2.1, TC-7.1.1) log a workout of one exercise with its sets and read
  * the sets of a day. The words are those of ARCH-005 §3.2; none is made up here.
  */
 

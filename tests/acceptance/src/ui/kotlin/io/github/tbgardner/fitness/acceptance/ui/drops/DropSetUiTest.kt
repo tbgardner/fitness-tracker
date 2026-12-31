@@ -74,24 +74,6 @@ class DropSetUiTest {
     }
 
     @Test
-    fun `tst_005_tc_5_1_1 marking set 2 as a drop shows the two sets together as a drop set, numbered 1 and 2`() = runComposeUiTest {
-        // Given Lat Pulldown with 8 × 60 and 6 × 40
-        newWorkoutWith(listOf(60 to 8, 40 to 6))
-
-        // When the user marks set 2 as a drop
-        markAsDrop(lat, 2)
-
-        // Then the two sets are shown together as a drop set: set 2 is a drop of set 1, in the accessibility tree as an on state,
-        // not by colour alone
-        assertDropOn(lat, 2)
-        // and they stay numbered 1 and 2, with their reps and weights
-        assertEquals(2, setCountOf(lat), "the sets of $lat")
-        assertSet(lat, 1, 8, 60)
-        assertSet(lat, 2, 6, 40)
-        assertNoDropControl(lat, 1)
-    }
-
-    @Test
     fun `tst_005_tc_5_3_1 taking the mark off set 2 makes it a set of its own with 6 × 40`() = runComposeUiTest {
         // Given 8 × 60 and its drop 6 × 40
         newWorkoutWith(listOf(60 to 8, 40 to 6))

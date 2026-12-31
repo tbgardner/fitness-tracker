@@ -26,10 +26,10 @@ class DaysSetsE2eTest {
 
     @Test
     fun `tst_005_tc_4_3_1 a Pull-Up of 6 reps with added weight 10 is saved and shown as 6 × 10`() =
-        e2eTest("TC-4.3.1") { accounts, newVisitor ->
+        e2eTest("TST-005_TC-4.3.1") { accounts, newVisitor ->
             // Given a new workout with Pull-Up
             val email = accounts.fixedEmail("lifter@example.com")
-            val visitor = newVisitor("TC-4.3.1")
+            val visitor = newVisitor("TST-005_TC-4.3.1")
             visitor.logInAsFixed(accounts, email, password)
 
             // When the user enters 6 reps with added weight 10, and saves
