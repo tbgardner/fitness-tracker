@@ -125,4 +125,50 @@ class DraftStoreTest {
         assertEquals("drafts-x2e2e2f61.json", draftFileName("../a"))
         assertEquals("drafts-x.json", draftFileName(""))
     }
+
+    private fun twoExercises(open: String?) = draft(DraftKind.NEW).copy(
+        exercises = listOf(
+            DraftExercise("squat", "Squat", listOf(MuscleGroup.LEGS), false),
+            DraftExercise("bench-press", "Bench press", listOf(MuscleGroup.CHEST), false),
+        ),
+        openExerciseId = open,
+    )
+
+    @Test
+    fun openExerciseIdIsKeptAndOpensThatExercise() = runTest {
+        for (make in stores) {
+            val store = make()
+            store.write("u1", twoExercises("squat"))
+            val read = store.read("u1").new!!
+            assertEquals("squat", read.openExerciseId)
+            assertEquals("squat", read.openExercise?.id)
+        }
+    }
+
+    @Test
+    fun aDraftWithoutOpenExerciseIdOpensItsLastExercise() = runTest {
+        for (make in stores) {
+            val store = make()
+            store.write("u1", twoExercises(null))
+            val read = store.read("u1").new!!
+            assertNull(read.openExerciseId)
+            assertEquals("bench-press", read.openExercise?.id)
+        }
+        assertNull(draft(DraftKind.NEW).copy(exercises = emptyList()).openExercise)
+    }
+
+    @Test
+    fun anIdThatIsNotInTheWorkoutCountsAsMissing() {
+        assertEquals("bench-press", twoExercises("gone").openExercise?.id)
+    }
+
+    @Test
+    fun aDocumentWrittenBeforeThisChangeStillReads() = runTest {
+        documents.texts["u1"] = """{"format":1,"drafts":[{"kind":"new","workoutId":"w-1","date":"2026-12-26","time":"18:30",""" +
+            """"openedAt":1000,"exercises":[{"id":"squat","name":"Squat","muscleGroups":["legs"],"bodyweight":false,"sets":[]},""" +
+            """{"id":"bench-press","name":"Bench press","muscleGroups":["chest"],"bodyweight":false,"sets":[]}],"status":"editing"}]}"""
+        val read = DocumentDraftStore(documents).read("u1").new!!
+        assertNull(read.openExerciseId)
+        assertEquals("bench-press", read.openExercise?.id)
+    }
 }
