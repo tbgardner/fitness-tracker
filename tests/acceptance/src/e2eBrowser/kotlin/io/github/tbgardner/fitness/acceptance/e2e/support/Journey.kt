@@ -317,7 +317,10 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
     fun fieldText(label: String): String = field(label).innerText().trim()
 
     /** Replaces the text of the field [label] with [value], by keyboard (see [replaceTextByKeyboard]). */
-    fun fill(label: String, value: String) = field(label).replaceTextByKeyboard(value)
+    fun fill(label: String, value: String) {
+        prepareField(label)
+        field(label).replaceTextByKeyboard(value)
+    }
 
     /**
      * Chooses the button named exactly [name], or the card of the exercise [name] in the picker. Not by its text: the search field
@@ -337,7 +340,10 @@ class Visitor(private val caseId: String, private val playwright: Playwright) : 
     }
 
     /** Clicks the button with this text, with the mouse (Compose draws on a canvas; see [clickByMouse]). */
-    fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
+    fun click(text: String) {
+        closeHint()
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
+    }
 
     /**
      * Starts a new workout with the calendar's own "Log workout" button. An empty month and a selected day without a workout each
