@@ -224,6 +224,7 @@ private fun AppUnderTest(
         restAlert = restAlert ?: UnavailableRestAlert,
         hintStore = phone.hints,
         keyboardHeight = phone.keyboard,
+        openWorkoutRequest = phone.openWorkout,
         providerSignIn = (cognito as? FakeCognitoClient)?.providerSignIn ?: ProviderSignInLauncher.Unavailable,
     )
 }
