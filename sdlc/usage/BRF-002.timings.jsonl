@@ -1,0 +1,3 @@
+{"at": "2026-12-30T17:03:44Z", "subject": "PLAN-003/TASK-31: Accept the account emails on prod and review the bill (#1174)", "phase": "pipeline_wait", "name": "#1174", "seconds": 59.0, "brief": "BRF-002", "task": "PLAN-003/TASK-31", "result": "pass"}
+{"at": "2026-12-30T17:04:54Z", "subject": "Digest BRF-002: confirm D-19 (#1175)", "phase": "pipeline_wait", "name": "#1175", "seconds": 59.0, "brief": "BRF-002", "result": "pass"}
+{"at": "2026-12-30T17:41:04Z", "subject": "Accept PLAN-003/MS-4 (ACC-003-MS-4) (#1176)", "phase": "pipeline_wait", "name": "#1176", "seconds": 53.1, "brief": "BRF-002", "result": "pass"}
