@@ -19,6 +19,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
@@ -318,6 +320,9 @@ fun ComposeUiTest.pictureColours(name: String): PictureColours {
         useUnmergedTree = true,
     ).fetchSemanticsNodes().map { it.boundsInRoot.inflate(3f) }
 
+    // The pointer of the last click may rest on the card, whose hover overlay would darken the picture: it is taken away first.
+    onRoot().performMouseInput { moveTo(Offset(-1f, -1f)) }
+    waitForIdle()
     val image = onNode(SemanticsMatcher("the card of $name") { it.id == cardId }, useUnmergedTree = true).captureToImage().toPixelMap()
 
     val groups = MuscleGroup.entries

@@ -12,13 +12,16 @@ import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.ui.AppIcon
 import io.github.tbgardner.fitness.app.ui.ChipRow
+import io.github.tbgardner.fitness.app.ui.CoversTopBar
 import io.github.tbgardner.fitness.app.ui.FilterChip
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.TopBarAction
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
@@ -91,10 +94,15 @@ internal fun ExercisePicker(
                 onCancel = { page = PickerPage.Search },
             )
         PickerPage.Search -> {
-            if (onClose != null) TextButton(ScreenLabels.CANCEL, onClick = onClose)
+            // Under the top bar: "Back" and the plus replace "Cancel" and the button (ARCH-010 §3.2); elsewhere they stay.
+            val inBar = CoversTopBar(
+                ScreenLabels.ADD_EXERCISE,
+                TopBarAction(AppIcon.Plus, ScreenLabels.CREATE_EXERCISE, { page = PickerPage.Create }, enabled = enabled),
+            )
+            if (onClose != null && !inBar) TextButton(ScreenLabels.CANCEL, onClick = onClose)
             LabelledField(ScreenLabels.SEARCH_EXERCISES, text, { text = it }, KeyboardType.Text)
             MuscleGroupFilters(group) { group = it }
-            PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = enabled) { page = PickerPage.Create }
+            if (!inBar) PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = enabled) { page = PickerPage.Create }
             failure?.let { Message(it, isError = true) }
             filterExercises(exercises.orEmpty(), text, group).forEach { exercise ->
                 ExerciseCard(

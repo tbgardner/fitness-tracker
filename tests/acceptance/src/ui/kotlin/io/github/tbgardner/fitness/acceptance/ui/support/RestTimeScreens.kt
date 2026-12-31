@@ -195,12 +195,12 @@ fun ComposeUiTest.chooseInPicker(name: String) {
  */
 fun ComposeUiTest.createAndAddExercise(name: String, group: MuscleGroup = MuscleGroup.LEGS) {
     scrollToAndClick(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction())
-    click(ExerciseTexts.CREATE_EXERCISE)
+    pressControl(ExerciseTexts.CREATE_EXERCISE)
     enter(ExerciseTexts.NAME_FIELD, name)
     onAllNodes(hasText(ExerciseTexts.MAIN_GROUP_FIELD) or hasContentDescription(ExerciseTexts.MAIN_GROUP_FIELD))[0].performClick()
     waitForIdle()
     onAllNodes(hasText(ExerciseTexts.group(group)) and hasClickAction()).onLast().performClick()
     waitForIdle()
-    click(ExerciseTexts.SAVE)
+    pressControl(ExerciseTexts.SAVE)
     chooseInPicker(name)
 }
