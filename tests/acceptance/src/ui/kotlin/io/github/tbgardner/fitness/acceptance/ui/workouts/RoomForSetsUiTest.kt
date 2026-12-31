@@ -292,7 +292,7 @@ class RoomForSetsUiTest {
     // ---- CP-010/US-1.AC-4: the numbers fit and stand in the middle of their fields -----------------------------------------------
 
     @Test
-    fun `tst_010_tc_1_4_1 at 360 dp 10, 102.5 and the previous performance are drawn in full, the numbers in the middle of their fields`() =
+    fun `tst_010_tc_1_4_1 at 360 dp 10, 102 point 5 and the previous performance are drawn in full, the numbers in the middle of their fields`() =
         runComposeUiTest {
             // Given a set of 10 reps and 102.5 kg, whose previous performance is 10 × 102.5, on a phone 360 dp wide
             openPhoneApp(PhoneScreen.SMALL_WIDTH, PhoneScreen.SMALL_HEIGHT, earlierSquat())
