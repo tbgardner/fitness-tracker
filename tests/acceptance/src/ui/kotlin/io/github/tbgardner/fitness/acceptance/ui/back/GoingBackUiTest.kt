@@ -158,7 +158,7 @@ class GoingBackUiTest {
     }
 
     @Test
-    fun `tst_010_tc_2_1_3 the back button keeps the change of a saved workout as unsaved, the server keeps 5 × 100`() = runComposeUiTest {
+    fun `tst_010_tc_2_1_3 back keeps a changed saved workout as unsaved changes, the server keeps 5 × 100`() = runComposeUiTest {
         // Given a saved workout in which the user changed 5 × 100 to 5 × 105
         val api = apiWithSavedWorkout()
         openApp(api)
