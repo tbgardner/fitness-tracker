@@ -363,7 +363,7 @@ class UnsavedChangesUiTest {
         // Then they are asked to save or discard the changes to the workout of 2026-12-08 first
         waitForText(UnsavedTexts.OTHER_CHANGES_HEADING)
         assertButtonShown(UnsavedTexts.SAVE_CHANGES)
-        assertDiscardChangesOffered()
+        assertButtonShown(UnsavedTexts.DISCARD_CHANGES)
         assertButtonShown(UnsavedTexts.CANCEL)
         // Until they choose, 2026-12-08 keeps its unsaved 5 × 105 and 2026-12-10 is still 8 × 60
         val kept = assertNotNull(app.store.read(DraftUsers.FIRST_ID).edit, "the changes to the workout of $day are kept")

@@ -148,10 +148,17 @@ fun ComposeUiTest.assertDiscardChangesOffered() {
     }
 }
 
-/** Asserts that the exercise picker is shown: it has today's "Cancel", or the icon "Back" of its top bar. */
+/**
+ * Asserts that the exercise picker is shown: its search field, which the workout screen does not have, and today's "Cancel" or the
+ * icon "Back" of its top bar.
+ */
 fun ComposeUiTest.assertExercisePickerShown() {
     assertTrue(
+        onAllNodes(named(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().isNotEmpty(),
+        "the exercise picker's field \"${WorkoutTexts.SEARCH_EXERCISES}\" is shown",
+    )
+    assertTrue(
         hasControl(HistoryTexts.CANCEL) || hasControl(WorkoutControlTexts.BACK),
-        "the exercise picker is shown (\"${HistoryTexts.CANCEL}\" or the icon \"${WorkoutControlTexts.BACK}\")",
+        "the exercise picker has \"${HistoryTexts.CANCEL}\" or the icon \"${WorkoutControlTexts.BACK}\"",
     )
 }
