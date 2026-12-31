@@ -1,0 +1,87 @@
+id: REV-TASK-4-r1
+type: review
+task: PLAN-010/TASK-4
+change_request: "pull request #1195"
+commit: "16f9040e19aa232c89ae361aa0c0d1b0cc838643"
+round: 1
+date: 2026-12-31
+packet: "824a69d4bbe03f3be69688313966e13a341d31c77d154562f2afda5a7ce8333f"
+agents:
+  author: "coder@8 (author packet c2296ae2853cb3a287378ed3ce29d7dc9c52af247a0899393ddee57289b129c8)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-010/D-7
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/hint/HintRule.kt:6-12: the hints are in the order D-7 gives: drop, nextField, addSet, swipe, closeKeyboard"
+        - "HintRule.kt:44-47: hintToShow returns nothing while blocked (Undo line, menu, alert or question). Before drop was shown it returns only Drop, and only when the link icon is there. After that it returns the first hint, in order, that wasn't shown and whose moment is there. The return type Hint? means it can never give two"
+        - "HintRule.kt:54: close keyboard needs the keyboard to open again with nextField and addSet both shown"
+        - "HintRuleTest: dropIsFirstOfAll, noHintBeforeDropWasShownEvenWithoutALinkIcon, theOrderIsDropNextFieldAddSetSwipeCloseKeyboard, aHintIsGivenOnlyWhenItsMomentIsThere, closeKeyboardWaitsForNextFieldAndAddSet, noHintWhileUndoAMenuAnAlertOrAQuestionIsShown, neverTwoHintsAtOnce (all 32x32 combinations)"
+        - "HintStore.kt:10-16: no clear method and no user-scoped method, so logging out and deleting the account can't touch the list. A search of shared/src found no clear of all of localStorage and no folder wipe"
+        - "HintStore.kt:30-31: InMemoryHintStore.allShown() is the starting point that D-7's consequences ask for in tests that aren't about hints"
+    - id: ARCH-010/AP-1
+      verdict: met
+      evidence:
+        - "DocumentHintStore.kt:33-41: add reads the names and writes only when the name is new, so there is one write per hint and at most five in total"
+        - "HintStoreTest.addingANameTwiceChangesNothing: checks the text is the same and there is no second write"
+        - "read() happens once when the app starts. That is the caller's part and belongs to a later app task"
+    - id: CP-010/BR-3
+      verdict: met
+      evidence:
+        - "HintRule.kt:6-12: hints exist only for drop, the keyboard-bar icons (next field, close keyboard), adding a set and the swipe. There are none for back, save, the menus, the bin or Add exercise"
+    - id: "ARCH-010 §3.1 hint store"
+      verdict: met
+      evidence:
+        - "DocumentHintStore.kt:18,35: the document is {format:1, shown:[...]}. HintStoreTest.theDocumentHasFormatAndNames checks the exact text"
+        - "DocumentHintStore.kt:43-48: bad JSON, another format, no format, wrong type, empty text or a read that throws all count as empty (HintStoreTest.aDocumentThatCantBeReadCountsAsEmpty, aDocumentThatThrowsOnReadCountsAsEmpty)"
+        - "One document per device, in the drafts' kind of place: DeviceHintStore.android.kt:11 (noBackupFilesDir/hints), DeviceHintStore.ios.kt:28-31 (Application Support/hints), DeviceHintStore.wasmJs.kt:38 (localStorage fiare.hints). This matches DeviceDraftStore.android.kt and DeviceDraftStore.ios.kt"
+        - "The app takes the store as an argument: DeviceHintStore and InMemoryHintStore both implement the HintStore interface (HintStore.kt:10)"
+        - "The hint rule is a pure function in COMP-1: HintRule.kt:44"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "DoD 'it works on Android, iOS and in the browser'; DeviceHintStore.android.kt:15-35, DeviceHintStore.ios.kt:25-47"
+      text: "The store logic in commonTest runs on every target: :shared:testDebugUnitTest and :shared:iosSimulatorArm64Test in pr-pipeline.yml lines 155 and 283. The browser adapter has its own test (LocalStorageHintTest). The Android HintFile and iOS IosHintFile adapters have no test, so the real file reads and writes on those two platforms are judged by reading only. They copy the draft-store adapters, which are also untested at this level, line for line, so the risk is low."
+      suggestion: "Add an iosTest that writes and reads IosHintFile on the simulator's file system: write, read back, and a missing file reads as null. If the Android side can't be tested without Robolectric, say so in the hand-over."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "DoD 'Logging out and deleting the account keep the list'"
+      text: "The evidence is only that the code has no clear method. No test shows that logging out or deleting the account leaves the store as it was. That is fair for a shared-module task, because the app wiring comes later. The DoD item stays unproven until the app task adds such a test."
+      suggestion: "In the hand-over, name the later app task that proves this end to end, or add a test in COMP-1 if an account flow of the shared module ever receives the store."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DocumentHintStore.kt:43-46"
+      text: "A document with another format, for example 2 from a newer app version after a downgrade, counts as empty. The next add then overwrites it with format 1, and hints that were already shown come back. This follows §3.1 ('a document that can't be read counts as empty') and the stated choice 'replaced on the next add'. It is listed only for information."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "HintScreen (HintRule.kt:30-37)"
+      text: "Whether a moment is there is left to the caller: keyboardOpenedAgain, the phone-only firstSetFilled, and the rule in the wide layout that the add-set hint points at the plus and there is no next-field hint (CP-010/US-6 edge case). The SA-7 choice is fine. The app task has to set these flags in line with D-7."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
