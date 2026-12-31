@@ -1,0 +1,65 @@
+id: GATE-FLC-201-v1-r2
+type: gate
+artifact: FLC-201
+version: 1
+part: null
+round: 2
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5), second reviewer (hands-off mode, changes existing acceptance tests)
+author: fastlane@3
+outcome: approve
+summary: 'I am the second reviewer. I checked the record against Fast lane rules 1–7, the fastlane card''s Musts and the template.
+  I checked the diff (origin/epic/BRF-010...HEAD) line by line against `task.change`. I compared both tests with their approved
+  cases, TST-001/TC-4.5.1 and TC-10.1.2 in sdlc/features/workout-logging/tests.yaml, and with what they checked before. The
+  diff only adds lines: in each file three imports, one comment and `if (hasControl(TopBarTexts.OK)) pressAlertOk()`, at the
+  places the record names. Every earlier assertion, name, data item and step is still there. The added call presses "OK" only,
+  and only when that button is shown, so neither test checks less than its case. It touches tests/acceptance/src/** only:
+  no support file, no infrastructure, identity, cost, secret, production or stored data. I ran :acceptance:ktlintCheck and
+  :acceptance:uiTest myself on this branch, without TASK-16: both tests pass. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: LogWorkoutUiTest.kt tc_4_5_1 / EditWorkoutUiTest.kt tc_10_1_2, the guarded call
+  text: 'The test now closes the alert only if it is shown, and it never checks that the alert was shown or that "OK" closed
+    it. Before the change it checked neither either, and the cases don''t ask for it (their `then` is "saving is blocked with
+    a message naming what is missing" / "the same messages as when logging"). The alert is required by CP-010/US-3.AC-4 and
+    checked by TST-010 TC-3.4.x. So the guard adds no gap to these cases. The fastlane card asks for exactly this ("accept
+    both states and say so in origin"), and origin explains it with measurements (2)–(4).
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: tc_4_5_1, the step after the guarded call
+  text: '`missingSetBefore = messageCount("set")` is counted after the alert closes, so (b) still needs a new message that
+    names a set. Closing the alert can''t make (b) pass by itself. In tc_10_1_2, editRepsMessages is collected before the
+    alert step, and the 101-reps save shows no alert (D-9), so the equality check of the messages is the same as before.
+
+    '
+  fix: None needed.
+- id: G-3
+  severity: note
+  where: checks run by this gate
+  text: 'On this branch (79926ef0), without TASK-16, I ran `./gradlew :acceptance:ktlintCheck :acceptance:uiTest`. It exits
+    0. The JUnit results, written at 00:49 on 2027-01-01, show tc_4_5_1 and tc_10_1_2 passing. Four other suites have failures:
+    GoingBackUiTest, SetsWithoutNumbersUiTest, TopBarAndAlertUiTest and RoomForSetsUiTest. They are other files that this
+    diff doesn''t touch, and their failures are pending cases of BRF-010 tasks that haven''t merged yet (the module never
+    fails the build on them; check_cases.py gates them). Definition of done item 1 holds. Item 5, the rerun on TASK-16''s
+    branch, stays to be done after the merge.
+
+    '
+  fix: None needed.
+earlier_findings:
+- id: GATE-FLC-201-v1-r1/G-1
+  resolved: true
+  evidence: 'A note with no fix asked for. I agree: the guard runs after assertMessageShownAs / saveWorkout''s idle wait,
+    and TASK-16''s rerun (definition of done item 5) is where a timing problem would show.'
+- id: GATE-FLC-201-v1-r1/G-2
+  resolved: false
+  evidence: A minor, optional wording point. The comment is unchanged, and no rule asks for a different wording, so it doesn't
+    block.
+needs_human: null
