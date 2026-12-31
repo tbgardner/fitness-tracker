@@ -4,7 +4,7 @@ id: FLC-163
 version: 1
 type: maintenance          # tests, their setup and the test log; no product, artifact or case changes
 title: "Repair the tests and the setup of the release matrix"
-status: in_review             # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   The first run of release-matrix.yml (52553316030, 2026-12-29, on 83b660bd; PLAN-007/TASK-24 step 5) was red in every part, with no
@@ -70,7 +70,7 @@ task:
     - "After the merge: a run of release-matrix.yml, started by the tech lead, shows which of the causes are gone"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-31 }   # always
 
 links:
   reviews: []
