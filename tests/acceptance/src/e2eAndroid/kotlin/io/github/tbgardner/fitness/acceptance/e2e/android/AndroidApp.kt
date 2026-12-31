@@ -131,6 +131,43 @@ fun ComposeTestRule.scrollToAndClickLast(matcher: SemanticsMatcher, timeoutMilli
     waitForIdle()
 }
 
+/**
+ * The texts of the workout screen that PLAN-010 adds or moves (ARCH-010 §3.2). The helpers of [AndroidApp] use them to open a
+ * menu or a closed exercise first, to go back, and to close a hint: each is a no-op where the screen has no such thing, so the
+ * same helper works on the screen of today and on the new one.
+ */
+object WorkoutScreenText {
+    const val MORE = "More"
+    const val BACK = "Back"
+    const val CANCEL = "Cancel"
+    const val DISCARD_WORKOUT = "Discard workout"
+    const val DISCARD_CHANGES = "Discard changes"
+    const val DELETE_WORKOUT = "Delete workout"
+    const val REMOVE_EXERCISE = "Remove exercise"
+    const val COLLAPSED = "Collapsed"
+
+    fun moreFor(exercise: String) = "More for $exercise"
+
+    fun remove(exercise: String) = "Remove $exercise"
+
+    /** The five hints, with the words of §3.2: each bubble is a button that says exactly its text. */
+    val HINTS = listOf(
+        "Drop set. Links this set to the one above, when you go on with less weight and no rest.",
+        "Next field. From reps to weight, then on to the next set or exercise.",
+        "Add set. Adds one more set to this exercise.",
+        "Swipe to remove. Pull a set to the left and it\u2019s gone.",
+        "Set done. Closes the keyboard and, with the rest timer on, starts your rest.",
+    )
+}
+
+/** A node that is named [name] by its text or by its accessibility label (an icon has only the label). */
+private fun named(name: String): SemanticsMatcher = hasText(name) or hasContentDescription(name)
+
+private val HINT_BUBBLE: SemanticsMatcher = WorkoutScreenText.HINTS.map { hasText(it) }.reduce { a, b -> a or b } and hasClickAction()
+
+/** "<exercise> set <n> reps" and "<exercise> set <n> weight (kg)": the exercise a set's field belongs to. */
+private val SET_FIELD_LABEL = Regex("^(.+) set \\d+ (reps|weight \\(kg\\))$")
+
 /** The app on the Android emulator, driven through its Compose semantics by what a user sees. */
 class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     private var scenario: ActivityScenario<Activity>? = null
@@ -174,10 +211,19 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         open()
     }
 
+    /** Before a field is used: a hint is closed, and the exercise of a set's field is opened when it is closed. */
+    private fun prepareField(label: String) {
+        closeHint()
+        val exercise = SET_FIELD_LABEL.matchEntire(label)?.groupValues?.get(1) ?: return
+        val field = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
+        if (!isShown(field)) openExercise(exercise)
+    }
+
     /** The text field with this label, once it is shown. */
     private fun field(label: String): SemanticsNodeInteraction = rule.revealed(hasSetTextAction() and hasText(label))
 
     fun type(label: String, value: String) {
+        prepareField(label)
         val field = field(label)
         field.performTextClearance()
         field.performTextInput(value)
@@ -185,7 +231,71 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
     /** Presses the button with this text, once it is shown: a screen that loads over the network comes later (FLC-016). */
     fun press(text: String) {
-        rule.scrollToAndClick(hasText(text) and hasClickAction())
+        closeHint()
+        // By text, or by the name of an icon (PLAN-010: the top bar's icons have only a name).
+        rule.scrollToAndClick(named(text) and hasClickAction())
+    }
+
+    private fun isShown(matcher: SemanticsMatcher): Boolean {
+        rule.waitForIdle()
+        return rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /**
+     * Closes the hint when one is shown, by a tap on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
+     * else), and waits until it is gone. Tells whether there was one. It does not wait for one to come: every step of this class
+     * calls it first, so a hint that has appeared never stands between the user and the control.
+     */
+    fun closeHint(): Boolean {
+        if (!isShown(HINT_BUBBLE)) return false
+        rule.onAllNodes(HINT_BUBBLE)[0].performClick()
+        rule.waitUntil("the hint is closed", 5_000) { rule.onAllNodes(HINT_BUBBLE).fetchSemanticsNodes().isEmpty() }
+        return true
+    }
+
+    /**
+     * Presses [entry] of a menu: the menu is opened first with the icon named [menu] when [entry] is not shown, as on the new
+     * screen; on the screen of today the entry is a button and is pressed at once.
+     */
+    fun pressInMenu(entry: String, menu: String = WorkoutScreenText.MORE) {
+        closeHint()
+        if (!isShown(named(entry) and hasClickAction())) press(menu)
+        press(entry)
+    }
+
+    fun discardWorkout() = pressInMenu(WorkoutScreenText.DISCARD_WORKOUT)
+
+    fun discardChanges() = pressInMenu(WorkoutScreenText.DISCARD_CHANGES)
+
+    fun deleteWorkout() = pressInMenu(WorkoutScreenText.DELETE_WORKOUT)
+
+    /** The card of a closed exercise: a button named by the exercise, with the state "Collapsed" (§3.2). */
+    private fun closedExercise(exercise: String): SemanticsMatcher = hasClickAction() and
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, WorkoutScreenText.COLLAPSED) and
+        (hasText(exercise, substring = true) or hasContentDescription(exercise, substring = true))
+
+    /** Opens the exercise [exercise] when it is closed (a tap on its card); does nothing when it is open or the screen has no cards. */
+    fun openExercise(exercise: String) {
+        closeHint()
+        if (isShown(closedExercise(exercise))) rule.scrollToAndClick(closedExercise(exercise))
+    }
+
+    /** Removes the exercise: its button on the screen of today, else the entry "Remove exercise" in its menu, after it is opened. */
+    fun removeExercise(exercise: String) {
+        closeHint()
+        if (isShown(named(WorkoutScreenText.remove(exercise)) and hasClickAction())) {
+            press(WorkoutScreenText.remove(exercise))
+        } else {
+            openExercise(exercise)
+            pressInMenu(WorkoutScreenText.REMOVE_EXERCISE, WorkoutScreenText.moreFor(exercise))
+        }
+    }
+
+    /** Goes back with the icon "Back" where the screen has it (not the muscle group of that name, which has text); else with "Cancel". */
+    fun goBack() {
+        closeHint()
+        val icon = hasClickAction() and hasContentDescription(WorkoutScreenText.BACK) and !hasText(WorkoutScreenText.BACK)
+        if (isShown(icon)) rule.scrollToAndClick(icon) else press(WorkoutScreenText.CANCEL)
     }
 
     /**
@@ -212,7 +322,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         try {
             rule.waitUntil("\"Log workout\" can be pressed after Save workout", SAVE_TIMEOUT) {
                 rule.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() &&
-                    rule.onAllNodes(hasText(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
+                    rule.onAllNodes(named(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
             }
         } catch (e: Throwable) {
             signUpEvidence("save-not-finished")
@@ -318,11 +428,17 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         }
     }
 
+    /** Waits until no node has this text or accessibility label. */
+    fun seeNone(text: String) {
+        rule.waitUntil("no node is named \"$text\"", 10_000) { rule.onAllNodes(named(text)).fetchSemanticsNodes().isEmpty() }
+    }
+
     /** A text or an accessibility label, shown (waits for it). */
     fun see(text: String) = waitFor(hasText(text) or hasContentDescription(text))
 
     /** Types into the field with this label (its text or its accessibility label). */
     fun typeInto(label: String, value: String) {
+        prepareField(label)
         val matcher = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
         val field = rule.revealed(matcher)
         field.performTextClearance()

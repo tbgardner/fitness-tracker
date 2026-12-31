@@ -56,6 +56,45 @@ internal fun UiDevice.closeKeyboard() {
 }
 
 /**
+ * The texts of the workout screen that PLAN-010 adds or moves (ARCH-010 §3.2). The helpers of [BlackboxApp] use them to open a menu
+ * or a closed exercise first, to go back, and to close a hint: each does nothing where the screen has no such thing, so the same
+ * helper works on the screen of today and on the new one.
+ */
+object WorkoutScreenText {
+    const val MORE = "More"
+    const val BACK = "Back"
+    const val CANCEL = "Cancel"
+    const val DISCARD_WORKOUT = "Discard workout"
+    const val DISCARD_CHANGES = "Discard changes"
+    const val DELETE_WORKOUT = "Delete workout"
+    const val REMOVE_EXERCISE = "Remove exercise"
+
+    fun moreFor(exercise: String) = "More for $exercise"
+
+    fun remove(exercise: String) = "Remove $exercise"
+
+    fun reps(exercise: String, set: Int) = "$exercise set $set reps"
+
+    /** The five hints, with the words of §3.2: each bubble is a button that says exactly its text. */
+    val HINTS = listOf(
+        "Drop set. Links this set to the one above, when you go on with less weight and no rest.",
+        "Next field. From reps to weight, then on to the next set or exercise.",
+        "Add set. Adds one more set to this exercise.",
+        "Swipe to remove. Pull a set to the left and it\u2019s gone.",
+        "Set done. Closes the keyboard and, with the rest timer on, starts your rest.",
+    )
+}
+
+private val HINT_TEXT: java.util.regex.Pattern =
+    java.util.regex.Pattern.compile(WorkoutScreenText.HINTS.joinToString("|") { java.util.regex.Pattern.quote(it) })
+
+/** "<exercise> set <n> reps" and "<exercise> set <n> weight (kg)": the exercise a set's field belongs to. */
+private val SET_FIELD_LABEL = Regex("^(.+) set \\d+ (reps|weight \\(kg\\))$")
+
+/** What a closed exercise's card says under its name: "<n> sets · …", "1 set · …" or "No sets yet" (§3.2). */
+private val CLOSED_SUMMARY: java.util.regex.Pattern = java.util.regex.Pattern.compile("^(\\d+ sets? · .*|No sets yet)$")
+
+/**
  * The app under test runs as its own app, so this module sees it only through the shell, UiAutomator and the accessibility tree.
  * [permissions] are given to the app through the shell right after its data is cleared, before it starts (PLAN-006/TASK-8).
  */
@@ -182,6 +221,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
      * screen and tree through [failWithScreen].
      */
     fun type(label: String, value: String) {
+        prepareField(label)
         var shown: String? = null
         repeat(TYPE_ATTEMPTS) {
             device.waitForIdle()
@@ -239,6 +279,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
      * clickable one, and a click at the text's centre reaches the button like a user's tap (FLC-016).
      */
     fun press(text: String) {
+        closeHint()
         retryWhenStale {
             val button = device.waitToFind(By.text(text), TIMEOUT)
                 ?: device.waitToFind(By.desc(text), SHORT_TIMEOUT)
@@ -259,6 +300,130 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
 
     /** Closes the keyboard when it is shown. */
     fun closeKeyboard() = device.closeKeyboard()
+
+    /** Before a field is used: a hint is closed, and the exercise of a set's field is opened when it is closed. */
+    private fun prepareField(label: String) {
+        closeHint()
+        val exercise = SET_FIELD_LABEL.matchEntire(label)?.groupValues?.get(1) ?: return
+        dropKeptScreen()
+        if (fieldNow(label) == null) openExercise(exercise)
+    }
+
+    /** The field now on the screen, or null; no waiting. */
+    private fun fieldNow(label: String): UiObject2? {
+        val editText = By.clazz("android.widget.EditText")
+        return waitToFindAny(fieldSelectors(label) + listOf(editText.text(label), editText.desc(label)), 0)
+    }
+
+    /**
+     * Closes the hint when one is shown, by a tap on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
+     * else), and waits until it is gone. Tells whether there was one. It does not wait for one to come: every step of this class
+     * calls it first, so a hint that has appeared never stands between the user and the control.
+     */
+    fun closeHint(): Boolean {
+        dropKeptScreen()
+        val bubble = By.text(HINT_TEXT)
+        val shown = device.findObject(bubble) ?: device.findObject(By.desc(HINT_TEXT)) ?: return false
+        retryWhenStale { shown.click() }
+        val gone = device.wait(androidx.test.uiautomator.Until.gone(bubble), TIMEOUT) == true
+        if (!gone) failWithScreen("the hint was tapped and is still shown")
+        device.waitForIdle()
+        return true
+    }
+
+    /** True when the button or label [text] is on the screen now (no wait). */
+    private fun isOnScreen(text: String): Boolean {
+        dropKeptScreen()
+        return device.hasObject(By.text(text)) || device.hasObject(By.desc(text))
+    }
+
+    /**
+     * Presses [entry] of a menu: the menu is opened first with the icon named [menu] when [entry] is not shown, as on the new
+     * screen; on the screen of today the entry is a button and is pressed at once.
+     */
+    fun pressInMenu(entry: String, menu: String = WorkoutScreenText.MORE) {
+        closeHint()
+        if (!isOnScreen(entry)) press(menu)
+        press(entry)
+    }
+
+    fun discardWorkout() = pressInMenu(WorkoutScreenText.DISCARD_WORKOUT)
+
+    fun discardChanges() = pressInMenu(WorkoutScreenText.DISCARD_CHANGES)
+
+    fun deleteWorkout() = pressInMenu(WorkoutScreenText.DELETE_WORKOUT)
+
+    /** The card of a closed exercise: a button with the exercise's name and the summary of its sets (§3.2). */
+    private fun closedExercise(exercise: String): BySelector =
+        By.clickable(true).hasDescendant(By.text(exercise)).hasDescendant(By.text(CLOSED_SUMMARY))
+
+    /** Opens the exercise when it is closed (a tap on its card); does nothing when it is open or the screen has no cards. */
+    fun openExercise(exercise: String) {
+        closeHint()
+        dropKeptScreen()
+        val card = device.findObject(closedExercise(exercise)) ?: return
+        retryWhenStale { card.click() }
+        device.waitForIdle()
+    }
+
+    /** Removes the exercise: its button on the screen of today, else the entry "Remove exercise" in its menu, after it is opened. */
+    fun removeExercise(exercise: String) {
+        closeHint()
+        if (isOnScreen(WorkoutScreenText.remove(exercise))) {
+            press(WorkoutScreenText.remove(exercise))
+        } else {
+            openExercise(exercise)
+            pressInMenu(WorkoutScreenText.REMOVE_EXERCISE, WorkoutScreenText.moreFor(exercise))
+        }
+    }
+
+    /** Goes back with the icon "Back" where the screen has it (not the muscle group of that name, which has text); else with "Cancel". */
+    fun goBack() {
+        closeHint()
+        dropKeptScreen()
+        val icon = device.findObjects(By.clickable(true).desc(WorkoutScreenText.BACK)).firstOrNull { it.text.isNullOrEmpty() }
+        if (icon != null) {
+            retryWhenStale { icon.click() }
+            device.waitForIdle()
+        } else {
+            press(WorkoutScreenText.CANCEL)
+        }
+    }
+
+    /** The phone's own back button, once; waits for the screen to settle. */
+    fun pressPhoneBack() = PhoneInput.pressBack()
+
+    /** True while the phone's keyboard is on the screen. */
+    fun keyboardIsShown(): Boolean = PhoneInput.keyboardTop() != null
+
+    /** Taps the field and waits until the phone's own keyboard is on the screen. */
+    fun openKeyboardOn(label: String) {
+        prepareField(label)
+        retryWhenStale { field(label).click() }
+        PhoneInput.awaitKeyboardTop()
+        device.waitForIdle()
+    }
+
+    /** Waits until the field lies wholly above the phone's keyboard (the keyboard's window, read from the phone). */
+    fun seeFieldAboveKeyboard(label: String) =
+        PhoneInput.awaitAbove("the field $label") { fieldNow(label)?.visibleBounds }.also { device.waitForIdle() }
+
+    /** Waits until the button or label [name] (a keyboard bar's icon, for one) lies wholly above the phone's keyboard. */
+    fun seeAboveKeyboard(name: String) = PhoneInput.awaitAbove("\"$name\"") {
+        (device.findObject(By.desc(name)) ?: device.findObject(By.text(name)))?.visibleBounds
+    }
+
+    /**
+     * Swipes set [n] of [exercise] to the left across the width of the screen: a short swipe ([far] false) shows what the set offers,
+     * a far one removes it (§3.2). The swipe is made on the row of the set's reps field, at the height of that field.
+     */
+    fun swipeSetLeft(exercise: String, n: Int, far: Boolean) {
+        retryWhenStale {
+            val reps = field(WorkoutScreenText.reps(exercise, n)).visibleBounds
+            val row = android.graphics.Rect(0, reps.top, device.displayWidth, reps.bottom)
+            PhoneInput.swipeLeft(row, if (far) PhoneInput.FAR_SWIPE else PhoneInput.SHORT_SWIPE)
+        }
+    }
 
     /**
      * Scrolls the screen down, as a user does, until one of [selectors] is shown: UiAutomator does not see what is below the visible part
