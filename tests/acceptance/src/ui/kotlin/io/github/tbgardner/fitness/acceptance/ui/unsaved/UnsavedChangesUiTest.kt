@@ -22,6 +22,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.SaveTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.UnsavedTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.assertButtonShown
+import io.github.tbgardner.fitness.acceptance.ui.support.assertDiscardChangesOffered
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoDaySaysUnsavedChanges
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNotShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNothingKept
@@ -132,7 +133,7 @@ class UnsavedChangesUiTest {
             assertEquals("5", repsOf(lift, 1), "reps of set 1")
             assertEquals("105", weightOf(lift, 1), "weight of set 1")
             assertButtonShown(WorkoutTexts.SAVE_WORKOUT)
-            assertButtonShown(UnsavedTexts.DISCARD_CHANGES)
+            assertDiscardChangesOffered()
             assertEquals(0, api.saveCalls, "nothing was sent before \"${WorkoutTexts.SAVE_WORKOUT}\"")
         }
 
@@ -362,7 +363,7 @@ class UnsavedChangesUiTest {
         // Then they are asked to save or discard the changes to the workout of 2026-12-08 first
         waitForText(UnsavedTexts.OTHER_CHANGES_HEADING)
         assertButtonShown(UnsavedTexts.SAVE_CHANGES)
-        assertButtonShown(UnsavedTexts.DISCARD_CHANGES)
+        assertDiscardChangesOffered()
         assertButtonShown(UnsavedTexts.CANCEL)
         // Until they choose, 2026-12-08 keeps its unsaved 5 × 105 and 2026-12-10 is still 8 × 60
         val kept = assertNotNull(app.store.read(DraftUsers.FIRST_ID).edit, "the changes to the workout of $day are kept")

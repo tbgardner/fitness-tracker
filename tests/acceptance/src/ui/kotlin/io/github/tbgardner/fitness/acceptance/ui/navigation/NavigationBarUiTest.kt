@@ -18,6 +18,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.assertBarAtBottom
 import io.github.tbgardner.fitness.acceptance.ui.support.assertBarAtLeft
 import io.github.tbgardner.fitness.acceptance.ui.support.assertEntriesAtLeast48dp
+import io.github.tbgardner.fitness.acceptance.ui.support.assertExercisePickerShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertMarkedEntry
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoSignedInScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNotShownText
@@ -237,7 +238,7 @@ class NavigationBarUiTest {
         // When they choose "Add exercise"
         click(WorkoutTexts.ADD_EXERCISE)
         // Then the exercise picker is shown with no navigation bar
-        assertShownText(HistoryTexts.CANCEL)
+        assertExercisePickerShown()
         assertTrue(!navigationBarShown(), "no navigation bar is shown on the exercise picker")
 
         // When they choose "Cancel"
