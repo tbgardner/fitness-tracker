@@ -70,3 +70,11 @@
 {"at": "2026-12-31T10:31:52Z", "subject": "TASK-6", "phase": "agent", "name": "reviewer", "seconds": 71.5, "brief": "BRF-010", "task": "PLAN-010/TASK-6", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-31T10:42:28Z", "subject": "TASK-6", "phase": "pipeline_wait", "name": "#1207", "seconds": 636.3, "brief": "BRF-010", "task": "PLAN-010/TASK-6", "result": "pass"}
 {"at": "2026-12-31T10:57:28Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 67c57a2", "seconds": 893.4, "brief": "BRF-010", "task": "PLAN-010/TASK-6"}
+{"at": "2026-12-31T10:58:24Z", "subject": "Records: PLAN-010/TASK-6 (#1209)", "phase": "pipeline_wait", "name": "#1209", "seconds": 47.5, "brief": "BRF-010", "task": "PLAN-010/TASK-6", "result": "pass"}
+{"at": "2026-12-31T10:58:32Z", "subject": "TASK-8", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-010", "task": "PLAN-010/TASK-8", "result": "pass"}
+{"at": "2026-12-31T10:58:39Z", "subject": "TASK-8", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.0, "brief": "BRF-010", "task": "PLAN-010/TASK-8", "result": "pass"}
+{"at": "2026-12-31T10:58:41Z", "subject": "TASK-8", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 1.4, "brief": "BRF-010", "task": "PLAN-010/TASK-8", "result": "pass"}
+{"at": "2026-12-31T10:58:42Z", "subject": "TASK-8", "phase": "push", "name": "git push", "seconds": 1.9, "brief": "BRF-010", "task": "PLAN-010/TASK-8", "result": "pass"}
+{"at": "2026-12-31T11:00:30Z", "subject": "TASK-8", "phase": "agent", "name": "reviewer", "seconds": 103.1, "brief": "BRF-010", "task": "PLAN-010/TASK-8", "work": "review", "round": 1, "result": "pass"}
+{"at": "2026-12-31T11:14:19Z", "subject": "TASK-8", "phase": "pipeline_wait", "name": "#1210", "seconds": 829.4, "brief": "BRF-010", "task": "PLAN-010/TASK-8", "result": "pass"}
+{"at": "2026-12-31T11:26:33Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 4d6f081", "seconds": 724.5, "brief": "BRF-010", "task": "PLAN-010/TASK-8"}
