@@ -88,12 +88,15 @@ import io.github.tbgardner.fitness.app.rest.RestSight
 import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
 import io.github.tbgardner.fitness.app.rest.RestTimeChip
 import io.github.tbgardner.fitness.app.rest.RestTimerCard
+import io.github.tbgardner.fitness.app.ui.BackLevel
 import io.github.tbgardner.fitness.app.ui.BottomBar
 import io.github.tbgardner.fitness.app.ui.BottomStrip
 import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.CardTitle
+import io.github.tbgardner.fitness.app.ui.ClosesOnBack
 import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.LabelledField
+import io.github.tbgardner.fitness.app.ui.LocalBackOrder
 import io.github.tbgardner.fitness.app.ui.LocalViewportHeight
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PlusButton
@@ -146,6 +149,7 @@ internal fun LogWorkoutScreen(
     wide: Boolean = false,
 ) {
     val excludeWorkoutId = existing?.id
+    val backOrder = LocalBackOrder.current
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
     // What the saved workout holds as saved: the changes to it are measured against this (CP-005/US-1.AC-5).
@@ -348,6 +352,28 @@ internal fun LogWorkoutScreen(
         }
     }
 
+    // Both workouts stay as they are: this one goes back to what was saved.
+    fun cancelOtherChanges() {
+        if (existing == null) return
+        val saved = savedWorkoutDraft(existing, clock.now(), timeZone)
+        draft.dateTime = saved.dateTime
+        draft.exercises.clear()
+        draft.exercises.addAll(saved.exercises)
+        otherFailed = false
+        held = false
+    }
+
+    // Going back closes what is open here, in the order of ARCH-010 D-8; each question is left as its "Cancel" leaves it.
+    val deleteAsked = confirmingDelete && existing != null
+    val discardChangesAsked = confirmingDiscardChanges && edit != null
+    val otherChangesAsked = held && edit != null && existing != null && original != null
+    val discardAsked = confirmingDiscard && kept != null
+    ClosesOnBack(BackLevel.Question, deleteAsked) { confirmingDelete = false }
+    ClosesOnBack(BackLevel.Question, discardChangesAsked) { confirmingDiscardChanges = false }
+    ClosesOnBack(BackLevel.Question, otherChangesAsked) { cancelOtherChanges() }
+    ClosesOnBack(BackLevel.Question, discardAsked) { confirmingDiscard = false }
+    ClosesOnBack(BackLevel.Picker, picking && !wide) { picking = false }
+
     if (confirmingDelete && existing != null) {
         DeleteWorkoutConfirmation(
             apiClient,
@@ -397,15 +423,7 @@ internal fun LogWorkoutScreen(
                 held = false
                 edit.trackEdit(existing.id, original, draft)
             },
-            onCancel = {
-                // Both workouts stay as they are: this one goes back to what was saved.
-                val saved = savedWorkoutDraft(existing, clock.now(), timeZone)
-                draft.dateTime = saved.dateTime
-                draft.exercises.clear()
-                draft.exercises.addAll(saved.exercises)
-                otherFailed = false
-                held = false
-            },
+            onCancel = ::cancelOtherChanges,
         )
     }
 
@@ -532,7 +550,8 @@ internal fun LogWorkoutScreen(
             onLeaveSet = { set ->
                 // A set of a new workout is finished once, here (ARCH-006 D-2); a saved workout has no rest timer (CP-006/BR-1).
                 finishSetAndStartRest(entry, set)
-                if (draft.addNextSet(entry, set)) changed()
+                // Not while the workout is being left by going back: the field loses its focus as the screen goes.
+                if (backOrder?.leaving != true && draft.addNextSet(entry, set)) changed()
                 // A field was left: what was entered is written at once (ARCH-005 D-5).
                 kept?.let {
                     it.track(draft)

@@ -277,6 +277,13 @@ private fun ComposeUiTest.waitUntilControlShown(matcher: SemanticsMatcher, what:
 
 /** Chooses a screen by its name: "Calendar", "PRs" (DES-001 §3.2). */
 fun ComposeUiTest.openScreen(name: String) {
+    // On a phone a workout has no navigation bar (CP-010/US-1.AC-1): the user goes back first, and the screen is chosen from there.
+    val entry = hasText(name) and hasClickAction()
+    val back = hasContentDescription("Back") and hasClickAction()
+    if (onAllNodes(entry).fetchSemanticsNodes().isEmpty() && onAllNodes(back).fetchSemanticsNodes().isNotEmpty()) {
+        onNode(back).performClick()
+        waitForIdle()
+    }
     waitUntilControlShown(hasText(name) and hasClickAction(), "the screen name \"$name\"")
     onNode(hasText(name) and hasClickAction()).performClick()
     waitForIdle()

@@ -107,7 +107,8 @@ object DrawnTopBar : TopBar {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            IconButton(AppIcon.Back, TOP_BAR_BACK_NAME, spec.onBack, tint = AppTheme.workoutScreenTopBarAndroidIcon)
+            // Back doesn't take the cursor: the field being edited isn't left by the press, so that going back adds no next set (D-8).
+            IconButton(AppIcon.Back, TOP_BAR_BACK_NAME, spec.onBack, tint = AppTheme.workoutScreenTopBarAndroidIcon, takesCursor = false)
             BasicText(
                 spec.title,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
@@ -182,14 +183,16 @@ val LocalTopBar = compositionLocalOf<TopBar> { DrawnTopBar }
 
 /**
  * A screen with a top bar described by [spec]: the bar at the top and [content] below it, starting at the bar's height. A bar that
- * the platform places over the content (the iPhone's) tells its height the same way.
+ * the platform places over the content (the iPhone's) tells its height the same way. With [shown] false the bar is off and the content
+ * fills the screen.
  */
 @Composable
-fun ScreenWithTopBar(spec: TopBarSpec, content: @Composable () -> Unit) {
+fun ScreenWithTopBar(spec: TopBarSpec, shown: Boolean = true, content: @Composable () -> Unit) {
     val bar = LocalTopBar.current
     var height by remember(bar) { mutableStateOf(bar.initialHeight) }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.padding(top = height)) { content() }
-        bar.Draw(spec) { height = it }
+        // The content stays in the same place of the tree when the bar is off, so that what it holds is kept.
+        Box(Modifier.padding(top = if (shown) height else 0.dp)) { content() }
+        if (shown) bar.Draw(spec) { height = it }
     }
 }
