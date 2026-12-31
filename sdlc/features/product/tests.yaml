@@ -6,6 +6,7 @@ change_proposals:
 - CP-001
 - CP-002
 - CP-003
+- CP-004
 cases:
 - id: TST-001/TC-8.1.3
   verifies:
