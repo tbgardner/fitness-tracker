@@ -18,7 +18,10 @@ origin: >
   at every sign-in, because the emulator has a second browser that phones don't have; the notification permission doesn't exist before Android 13;
   the airplane mode, the lock screen and `am kill` work differently there. One is likely a fault of the app and is not repaired here:
   tst_006_tc_3_6_2 shows that closing the keyboard doesn't start the rest on Android 8 (by reading the code also on 9 and 10), because the
-  activity doesn't ask for `adjustResize`. That test stays red until the app is corrected (BRF-010 builds the room for the keyboard).
+  activity doesn't ask for `adjustResize`. That test stays red until the app is corrected in a change of its own, which follows.
+
+  On Android 17 (API 37), 10 of 44 tests failed, for two causes in the tests: Chrome 145 shows a bar above the keyboard that covers the last
+  field of the stand-in's sign-in page, and doesn't tell whether a checkbox is ticked; and it asks a first question the tests didn't know.
 created: 2026-12-31
 drafted_by: "Claude (project thread), for the tech lead"
 
@@ -60,7 +63,10 @@ task:
     Android 8: the second browser is switched off on the emulator; the harness doesn't ask for permissions that the version doesn't have, turns
     the radios off for the airplane mode, turns the lock screen on when the version can't say whether it is, asks Android itself whether the
     phone is locked, ends the app with the signal Android uses when `am kill` does nothing, and pulls the notifications down a second time.
-    What the cases check is unchanged. This part is not proven either: only the next run shows it.
+    What the cases check is unchanged. Tried on an Android 8 emulator against the stand-in: every one of these steps works.
+
+    Android 17: the keyboard is closed before each field of the sign-in page, a checkbox is also found when Chrome doesn't call it checkable,
+    and "Stay signed out" is answered. Tried on Android 17 in a real Custom Tab with a copy of the page, not through the app.
 
     Setup: Firefox runs with a window on a virtual screen in the matrix, in the e2e and e2e-prod levels (property acceptance.headed).
 
