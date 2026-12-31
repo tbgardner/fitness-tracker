@@ -138,3 +138,28 @@ entries:
     resolved by FLC-200'
   link: '#1237 merged (e90218e)'
   status: to_confirm
+- id: D-15
+  at: '2026-12-31T21:20:41Z'
+  kind: decision
+  subject: PLAN-010/TASK-15
+  text: 'Q-TASK-15-1: - **Q-TASK-15-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): `tests/acceptance/src/ui/.../support/WorkoutControlsSmokeTest.kt:60`
+    asserts `openWorkoutMenu()` is false ("the screen of today has no menu"). This task builds that menu, so the test now
+    fails: "the screen of today has no menu. Expected false, actual true". It was the only existing test I changed behaviour
+    under. - Option A: a fast-lane change drops that line, or turns it into "the menu is there". Then `pressRemoveExercise`
+    and `pressDeleteWorkout` in the same test go through the menu, as `pressInBarMenuOrScr — decided: Fast-lane change in
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControlsSmokeTest.kt: (1) delete
+    line 60, `assertEquals(false, openWorkoutMenu(), "the screen of today has no menu")`, and add no assertion in its place
+    (do not replace it with assertTrue(openWorkoutMenu()): that leaves the bar''s menu open over the screen before pressRemoveExercise);
+    (2) update the KDoc (lines 33-35) and the comment on line 56 to say that on the workout screen "Discard workout" and "Delete
+    workout" are entries of the top bar''s menu and "Remove <exercise>" is the exercise''s control, and that the helpers press
+    each one wherever the screen has it. Keep the rest of both tests, their data and their other assertions unchanged. After
+    the change, TASK-15''s agent re-runs :acceptance:uiTest and confirms that WorkoutControlsSmokeTest passes on its branch..
+    Why: Line 60 is not an approved case. It records how the screen looked before TASK-15, and TASK-15 is meant to make it
+    false. With the line gone, the test still proves what its KDoc states (the helpers press the controls wherever the screen
+    has them), and now through the real top-bar menu. Rejected: Turning the line into "the menu is there": openWorkoutMenu()
+    opens the menu and leaves it open, so the next helper would run under it. Option B (retire the test): loses the only check
+    of the helpers on the real workout screen. Fixing it inside TASK-15 as a harness fix: the rule forbids changing what a
+    test asserts. A later task: the pipeline stays red until this is fixed.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1239
+  status: to_confirm
+  risk: unsettled question

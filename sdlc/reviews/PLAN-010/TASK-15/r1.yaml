@@ -1,0 +1,110 @@
+id: REV-TASK-15-r1
+type: review
+task: PLAN-010/TASK-15
+change_request: "pull request #1239"
+commit: "0ca6b92888fb01a291d2b343395be6dd6988346f"
+round: 1
+date: 2026-12-31
+packet: "a98f19e8ebd12d3686b506fb95b1f3fda95ebad2b10f7a6f7d70377741bdd840"
+agents:
+  author: "coder@8 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:379 (the check mark 'Save workout', main, calls save(); dimmed while saving or locked)"
+        - "LogWorkoutScreen.kt:709 (phone: only the rest bar at the bottom, no PrimaryButton 'Save workout')"
+        - "SignedInShell.kt:325-331 (the bar's TopBarSpec takes action, menu and menuEnabled from TopBarControls)"
+        - "TopBarAndAlertUiTest.tst_010_tc_3_1_3 ...; SaveWorkoutE2eTest.tst_010_tc_3_1_2 ... (browser and Android)"
+    - id: CP-010/US-3.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:381-401 ('Discard workout' for a new workout; 'Discard changes' when there are own changes; 'Delete workout' for a saved one; each with an icon; each opens today's question)"
+        - "LogWorkoutScreen.kt:613-645 (the phone's text buttons are no longer drawn when the bar holds them)"
+        - "TopBar.kt:147-161 (menu icon, Back closes the menu at BackLevel.Menu, entries are not focusable)"
+        - "TopBarAndAlertUiTest tst_010_tc_3_3_1 (3 rows), tst_010_tc_3_3_2, tst_010_tc_3_3_3 (2 rows)"
+  test_cases:
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/.../SaveWorkoutE2eTest.kt: tst_010_tc_3_1_2 a saved workout of Back Squat 5 × 100 and 5 × 105 opened again has both sets in this order, 400 px wide (fixed account, 400 px window, exact data, asserts both sets in order)"
+        - "tests/acceptance/src/e2eAndroid/.../SaveWorkoutE2eTest.kt: tst_010_tc_3_1_2_aSavedWorkoutOfBackSquat5x100And5x105OpenedAgainHasBothSetsInThisOrderAndroid"
+        - "Judged by reading only: e2e level, not run here; it runs against dev in the post-deployment job"
+    - id: TC-3.1.3
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.tst_010_tc_3_1_3 while its changes are being saved a saved workout can be read, but Save workout and the menu cannot be used (save held, Save workout and More both Disabled, reps and weight readable)"
+        - "Implementation: LogWorkoutScreen.kt:379-380; Controls.kt:390 (readable: a disabled field keeps its text and a setText that refuses changes)"
+        - "Judged by reading only; the coder reports a pass in :acceptance:uiTest, and the pipeline's ui job confirms it"
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.tst_010_tc_3_3_1 the menu of a new workout offers Discard workout"
+        - "TopBarAndAlertUiTest.tst_010_tc_3_3_1 the menu of a saved workout without changes offers Delete workout"
+        - "TopBarAndAlertUiTest.tst_010_tc_3_3_1 the menu of a saved workout with unsaved changes offers Discard changes and Delete workout"
+        - "Each asserts exactly those entries in order (menuEntriesOffered), each with an icon and words"
+    - id: TC-3.3.2
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.tst_010_tc_3_3_2 Discard workout asks first, Cancel keeps the workout and confirming leaves Calendar saying Log workout (Back Squat 5 × 100, question shown, Cancel keeps it unchanged, confirming leaves 'Log workout')"
+    - id: TC-3.3.3
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.tst_010_tc_3_3_3 Discard changes, once confirmed, leaves the workout as last saved (5 × 100 back)"
+        - "TopBarAndAlertUiTest.tst_010_tc_3_3_3 Delete workout, once confirmed, removes the workout from Calendar"
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "TopBar.kt:56-71 (TopBarSpec.menuEnabled, TopBarControls, LocalTopBarControls): the bar stays the shell's, shared, and the screen hands in what it holds. Tests of the shared app use the drawn bar with the §3.2 names (DrawnTopBar, TopBar.kt:147-161), as D-1's consequences say. Apple's UINavigationBar is the later task 'iOS: Apple's own top bar'"
+    - id: ARCH-010 §3.2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:374-377 (ScreenLabels.SAVE_WORKOUT, DISCARD_WORKOUT, DISCARD_CHANGES, DELETE_WORKOUT); TopBar.kt:151 TOP_BAR_MENU_NAME ('More')"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:378"
+      text: "The SideEffect writes a new TopBarAction and a new list of new TopBarMenuEntry objects into TopBarControls on every composition of LogWorkoutScreen. These classes have no equality, so every write invalidates SignedInShell and the bar, even when nothing changed. No recomposition loop shows in the tests: waitForIdle settles and 252 app tests pass. It is still extra work on each keystroke's recomposition."
+      suggestion: "Write only when the values change, for example by keying on (saving, locked, kept != null, ownChanges, existing != null), or remember the entries and the action with those keys."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TopBar.kt:56 TopBarSpec.menuEnabled"
+      text: "Only DrawnTopBar honours menuEnabled and action.enabled. The iPhone's UINavigationBar (PLAN-010 'iOS: Apple's own top bar') must honour them too, or TC-3.1.3's 'Save and the menu can't be used' won't hold on iPhones."
+      suggestion: "Carry this into the iOS bar task's review."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DoD 'Back closes the menu and the questions'"
+      text: "Met in the code (TopBar.kt:159 ClosesOnBack(BackLevel.Menu); LogWorkoutScreen.kt:416-419 for the questions). This task's cases have no test that presses Back with the menu open; I checked it by reading only."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "LogWorkoutScreen.kt:598-602"
+      text: "onLeaveSet skips finishing the set and adding the next one while a discard or delete question is open. This is listed under Other choices and keeps the earlier behaviour, where a set was not added just because a question opened. It adds nothing the Change proposal doesn't describe."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
