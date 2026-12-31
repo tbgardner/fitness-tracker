@@ -161,8 +161,9 @@ class RestHarnessSmokeTest {
         // A second device: stores of its own, the same faked API
         val tablet = Device()
         app.switchTo(tablet)
-        app.openAndLogIn(DraftUsers.cognito(), api.client(DraftUsers.FIRST_ID), clock = clock)
+        // Before the app opens on it: from then on the app keeps the server's settings on the device at once (ARCH-006 D-5, FLC-164).
         assertNull(app.timers.read(DraftUsers.FIRST_ID).settings)
+        app.openAndLogIn(DraftUsers.cognito(), api.client(DraftUsers.FIRST_ID), clock = clock)
         assertTrue(phone.timers !== tablet.timers && phone.drafts !== tablet.drafts && phone.alert !== tablet.alert)
         app.close()
         app.switchTo(phone)
