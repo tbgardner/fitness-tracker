@@ -7,6 +7,7 @@ change_proposals:
 - CP-003
 - CP-004
 - CP-007
+- CP-006
 cases:
 - id: TST-001/TC-1.1.1
   verifies:
@@ -1285,3 +1286,67 @@ cases:
   examples:
   - platform: Android
   - platform: iOS
+- id: TST-006/TC-6.4.4
+  verifies:
+  - CP-006/US-6.AC-4
+  - CP-006/NFR-4
+  kind: negative
+  level: integration
+  given: User A with an own rest time of 2:00 for Back Squat, the rest timer on and a custom exercise "Sled Push"; user B
+    with none of these.
+  when: User B asks for the rest settings, and then tries to set a rest time of 1:30 for A's "Sled Push".
+  then: B gets the predefined 3:00 for Back Squat and the rest timer off; the attempt is refused as not found, and A's settings
+    are unchanged.
+- id: TST-006/TC-8.1.1
+  verifies:
+  - CP-006/US-8.AC-1
+  kind: positive
+  level: infra
+  given: The privacy notice of this change.
+  when: Anyone reads it.
+  then: It names the time at which each set was finished and the rest settings among the training data. Its version date is
+    later than 2026-12-26, and new accounts accept that version.
+- id: TST-006/TC-8.1.2
+  verifies:
+  - CP-006/US-8.AC-1
+  kind: positive
+  level: e2e-prod
+  given: This change is in production.
+  when: Anyone opens https://fiare.app/privacy.
+  then: The notice names the time at which each set was finished and the rest settings, with the new version date.
+- id: TST-006/TC-8.2.1
+  verifies:
+  - CP-006/US-8.AC-2
+  kind: negative
+  level: ui
+  given: An account that accepted the notice of 2026-12-26.
+  when: Its user opens the app after this change.
+  then: The calendar is shown; they are not asked to accept again.
+- id: TST-006/TC-8.3.1
+  verifies:
+  - CP-006/US-8.AC-3
+  - CP-006/NFR-4
+  kind: positive
+  level: integration
+  given: The data of a user with own rest times for Back Squat and Lat Pulldown, the rest timer turned on and a workout with
+    set times.
+  when: The account's data is deleted.
+  then: 0 items of that user are left.
+- id: TST-006/TC-8.3.2
+  verifies:
+  - CP-006/US-8.AC-3
+  - CP-006/NFR-4
+  kind: positive
+  level: ui
+  given: A phone with an own rest time of 2:00 for Back Squat, the rest timer on, an unfinished workout with set times and
+    a rest running.
+  when: The user deletes their account.
+  then: Nothing of the rest settings, the set times or the rest is left on the device, and no rest alert comes.
+- id: TST-006/TC-8.3.3
+  verifies:
+  - CP-006/US-8.AC-3
+  kind: negative
+  level: ui
+  given: A phone with an own rest time of 2:00 for Back Squat that the account has too.
+  when: The user logs out, and logs in again.
+  then: After logging out the device has no copy of the rest settings; after logging in, Back Squat has 2:00.

@@ -9,6 +9,7 @@ change_proposals:
 - CP-004
 - CP-005
 - CP-007
+- CP-006
 cases:
 - id: TST-001/TC-8.1.3
   verifies:
@@ -548,3 +549,46 @@ cases:
   given: Ana had the web app open in two tabs of one browser and logged out in tab 1. Ben then logged in in tab 1
   when: Tab 2 is reloaded at the app address
   then: Tab 2 shows Ben's calendar with his workout of 2027-01-05, and no data of Ana. Nobody is asked to log in
+- id: TST-006/TC-3.1.1
+  verifies:
+  - CP-006/US-3.AC-1
+  - CP-006/NFR-3
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on, five finished sets of Back Squat and a rest that starts at 2:00, in the
+    window shown.
+  when: The user scrolls to the top, to the middle and to the end of the workout, one second apart.
+  then: At each position the time left is visible in minutes and seconds and is one second lower than before, with "Skip",
+    "Restart", "−15 s" and "+15 s". Every set row keeps its reps and weight columns visible.
+  examples:
+  - window: 360 × 640 dp
+  - window: 1280 × 800 dp
+- id: TST-006/TC-4.1.1
+  verifies:
+  - CP-006/US-4.AC-1
+  - CP-006/NFR-3
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on on screen, and a rest with 0:01 left.
+  when: The rest reaches 0:00.
+  then: '"Rest over" takes the place of the countdown. Only that part of the screen flashes, for at most 3 seconds and at
+    most 3 times in any second. A phone vibrates once, no sound is played and no rest alert is shown.'
+- id: TST-006/TC-4.3.1
+  verifies:
+  - CP-006/US-4.AC-3
+  - CP-006/NFR-3
+  kind: positive
+  level: ui
+  given: A device set to reduce motion, and a rest with 0:01 left on screen.
+  when: The rest ends.
+  then: Nothing flashes; "Rest over" is shown, and a phone vibrates once.
+- id: TST-006/TC-4.4.1
+  verifies:
+  - CP-006/US-4.AC-4
+  - CP-006/NFR-3
+  kind: positive
+  level: ui
+  given: A user with a screen reader, and a rest with 0:03 left on screen.
+  when: The rest counts down and ends, without the user moving to it.
+  then: The screen reader is given nothing to read while it counts down, and "Rest over" once at the end. The time left can
+    be reached and read by moving to it.
