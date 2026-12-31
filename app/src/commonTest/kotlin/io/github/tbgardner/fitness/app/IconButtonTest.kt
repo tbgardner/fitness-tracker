@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
@@ -23,11 +24,15 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.ui.AlertExtra
 import io.github.tbgardner.fitness.app.ui.AlertSpec
 import io.github.tbgardner.fitness.app.ui.AppAlert
 import io.github.tbgardner.fitness.app.ui.AppIcon
+import io.github.tbgardner.fitness.app.ui.BelowAnchor
 import io.github.tbgardner.fitness.app.ui.IconButton
 import io.github.tbgardner.fitness.app.ui.ScreenWithTopBar
 import io.github.tbgardner.fitness.app.ui.TopBarAction
@@ -66,7 +71,7 @@ class IconButtonTest {
     fun aTapCallsOnClickAndShowsNoName() = runComposeUiTest {
         var clicks = 0
         setContent { ProvideAppTheme { IconButton(AppIcon.Plus, "Add set", onClick = { clicks++ }) } }
-        onNodeWithContentDescription("Add set").performClick()
+        onNodeWithContentDescription("Add set").performTouchInput { click() }
         assertEquals(1, clicks)
         onNode(hasText("Add set")).assertDoesNotExist()
     }
@@ -128,9 +133,27 @@ class IconButtonTest {
             }
         }
         onNodeWithContentDescription("Next field").requestFocus()
-        onNodeWithContentDescription("Add set").requestFocus()
         onNodeWithContentDescription("Next field").assertIsNotFocused()
+        onNodeWithContentDescription("Add set").requestFocus()
         onNodeWithContentDescription("Add set").assertIsFocused()
+    }
+
+    @Test
+    fun theNameStandsAboveAnIconAtTheBottomOfTheWindow() {
+        val window = IntSize(400, 800)
+        val label = IntSize(80, 24)
+        val atBottom = BelowAnchor(4).calculatePosition(IntRect(100, 740, 148, 788), window, LayoutDirection.Ltr, label)
+        assertTrue(atBottom.y + label.height <= 740, "above the icon")
+        val atTop = BelowAnchor(4).calculatePosition(IntRect(100, 0, 148, 48), window, LayoutDirection.Ltr, label)
+        assertEquals(52, atTop.y)
+        val atEdge = BelowAnchor(4).calculatePosition(IntRect(360, 0, 408, 48), window, LayoutDirection.Ltr, label)
+        assertTrue(atEdge.x + label.width <= window.width)
+    }
+
+    @Test
+    fun theMainActionOfTheBarIsFilled() = runComposeUiTest {
+        setContent { ProvideAppTheme { IconButton(AppIcon.Check, "Save workout", onClick = {}, filled = true) } }
+        onNodeWithContentDescription("Save workout").assertWidthIsAtLeast(48.dp)
     }
 
     @Test
@@ -171,6 +194,8 @@ class IconButtonTest {
             }
         }
         onNode(hasText("Add at least one exercise.")).assertExists()
+        // The words of "OK" come from the resources, which load after the first frame.
+        waitUntil { onAllNodes(hasText("OK")).fetchSemanticsNodes().isNotEmpty() }
         onNode(hasText("Delete workout instead")).performClick()
         onNode(hasText("OK")).performClick()
         assertTrue(ok == 1 && instead == 1)

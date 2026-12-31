@@ -13,6 +13,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -71,6 +72,8 @@ fun IconButton(
     tint: Color = AppTheme.workoutScreenIconFill,
     iconSize: Dp = AppTheme.workoutScreenIconBar,
     takesCursor: Boolean = true,
+    // The main action of a bar is the only filled icon (UXD-010 §3): a disc in [tint] with the drawing in `on_accent`.
+    filled: Boolean = false,
 ) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
@@ -106,12 +109,25 @@ fun IconButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Image(icon.image, contentDescription = null, modifier = Modifier.size(iconSize), colorFilter = ColorFilter.tint(tint))
+        if (filled) {
+            Box(Modifier.size(iconSize + FILL_PADDING * 2).background(tint, CircleShape), contentAlignment = Alignment.Center) {
+                Image(
+                    icon.image,
+                    contentDescription = null,
+                    modifier = Modifier.size(iconSize),
+                    colorFilter = ColorFilter.tint(AppTheme.onAccent),
+                )
+            }
+        } else {
+            Image(icon.image, contentDescription = null, modifier = Modifier.size(iconSize), colorFilter = ColorFilter.tint(tint))
+        }
         if (held || hovered) NameLabel(name)
     }
 }
 
 private const val DISABLED_ICON_ALPHA = 0.4f
+
+private val FILL_PADDING = 6.dp
 
 /** The small dark label with the icon's name, below the icon and inside the window (UXD-010 §5, "Holding an icon"). */
 @Composable
@@ -130,8 +146,8 @@ private fun NameLabel(name: String) {
 
 private val LABEL_GAP = 4.dp
 
-/** Centred under the anchor, kept inside the window. */
-private class BelowAnchor(private val gap: Int) : PopupPositionProvider {
+/** Centred under the anchor, or above it when there is no room below; kept inside the window. */
+internal class BelowAnchor(private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -139,6 +155,8 @@ private class BelowAnchor(private val gap: Int) : PopupPositionProvider {
         popupContentSize: IntSize,
     ): IntOffset {
         val x = (anchorBounds.center.x - popupContentSize.width / 2).coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width))
-        return IntOffset(x, anchorBounds.bottom + gap)
+        val below = anchorBounds.bottom + gap
+        val y = if (below + popupContentSize.height <= windowSize.height) below else anchorBounds.top - gap - popupContentSize.height
+        return IntOffset(x, y.coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height)))
     }
 }

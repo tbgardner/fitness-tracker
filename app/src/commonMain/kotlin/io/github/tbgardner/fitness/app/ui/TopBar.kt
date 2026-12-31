@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -75,23 +77,32 @@ const val TOP_BAR_BACK_NAME = "Back"
  * starts under it (D-1, "Height"). The shared code never asks which platform it runs on: it uses the bar it was given.
  */
 interface TopBar {
+    /** The height until [Draw] has told it: what the content below starts at on the first frame. */
+    val initialHeight: Dp get() = 0.dp
+
     @Composable
     fun Draw(spec: TopBarSpec, onHeight: (Dp) -> Unit)
 }
 
 /** The bar the app draws itself: Android's and the browser's below 1024 px (UXD-010 theme `workout_screen.top_bar.android`). */
 object DrawnTopBar : TopBar {
+    override val initialHeight: Dp get() = AppTheme.workoutScreenTopBarAndroidHeight
+
     @Composable
     override fun Draw(spec: TopBarSpec, onHeight: (Dp) -> Unit) {
         val height = AppTheme.workoutScreenTopBarAndroidHeight
         LaunchedEffect(height) { onHeight(height) }
+        val border = AppTheme.workoutScreenTopBarAndroidBorder
         var menuOpen by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
                 .background(AppTheme.workoutScreenTopBarAndroidFill)
-                .border(1.dp, AppTheme.workoutScreenTopBarAndroidBorder)
+                .drawBehind {
+                    // The divider at the bottom of the bar only.
+                    drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.dp.toPx())
+                }
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -113,6 +124,7 @@ object DrawnTopBar : TopBar {
                     it.onClick,
                     enabled = it.enabled,
                     tint = if (it.main) AppTheme.workoutScreenTopBarAndroidSave else AppTheme.workoutScreenTopBarAndroidIcon,
+                    filled = it.main,
                 )
             }
             if (spec.menu.isNotEmpty()) {
@@ -175,7 +187,7 @@ val LocalTopBar = compositionLocalOf<TopBar> { DrawnTopBar }
 @Composable
 fun ScreenWithTopBar(spec: TopBarSpec, content: @Composable () -> Unit) {
     val bar = LocalTopBar.current
-    var height by remember { mutableStateOf(0.dp) }
+    var height by remember(bar) { mutableStateOf(bar.initialHeight) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.padding(top = height)) { content() }
         bar.Draw(spec) { height = it }

@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 /** What an alert says: [messages] stand below each other. [extra] is a second button with words ("Delete workout instead"). */
 class AlertSpec(val messages: List<String>, val onOk: () -> Unit, val extra: AlertExtra? = null)
 
-/** The second button of an alert, to the left of "OK". */
+/** The second button of an alert, above "OK". */
 class AlertExtra(val text: String, val onClick: () -> Unit)
 
 /** Shows an alert while [Show] is in the composition. */

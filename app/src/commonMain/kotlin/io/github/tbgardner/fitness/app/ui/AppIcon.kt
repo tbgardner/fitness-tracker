@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.app.ui
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -8,10 +7,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 
 /**
  * The icons of the app, drawn for UXD-010 as vector images on a 24 x 24 grid with a 2 unit round stroke (ARCH-010 D-10): no icon
- * library. The drawing has no colour of its own: [IconButton] tints it. An icon has no name here; the name belongs to the button
+ * library. The drawing is tinted by [IconButton], so the colour in the path is not shown. An icon has no name here; the name belongs to the button
  * that shows it, which can't be made without one.
  */
 enum class AppIcon(internal val image: ImageVector) {
@@ -129,7 +129,7 @@ enum class AppIcon(internal val image: ImageVector) {
 private fun stroked(name: String, draw: PathBuilder.() -> Unit): ImageVector =
     ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
         path(
-            stroke = SolidColor(Color.Black),
+            stroke = SolidColor(AppTheme.text),
             strokeLineWidth = 2f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
@@ -140,7 +140,7 @@ private fun stroked(name: String, draw: PathBuilder.() -> Unit): ImageVector =
 /** Three dots one above the other, filled. */
 private fun dots(name: String): ImageVector =
     ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
-        path(fill = SolidColor(Color.Black)) {
+        path(fill = SolidColor(AppTheme.text)) {
             for (y in listOf(5f, 12f, 19f)) {
                 moveTo(10.5f, y)
                 arcToRelative(1.5f, 1.5f, 0f, isMoreThanHalf = true, isPositiveArc = true, 3f, 0f)
