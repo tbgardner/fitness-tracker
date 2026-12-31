@@ -130,3 +130,63 @@ It also holds the hosted zone id of `fiare.app`, which is not a secret.
 No workflow logic changes (§3.1). The pull-request pipeline synthesises and diffs the edge stacks too. Rolling back is reverting the change and deploying; the domain, its zone and the SES identity's verification stay.
 
 `infra/README.md` gets a "Domain" section, the runbook of [CP-003/US-5.AC-4](../../artifacts/custom-domain/CP-003.md#us-5-ac-4): the renewal date and yearly fee (written after registration), that the monthly and daily cost alerts and the anomaly alert are expected to fire when the fee is billed, the forwarding parameter, and how to re-run a failed forward.
+
+<!-- from: ARCH-004#d-9 -->
+### <a id="d-9"></a>D-9: Secrets, names and the checks that keep them out of the repository
+- **Decision:** Two secrets are made by hand in AWS Secrets Manager (eu-central-1), named exactly: `fiare/identity/google` (JSON `clientId`, `clientSecret`) and `fiare/identity/apple` (JSON `servicesId`, `teamId`, `keyId`, `privateKey`). The CDK refers to them by name only. A new pipeline check (`.github/scripts/check-secrets.sh`, in the pull-request pipeline, with a fixture test, [ARCH-002/D-10](../../archive/visual-refresh/ARCH-002.md#d-10)'s style) fails when a tracked file contains a PEM private-key header, a Google client secret (`GOCSPX-…`), an Apple key id next to a private key, or a JWT. Logs follow [CON/P-6](../../constitution.md): the trigger and the functions of this change log no token, code, secret or email.
+- **Alternatives:** GitHub environment secrets passed to the deploy (secrets in CI variables and in the synthesized template); SSM SecureString (CloudFormation can't resolve it into a Cognito provider); the keys in the pool by hand (not reproducible, and a CDK deploy would remove them).
+- **Consequences:** $0.80 a month for the two secrets ($0.40 each). The deploy role's CloudFormation execution role must be allowed to read both; the bootstrap's default role already is. A key that leaks is replaced in the secret and redeployed (the renewal note is in the runbook).
+
+<!-- from: ARCH-004 §10 -->
+| Environment | Purpose | Deploys |
+|---|---|---|
+| dev (`fitness-dev`) | Automated tests and the manual checks with real accounts | Pool, sign-in address `auth.dev.fiare.app` (certificate in `fitness-dev-edge`), real and test providers, the stand-in, secrets read at deploy; apps built with `testProviders` for tests |
+| prod (`fitness-prod`) | Users | Pool, sign-in address `auth.fiare.app` (certificate in `fitness-prod-edge`), the real providers only; no stand-in, no test provider |
+
+Deployment follows [ARCH-001/D-12](../../archive/fitness-tracker/ARCH-001.md#d-12): merges deploy dev; prod needs the tech lead's approval of the run.
+
+### 10.1 Setup by a human before the first agent task
+Everything below exists before any code does; the names are fixed here and used by the CDK, the apps and the tests. The runbook of the Plan's setup task lists these steps and read-only commands that fail while an output is missing.
+
+| Step | Where | Exact name or value | Output the code reads |
+|---|---|---|---|
+| 1 | Apple Developer (Certificates, Identifiers & Profiles) | A **Services ID** with identifier `app.fiare.signin` and description "Fiare sign in" (dev and prod share it, [D-6](../../artifacts/social-sign-in/ARCH-004.md#d-6)); the description of the App ID `io.github.tbgardner.fitness` is `Fiare`: users see it as the app's name when they sign in with Apple (checked on 2026-12-25), and the icon comes from the published App Store app; with "Sign in with Apple" on, primary App ID `io.github.tbgardner.fitness`, domains `auth.dev.fiare.app` and `auth.fiare.app`, return URLs `https://auth.dev.fiare.app/oauth2/idpresponse` and `https://auth.fiare.app/oauth2/idpresponse`, and no `amazoncognito.com` address | Services ID `app.fiare.signin` |
+| 2 | Apple Developer (Keys) | A key named `Fiare Cognito` with "Sign in with Apple" on and the App ID above; its `.p8` file, Key ID and the Team ID | secret `fiare/identity/apple` (step 5) |
+| 3 | Apple Developer (Services, Sign in with Apple for Email Communication) | `fiare.app` registered, with `no-reply@fiare.app` as an email source, status verified (the records `fiare.app` already has from ARCH-003 [D-7](../../artifacts/social-sign-in/ARCH-004.md#d-7) are what Apple checks; if it asks for more, add them in Route 53) | none; nothing in code depends on it |
+| 4 | Google Cloud | A project named `Fiare`; an OAuth consent screen: external, app name `Fiare`, user support email = the Google account that manages the project (Google accepts only that account or a Google Group it manages), developer contact `contact@fiare.app`, home page `https://fiare.app`, privacy policy `https://fiare.app/privacy`, authorised domain `fiare.app` and no other, scopes `openid` and `email`, **published to production**; an OAuth client of type Web application named `fiare-cognito` with authorised redirect URIs `https://auth.dev.fiare.app/oauth2/idpresponse` and `https://auth.fiare.app/oauth2/idpresponse`, and no `amazoncognito.com` address (it would block the brand verification of §10.2) | secret `fiare/identity/google` (step 5) |
+| 5 | AWS Secrets Manager, eu-central-1, the product's account | `fiare/identity/google` = `{"clientId":"…","clientSecret":"…"}` and `fiare/identity/apple` = `{"servicesId":"app.fiare.signin","teamId":"…","keyId":"…","privateKey":"<the .p8 text>"}` | the two secret names of [D-9](../../artifacts/social-sign-in/ARCH-004.md#d-9) |
+| 6 | AWS | Nothing to create: the code makes the certificates, the domains and their DNS records. The sign-in addresses are not in use by another pool (`aws cognito-idp describe-user-pool-domain --domain auth.fiare.app` and `--domain auth.dev.fiare.app` answer an empty description) | the two addresses of [D-2](../../artifacts/social-sign-in/ARCH-004.md#d-2) |
+| 7 | GitHub (repository) | Nothing new: no new secret or variable. The deploy workflows read the stack outputs `AuthDomain` and `TestProviderUrl` as they read `ApiUrl` | none |
+
+The renewal note: the Apple key and the Google client don't expire; a leaked key is revoked in its console, the secret is replaced and the stacks are redeployed.
+
+### 10.2 Checks that need a person, prod or real accounts
+Not automated, all after the last agent task, with the demo on dev first (hands-off: `when: final`):
+- Real Apple and Google sign-in on Android, iOS and the web (dev), including a new account, a returning one, cancel and failure ([CP-004/US-1.AC-1](../../artifacts/social-sign-in/CP-004.md#us-1-ac-1), [CP-004/US-1.AC-2](../../artifacts/social-sign-in/CP-004.md#us-1-ac-2), [CP-004/US-2.AC-1](../../artifacts/social-sign-in/CP-004.md#us-2-ac-1), [CP-004/US-2.AC-2](../../artifacts/social-sign-in/CP-004.md#us-2-ac-2), [CP-004/US-4.AC-3](../../artifacts/social-sign-in/CP-004.md#us-4-ac-3)); hiding the email with Apple ([CP-004/US-7.AC-1](../../artifacts/social-sign-in/CP-004.md#us-7-ac-1)); a join with a real Google and Apple account ([CP-004/US-3](../../artifacts/social-sign-in/CP-004.md#us-3)).
+- The timed run of [CP-004/NFR-6](../../artifacts/social-sign-in/CP-004.md#nfr-6) and [BRF-004/M-2](../../artifacts/social-sign-in/BRF-004.md#m-2), once per provider.
+- Deleting an Apple account, then looking in the Apple account's settings for Fiare ([CP-004/US-6.AC-3](../../artifacts/social-sign-in/CP-004.md#us-6-ac-3), [D-6](../../artifacts/social-sign-in/ARCH-004.md#d-6)), including that the token item is gone; Google deletion and sign-in again ([CP-004/US-6.AC-4](../../artifacts/social-sign-in/CP-004.md#us-6-ac-4)).
+- The buttons against Apple's and Google's design rules, a screen-reader pass on the notice step, and the count of accounts with an accepted version in the prod pool ([BRF-004/M-6](../../artifacts/social-sign-in/BRF-004.md#m-6)), after the prod deployment the PM starts with `sdlc/run.yaml → prod_deploy`.
+- Google's brand verification, after the prod deployment, when the published privacy notice names Google ([D-10](../../artifacts/social-sign-in/ARCH-004.md#d-10)): prove ownership of `fiare.app` in Google Search Console with the Google account that manages the project (a CNAME record added by hand in Route 53; the TXT record at `fiare.app` belongs to the CDK and stays as it is), then "Verify branding" on the Branding page. Sign-in works without it; only the name on Google's page waits for it (§13).
+
+<!-- from: ARCH-004 §11 -->
+### 11.1 Running cost
+Prices as known when drafting, not read from AWS today ([Q-8](../../artifacts/social-sign-in/ARCH-004.md#q-8)); without VAT, as [ARCH-003 §11](../../artifacts/custom-domain/ARCH-003.md) does.
+
+| Service | Assumption | Estimate / month |
+|---|---|---|
+| Cognito, Lite plan, Apple and Google users | At most 100 users, far below the 10,000 free | $0 |
+| Secrets Manager | `fiare/identity/google`, `fiare/identity/apple`, and `fiare/dev/test-provider` (dev), $0.40 each | $1.20 |
+| Lambda (trigger, API function, stand-in), function URL | A few thousand invocations, within the free allowance | ≈ $0 |
+| DynamoDB (gate reads, counter), CloudWatch logs and one alarm | Gate: one GetItem per request; one alarm | ≈ $0.12 |
+| Cognito custom domains, their two ACM certificates and alias records | Public certificates and alias queries to CloudFront are free; Cognito bills users, not domains | $0 |
+| **Added** | | **≈ $1.30** |
+| **Product total** | ARCH-003 §11 ≈ $5.40–6.35 plus this | **≈ $6.70–7.65**, within $10 ([CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4)); the CP-004 cost NFR adds nothing else |
+
+### 11.2 Paid services in development and tests
+| Service | Used by | Billed unit, free allowance | Estimate per run / month | Guard |
+|---|---|---|---|---|
+| Cognito (dev), OpenID Connect users of the stand-in | Integration, UI and end-to-end runs that sign in through `TestApple` or `TestGoogle` (not the unit and contract levels) | Monthly active user of a general OpenID Connect provider (a user counts once a month from its first sign-up, sign-in or attribute change, and a linked password user counts too): 50 free per AWS account and month, then $0.015 each; a deleted and re-created user counts again | **Users a month = 10 fixed ids + 6 ids of the cases that need a new or re-created user + 6 per `dev-destructive` run × 4 planned runs = 10 + 6 + 24 = 40** (cap 45; a reserve fifth run starts only when at least 6 units are left), all inside the 50 free, so $0. A deploy (10 a day) runs only the 10 fixed ids and adds none; one `dev-destructive` run adds 6 | The stand-in refuses the sign-in that would take the month's count of billed users past 45 (a first sign-in of an id counts one, each deletion of a test user one more); the alarm of [COMP-10](../../artifacts/social-sign-in/ARCH-004.md#comp-10) fires ([D-8](../../artifacts/social-sign-in/ARCH-004.md#d-8)); fixed accounts never deleted, notice-step cases reset instead of delete; the new-user cases run only in `dev-destructive`, at most 4 planned times a month (a reserve fifth only with at least 6 units left); the access code; the tests never use real accounts |
+| Cognito (dev), password and real-provider users | The existing runs, as before | Monthly active user, 10,000 free | $0 | Fixed accounts and the sign-up cap of FLC-046, FLC-047 |
+| Secrets Manager | Deploys of dev and prod | $0.40 per secret per month | $1.20 per month (in §11.1) | Three named secrets; none created by a run |
+| Apple, Google | Nothing automated: real accounts only in the manual checks | Free (the Apple developer membership is paid already) | $0 | By hand, never from a test or a pipeline job |
+| Cognito (prod) | Manual acceptance | Monthly active user, 10,000 free | $0 (≤ 10 users) | By hand, never automated |

@@ -5,7 +5,7 @@ title: "Product"
 status: live
 owner: "Tiberiu (PM)"
 updated: 2026-12-31
-change_proposals: [CP-001, CP-002, CP-003]
+change_proposals: [CP-001, CP-002, CP-003, CP-004]
 ---
 
 # Product — Feature Spec
@@ -76,6 +76,9 @@ As the PM, I want the apps and documents to name only addresses on the domain, s
 | **CP-003/NFR-1** | The web address, dev address, API addresses, privacy-notice address and `www.fiare.app` (`source: answer:Q-3`) are served over HTTPS with a valid certificate (security) | 0 successful requests served over plain HTTP; 0 certificate errors | Automated test against dev and prod |
 | **CP-003/NFR-3** | Added running cost of the domain, DNS and email, with the yearly fee spread over 12 months ([BRF-002/M-6](../../artifacts/custom-domain/BRF-002.md#m-6)); the total stays within [CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4), also judged with the fee spread over 12 months, so the cost alert in the month the fee is billed is expected (`source: answer:Q-6`) (performance) | ≤ $3 / month | AWS bill review |
 | **CP-003/NFR-6** | Cost added by automated tests of this change (performance) | $0 | Review of the Architecture's §11.2 |
+| **CP-004/NFR-1** | Provider sign-in adds no cost beyond the product budget, and automated tests add none ([BRF-004 §7](../../artifacts/social-sign-in/BRF-004.md)) (cost) | AWS running cost ≤ $10 / month in total ([CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4)); $0 of identity-service charges per test run | Cost estimate in the Architecture, Cost Explorer review, review of the tests' accounts |
+| **CP-004/NFR-2** | Provider keys and secrets are never in the repository or in logs; tokens and codes are never logged ([CP-001/NFR-8](../../archive/fitness-tracker/CP-001.md#nfr-8)) (security) | 0 secrets, tokens or codes found in the repository, pipeline logs and application logs | Secret scan in the pipeline, log review in the tests, review by two review agents |
+| **CP-004/NFR-7** | Sign-in with Apple and with Google works on every client of [CP-001/NFR-6](../../archive/fitness-tracker/CP-001.md#nfr-6) (compatibility) | Android 8.0+, iOS 16+, latest 2 versions of Chrome, Safari, Firefox and Edge: every AC of [CP-004/US-1](../../artifacts/social-sign-in/CP-004.md#us-1) and [CP-004/US-2](../../artifacts/social-sign-in/CP-004.md#us-2) passes | Device and browser test matrix |
 
 ## 5. Out of scope
 - AI suggestions, social features, nutrition or body tracking, wearables.
@@ -89,3 +92,4 @@ As the PM, I want the apps and documents to name only addresses on the domain, s
 - 2026-12-19 CP-001 (BRF-001): performance, cost, availability, compatibility, accessibility, observability, data structure and localisation requirements.
 - 2026-12-19 CP-002 (BRF-003): the dark theme (one theme, muscle-group colours, no colour outside it) and its accessibility, maintainability and download-size requirements.
 - 2026-12-31 CP-003 (BRF-002): the domain `fiare.app` for the web app, the privacy notice and the API, dev at its own address, the domain's cost and certificates, and the HTTPS and cost requirements.
+- 2026-12-31 CP-004 (BRF-004): the cost, secrets and compatibility requirements of sign-in with Apple and Google.

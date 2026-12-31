@@ -1,9 +1,9 @@
-# Built by sdlc/tools/build_feature.py: the theme of UXD-002. Do not edit.
-id: UXD-002-theme
+# The current theme (conventions: Feature): copied from UXD-004 at its consolidation; the source of truth from then on (L-063).
+id: UXD-004-theme
 type: theme
 version: 1
 status: approved
-approved_by: Tiberiu (SEFU)
+approved_by: Tiberiu Gradinariu (PM)
 themes:
   dark:
     background: '#0E1013'
@@ -98,3 +98,17 @@ shapes:
 touch_target_min: 48
 today_ring: 2
 dot: 6
+provider_buttons:
+  height: 48
+  fill: '#FFFFFF'
+  apple:
+    title: '#000000'
+  google:
+    title: '#1F1F1F'
+    stroke: '#747775'
+  title:
+    family: Google Sans
+    size: 21
+    weight: 500
+  logo_box: 24
+  logo_gap: 10
