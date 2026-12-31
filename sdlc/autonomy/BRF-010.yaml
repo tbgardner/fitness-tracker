@@ -52,3 +52,11 @@ entries:
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52972309467
   status: to_confirm
+- id: D-7
+  at: '2026-12-31T16:39:11Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-9
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1225
+  status: to_confirm
+  risk: changed tests

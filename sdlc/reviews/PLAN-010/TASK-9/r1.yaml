@@ -1,0 +1,130 @@
+id: REV-TASK-9-r1
+type: review
+task: PLAN-010/TASK-9
+change_request: "pull request #1225"
+commit: "9cf6c42c828d8a70956e69e524a566da551c7632"
+round: 1
+date: 2026-12-31
+packet: "794d904c9aa733e9cbb4c2d661ea7e1dcd74cf51a908a1541d889535030ee3bb"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / model not stated in the hand-over)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:112 `tst_010_tc_1_1_1 a new workout shows no navigation bar, with and without the keyboard`"
+        - "RoomForSetsUiTest.kt:123 `tst_010_tc_1_1_1 a saved workout ...` (workoutOn 2026-12-24T08:00+02:00, the app's zone is fixed at UTC+2 and the clock at FixedTime.DRAFT_NOW, DraftHarness.kt:141-144, so '08:00' and the month don't depend on the day or zone of the run)"
+        - "RoomForSetsUiTest.kt:136 picker, :148 details, :161 Create exercise; all 5 screens of the examples; each checks navigationBarShown() (UiHarness.kt:279) with keyboardHeight 0 and 290 dp (assertNoNavigationBar, RoomForSetsUiTest.kt:103-108)"
+        - "Judged by reading. The pipeline's :acceptance:uiTest job runs it."
+    - id: TC-1.1.2
+      verdict: not_proven
+      evidence:
+        - "RoomForSetsUiTest.kt:174; see F-1: 'Calendar is shown' is not proven, because the text 'Calendar' is also the navigation bar's entry"
+    - id: TC-1.1.3
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:189 `tst_010_tc_1_1_3 at 1280 px a workout keeps the navigation rail at the left`: RestartableApp at 1280 dp (allowWide defaults to true at that width, DraftHarness.kt:91), startNewWorkout, assertBarAtLeft (NavigationAssertions.kt:69)"
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:217: 440 × 956, 8 sets, set 4 tapped, keyboard 290 dp, counts rows fully between the bottom of the top bar and the top of the keyboard bar (RoomForSetsScreens.kt:119-123), asserts >= 7"
+        - "No rest is running: the test starts no rest"
+        - "The way it scrolls is a minor risk, see F-4"
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:276 (top, reps of set 1), :282 (end, weight of set 8), :288 (middle, weight of set 5); keyboardLeavesRoomForField (RoomForSetsUiTest.kt:242-273) asserts the field lies between the bars, the top bar's box is unchanged, and the keyboard bar's bottom is within 1 dp of window.bottom - keyboardHeight"
+        - "360 × 640 dp so the list scrolls (SA-7, listed); 'a phone' in the case doesn't fix a size"
+    - id: TC-1.4.1
+      verdict: not_proven
+      evidence:
+        - "RoomForSetsUiTest.kt:297; see F-2 (it asserts one line, which the case doesn't state) and F-3 (the accent cursor counts as ink)"
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:336: earlier workout 2026-12-24 with derivePrevious; the clock is 2026-12-25 18:05 UTC+2, fixed. Asserts '24 December' is drawn in full on 1 line (RoomForSetsUiTest.kt:345) and that the gap to set 1 is less than one line of the date (SA-7 reading, listed)"
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:361: 360 dp, no earlier workout, assertTextDrawnInFull with no line limit plus inside the window width"
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:396, :400, :404 at 440, 412 and 360 dp; assertSidesAtMost16dp measures the background pixels at the height of set 1 (RoomForSetsScreens.kt:239-255), at most 16 dp + 0.5 at each side"
+  architecture_conformance:
+    - id: "ARCH-010 §3.2"
+      verdict: met
+      evidence:
+        - "Controls are found by §3.2 names: 'Back' (WorkoutControls.kt:118), 'Close keyboard' (RoomForSetsScreens.kt:43), 'Add exercise', 'Create exercise', 'Save workout'"
+    - id: "retires_tests TST-002/TC-2.8.1, TST-002/TC-2.8.2"
+      verdict: met
+      evidence:
+        - "NavigationBarUiTest.kt: both tests removed, with only the imports they used. The picker without a bar is now in TC-1.1.1 (RoomForSetsUiTest.kt:136). The wide picker beside the workout keeping the rail is kept as its own test, RoomForSetsUiTest.kt:203 (DoD 'kept in a test of its own')"
+    - id: "DoD: sizes measured on the drawn screen"
+      verdict: met
+      evidence:
+        - "RoomForSetsScreens.kt: bounds, text layouts and pixels only; no theme value is read. inkOf and marginsAt use theme colours only as pixel thresholds"
+    - id: "Scope: test task, COMP-11 paths only"
+      verdict: met
+      evidence:
+        - "The diff touches only tests/acceptance/src/ui/**: 2 new files and 1 edited file. No implementation code"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.1.2, RoomForSetsUiTest.kt:184"
+      text: "assertShownText(HistoryTexts.CALENDAR) looks for the text 'Calendar'. That text is also the label of the navigation bar's entry (NavigationTexts.CALENDAR, UiHarness.kt:265). So right after assertBarAtBottom() passes, it passes on any screen that shows the bar (PRs, Profile). The 'Calendar is shown' part of the case's then is not proven."
+      suggestion: "Assert the Calendar screen itself. For example, use the existing assertCalendarShown() (SaveInBackgroundScreens.kt:87, the day cells are there), or match 'Calendar' outside the node labelled 'Navigation bar'."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-1.4.1, RoomForSetsUiTest.kt:312"
+      text: "The previous performance is checked with maxLines = 1. TC-1.4.1 and CP-010/US-1.AC-4 only ask that it is drawn in full and can't be scrolled sideways; only the date has a one-line rule (AC-5, TC-1.5.1). UXD-010 doesn't state one line for this text either. The hand-over says this assertion is why the test fails today. That is an expectation the case doesn't state, and it could fail a correct implementation."
+      suggestion: "Drop maxLines = 1. Keep the 'drawn in full' and 'no sideways scroll' checks. If the author reads 'drawn in full' as one line, raise an open question for the Test design instead of asserting it."
+      waits_on: null
+    - id: F-3
+      severity: major
+      about: "TC-1.4.1, RoomForSetsScreens.kt:223 (inkOf)"
+      text: "fill() leaves the cursor in the weight field (SetRowScreens.kt:101). The cursor is drawn in the accent colour (Controls.kt:392, #C8F03C, channel sum about 500). That is above the ink threshold of 450, so a blinking cursor counts as part of '102.5'. Whether it is in the capture depends on the blink phase. The measured top, bottom and right then belong to the cursor's line box, not the digits. The centring check of the weight is nondeterministic and doesn't measure the number."
+      suggestion: "Count only near-white pixels as ink (each channel above about 200), or take the cursor out first (close the keyboard or clear focus) before capturing. Keep the 3 dp tolerance."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "TC-1.2.1, RoomForSetsUiTest.kt:226 and RoomForSetsScreens.kt:136-150"
+      text: "The 'scrolled so that they fill the space' state is approximated by the best of 3 fixed positions (top, half of the range, end). It doesn't scroll set 1 to the bottom of the top bar. scrollSetsTo also returns silently when no scroller holds set 1's reps field. In a lazy list that disposed set 1 after the middle scroll, the end position would be skipped. At 440 × 956 this probably still finds 7, so it is a risk of a false failure, not a false pass."
+      suggestion: "Scroll so that the top of set 1 (or of the first set in sight) meets the bottom of the top bar, then count. Or fail instead of returning when the scroller can't be found."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "RoomForSetsUiTest.kt:203"
+      text: "The test kept from the retired TST-002/TC-2.8.2 is named `tst_010 at 1280 px ...` with no case ID, as the DoD's 'test of its own' allows. If check_cases.py or the test-name rule treats a 'tst_010' prefix without a case as an error, the pipeline will show it. Otherwise no action is needed."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-1.3.1 middle, RoomForSetsUiTest.kt:248-251"
+      text: "The precondition that the weight of set 5 is on screen at half the scroll range holds only if the layout puts set 5 there at 360 × 640. If a correct layout doesn't, the test fails on its Given, not on the behaviour. Worth checking when the implementing task lands."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
