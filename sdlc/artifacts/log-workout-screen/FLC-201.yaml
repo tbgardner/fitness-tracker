@@ -4,7 +4,7 @@ id: FLC-201
 version: 1
 type: maintenance          # two acceptance tests adapted to the approved CP-010 and ARCH-010; no product, artifact or case changes
 title: "Close the alert of a blocked save in tc_4_5_1 and tc_10_1_2"
-status: approved                       # draft | in_review | approved | done | rejected
+status: done                           # draft | in_review | approved | done | rejected — done 2027-01-01: #1243 merged (fc0f68f)
 resolves_questions: [PLAN-010/Q-TASK-16-1]
 origin: >
   PLAN-010/TASK-16's Q-TASK-16-1 (needs_change_in acceptance_tests): TASK-16 says in an alert why a workout can't be saved. Two ui tests

@@ -227,3 +227,14 @@
 {"at": "2026-12-31T21:50:59Z", "subject": "TASK-17", "phase": "agent", "name": "reviewer", "seconds": 123.2, "brief": "BRF-010", "task": "PLAN-010/TASK-17", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-31T22:00:43Z", "subject": "TASK-17", "phase": "pipeline_wait", "name": "#1241", "seconds": 583.1, "brief": "BRF-010", "task": "PLAN-010/TASK-17", "result": "pass"}
 {"at": "2026-12-31T22:11:09Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 2da3011", "seconds": 617.3, "brief": "BRF-010", "task": "PLAN-010/TASK-17"}
+{"at": "2026-12-31T22:12:05Z", "subject": "Records: PLAN-010/TASK-17 (#1242)", "phase": "pipeline_wait", "name": "#1242", "seconds": 47.6, "brief": "BRF-010", "task": "PLAN-010/TASK-17", "result": "pass"}
+{"at": "2026-12-31T22:30:27Z", "subject": "TASK-16", "phase": "agent", "name": "coder", "seconds": 1089.9, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "work": "implementation", "result": "pass"}
+{"at": "2026-12-31T22:31:23Z", "subject": "TASK-16", "phase": "agent", "name": "decider", "seconds": 55.3, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "work": "implementation", "result": "pass"}
+{"at": "2026-12-31T22:31:41Z", "subject": "TASK-16", "phase": "agent", "name": "coder", "seconds": 16.1, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "work": "answers", "result": "pass"}
+{"at": "2026-12-31T22:44:06Z", "subject": "TASK-16", "phase": "agent", "name": "fastlane", "seconds": 742.5, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-31T22:44:21Z", "subject": "FLC-201", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.5, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "result": "pass"}
+{"at": "2026-12-31T22:44:21Z", "subject": "FLC-201", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.5, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "result": "pass"}
+{"at": "2026-12-31T22:49:16Z", "subject": "FLC-201", "phase": "local_check", "name": "screen (ui) tests, none too slow", "seconds": 294.5, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "result": "pass"}
+{"at": "2026-12-31T22:50:10Z", "subject": "FLC-201", "phase": "agent", "name": "gate-reviewer", "seconds": 49.0, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-31T22:51:42Z", "subject": "FLC-201", "phase": "agent", "name": "gate-reviewer", "seconds": 91.6, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "work": "fastlane", "result": "pass"}
+{"at": "2026-12-31T23:04:52Z", "subject": "FLC-201/TASK-1: Close the alert of a blocked save in tc_4_5_1 and tc_10_1_2 (#1243)", "phase": "pipeline_wait", "name": "#1243", "seconds": 781.9, "brief": "BRF-010", "task": "PLAN-010/TASK-16", "result": "pass"}
