@@ -1,0 +1,98 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-010/TASK-6
+change_request: "pull request #1207"
+commit: "02e43eb5fca942aa1adfdd288e4fa39147ae6b64"
+round: 1
+date: 2026-12-31
+packet: "c736b9c56922b1914c9c47cbf3a8d99a4b80ad8968277da641c874c875c33940"
+agents:
+  author: "implementation-test@8 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []      # TASK-6 covers no AC
+  test_cases: []               # TASK-6 has no tests and no writes_tests
+  architecture_conformance:
+    - id: "ARCH-010 §3.1 room for the keyboard"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt:226 hands phone.keyboard to App(keyboardHeight = ...), which App.kt:122-134 provides as LocalKeyboardHeight"
+        - "PhoneHarness.kt:96-110 keyboardHeight is 0.dp by default and set by showKeyboard/hideKeyboard"
+        - "PhoneHarnessSmokeTest 'harness smoke test the keyboard, text size, screen reader and way back reach the app'"
+    - id: "ARCH-010 §3.1 hint store"
+      verdict: met
+      evidence:
+        - "PhoneHarness.kt:89 Phone(hints = InMemoryHintStore.allShown()) by default; PhoneHarness.kt:132 withoutHints() gives an empty one"
+        - "RestHarness.kt:345 the Device keeps the Phone, so the store outlives the composition"
+        - "UiHarness.kt:225 hintStore = phone.hints"
+        - "PhoneHarnessAppSmokeTest 'harness smoke test the large phone window and the hints of a device that outlives the app'"
+    - id: "ARCH-010 §8 how tests reach it"
+      verdict: met
+      evidence:
+        - "PhoneHarness.kt:62-68 PhoneScreen 440 x 956 and 360 x 800"
+        - "WorkoutControls.kt:95-115 pressDiscardWorkout, pressDiscardChanges, pressDeleteWorkout and pressRemoveExercise open the menu first when there is one"
+        - "WorkoutControls.kt:57-61 openExerciseIfClosed"
+        - "WorkoutControlsSmokeTest, both tests"
+    - id: "ARCH-010 §3.2 names"
+      verdict: met
+      evidence:
+        - "WorkoutControls.kt:30-41 Back, More, More for <exercise>, Remove sets, Remove exercise, Done, Collapsed, Expanded, Undo match §3.2 exactly"
+        - "WorkoutScreens.kt:251-253, 303-304 and 342-347 find 'Add exercise' and 'Save workout' by text or by name"
+    - id: "TST-010 strategy ui"
+      verdict: met
+      evidence:
+        - "PhoneHarness.kt:165-168 pressPhoneBack goes through the back dispatcher (DirectNavigationEventInput)"
+        - "PhoneHarness.kt:112-120 screen reader = a longer recommended time from LocalAccessibilityManager"
+        - "PhoneHarness.kt:157 text size through LocalDensity fontScale"
+        - "PhoneHarnessAppSmokeTest 'harness smoke test the app at 360 dp with the text at 200 percent passes the accessibility scan'"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/build.gradle.kts:411"
+      text: "The navigationevent dependency is a literal coordinate string ('androidx.navigationevent:navigationevent:1.0.2'). The comment and the hand-over say the version catalog is outside this task's paths. But sdlc/scope.yaml lists gradle/libs.versions.toml under shared_paths, which any task may change when the change request lists it. So the version now lives apart from the catalog and can drift from the Compose version."
+      suggestion: "Add a navigationevent entry to gradle/libs.versions.toml, list it in the change request, and use libs.<alias> here. Or leave it for a later change and correct the comment."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "WorkoutControlsSmokeTest 'harness smoke test the helpers press today's buttons'"
+      text: "The smoke test for today's screen calls pressRemoveExercise, pressDeleteWorkout and pressDiscardWorkout, but not pressDiscardChanges. The DoD item 'each shared helper works with the screen of today' therefore has no evidence for that one helper on today's screen. The UXD-010 menu path is tested in the second smoke test."
+      suggestion: "Edit the saved workout, change a value, call pressDiscardChanges and assert the result."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/build.gradle.kts:577-585 (commit 02e43eb)"
+      text: "The second commit makes Karma use Playwright's Chromium on a Mac without Google Chrome. It is not in the task's description. It only applies when CHROME_BIN is unset and ~/Library/Caches/ms-playwright exists, so the Linux runners are unaffected. It reads the environment and the file system while Gradle configures the build, so builds that reuse a stored configuration can keep an old value. It helps run the checks locally and stays inside COMP-11's build file."
+      suggestion: "None needed. The PR's 'Changed' list could name it."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "PhoneHarness.kt:70-77, 266-278 swipeSet"
+      text: "Compose's touch slop takes part of a swipe before the row moves. The smoke test accepts a 'short' 60 dp swipe that moves anywhere from 30 to 60 dp, and D-6's threshold is 40 dp. If the app's swipe also loses the slop, a SHORT swipe could end below 40 dp and the row would spring back. The US-4 cases will show this. A larger SHORT (around 80 dp) would leave more margin."
+      suggestion: "Confirm with the first US-4 case and adjust SwipeDistance.SHORT inside the harness if needed."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "UiHarness.kt:176-193 WithPhone around every app test"
+      text: "Every existing ui test now runs with the harness's AccessibilityManager and a LocalDensity with fontScale 1, in place of the platform's. When the screen reader is off, the recommended time is the platform's original time. The hand-over reports the whole ui suite green with this, and the pipeline's ui job confirms it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
