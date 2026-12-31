@@ -7,6 +7,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeExercises
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeWorkoutApi
 import io.github.tbgardner.fitness.acceptance.ui.support.FixedClock
+import io.github.tbgardner.fitness.acceptance.ui.support.TopBarTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.addExercise
 import io.github.tbgardner.fitness.acceptance.ui.support.addSet
@@ -16,7 +17,9 @@ import io.github.tbgardner.fitness.acceptance.ui.support.assertMessageShownAs
 import io.github.tbgardner.fitness.acceptance.ui.support.assertOnWorkoutScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.enterSet
 import io.github.tbgardner.fitness.acceptance.ui.support.entryCount
+import io.github.tbgardner.fitness.acceptance.ui.support.hasControl
 import io.github.tbgardner.fitness.acceptance.ui.support.messageCount
+import io.github.tbgardner.fitness.acceptance.ui.support.pressAlertOk
 import io.github.tbgardner.fitness.acceptance.ui.support.saveWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.setValue
 import io.github.tbgardner.fitness.acceptance.ui.support.startLoggedInApp
@@ -73,6 +76,8 @@ class LogWorkoutUiTest {
         assertTrue(messageCount("exercise") > missingExerciseBefore, "(a) a message names the missing exercise")
         assertEquals(0, api.createCalls, "(a) nothing was sent to the API")
         assertOnWorkoutScreen()
+        // an alert that says it is closed first (CP-010/US-3.AC-4)
+        if (hasControl(TopBarTexts.OK)) pressAlertOk()
 
         // When the user saves (b) with one exercise that has no sets
         addExercise(FakeExercises.BENCH_PRESS)
