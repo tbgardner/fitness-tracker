@@ -9,6 +9,7 @@ import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
 import io.github.tbgardner.fitness.acceptance.e2e.support.launchSelectedBrowser
+import io.github.tbgardner.fitness.acceptance.e2e.support.replaceTextByKeyboard
 import io.github.tbgardner.fitness.acceptance.e2e.support.waitForNone
 import java.io.File
 import java.nio.file.Paths
@@ -87,7 +88,8 @@ class WebApp : AutoCloseable {
 
     private fun field(label: String): Locator = page.getByLabel(label).first()
 
-    fun type(label: String, value: String) = field(label).fill(value)
+    /** Types [value] by keyboard, as every other browser test: in WebKit, Playwright's fill() doesn't reach the app's fields (FLC-163). */
+    fun type(label: String, value: String) = field(label).replaceTextByKeyboard(value)
 
     fun press(text: String) {
         page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()

@@ -514,6 +514,10 @@ val installPlaywrightBrowsers by tasks.registering(JavaExec::class) {
             else -> listOf("install", browser)
         }
 }
+// The release matrix names the install and a test task in one command, and Gradle ran them at the same time: WebKit's tests started
+// before the browser and its libraries were there (run 52553316030, FLC-163). An order only: a test task still runs without the install.
+tasks.matching { it.name in setOf("wasmJsBrowserTest", "e2eBrowserTest", "e2eProdTest") }
+    .configureEach { mustRunAfter(installPlaywrightBrowsers) }
 
 // check_cases.py is the gate, not the test task (PLAN-001/TASK-12). CI logs are public (DES-001 D-12, §9): the console shows only
 // the names of failed tests, never their output or failure messages, which could hold a test user's email or a code. The full
@@ -526,6 +530,30 @@ tasks.withType<AbstractTestTask>().configureEach {
         showExceptions = false
         showCauses = false
         showStackTraces = false
+    }
+    addTestListener(TimeLimitListener())
+}
+
+/**
+ * Says in the log when a test failed because it ran out of time (FLC-163), which was not to be seen there before: four pipelines in a
+ * row failed on PLAN-006/TASK-22 and the log only named the tests. It prints the limit's own words and nothing else of the message,
+ * because the log is public: "Timeout of 90000ms exceeded" (Mocha), "Timeout 30000ms exceeded" (Playwright), "Timed out waiting for
+ * 600000 ms" (coroutines), "still not satisfied after 10000 ms" (Compose).
+ */
+class TimeLimitListener : TestListener {
+    override fun beforeSuite(suite: TestDescriptor) = Unit
+
+    override fun afterSuite(suite: TestDescriptor, result: TestResult) = Unit
+
+    override fun beforeTest(testDescriptor: TestDescriptor) = Unit
+
+    override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) {
+        val limit = result.exceptions.firstNotNullOfOrNull { e -> TIME_LIMIT.find(e.message.orEmpty())?.value } ?: return
+        println("${testDescriptor.className} > ${testDescriptor.name}: $limit")
+    }
+
+    private companion object {
+        val TIME_LIMIT = Regex("""Timeout (of )?[0-9]+ ?ms exceeded|Timed out waiting for [0-9]+ ms|still not satisfied after [0-9]+ ms""")
     }
 }
 
