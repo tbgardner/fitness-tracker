@@ -3,9 +3,12 @@
 package io.github.tbgardner.fitness.acceptance.ui.support
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -178,12 +181,16 @@ internal fun AppWindow(
             if (widthDp == null) {
                 AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert, device)
             } else {
-                Box(Modifier.fillMaxSize()) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
                     // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
                     // there, not centred, so that its left part (the rail) can be reached by a click.
-                    val height = heightDp?.let { Modifier.requiredHeight(it.dp) } ?: Modifier
+                    // A window higher than the root (an iPhone's 956 dp in a 768 dp root) is moved up by half of the overflow, at most
+                    // 20 dp: the top bar can then be reached by a click, and the bottom bar of a window a little too high still can.
+                    val cut = minOf(((heightDp?.dp ?: 0.dp) - maxHeight).coerceAtLeast(0.dp) / 2, 20.dp)
+                    val height =
+                        heightDp?.let { Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredHeight(it.dp) } ?: Modifier
                     Box(
-                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(height)
+                        Modifier.offset(y = -cut).wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(height)
                             .testTag(TEST_WINDOW_TAG),
                     ) {
                         AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert, device)
