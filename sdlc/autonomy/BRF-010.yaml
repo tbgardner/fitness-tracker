@@ -127,3 +127,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-15
+- id: D-14
+  at: '2026-12-31T20:44:46Z'
+  kind: flc_done
+  subject: FLC-200
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: WorkoutControlsSmokeTest passes in :acceptance:uiTest
+    without TASK-15''s work; The diff of the test file is the deleted line, the KDoc and the one comment; ktlintCheck and
+    the existing tests pass; sdlc validators pass; On PLAN-010/TASK-15''s branch, with this change merged in, its agent re-runs
+    :acceptance:uiTest and WorkoutControlsSmokeTest passes; Q-TASK-15-1 is closed on PLAN-010/TASK-15''s change request as
+    resolved by FLC-200'
+  link: '#1237 merged (e90218e)'
+  status: to_confirm
