@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +89,7 @@ import io.github.tbgardner.fitness.app.rest.RestSight
 import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
 import io.github.tbgardner.fitness.app.rest.RestTimeChip
 import io.github.tbgardner.fitness.app.rest.RestTimerCard
+import io.github.tbgardner.fitness.app.ui.AppIcon
 import io.github.tbgardner.fitness.app.ui.BackLevel
 import io.github.tbgardner.fitness.app.ui.BottomBar
 import io.github.tbgardner.fitness.app.ui.BottomStrip
@@ -97,12 +99,15 @@ import io.github.tbgardner.fitness.app.ui.ClosesOnBack
 import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.LocalBackOrder
+import io.github.tbgardner.fitness.app.ui.LocalTopBarControls
 import io.github.tbgardner.fitness.app.ui.LocalViewportHeight
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PlusButton
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.TopBarAction
+import io.github.tbgardner.fitness.app.ui.TopBarMenuEntry
 import io.github.tbgardner.fitness.app.ui.switchLabel
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
@@ -363,6 +368,46 @@ internal fun LogWorkoutScreen(
         held = false
     }
 
+    // The phone's top bar holds "Save workout" and the menu; the wide layout keeps its buttons (UXD-010 §3, PLAN-010/TASK-15).
+    val barControls = if (wide) null else LocalTopBarControls.current
+    if (barControls != null) {
+        val saveName = ScreenLabels.SAVE_WORKOUT
+        val discardWorkoutText = ScreenLabels.DISCARD_WORKOUT
+        val discardChangesText = ScreenLabels.DISCARD_CHANGES
+        val deleteText = ScreenLabels.DELETE_WORKOUT
+        SideEffect {
+            barControls.action = TopBarAction(AppIcon.Check, saveName, ::save, enabled = !saving && !locked, main = true)
+            barControls.menuEnabled = !saving && !locked
+            barControls.menu = buildList {
+                if (kept != null) {
+                    add(
+                        TopBarMenuEntry(AppIcon.Close, discardWorkoutText, {
+                            kept.track(draft)
+                            kept.flush()
+                            confirmingDiscard = true
+                        }, removesForGood = true),
+                    )
+                }
+                if (ownChanges && edit != null && !locked) {
+                    add(
+                        TopBarMenuEntry(AppIcon.Undo, discardChangesText, {
+                            edit.trackEdit(existing.id, original!!, draft)
+                            edit.flush()
+                            confirmingDiscardChanges = true
+                        }, removesForGood = true),
+                    )
+                }
+                if (existing != null) add(TopBarMenuEntry(AppIcon.Bin, deleteText, { confirmingDelete = true }, removesForGood = true))
+            }
+        }
+        DisposableEffect(barControls) {
+            onDispose {
+                barControls.action = null
+                barControls.menu = emptyList()
+            }
+        }
+    }
+
     // Going back closes what is open here, in the order of ARCH-010 D-8; each question is left as its "Cancel" leaves it.
     val deleteAsked = confirmingDelete && existing != null
     val discardChangesAsked = confirmingDiscardChanges && edit != null
@@ -500,6 +545,7 @@ internal fun LogWorkoutScreen(
                 KeyboardType.Text,
                 modifier = modifier,
                 enabled = !locked,
+                readable = true,
             )
         }
         if (wide && restKeeper != null && restOffered) {
@@ -549,9 +595,11 @@ internal fun LogWorkoutScreen(
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
             onLeaveSet = { set ->
                 // A set of a new workout is finished once, here (ARCH-006 D-2); a saved workout has no rest timer (CP-006/BR-1).
-                finishSetAndStartRest(entry, set)
+                // Not while a question stands in the place of the screen (discard, delete): the field loses its focus as the screen goes.
+                val questionAsked = confirmingDiscard || confirmingDiscardChanges || confirmingDelete
+                if (!questionAsked) finishSetAndStartRest(entry, set)
                 // Not while the workout is being left by going back: the field loses its focus as the screen goes.
-                if (backOrder?.leaving != true && draft.addNextSet(entry, set)) changed()
+                if (backOrder?.leaving != true && !questionAsked && draft.addNextSet(entry, set)) changed()
                 // A field was left: what was entered is written at once (ARCH-005 D-5).
                 kept?.let {
                     it.track(draft)
@@ -565,7 +613,7 @@ internal fun LogWorkoutScreen(
         )
     }
     val discardWorkout: @Composable () -> Unit = {
-        if (kept != null) {
+        if (kept != null && barControls == null) {
             DiscardButton(ScreenLabels.DISCARD_WORKOUT) {
                 kept.track(draft)
                 kept.flush()
@@ -582,7 +630,7 @@ internal fun LogWorkoutScreen(
         }
     }
     val savedWorkoutButtons: @Composable () -> Unit = {
-        if (ownChanges && edit != null && !locked) {
+        if (ownChanges && edit != null && !locked && barControls == null) {
             DiscardButton(ScreenLabels.DISCARD_CHANGES) {
                 edit.trackEdit(existing!!.id, original!!, draft)
                 edit.flush()
@@ -592,7 +640,7 @@ internal fun LogWorkoutScreen(
         if (existing != null) {
             if (offerDelete) {
                 TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving && !locked) { confirmingDelete = true }
-            } else {
+            } else if (barControls == null) {
                 TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving && !locked) { confirmingDelete = true }
             }
         }
@@ -657,7 +705,8 @@ internal fun LogWorkoutScreen(
     discardWorkout()
     messages()
     // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
-    BottomBar(above = { restBar(Modifier) }, content = saveButton)
+    // On phones "Save workout" is the check mark of the top bar; only the bar of the rest stands at the bottom.
+    if (barControls != null) BottomStrip { restBar(Modifier) } else BottomBar(above = { restBar(Modifier) }, content = saveButton)
     savedWorkoutButtons()
 }
 
@@ -984,6 +1033,7 @@ private fun SetRow(
                 errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
                 drawCaption = false,
                 enabled = enabled,
+                readable = true,
                 leaveOnDone = true,
             )
             LabelledField(
@@ -998,6 +1048,7 @@ private fun SetRow(
                 errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
                 drawCaption = false,
                 enabled = enabled,
+                readable = true,
                 leaveOnDone = true,
             )
             // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.

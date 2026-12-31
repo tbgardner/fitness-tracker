@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
@@ -52,7 +53,22 @@ class TopBarSpec(
     val action: TopBarAction? = null,
     /** The entries of the menu, none for no menu icon. */
     val menu: List<TopBarMenuEntry> = emptyList(),
+    /** False while the menu can't be used (a save runs); its icon is dimmed. */
+    val menuEnabled: Boolean = true,
 )
+
+/**
+ * What a screen under a bar adds to it: the screen knows when it can be saved and what its menu holds, the shell owns the bar
+ * (ARCH-010 §3.1). A screen sets these while it is shown; the shell builds the bar's [TopBarSpec] from them.
+ */
+class TopBarControls {
+    var action by mutableStateOf<TopBarAction?>(null)
+    var menu by mutableStateOf<List<TopBarMenuEntry>>(emptyList())
+    var menuEnabled by mutableStateOf(true)
+}
+
+/** The controls of the bar above the screen; `null` where the screen has no bar of its own (the wide layout). */
+val LocalTopBarControls = compositionLocalOf<TopBarControls?> { null }
 
 /** The one icon at the right of the bar: "Save workout", "Save", or "Create exercise" (which isn't the [main] action). */
 class TopBarAction(val icon: AppIcon, val name: String, val onClick: () -> Unit, val enabled: Boolean = true, val main: Boolean = false)
@@ -130,8 +146,18 @@ object DrawnTopBar : TopBar {
             }
             if (spec.menu.isNotEmpty()) {
                 Box {
-                    IconButton(AppIcon.More, TOP_BAR_MENU_NAME, { menuOpen = true }, tint = AppTheme.workoutScreenTopBarAndroidIcon)
-                    if (menuOpen) BarMenu(spec.menu) { menuOpen = false }
+                    IconButton(
+                        AppIcon.More,
+                        TOP_BAR_MENU_NAME,
+                        { menuOpen = true },
+                        enabled = spec.menuEnabled,
+                        tint = AppTheme.workoutScreenTopBarAndroidIcon,
+                        // Like "Back": opening the menu doesn't leave the field being edited, so that no next set is added.
+                        takesCursor = false,
+                    )
+                    // Back closes an open menu first (ARCH-010 D-8).
+                    ClosesOnBack(BackLevel.Menu, menuOpen) { menuOpen = false }
+                    if (menuOpen && spec.menuEnabled) BarMenu(spec.menu) { menuOpen = false }
                 }
             }
         }
@@ -156,6 +182,8 @@ private fun BarMenu(entries: List<TopBarMenuEntry>, onClose: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = AppTheme.workoutScreenMenuEntryHeight)
+                            // Choosing an entry doesn't take the cursor from the field being edited: leaving it would add a next set.
+                            .focusProperties { canFocus = false }
                             .clickable(enabled = entry.enabled, role = Role.Button) {
                                 onClose()
                                 entry.onClick()

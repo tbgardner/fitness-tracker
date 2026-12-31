@@ -164,7 +164,7 @@ class RestOverOnOtherScreensTest {
         onNode(day).performClick()
         waitFor(hasText("Bench Press", substring = true))
         onAllNodes(hasText("Bench Press", substring = true)).onFirst().performClick()
-        waitFor(hasText("Save workout"))
+        waitFor((hasText("Save workout") or hasContentDescription("Save workout")))
         waitForIdle()
         onAllNodes(hasText("Rest over")).assertCountEquals(0)
     }
