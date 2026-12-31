@@ -447,6 +447,30 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
     /** Scrolls down to the field [label] when it is below the visible part of the screen. */
     fun scrollToField(label: String) = scrollDownTo(*fieldSelectors(label).toTypedArray())
 
+    /** Scrolls the screen down until it can't scroll any further: the end of the content, with nothing left below (TC-1.3.3). */
+    fun scrollToEnd() {
+        device.waitForIdle()
+        repeat(MAX_SCROLLS_TO_END) {
+            val more = retryWhenStaleValue {
+                device.findObject(By.pkg(packageName).scrollable(true))?.scroll(Direction.DOWN, SCROLL_PERCENT) ?: false
+            }
+            device.waitForIdle()
+            if (!more) return
+        }
+        failWithScreen("the screen did not reach its end after $MAX_SCROLLS_TO_END scrolls")
+    }
+
+    private fun <T> retryWhenStaleValue(action: () -> T): T {
+        repeat(STALE_RETRIES - 1) {
+            try {
+                return action()
+            } catch (e: StaleObjectException) {
+                Thread.sleep(STALE_WAIT)
+            }
+        }
+        return action()
+    }
+
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON)
         // The login screen has an Email field too: wait for what only the sign-up screen shows.
@@ -740,6 +764,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         private const val STALE_WAIT = 300L
         private const val KILL_POLL = 200L
         private const val SCROLLS = 6
+        private const val MAX_SCROLLS_TO_END = 30
         private const val SCROLL_PERCENT = 0.3f
 
         /** Where a failing step saves the screen; run-android-e2e.sh pulls it (FLC-016). */
