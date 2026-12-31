@@ -14,7 +14,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -249,8 +248,10 @@ fun ComposeUiTest.startNewWorkout() {
  * addition (the limit message) never opens the picker, or leaves it open; the caller asserts on the result.
  */
 fun ComposeUiTest.addExercise(name: String) {
-    reveal(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction(), "the \"${WorkoutTexts.ADD_EXERCISE}\" button")
-    scrollToAndClick(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction())
+    // A button with words today, an icon with a name after UXD-010 (ARCH-010 §3.2): found by either.
+    val button = (hasText(WorkoutTexts.ADD_EXERCISE) or hasContentDescription(WorkoutTexts.ADD_EXERCISE)) and hasClickAction()
+    reveal(button, "the \"${WorkoutTexts.ADD_EXERCISE}\" button")
+    scrollToAndClick(button)
     if (onAllNodes(labelled(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().isNotEmpty()) {
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextClearance()
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextInput(name)
@@ -299,7 +300,8 @@ fun ComposeUiTest.valueOf(label: String): String =
     onNode(labelled(label)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
 fun ComposeUiTest.saveWorkout() {
-    scrollToAndClick(hasText(WorkoutTexts.SAVE_WORKOUT) and hasClickAction())
+    // The button with words today, the icon "Save workout" of the top bar after UXD-010 (ARCH-010 §3.2).
+    scrollToAndClick((hasText(WorkoutTexts.SAVE_WORKOUT) or hasContentDescription(WorkoutTexts.SAVE_WORKOUT)) and hasClickAction())
 }
 
 /** A text of the screen that is not a button or a field: a message. The number of nodes whose text contains [part]. */
@@ -337,5 +339,10 @@ fun ComposeUiTest.assertFieldShown(label: String, shown: Boolean = true) {
 }
 
 fun ComposeUiTest.assertOnWorkoutScreen() {
-    onNodeWithText(WorkoutTexts.SAVE_WORKOUT).assertExists("the log-workout screen is still shown")
+    assertTrue(
+        onAllNodes(
+            hasText(WorkoutTexts.SAVE_WORKOUT) or hasContentDescription(WorkoutTexts.SAVE_WORKOUT),
+        ).fetchSemanticsNodes().isNotEmpty(),
+        "the log-workout screen is still shown",
+    )
 }

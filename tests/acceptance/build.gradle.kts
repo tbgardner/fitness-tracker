@@ -404,6 +404,11 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.ui)
+                // PLAN-010/TASK-6: the phone's own way back is sent to the back dispatcher the app listens to.
+                implementation(libs.compose.ui.backhandler)
+                // The back dispatcher's own library, the version Compose 1.10.3 resolves (not in the version catalog, which is outside
+                // this task's paths; the next change to the catalog may name it).
+                implementation("androidx.navigationevent:navigationevent:1.0.2")
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.components.resources)
                 implementation(libs.compose.ui.test)
