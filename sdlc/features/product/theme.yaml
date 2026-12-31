@@ -1,5 +1,5 @@
-# The current theme (conventions: Feature): copied from UXD-005 at its consolidation; the source of truth from then on (L-063).
-id: UXD-005-theme
+# The current theme (conventions: Feature): copied from UXD-006 at its consolidation; the source of truth from then on (L-063).
+id: UXD-006-theme
 type: theme
 version: 1
 status: approved
@@ -116,3 +116,77 @@ muscle_picture:
   height: 84
   neutral: '#3A414C'
   secondary_opacity: 0.42
+home_page:
+  content_width: 1080
+  columns_from: 768
+  headline:
+    family: display
+    size_min: 44
+    size_max: 72
+    weight: 700
+    line_height: 1.0
+    case: upper
+  section_title:
+    family: display
+    size: 32
+    weight: 700
+    line_height: 1.05
+    case: upper
+  feature_title:
+    family: display
+    size: 28
+    weight: 700
+    line_height: 1.05
+    case: upper
+  intro:
+    family: body
+    size: 18
+    weight: 400
+    line_height: 1.6
+  text:
+    family: body
+    size: 16
+    weight: 400
+    line_height: 1.6
+  gaps:
+    columns: 32
+    stacked: 48
+    section: 56
+  picture:
+    ratio: 39:70
+    radius: 20
+    border: 1
+rest_timer:
+  row:
+    height: 68
+    fill: surface_raised
+    wide_bar_width: 440
+  time:
+    family: display
+    size: 40
+    weight: 700
+    line_height: 1.0
+  progress:
+    height: 4
+    fill: accent
+    track: border
+  button:
+    size: 48
+    fill: surface
+    gap: 6
+    icon: 24
+    step_label: 16
+  over:
+    fill: accent
+    text: on_accent
+    size: 32
+  flash:
+    fill: surface
+    text: accent
+    count: 4
+    on_ms: 250
+    off_ms: 250
+  rest_time_chip:
+    height: 40
+    radius: 20
+    icon: 18

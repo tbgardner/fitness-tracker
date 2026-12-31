@@ -1,0 +1,26 @@
+# PLAN-006/TASK-38, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-38
+type: human_task_confirm
+task: PLAN-006/TASK-38
+date: '2026-12-31'
+plan_version: 4
+runbook: sdlc/artifacts/rest-timer/runbooks/TASK-38.md
+definition_of_done:
+- item: The Outputs table of runbooks/TASK-38.md is filled in
+  confirmed: true
+- item: 'TC-5.1.1: 10 of 10 rests on each phone alert at most 2 seconds after the
+    end'
+  confirmed: true
+- item: Logging one exercise with 3 sets takes at most 45 s, the rests left out
+  confirmed: true
+- item: TC-8.1.2 is green in the e2e-prod part of the production run
+  confirmed: true
+- item: The daily AWS costs since the first deployment to dev show no new service
+    and no rise that would take the product over $10 a month
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-31T11:56:26Z'

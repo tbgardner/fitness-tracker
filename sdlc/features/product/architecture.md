@@ -153,7 +153,7 @@ Everything below exists before any code does; the names are fixed here and used 
 | 1 | Apple Developer (Certificates, Identifiers & Profiles) | A **Services ID** with identifier `app.fiare.signin` and description "Fiare sign in" (dev and prod share it, [D-6](../../artifacts/social-sign-in/ARCH-004.md#d-6)); the description of the App ID `io.github.tbgardner.fitness` is `Fiare`: users see it as the app's name when they sign in with Apple (checked on 2026-12-25), and the icon comes from the published App Store app; with "Sign in with Apple" on, primary App ID `io.github.tbgardner.fitness`, domains `auth.dev.fiare.app` and `auth.fiare.app`, return URLs `https://auth.dev.fiare.app/oauth2/idpresponse` and `https://auth.fiare.app/oauth2/idpresponse`, and no `amazoncognito.com` address | Services ID `app.fiare.signin` |
 | 2 | Apple Developer (Keys) | A key named `Fiare Cognito` with "Sign in with Apple" on and the App ID above; its `.p8` file, Key ID and the Team ID | secret `fiare/identity/apple` (step 5) |
 | 3 | Apple Developer (Services, Sign in with Apple for Email Communication) | `fiare.app` registered, with `no-reply@fiare.app` as an email source, status verified (the records `fiare.app` already has from ARCH-003 [D-7](../../artifacts/social-sign-in/ARCH-004.md#d-7) are what Apple checks; if it asks for more, add them in Route 53) | none; nothing in code depends on it |
-| 4 | Google Cloud | A project named `Fiare`; an OAuth consent screen: external, app name `Fiare`, user support email = the Google account that manages the project (Google accepts only that account or a Google Group it manages), developer contact `contact@fiare.app`, home page `https://fiare.app`, privacy policy `https://fiare.app/privacy`, authorised domain `fiare.app` and no other, scopes `openid` and `email`, **published to production**; an OAuth client of type Web application named `fiare-cognito` with authorised redirect URIs `https://auth.dev.fiare.app/oauth2/idpresponse` and `https://auth.fiare.app/oauth2/idpresponse`, and no `amazoncognito.com` address (it would block the brand verification of §10.2) | secret `fiare/identity/google` (step 5) |
+| 4 | Google Cloud | A project named `Fiare`; an OAuth consent screen: external, app name `Fiare`, user support email = the Google account that manages the project (Google accepts only that account or a Google Group it manages), developer contact `contact@fiare.app`, home page `https://fiare.app/about` ([CP-007/US-6.AC-3](../../artifacts/public-home-page/CP-007.md#us-6-ac-3)), privacy policy `https://fiare.app/privacy`, authorised domain `fiare.app` and no other, scopes `openid` and `email`, **published to production**; an OAuth client of type Web application named `fiare-cognito` with authorised redirect URIs `https://auth.dev.fiare.app/oauth2/idpresponse` and `https://auth.fiare.app/oauth2/idpresponse`, and no `amazoncognito.com` address (it would block the brand verification of §10.2) | secret `fiare/identity/google` (step 5) |
 | 5 | AWS Secrets Manager, eu-central-1, the product's account | `fiare/identity/google` = `{"clientId":"…","clientSecret":"…"}` and `fiare/identity/apple` = `{"servicesId":"app.fiare.signin","teamId":"…","keyId":"…","privateKey":"<the .p8 text>"}` | the two secret names of [D-9](../../artifacts/social-sign-in/ARCH-004.md#d-9) |
 | 6 | AWS | Nothing to create: the code makes the certificates, the domains and their DNS records. The sign-in addresses are not in use by another pool (`aws cognito-idp describe-user-pool-domain --domain auth.fiare.app` and `--domain auth.dev.fiare.app` answer an empty description) | the two addresses of [D-2](../../artifacts/social-sign-in/ARCH-004.md#d-2) |
 | 7 | GitHub (repository) | Nothing new: no new secret or variable. The deploy workflows read the stack outputs `AuthDomain` and `TestProviderUrl` as they read `ApiUrl` | none |
@@ -227,4 +227,115 @@ The backend works with the apps of before and after, except as §13 says. No set
 | Service | Used by | Billed unit, free allowance | Estimate per run / month | Guard |
 |---|---|---|---|---|
 | Cognito (dev), password users | Integration and end-to-end runs, with the fixed accounts that exist | Monthly active user, 10,000 free on Lite | $0 | No case needs a new sign-up. The case that deletes an account proves the device's part with a faked API at ui level |
+| Lambda, API Gateway, DynamoDB (dev) | The same runs | Requests, mostly inside the free allowance | < $0.01 | None needed |
+
+<!-- from: ARCH-007#d-1 -->
+### <a id="d-1"></a>D-1: The app in a folder of the same address
+- **Decision:** One bucket and one CloudFront distribution as today. The web app's build goes to the folder `app/`; the pages of `web/` stay at the top. All of it is still one upload (`BucketDeployment`), assembled by the CDK, so a deployment replaces the site as a whole and removes the app's old files from the top. The distribution's default file becomes `about.html`. The CloudFront function gets two rules: `/app` answers 301 to `/app/`, and `/app/` serves `app/index.html`.
+- **Alternatives:** Serving the app at `/app` without the redirect: the page's files and Compose's resources are addressed relative to the page's path (`getResourceUrl` in Compose 1.10.3 joins them with the path as it is), so they would be looked for at the top. Another host, `app.fiare.app`: the home page could not see the login, and it needs a certificate, a DNS name and another allowed origin. A second distribution: more to run for nothing gained.
+- **Consequences:** The address bar shows `fiare.app/app/`, which [CP-007/US-3.AC-4](../../artifacts/public-home-page/CP-007.md#us-3-ac-4) allows. The build itself doesn't know its folder, so local runs and ui tests stay as they are. An address inside the app other than `/app/` is still not found.
+
+<!-- from: ARCH-007#d-7 -->
+### <a id="d-7"></a>D-7: The app's address as a setting of its own, before the move
+- **Decision:** The first task adds the app's address (§3.1) with the value of today, the root, and changes every browser test that opens the app to use it. A later task gives it the value `/app/` together with the move. Tests of the privacy notice and of `/about` keep `WebAppUrl`. The local stand-in serves the same addresses as CloudFront: the home page at the top and the app in `/app/`.
+- **Alternatives:** Changing the meaning of `WebAppUrl`: it also builds the privacy link and the API's allowed origin, which must not get a path.
+- **Consequences:** BRF-006's tests keep working on the shared dev before and after the move, as long as they use the setting.
+
+<!-- from: ARCH-007#d-8 -->
+### <a id="d-8"></a>D-8: Security headers for everything at the web address
+- **Decision:** CloudFront sends one set of headers with every file: a content security policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Strict-Transport-Security`. The policy allows scripts only from the own address, WebAssembly, and the two inline scripts of the home page and the start page by their hashes, which the CDK computes from the files. Connections go only to the own address, the API, Cognito in eu-central-1 and the sign-in address; pictures and fonts only from the own address or from memory; no frames, no plugins, no forms to other places. Inline styles stay allowed, because the pages and Compose use them.
+- **Alternatives:** No policy, as today: acceptable for a login that ends with the tab, less so for one of 30 days. A policy per path: two behaviours to keep in step.
+- **Consequences:** A script smuggled in can't run or send anything out. A policy that is too strict would stop the app, so it goes to dev in a task of its own and the browser tests run against it there before prod.
+
+<!-- from: ARCH-007 §7 "[CP-007/BR-1](CP-007.md#br-1)" -->
+| Rule | Implemented in | Enforced at |
+|---|---|---|
+| [CP-007/BR-1](../../artifacts/public-home-page/CP-007.md#br-1) | [COMP-8](../../artifacts/public-home-page/ARCH-007.md#comp-8) | The home page's script ([D-2](../../artifacts/public-home-page/ARCH-007.md#d-2)) |
+
+<!-- from: ARCH-007 §8 -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-007/NFR-1](../../artifacts/public-home-page/CP-007.md#nfr-1) | One HTML file, one font and three WebP pictures ([D-2](../../artifacts/public-home-page/ARCH-007.md#d-2)) | Browser test that adds up the downloads and looks for files under `/app/` |
+| [CP-007/NFR-2](../../artifacts/public-home-page/CP-007.md#nfr-2) | Colours and type of the theme file; headings, text alternatives, visible focus | Accessibility scan of the page in the browser tests; the theme check; a screen-reader pass before release |
+| [CP-007/NFR-3](../../artifacts/public-home-page/CP-007.md#nfr-3) | No cookie, no other host; the policy of [D-8](../../artifacts/public-home-page/ARCH-007.md#d-8) forbids one | Browser test that records cookies and requests |
+| [CP-007/NFR-4](../../artifacts/public-home-page/CP-007.md#nfr-4) | The token is sent only to Cognito, in the body of an HTTPS request; log-out revokes it; no log line holds it (as ARCH-001) | Browser tests of the page addresses and of a log-out followed by a refresh with the old token; log review; two review agents |
+| [CP-007/NFR-5](../../artifacts/public-home-page/CP-007.md#nfr-5) | Only features that all four browsers have had for years (`localStorage`, storage event, WebP); the redirect of [D-1](../../artifacts/public-home-page/ARCH-007.md#d-1) | The browser matrix in Chromium, Firefox, WebKit and Edge; Safari and the previous versions by hand at release |
+| [CP-007/NFR-6](../../artifacts/public-home-page/CP-007.md#nfr-6) | No new service (§11.1); tests use the fixed accounts (§11.2) | §11; the monthly cost review |
+| [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7) (accessibility) and [CP-001/NFR-8](../../archive/fitness-tracker/CP-001.md#nfr-8) (no secrets in logs), which CP-007 cites and `check_architecture.py` reads as `CP-007/NFR-7` and `CP-007/NFR-8` | As [CP-007/NFR-2](../../artifacts/public-home-page/CP-007.md#nfr-2) and [CP-007/NFR-4](../../artifacts/public-home-page/CP-007.md#nfr-4) | As there |
+
+<!-- from: ARCH-007 §10 -->
+| Environment | Purpose | Deploys |
+|---|---|---|
+| dev | Integration and browser tests, shared with BRF-006 | The existing run: the stack first, then the web build |
+| prod | Users | The same run after the tech lead's approval, started by the PM |
+
+Order of the work: (1) the app's address as a setting ([D-7](../../artifacts/public-home-page/ARCH-007.md#d-7)); (2) the remembered login, the tabs and the notice step, which work at the root too; (3) the security headers; (4) the home page's content and the privacy notice; (5) the move with the return address, last.
+
+**During the move** the stack is updated some minutes before the web files are uploaded. In between, `/app/` is not found and the root shows the earlier `/about` page. This happens once on dev and once on prod. No setup by a human, no secret, no console step at Google or Apple. After prod, the PM looks at Google's branding page once ([CP-007/US-6.AC-3](../../artifacts/public-home-page/CP-007.md#us-6-ac-3)).
+
+BRF-006 also needs a new privacy notice version: whichever Brief reaches production second adds its text to the first one's, with a new date.
+
+<!-- from: ARCH-007 §11 -->
+### 11.1 Running cost
+| Service | Assumption | Estimate / month |
+|---|---|---|
+| CloudFront, S3 | 1,000 visits to the home page × 1 MB, inside the free 1 TB; the function runs on every request already; response headers are free | $0 |
+| Cognito | A remembered login refreshes tokens; billed per active user, not per refresh | $0 |
+| **Added** | | **$0**; the product stays at the ≈ $6.70–7.65 of ARCH-004 §11 and ARCH-005 §11, within $10 |
+
+### 11.2 Paid services in development and tests
+| Service | Used by | Billed unit, free allowance | Estimate per run / month | Guard |
+|---|---|---|---|---|
+| Cognito (dev) | Browser tests of the remembered login and of the provider sign-in | Monthly active user, 10,000 free on Lite | $0 | The fixed accounts and the stand-in's fixed Apple and Google accounts; no new sign-up. Day 30 and the deleted account are proven with a set clock and a faked Cognito |
+| CloudFront (dev) | The same runs | Requests and data, inside the free allowance | $0 | None needed |
+
+<!-- from: ARCH-006#d-8 -->
+### <a id="d-8"></a>D-8: From this build on, the apps skip properties they don't know
+- **Decision:** The API client reads answers with "ignore unknown properties". The shared `ApiJson` and the contract tests stay strict. The backend's request readers keep their current tolerance of unknown properties (DES-001).
+- **Alternatives:** Keep refusing (every new optional property breaks the installed apps, which after the store launch can't all be updated at once); an API version per app version (two contracts to keep for one reader).
+- **Consequences:** Builds from before this change can't open a workout with set times (§13). Later additions don't have this problem.
+
+<!-- from: ARCH-006 §8 "[CP-006/NFR-3](CP-006.md#nfr-3)" -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-006/NFR-3](../../artifacts/rest-timer/CP-006.md#nfr-3) | Words next to every colour, names for the icon buttons (§3.2), 2 flashes a second, sizes of UXD-006-theme.yaml. This also keeps [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7), which `check_architecture.py` reads as `CP-006/NFR-7` | The accessibility scan in every ui run; a ui test that counts the flash's changes on a set clock; a screen-reader pass before release |
+
+<!-- from: ARCH-006 §8 "[CP-006/NFR-6](CP-006.md#nfr-6)" -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-006/NFR-6](../../artifacts/rest-timer/CP-006.md#nfr-6) | No new AWS resource, no message from a server (§11). This also keeps [CP-001/NFR-4](../../archive/fitness-tracker/CP-001.md#nfr-4) | §11 and the monthly cost review; a ui test that counts requests from the start of a rest to its alert: 0 for the alert |
+
+<!-- from: ARCH-006 §9 -->
+- **Who can see what:** the three operations take the user from the token only; an exercise id that is neither in the catalogue nor the caller's own answers 404, so nobody learns another user's ids.
+- **On the device:** the timer store holds rest settings, an exercise's name and moments; no email and no token. "Log out" and account deletion clear it, cancel the alert and remove a shown one; what is left is the flag that Android was asked.
+- **On the lock screen:** the alert shows the exercise's name, as [CP-006/US-5.AC-1](../../artifacts/rest-timer/CP-006.md#us-5-ac-1) asks. The phone's own setting for sensitive notifications can hide it.
+- **Android's receiver** is not open to other apps. The tap's intent carries no data, only "open the workout"; it goes past the provider sign-in's callback check, which accepts its own address only.
+- **Logs:** neither side logs set times or rest settings (CON/P-6).
+
+<!-- from: ARCH-006 §10 -->
+| Environment | Purpose | Deploys |
+|---|---|---|
+| dev | Integration and end-to-end tests, shared with BRF-007 | The API function first, then the web app, in the existing deploy run |
+| prod | Users | The same run after the tech lead's approval, started by the PM |
+
+Order of the work: (1) the contract copies, the catalogue, the backend's operations and `finishedAt`; (2) the shared rules and the timer store; (3) the keeper and the screens, with an alert that does nothing; (4) the alerts of Android and iOS; (5) the privacy notice. No secret and no console step. New builds for Android and iOS are needed for the phones.
+
+**Together with BRF-007:**
+- Both change the privacy notice and its version: whichever reaches production second keeps the other's text and takes a later date.
+- Both change `App.kt`; this Brief adds the rest keeper next to the workout keeper only.
+- New browser tests open the web app at the address in `DevStack`: once PLAN-007/TASK-1 is there, at `DevStack.APP_URL`. Whichever Brief lands second changes its own tests (PLAN-007/Q-1).
+
+<!-- from: ARCH-006 §11 -->
+### 11.1 Running cost
+| Service | Assumption | Estimate / month |
+|---|---|---|
+| Lambda, API Gateway | 100 users × 13 workouts × 3 reads of the settings, and 5 changes per user: about 4,400 requests | < $0.01 |
+| DynamoDB | The same, one read each; a transaction per change; about 40 bytes more per set | < $0.01 |
+| Notifications | Made by the phone itself | $0 |
+| **Added** | | **< $0.02**; the product stays at the ≈ $6.70–7.65 of ARCH-004 §11 and ARCH-005 §11, within $10 |
+
+### 11.2 Paid services in development and tests
+| Service | Used by | Billed unit, free allowance | Estimate per run / month | Guard |
+|---|---|---|---|---|
+| Cognito (dev), password users | Integration and end-to-end runs, with the fixed accounts that exist | Monthly active user, 10,000 free on Lite | $0 | No case needs a new sign-up. The deletion of rest items is proven against the local database and in the existing weekly deletion run |
 | Lambda, API Gateway, DynamoDB (dev) | The same runs | Requests, mostly inside the free allowance | < $0.01 | None needed |
