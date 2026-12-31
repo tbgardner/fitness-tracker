@@ -234,7 +234,7 @@ jobs:
       # case; here every test that ran must pass.
       - name: The e2e tests that ran passed
         if: ${{ !cancelled() }}
-        run: python3 .github/scripts/ran-cases-pass.py tests/acceptance/build/test-results --may-skip tst_004_tc_5_5_1 tst_004_tc_6_4_1
+        run: python3 .github/scripts/ran-cases-pass.py tests/acceptance/build/test-results --new-user-cases-may-skip
 
   e2e-android:
     name: e2e on the Android emulator, API ${{ matrix.api-level }}, against dev

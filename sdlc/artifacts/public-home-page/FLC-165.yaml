@@ -54,7 +54,7 @@ task:
     Setup: Firefox runs with a window on a virtual screen in the matrix, in the e2e and e2e-prod levels (property acceptance.headed).
 
     Gate: the matrix's e2e legs pass when every test that ran passed and at least one ran, as the nightly iOS run does. Only
-    tst_004_tc_5_5_1 and tst_004_tc_6_4_1 may be skipped, in the browsers. The case gate of the pipeline and of the deployment is unchanged.
+    TST-004/TC-5.5.1 and TC-6.4.1 may be skipped, in the browsers (dev-destructive.yml runs them). The case gate of the pipeline and of the deployment is unchanged.
   definition_of_done:
     - "The pull request's pipeline passes"
     - "After the merge: a run of release-matrix.yml, started by the tech lead, shows which of the causes are gone"
