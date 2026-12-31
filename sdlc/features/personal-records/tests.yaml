@@ -1,16 +1,11 @@
-# Built by sdlc/tools/build_feature.py from the Test designs of CP-001: do not edit the cases.
+# The current test cases of this feature (conventions: Feature). Each was copied from its Test design when its
+# Change proposal was consolidated (build_feature.py --consolidating); from then on this file is their source
+# of truth, changed only by a consolidation or a fast-lane change (L-063).
 feature: personal-records
 change_proposals:
 - CP-001
+- CP-005
 cases:
-- id: TST-001/TC-9.1.1
-  verifies:
-  - CP-001/US-9.AC-1
-  kind: positive
-  level: integration
-  given: a user who logged Back Squat but never Deadlift
-  when: they open the PR dashboard
-  then: Back Squat is listed with weight, reps, set score and workout date of its PR; Deadlift is not listed
 - id: TST-001/TC-9.2.1
   verifies:
   - CP-001/US-9.AC-2
@@ -27,22 +22,6 @@ cases:
   given: squat 120 kg × 5 (600) on 1 March and 110 kg × 5 (550) on 8 March
   when: the PR dashboard is shown
   then: the squat PR is the 1 March set, 120 kg × 5
-- id: TST-001/TC-9.3.1
-  verifies:
-  - CP-001/US-9.AC-3
-  kind: boundary
-  level: unit
-  given: squat 100 kg × 5 (500) on 1 March and 125 kg × 4 (500) on 3 March
-  when: the PR is calculated
-  then: the PR is the 1 March set
-- id: TST-001/TC-9.3.2
-  verifies:
-  - CP-001/US-9.AC-3
-  kind: boundary
-  level: unit
-  given: one workout with squat set 2 and set 3 both 100 kg × 5, the highest score
-  when: the PR is calculated
-  then: the PR is set 2
 - id: TST-001/TC-9.4.1
   verifies:
   - CP-001/US-9.AC-4
@@ -67,3 +46,54 @@ cases:
   given: PRs for Overhead Press, Back Squat and Leg Press
   when: the dashboard opens, then the legs filter is selected
   then: first Back Squat, Leg Press, Overhead Press in that order; then only Back Squat and Leg Press
+- id: TST-005/TC-4.7.1
+  verifies:
+  - CP-005/US-4.AC-7
+  kind: positive
+  level: integration
+  given: A user whose only Pull-Up sets are 8 reps and 12 reps, both with added weight 0.
+  when: They open the PR dashboard.
+  then: The Pull-Up PR is the set of 12 reps.
+- id: TST-005/TC-4.8.1
+  verifies:
+  - CP-005/US-4.AC-8
+  kind: positive
+  level: integration
+  given: A user whose only Pull-Up sets are 12 reps with added weight 0 and 5 reps with added weight 10.
+  when: They open the PR dashboard.
+  then: The Pull-Up PR is 5 reps with 10 kg (score 50).
+- id: TST-005/TC-4.9.1
+  verifies:
+  - CP-005/US-4.AC-9
+  kind: boundary
+  level: unit
+  given: A user whose sets of an exercise are those shown, all with the same highest score.
+  when: The PR is determined.
+  then: The PR is the set shown.
+  examples:
+  - input: Back Squat 5 × 100 on 2026-12-01 and 10 × 50 on 2026-12-08
+    expected: 5 × 100 of 2026-12-01
+  - input: Back Squat 10 × 50 as set 1 and 5 × 100 as set 2 of one workout
+    expected: 10 × 50, set 1
+  - input: Pull-Up 8 reps on 2026-12-01 and 12 reps on 2026-12-08, added weight 0
+    expected: 12 reps of 2026-12-08
+  - input: Pull-Up 12 reps on 2026-12-01 and 12 reps on 2026-12-08, added weight 0
+    expected: 12 reps of 2026-12-01
+- id: TST-005/TC-4.10.1
+  verifies:
+  - CP-005/US-4.AC-10
+  kind: positive
+  level: ui
+  given: A user whose best Back Squat set is 5 × 105, of 2026-12-22, and whose only Pull-Up set is 12 reps with added weight
+    0, of 2026-12-11.
+  when: They open the PR dashboard.
+  then: Back Squat shows 105 kg, 5 reps, the score 525 and 22 December 2026. Pull-Up shows "12 reps" and 11 December 2026,
+    without a weight and a score.
+- id: TST-005/TC-5.7.1
+  verifies:
+  - CP-005/US-5.AC-7
+  kind: positive
+  level: integration
+  given: A user whose only Lat Pulldown sets are 5 × 60 and its drop 10 × 40.
+  when: They open the PR dashboard.
+  then: The PR is 10 × 40 (score 400).
