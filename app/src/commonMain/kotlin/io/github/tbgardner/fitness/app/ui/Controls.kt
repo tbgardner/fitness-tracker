@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -372,6 +373,9 @@ fun LabelledField(
     errorMessage: String? = null,
     drawCaption: Boolean = true,
     enabled: Boolean = true,
+    // A field that can't be changed stays a field in the accessibility tree, with its text, that refuses every change: the workout
+    // whose changes are being saved can be read (ARCH-005 Q-1, TST-010 TC-3.1.3).
+    readable: Boolean = false,
     // Closing the keyboard, with its "Done" key or in another way, takes the cursor out of the field, which leaves it (ARCH-006 D-2).
     leaveOnDone: Boolean = false,
 ) {
@@ -383,6 +387,7 @@ fun LabelledField(
         onValueChange = onValueChange,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .then(if (!enabled && readable) Modifier.semantics { setText { false } } else Modifier)
             .onFocusChanged { hasCursor = it.isFocused }
             // Without a drawn caption (a set's fields, under column headings) the label is the field's accessibility name.
             .then(if (drawCaption) Modifier.fieldName(label) else Modifier.semantics { contentDescription = label })

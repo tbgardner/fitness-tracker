@@ -165,7 +165,7 @@ class PlaceKeepingTest {
     }
 
     private fun ComposeUiTest.press(text: String) {
-        val node = onNode(hasText(text) and hasClickAction())
+        val node = onNode((hasText(text) or hasContentDescription(text)) and hasClickAction())
         var parent = node.fetchSemanticsNode().parent
         var scrolls = false
         while (parent != null) {

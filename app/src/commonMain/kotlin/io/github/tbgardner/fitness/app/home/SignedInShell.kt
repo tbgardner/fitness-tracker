@@ -37,11 +37,13 @@ import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.rest.RestOverBar
 import io.github.tbgardner.fitness.app.ui.BackOrder
 import io.github.tbgardner.fitness.app.ui.LocalBackOrder
+import io.github.tbgardner.fitness.app.ui.LocalTopBarControls
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.ScreenWithTopBar
 import io.github.tbgardner.fitness.app.ui.SlideIn
 import io.github.tbgardner.fitness.app.ui.StartButton
+import io.github.tbgardner.fitness.app.ui.TopBarControls
 import io.github.tbgardner.fitness.app.ui.TopBarSpec
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.workouts.LogOutConfirmation
@@ -172,6 +174,8 @@ internal fun SignedInShell(
         val workoutShown = loggingWorkout || openedWorkout != null
         // A new one for each workout that is opened.
         val backOrder = remember(workoutShown) { BackOrder() }
+        // What the workout screen puts in its bar: "Save workout" and the menu (PLAN-010/TASK-15).
+        val barControls = remember(workoutShown) { TopBarControls() }
         // The workout is left, nothing else: what it holds is written when the screen goes (the same as choosing "Calendar").
         val leaveWorkout = {
             shown = cameFrom
@@ -315,12 +319,16 @@ internal fun SignedInShell(
                     if (phoneWorkout) {
                         // The bar stays off while an exercise screen is shown over the workout: it has its own (PLAN-010/TASK-17).
                         val title = if (loggingWorkout) ScreenLabels.LOG_WORKOUT else ScreenLabels.EDIT_WORKOUT
-                        CompositionLocalProvider(LocalBackOrder provides backOrder) {
+                        CompositionLocalProvider(LocalBackOrder provides backOrder, LocalTopBarControls provides barControls) {
                             SlideIn {
                                 ScreenWithTopBar(
-                                    TopBarSpec(title, onBack = {
-                                        backOrder.goBack(leaveWorkout)
-                                    }),
+                                    TopBarSpec(
+                                        title,
+                                        onBack = { backOrder.goBack(leaveWorkout) },
+                                        action = barControls.action,
+                                        menu = barControls.menu,
+                                        menuEnabled = barControls.menuEnabled,
+                                    ),
                                     shown = !coversNavigation,
                                 ) {
                                     frame()

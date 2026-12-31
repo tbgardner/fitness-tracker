@@ -92,6 +92,16 @@ enum class AppIcon(internal val image: ImageVector) {
             lineTo(14f, 16f)
         },
     ),
+    Undo(
+        stroked("Undo") {
+            moveTo(9f, 6f)
+            lineTo(4f, 11f)
+            lineTo(9f, 16f)
+            moveTo(4f, 11f)
+            lineTo(14f, 11f)
+            curveTo(17.5f, 11f, 20f, 13.5f, 20f, 17f)
+        },
+    ),
     Link(
         stroked("Link") {
             moveTo(10f, 14f)

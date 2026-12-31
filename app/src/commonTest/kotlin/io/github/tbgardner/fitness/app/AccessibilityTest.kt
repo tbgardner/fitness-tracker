@@ -164,7 +164,7 @@ class AccessibilityTest {
         waitForNode(hasText("5 × 100"))
         onNode(descriptionIs("Workout 18:30"), useUnmergedTree = true).performClick()
         waitForIdle()
-        waitForNode(hasText("Save workout") and hasClickAction())
+        waitForNode((hasText("Save workout") or hasContentDescription("Save workout")) and hasClickAction())
         scan("opened workout")
         press("Remove Bench Press")
         scan("opened workout without exercises")
@@ -282,7 +282,7 @@ class AccessibilityTest {
     }
 
     private fun ComposeUiTest.press(text: String) {
-        onNode(hasText(text) and hasClickAction()).performClick()
+        onNode((hasText(text) or hasContentDescription(text)) and hasClickAction()).performClick()
         waitForIdle()
     }
 

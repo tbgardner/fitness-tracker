@@ -196,7 +196,7 @@ class LogWorkoutFlowTest {
         press("Open workout")
         waitForNode(hasText(getString(message)))
         onNode(hasSetTextAction() and (hasText("Bench Press set 1 reps") or hasContentDescription("Bench Press set 1 reps"))).assertExists()
-        onNode(hasText("Save workout") and hasClickAction()).assertExists()
+        onNode((hasText("Save workout") or hasContentDescription("Save workout")) and hasClickAction()).assertExists()
     }
 
     private suspend fun ComposeUiTest.openWithExercise(api: WorkoutApi, onCalendar: suspend ComposeUiTest.() -> Unit = {}) {
@@ -235,7 +235,7 @@ class LogWorkoutFlowTest {
     }
 
     private fun ComposeUiTest.press(text: String) {
-        val node = onNode(hasText(text) and hasClickAction())
+        val node = onNode((hasText(text) or hasContentDescription(text)) and hasClickAction())
         // "Save workout" is in the bottom bar, outside the scrolling area: nothing to scroll there.
         var parent = node.fetchSemanticsNode().parent
         var scrolls = false
