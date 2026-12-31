@@ -110,3 +110,31 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1235
   status: to_confirm
   risk: sensitive code
+- id: D-13
+  at: '2026-12-31T20:32:08Z'
+  kind: gate_approval
+  subject: FLC-200 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer (the change edits an existing acceptance-test
+    file). I checked the record against the Fast lane rules and its change (git diff origin/epic/BRF-010...HEAD). Type maintenance
+    fits: no behaviour, artifact or case changes, every eligibility item holds, size S, review two_ai. The diff touches only
+    WorkoutControlsSmokeTest.kt, inside acceptance_tests and acceptance_support. It deletes one assertion, adds none, and
+    rewords the KDoc and one comment, exactly as the record says. The test has no case, so no approved case can lose coverage.
+    The deleted line asserted the old screen state ("no menu"), which CP-010/US-3.AC-3 and ARCH-010 §3.2 replace. TC-3.3.1
+    checks what the menu offers. The test''s other steps, data and assertions are unchanged. I ran it myself: :acceptance:uiTest
+    and :acceptance:ktlintCheck pass, and WorkoutControlsSmokeTest gives 2/2, report 2026-12-31T20:29Z. No security, cost,
+    account, secret or stored-data concern. Approved.'
+  link: sdlc/reviews/gates/FLC-200-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-15
+- id: D-14
+  at: '2026-12-31T20:44:46Z'
+  kind: flc_done
+  subject: FLC-200
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: WorkoutControlsSmokeTest passes in :acceptance:uiTest
+    without TASK-15''s work; The diff of the test file is the deleted line, the KDoc and the one comment; ktlintCheck and
+    the existing tests pass; sdlc validators pass; On PLAN-010/TASK-15''s branch, with this change merged in, its agent re-runs
+    :acceptance:uiTest and WorkoutControlsSmokeTest passes; Q-TASK-15-1 is closed on PLAN-010/TASK-15''s change request as
+    resolved by FLC-200'
+  link: '#1237 merged (e90218e)'
+  status: to_confirm
