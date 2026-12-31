@@ -1,0 +1,115 @@
+id: REV-TASK-9-r2
+type: review
+task: PLAN-010/TASK-9
+change_request: "pull request #1225"
+commit: "a614371f466df68a978502484fd6a72e820adf88"
+round: 2
+date: 2026-12-31
+packet: "794d904c9aa733e9cbb4c2d661ea7e1dcd74cf51a908a1541d889535030ee3bb"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / model not stated in the hand-over)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:112, :123, :136, :148, :161: one test for each of the 5 screens in the examples. assertNoNavigationBar (RoomForSetsUiTest.kt:103-108) checks navigationBarShown() with the keyboard closed and open."
+        - "The saved workout is dated 2026-12-24T08:00+02:00, and the clock and the app's zone are fixed, so the test doesn't depend on the day or zone of the run."
+        - "Judged by reading. The pipeline job ':acceptance:uiTest' runs it."
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:175 `tst_010_tc_1_1_2 going back from a new workout opened from Calendar shows Calendar with the navigation bar`: startNewWorkout, then pressBackIcon (WorkoutControls.kt:118, the §3.2 name 'Back'), then assertCalendarShown() and assertBarAtBottom()."
+        - "assertCalendarShown (SaveInBackgroundScreens.kt:87) asks for clickable day cells, found by CalendarTexts.CELL_PREFIX (CalendarScreens.kt:81). Only the Calendar screen has those, and the navigation bar's 'Calendar' entry doesn't match. This resolves F-1."
+    - id: TC-1.1.3
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:190: the window is 1280 wide, startNewWorkout, then assertBarAtLeft."
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:218: 440 × 956, 8 sets, set 4 tapped, keyboard open, no rest started. It counts the rows that lie fully between the bottom of the top bar and the top of the keyboard bar (RoomForSetsScreens.kt:119-123), and asserts that the count is at least 7."
+        - "The test now takes the best count over the 3 fixed scroll positions and over each composed set brought into view (RoomForSetsUiTest.kt:231-236). Every count is a real measurement of the drawn screen, so taking the best one can't produce a false pass."
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:283 (top, reps of set 1), :289 (end, weight of set 8), :295 (middle, weight of set 5). keyboardLeavesRoomForField (RoomForSetsUiTest.kt:249-280) asserts the 3 parts of the case's then: the field lies between the bars, the top bar's box is unchanged, and the keyboard bar ends within 1 dp of the keyboard's top."
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:304: at 360 dp, 10 reps and 102.5 kg, with the previous performance '10 × 102.5' from the earlier workout of 24 December."
+        - "The previous performance is now checked with assertTextDrawnInFull and no line limit (RoomForSetsUiTest.kt:319). This matches 'drawn in full', and resolves F-2."
+        - "inkOf (RoomForSetsScreens.kt:224) counts a pixel as ink only when each channel is above 0.78. The accent cursor #C8F03C has a blue channel of 0.24, so it is not ink. The text colour #F2F4F5 passes. This resolves F-3."
+        - "The test asserts the case's then and nothing more: assertColumnsFullyVisible covers 'nothing can be scrolled sideways', the ink stays inside the field, and its centre is within 3 dp of the middle of the field's height."
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:343: '24 December' is drawn in full on at most 1 line, and the gap to set 1 is less than one line of the date. That reading of 'no empty line' is SA-7 and is listed in the hand-over."
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:368: at 360 dp with no earlier workout. The text is drawn in full with no line limit, inside the window's width."
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt:403, :407, :411 at 440, 412 and 360 dp. The margins are measured from the window's pixels at the height of set 1 (RoomForSetsScreens.kt:239-255): at most 16 dp + 0.5 at each side."
+  architecture_conformance:
+    - id: "ARCH-010 §3.2"
+      verdict: met
+      evidence:
+        - "Controls are found by their §3.2 names: 'Back', 'Close keyboard', 'Add exercise', 'Create exercise' and 'Save workout'."
+    - id: "retires_tests TST-002/TC-2.8.1, TST-002/TC-2.8.2"
+      verdict: met
+      evidence:
+        - "NavigationBarUiTest.kt: only the 2 retired tests and the imports only they used are removed. No other test in the file changed."
+        - "TC-2.8.1 also checked that the picker shows no bar; TC-1.1.1 (RoomForSetsUiTest.kt:136) now checks that. Its other part, the bar after 'Cancel' on Log workout, is what CP-010/US-1.AC-1 supersedes."
+        - "TC-2.8.2 checked that the rail stays beside the wide picker. That check is kept in a test of its own, with the same assertions (RoomForSetsUiTest.kt:204-214). Nothing that still applies is checked less than before."
+    - id: "DoD: sizes measured on the drawn screen"
+      verdict: met
+      evidence:
+        - "RoomForSetsScreens.kt uses only bounds, text layouts and pixels. Theme colours appear only as pixel thresholds."
+    - id: "Scope: test task, COMP-11 paths only"
+      verdict: met
+      evidence:
+        - "The diff touches only tests/acceptance/src/ui/**. There is no implementation code, no paid service, no secret, and no stored data."
+  findings:
+    - id: F-7
+      severity: note
+      about: "TC-1.2.1, RoomForSetsUiTest.kt:231-235"
+      text: "performScrollTo on other sets' fields could make a lazy list dispose set 4. Set 4 might then no longer hold focus ('being entered'). This can only lower the counts, not raise them, so it is at most a false failure. Worth checking when the implementing task lands."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "RoomForSetsUiTest.kt:204"
+      text: "Carried over. The test kept from TC-2.8.2 has the 'tst_010' prefix and no case ID. The round-1 pipeline ('sdlc validators', 'Acceptance gate') passed with this name, so no action is needed."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-1.3.1 middle, RoomForSetsUiTest.kt:255-258"
+      text: "Carried over. The precondition that set 5 is on screen at half the scroll range depends on the implemented layout at 360 × 640."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]
