@@ -4,7 +4,7 @@ id: FLC-161
 version: 1
 type: maintenance          # monitoring of dev only: no product, artifact or case changes
 title: "Remove the 5xx and latency alarms from dev to stay within the free CloudWatch alarms"
-status: approved             # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-31: #1161 merged (44e240c) and deployed to dev (run 52914180665), which deleted both alarms
 resolves_questions: []
 origin: >
   AWS warned on 2026-12-30 that the account had used 8.52 of its 10 free CloudWatch alarms in December. AWS bills an alarm per metric it
