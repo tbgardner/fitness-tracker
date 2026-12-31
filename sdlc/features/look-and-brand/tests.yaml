@@ -4,6 +4,7 @@
 feature: look-and-brand
 change_proposals:
 - CP-002
+- CP-003
 cases:
 - id: TST-002/TC-1.1.1
   verifies:
@@ -261,30 +262,6 @@ cases:
   given: the store listing texts of Google Play and the App Store
   when: the PM reads the app's name in each
   then: it is "Fiare" in both
-- id: TST-002/TC-9.5.1
-  verifies:
-  - CP-002/US-9.AC-5
-  kind: negative
-  level: infra
-  given: the account email of a sign-up, with its text before this Brief
-  when: the email of a sign-up after this Brief is compared with it
-  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
-- id: TST-002/TC-9.5.2
-  verifies:
-  - CP-002/US-9.AC-5
-  kind: negative
-  level: infra
-  given: the account email of a new verification code, with its text before this Brief
-  when: the email of a new verification code after this Brief is compared with it
-  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
-- id: TST-002/TC-9.5.3
-  verifies:
-  - CP-002/US-9.AC-5
-  kind: negative
-  level: infra
-  given: the account email of a password reset code, with its text before this Brief
-  when: the email of a password reset code after this Brief is compared with it
-  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
 - id: TST-002/TC-9.6.1
   verifies:
   - CP-002/US-9.AC-6
@@ -336,3 +313,48 @@ cases:
   given: the screenshots made for the stores
   when: the set is checked for the web app
   then: there are no web screenshots
+- id: TST-003/TC-4.1.1
+  verifies:
+  - CP-003/US-4.AC-1
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: a user on prod
+  when: they take the action of the examples and the account email arrives
+  then: its sender is the name "Fiare" with the address no-reply@fiare.app, its subject names "Fiare" and does not contain
+    "Fitness tracker", it carries a 6-digit code, and the rest of the email is as in CP-001
+  examples:
+  - action: sign up
+  - action: ask for a new code on the code entry shown after sign-up
+  - action: ask for a new code in "Verify your email" for a pending account
+  - action: ask for a password reset code
+- id: TST-003/TC-4.1.2
+  verifies:
+  - CP-003/US-4.AC-1
+  - CP-003/NFR-4
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: a sign-up on prod with a new mailbox the tester controls
+  when: the account email arrives and its message headers are read
+  then: SPF, DKIM and DMARC all show "pass"
+- id: TST-003/TC-4.2.1
+  verifies:
+  - CP-003/US-4.AC-2
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: a visitor on prod with a mailbox the tester controls whose address was never verified with the email service, and
+    no account
+  when: they sign up and, with no app restart, enter the 6-digit code from the account email
+  then: the email arrives, the account is verified and the user is logged in
+- id: TST-003/TC-4.2.2
+  verifies:
+  - CP-003/US-4.AC-2
+  - CP-003/NFR-2
+  kind: boundary
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the email service that sends prod account emails
+  when: its daily sending quota is read in the AWS console
+  then: the quota is at least 1,000 emails per day

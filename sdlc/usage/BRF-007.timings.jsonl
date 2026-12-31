@@ -410,3 +410,5 @@
 {"at": "2026-12-28T20:15:52Z", "subject": "TASK-23", "phase": "agent", "name": "reviewer", "seconds": 124.1, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "work": "review", "round": 1, "result": "pass"}
 {"at": "2026-12-28T20:16:56Z", "subject": "TASK-23", "phase": "pipeline_wait", "name": "#1104", "seconds": 64.0, "brief": "BRF-007", "task": "PLAN-007/TASK-23", "result": "pass"}
 {"at": "2026-12-28T20:23:08Z", "subject": "PLAN-007", "phase": "branch_wait", "name": "epic/BRF-007 after 7612fd5", "seconds": 362.9, "brief": "BRF-007", "task": "PLAN-007/TASK-23"}
+{"at": "2026-12-27T23:59:37Z", "subject": "Approve BRF-007 v1 (#965)", "phase": "pipeline_wait", "name": "#965", "seconds": 47.9, "brief": "BRF-007", "result": "pass"}
+{"at": "2026-12-30T16:57:31Z", "subject": "PLAN-007/TASK-24: Try the result, deploy to production and look at Google's branding page (#1170)", "phase": "pipeline_wait", "name": "#1170", "seconds": 53.5, "brief": "BRF-007", "task": "PLAN-007/TASK-24", "result": "pass"}

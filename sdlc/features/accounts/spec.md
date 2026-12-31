@@ -4,8 +4,8 @@ feature: accounts
 title: "Accounts"
 status: live
 owner: "Tiberiu (PM)"
-updated: 2026-12-19
-change_proposals: [CP-001]
+updated: 2026-12-31
+change_proposals: [CP-001, CP-003]
 ---
 
 # Accounts — Feature Spec
@@ -51,6 +51,22 @@ As a lifter, I want to delete my account, so that my personal data is removed (G
 - **CP-001/US-3.AC-2**: Given a user who started account deletion, when the confirmation dialog is shown, then deletion proceeds only after they type their email address to confirm.
 - **CP-001/US-3.AC-3**: Given a deleted account, when 30 days have passed, then no copy of the user's data remains in any storage, including backups and logs.
 
+### The privacy notice is at fiare.app/privacy (CP-003/US-2)
+As a store visitor or new user, I want the privacy-notice link to show the product's own domain, so that I can trust where it leads.
+
+- **CP-003/US-2.AC-1**: Given the prod deployment, when a visitor opens `https://fiare.app/privacy`, then the privacy notice is shown over HTTPS with a valid certificate.
+- **CP-003/US-2.AC-2**: Given a prod build of the Android app, the iOS app or the web app, on the sign-up screen, when the user opens the privacy-notice link, then the browser opens `https://fiare.app/privacy`.
+- **CP-003/US-2.AC-3**: Given the app's records in the Google Play Console and in App Store Connect, after the PM set this field as a human task of this Brief and saved it without submitting anything, when the PM reads the privacy-policy URL of each, then it is `https://fiare.app/privacy`.
+
+### Write to a Fiare contact address (CP-003/US-3)
+As a user or store visitor, I want to write to an address on Fiare's domain, so that I can ask about my data without a stranger's personal address.
+
+- **CP-003/US-3.AC-1**: Given the contact address, when someone sends an email to it from a mailbox outside the domain, then the email arrives in the PM's mailbox.
+- **CP-003/US-3.AC-2**: Given the prod privacy notice, when a visitor reads it, then the contact for data questions and requests is the contact address, as text and as a mail link, and the personal email address does not appear on the page.
+- **CP-003/US-3.AC-3**: Given the app's records in the Google Play Console and in App Store Connect, after the PM set this field as a human task of this Brief and saved it without submitting anything, when the PM reads each contact email field that users can see, then it is the contact address.
+- **CP-003/US-3.AC-4**: Given the prod privacy notice with the contact address, when a visitor signs up in the Android app, the iOS app or the web app, then the privacy-notice page shows a new version date, later than the one before the contact change, and the new account stores that same date.
+- **CP-003/US-3.AC-5**: Given an account that accepted the privacy notice before the contact change, when its user logs in after the change, then they are not asked to accept the notice again, and the account keeps the version date it accepted.
+
 ## 3. Business rules
 | Rule | Statement | Applies to |
 |---|---|---|
@@ -61,12 +77,17 @@ As a lifter, I want to delete my account, so that my personal data is removed (G
 |---|---|---|---|
 | **CP-001/NFR-2** | Auth via managed identity service; HTTPS only; every API call authorised against the owning user (security) | 0 cross-user data access in tests ([CP-001/US-2.AC-4](../../archive/fitness-tracker/CP-001.md#us-2-ac-4), [CP-001/US-7.AC-2](../../archive/fitness-tracker/CP-001.md#us-7-ac-2)) | Automated isolation tests + security review |
 | **CP-001/NFR-3** | All user data stored and processed in AWS eu-central-1; privacy notice versioned and acceptance recorded (privacy) | 100% of resources in eu-central-1 | Infrastructure review |
+| **CP-003/NFR-5** | User data stays where [CP-001/NFR-3](../../archive/fitness-tracker/CP-001.md#nfr-3) puts it; the only AWS item outside eu-central-1 that this change adds is what holds no user data (CloudFront's certificate, domain registration and DNS). Mail to the contact address is received and forwarded in AWS eu-central-1; the PM's mailbox is the only step outside it (`source: answer:Q-2`) (privacy) | 0 resources holding user data outside eu-central-1; 0 mail-handling services outside it apart from the PM's mailbox | Infrastructure review |
 
 ## 5. Out of scope
 - {'Social sign-in (Google, Apple)': 'email and password is the only sign-in method.'}
 - Changing the account email address.
 - Self-service data export; GDPR data-access requests are handled by email.
-- A "Fiare" sender name on the account emails (their subject names Fiare, see look-and-brand).
+- The sender and the subject of the account emails (see look-and-brand).
+- Reading or answering mail sent to `no-reply@fiare.app`.
+- Sending mail from the contact address.
+- Changes to the privacy notice's text other than the contact address and the new version date ([CP-003/US-3.AC-4](../../artifacts/custom-domain/CP-003.md#us-3-ac-4)).
 
 ## 6. Change log
 - 2026-12-19 CP-001 (BRF-001): sign-up with email verification and "Verify your email", login and logout, data isolation, account deletion.
+- 2026-12-31 CP-003 (BRF-002): the privacy notice at `https://fiare.app/privacy`, the contact address `contact@fiare.app` with the notice's new version date, and where the data stays.
