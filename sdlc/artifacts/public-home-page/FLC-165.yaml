@@ -7,7 +7,7 @@ title: "Repair what the second run of the release matrix found"
 status: in_review             # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
-  The second run of release-matrix.yml (52933454665, 2026-12-31), which FLC-163 asks for. No fault found in the app. FLC-163 cured the
+  The second run of release-matrix.yml (52933454665, 2026-12-31), which FLC-163 asks for. One fault found in the app (below). FLC-163 cured the
   WebKit, Edge and Firefox ui legs and the e2e-prod level in Chromium, Edge and WebKit. Still red, with the causes found in its results:
   on iOS, tst_001_tc_3_1_1 gave up waiting for the emailed code after about 10 s, because it waited in the test's virtual time; in WebKit,
   tst_006_tc_3_6_2 closed the last tab, which ends that browser; Firefox still shows an empty page in the e2e and e2e-prod levels, most
@@ -16,7 +16,7 @@ origin: >
 
   On Android 8 (API 26), 26 of the 28 tests that drive the phone failed, most of them because of the phone or the tests: Android asked "Open with"
   at every sign-in, because the emulator has a second browser that phones don't have; the notification permission doesn't exist before Android 13;
-  the airplane mode, the lock screen and `am kill` work differently there. One is likely a fault of the app and is not repaired here:
+  the airplane mode, the lock screen and `am kill` work differently there. One is a fault of the app and is not repaired here:
   tst_006_tc_3_6_2 shows that closing the keyboard doesn't start the rest on Android 8 (by reading the code also on 9 and 10), because the
   activity doesn't ask for `adjustResize`. That test stays red until the app is corrected in a change of its own, which follows.
 
