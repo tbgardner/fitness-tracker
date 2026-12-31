@@ -26,6 +26,9 @@ object ScreenLabels {
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val BACK = "Back"
     const val LOG_WORKOUT = "Log workout"
+
+    /** The title of the top bar of a saved workout (ARCH-010 §3.2). */
+    const val EDIT_WORKOUT = "Edit workout"
     const val ADD_EXERCISE = "Add exercise"
     const val SEARCH_EXERCISES = "Search exercises"
     const val SAVE_WORKOUT = "Save workout"
