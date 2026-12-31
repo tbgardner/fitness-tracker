@@ -190,3 +190,41 @@ Prices as known when drafting, not read from AWS today ([Q-8](../../artifacts/so
 | Secrets Manager | Deploys of dev and prod | $0.40 per secret per month | $1.20 per month (in §11.1) | Three named secrets; none created by a run |
 | Apple, Google | Nothing automated: real accounts only in the manual checks | Free (the Apple developer membership is paid already) | $0 | By hand, never from a test or a pipeline job |
 | Cognito (prod) | Manual acceptance | Monthly active user, 10,000 free | $0 (≤ 10 users) | By hand, never automated |
+
+<!-- from: ARCH-005 §8 -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-005/NFR-1](../../artifacts/logging-and-calendar/CP-005.md#nfr-1) | The next set appears by itself; the calendar comes back at once | Timed by hand on a phone, before the first task and at acceptance |
+| [CP-005/NFR-2](../../artifacts/logging-and-calendar/CP-005.md#nfr-2) | The calendar is shown before the request starts ([D-6](../../artifacts/logging-and-calendar/ARCH-005.md#d-6)) | A ui test whose API never answers |
+| [CP-005/NFR-3](../../artifacts/logging-and-calendar/CP-005.md#nfr-3) | No migration; missing attributes have a fixed meaning (§5.2) | An integration test that writes items in the old form, taken from today's code, and reads them through the API |
+| [CP-005/NFR-4](../../artifacts/logging-and-calendar/CP-005.md#nfr-4) | Drafts only in app-private storage, cleared by "Log out" and account deletion ([D-5](../../artifacts/logging-and-calendar/ARCH-005.md#d-5)) | ui tests that count requests before "Save workout" and read the store after both; a test with two users on one store |
+| [CP-005/NFR-5](../../artifacts/logging-and-calendar/CP-005.md#nfr-5) | Words or a shape next to every colour (§3.2); controls of at least 48 dp as in UXD-005 §7 | The accessibility scan in every ui run; a screen-reader pass before release. This also keeps [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7), which `check_architecture.py` reads as `CP-005/NFR-7` |
+| [CP-005/NFR-6](../../artifacts/logging-and-calendar/CP-005.md#nfr-6) | No new AWS resource; the tests use the fixed accounts that exist (§11.2) | §11; the monthly cost review |
+
+<!-- from: ARCH-005 §9 -->
+- **Who can see what.** createWorkout with an id touches only keys under the caller's user id ([D-1](../../artifacts/logging-and-calendar/ARCH-005.md#d-1)). The isolation tests get one more case: user B creates a workout with the id of user A's, and A's is unchanged.
+- **On the device.** A draft holds training data, a user id and no email or token. It is app-private on phones and left out of backups; the limit on the web is in [D-5](../../artifacts/logging-and-calendar/ARCH-005.md#d-5).
+- **Logs.** Neither the apps nor the backend log a draft's content (CON/P-6).
+- **Input.** The backend checks everything again: weights by the catalogue's kind, drop marks, the id's form.
+
+<!-- from: ARCH-005 §10 -->
+| Environment | Purpose | Deploys |
+|---|---|---|
+| dev | Integration and end-to-end tests | The API function first, then the web app, in the existing deploy run |
+| prod | Users | The same run after the tech lead's approval, started by the PM |
+
+The backend works with the apps of before and after, except as §13 says. No setup by a human, no secret, no console step. Coding starts after BRF-004's agent tasks, on a main branch that has ARCH-004's contract in `contracts/`.
+
+<!-- from: ARCH-005 §11 -->
+### 11.1 Running cost
+| Service | Assumption | Estimate / month |
+|---|---|---|
+| Lambda, API Gateway | One getWorkout per workout of a selected day also on phones: about 100 users × 60 selections | ≈ $0.01 |
+| DynamoDB | The same reads, and one more read for a repeated save | ≈ $0.01 |
+| **Added** | | **≈ $0.02**; the product stays at the ≈ $6.70–7.65 of ARCH-004 §11, within $10 |
+
+### 11.2 Paid services in development and tests
+| Service | Used by | Billed unit, free allowance | Estimate per run / month | Guard |
+|---|---|---|---|---|
+| Cognito (dev), password users | Integration and end-to-end runs, with the fixed accounts that exist | Monthly active user, 10,000 free on Lite | $0 | No case needs a new sign-up. The case that deletes an account proves the device's part with a faked API at ui level |
+| Lambda, API Gateway, DynamoDB (dev) | The same runs | Requests, mostly inside the free allowance | < $0.01 | None needed |

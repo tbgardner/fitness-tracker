@@ -7,6 +7,7 @@ change_proposals:
 - CP-002
 - CP-003
 - CP-004
+- CP-005
 cases:
 - id: TST-001/TC-8.1.3
   verifies:
@@ -309,3 +310,60 @@ cases:
   given: the app's records in the Google Play Console and in App Store Connect
   when: the addresses given to users in them are read at acceptance
   then: 0 of them are generated addresses ("cloudfront.net" or "execute-api")
+- id: TST-005/TC-3.1.1
+  verifies:
+  - CP-005/US-3.AC-1
+  - CP-005/NFR-2
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: A valid workout dated today, and a server that does not answer.
+  when: The user chooses "Save workout".
+  then: Within 1 second the calendar is shown, and today's cell shows that a workout is being saved with a mark or words,
+    not by colour alone.
+- id: TST-005/TC-5.1.1
+  verifies:
+  - CP-005/US-5.AC-1
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: Lat Pulldown with 8 × 60 and 6 × 40.
+  when: The user marks set 2 as a drop.
+  then: The two sets are shown together as a drop set, numbered 1 and 2, and not by colour alone.
+- id: TST-005/TC-6.1.1
+  verifies:
+  - CP-005/US-6.AC-1
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: A logged-in user.
+  when: They open the exercise picker.
+  then: The exercises are cards with the name, the main muscle group in words and a muscle picture, as shown.
+  examples:
+  - input: Barbell Bench Press (chest, secondary arms)
+    expected: '"Chest" in words; chest filled in, arms lighter'
+  - input: Cable Crunch (core, no secondary)
+    expected: '"Core" in words; only core filled in'
+- id: TST-005/TC-6.4.1
+  verifies:
+  - CP-005/US-6.AC-4
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: A user with a screen reader, on the exercise picker.
+  when: They reach the card shown.
+  then: It reads the text shown, and nothing more for the picture.
+  examples:
+  - input: Barbell Bench Press
+    expected: name, chest, arms
+  - input: Cable Crunch
+    expected: name, core
+- id: TST-005/TC-8.1.2
+  verifies:
+  - CP-005/US-8.AC-1
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: The calendar shows December 2026, and the user has a screen reader.
+  when: They reach the two arrow buttons.
+  then: They are read as "Previous month" and "Next month".
