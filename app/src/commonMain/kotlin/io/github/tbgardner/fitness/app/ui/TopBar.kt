@@ -1,0 +1,183 @@
+package io.github.tbgardner.fitness.app.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import io.github.tbgardner.fitness.app.ui.theme.AppTheme
+import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
+
+// The top bar of ARCH-010 §3.1 and D-1: a screen describes its bar, the app draws it, and the iPhone app hands in Apple's own.
+
+/** What a screen's top bar holds (ARCH-010 §3.1). */
+class TopBarSpec(
+    /** The text in the middle (iPhone) or at the left (Android, web). */
+    val title: String,
+    /** What happens on "Back". */
+    val onBack: () -> Unit,
+    /** At most one icon with a name; `null` for none. */
+    val action: TopBarAction? = null,
+    /** The entries of the menu, none for no menu icon. */
+    val menu: List<TopBarMenuEntry> = emptyList(),
+)
+
+/** The one icon at the right of the bar: "Save workout", "Save", or "Create exercise" (which isn't the [main] action). */
+class TopBarAction(val icon: AppIcon, val name: String, val onClick: () -> Unit, val enabled: Boolean = true, val main: Boolean = false)
+
+/** An entry of the bar's menu: an icon and words. [removesForGood] draws it in the error colour. */
+class TopBarMenuEntry(
+    val icon: AppIcon,
+    val text: String,
+    val onClick: () -> Unit,
+    val removesForGood: Boolean = false,
+    val enabled: Boolean = true,
+)
+
+/** The name of the menu icon, "More" (ARCH-010 §3.2). */
+const val TOP_BAR_MENU_NAME = "More"
+
+/** The name of the back icon, "Back" (ARCH-010 §3.2). */
+const val TOP_BAR_BACK_NAME = "Back"
+
+/**
+ * A top bar. [Draw] places the bar at the top of its parent and tells through [onHeight] how tall it is, so that the content below
+ * starts under it (D-1, "Height"). The shared code never asks which platform it runs on: it uses the bar it was given.
+ */
+interface TopBar {
+    @Composable
+    fun Draw(spec: TopBarSpec, onHeight: (Dp) -> Unit)
+}
+
+/** The bar the app draws itself: Android's and the browser's below 1024 px (UXD-010 theme `workout_screen.top_bar.android`). */
+object DrawnTopBar : TopBar {
+    @Composable
+    override fun Draw(spec: TopBarSpec, onHeight: (Dp) -> Unit) {
+        val height = AppTheme.workoutScreenTopBarAndroidHeight
+        LaunchedEffect(height) { onHeight(height) }
+        var menuOpen by remember { mutableStateOf(false) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .background(AppTheme.workoutScreenTopBarAndroidFill)
+                .border(1.dp, AppTheme.workoutScreenTopBarAndroidBorder)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            IconButton(AppIcon.Back, TOP_BAR_BACK_NAME, spec.onBack, tint = AppTheme.workoutScreenTopBarAndroidIcon)
+            BasicText(
+                spec.title,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = AppTheme.title.toTextStyle(AppTheme.workoutScreenTopBarAndroidIcon).copy(
+                    fontSize = AppTheme.workoutScreenTopBarAndroidTitleSize,
+                ),
+            )
+            spec.action?.let {
+                IconButton(
+                    it.icon,
+                    it.name,
+                    it.onClick,
+                    enabled = it.enabled,
+                    tint = if (it.main) AppTheme.workoutScreenTopBarAndroidSave else AppTheme.workoutScreenTopBarAndroidIcon,
+                )
+            }
+            if (spec.menu.isNotEmpty()) {
+                Box {
+                    IconButton(AppIcon.More, TOP_BAR_MENU_NAME, { menuOpen = true }, tint = AppTheme.workoutScreenTopBarAndroidIcon)
+                    if (menuOpen) BarMenu(spec.menu) { menuOpen = false }
+                }
+            }
+        }
+    }
+}
+
+/** The menu that the app draws itself (theme `workout_screen.menu`): entries with an icon and words, under the icon that opened it. */
+@Composable
+private fun BarMenu(entries: List<TopBarMenuEntry>, onClose: () -> Unit) {
+    val shape = RoundedCornerShape(AppTheme.workoutScreenMenuRadius)
+    val below = with(LocalDensity.current) { AppTheme.touchTargetMin.roundToPx() }
+    Popup(alignment = Alignment.TopEnd, offset = IntOffset(0, below), onDismissRequest = onClose) {
+        Box(
+            Modifier.width(AppTheme.workoutScreenMenuWidth)
+                .background(AppTheme.workoutScreenMenuFill, shape)
+                .border(1.dp, AppTheme.workoutScreenMenuBorder, shape),
+        ) {
+            Column {
+                for (entry in entries) {
+                    val colour = if (entry.removesForGood) AppTheme.workoutScreenIconDanger else AppTheme.text
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = AppTheme.workoutScreenMenuEntryHeight)
+                            .clickable(enabled = entry.enabled, role = Role.Button) {
+                                onClose()
+                                entry.onClick()
+                            }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Image(
+                            entry.icon.image,
+                            contentDescription = null,
+                            modifier = Modifier.height(AppTheme.workoutScreenIconBar).width(AppTheme.workoutScreenIconBar),
+                            colorFilter = ColorFilter.tint(colour),
+                        )
+                        BasicText(entry.text, style = AppTheme.body.toTextStyle(colour))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The bar of the app: [DrawnTopBar] unless the platform handed in its own (D-1). */
+val LocalTopBar = compositionLocalOf<TopBar> { DrawnTopBar }
+
+/**
+ * A screen with a top bar described by [spec]: the bar at the top and [content] below it, starting at the bar's height. A bar that
+ * the platform places over the content (the iPhone's) tells its height the same way.
+ */
+@Composable
+fun ScreenWithTopBar(spec: TopBarSpec, content: @Composable () -> Unit) {
+    val bar = LocalTopBar.current
+    var height by remember { mutableStateOf(0.dp) }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.padding(top = height)) { content() }
+        bar.Draw(spec) { height = it }
+    }
+}
