@@ -110,6 +110,9 @@ object ScreenLabels {
     /** The line under that heading (UXD-005 §5). */
     const val DISCARD_WARNING = "Everything you entered in it is removed from this device. You can’t undo this."
 
+    /** The button of every alert (ARCH-010 §3.2). A constant, not a resource: a resource loads a moment after the alert is shown. */
+    const val OK = "OK"
+
     /** The offer shown when saving is blocked because the last exercise was removed (DES-001 §3.2). */
     const val DELETE_WORKOUT_INSTEAD = "Delete workout instead"
 
