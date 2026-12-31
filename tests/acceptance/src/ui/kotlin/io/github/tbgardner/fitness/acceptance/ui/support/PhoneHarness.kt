@@ -119,6 +119,9 @@ class Phone(val hints: HintStore = InMemoryHintStore.allShown(), fontScale: Floa
     /** The phone's own way back: the button or gesture of Android, the swipe from the edge of an iPhone. */
     internal val back = DirectNavigationEventInput()
 
+    /** The platform's tap on a rest alert, which the app is given: it asks the app to open the workout (PLAN-010/TASK-10). */
+    val openWorkout = io.github.tbgardner.fitness.app.rest.OpenWorkoutRequest()
+
     companion object {
         /** A keyboard of a phone: about a third of a 800 dp screen. */
         val KEYBOARD_PHONE = 290.dp
