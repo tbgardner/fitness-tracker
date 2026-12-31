@@ -60,3 +60,27 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1225
   status: to_confirm
   risk: changed tests
+- id: D-8
+  at: '2026-12-31T18:19:57Z'
+  kind: decision
+  subject: PLAN-010/TASK-12
+  text: '(agent) **Q-TASK-12-1** (status: answered, blocking: no): Should TC-6.5.1 require the Button role for the link icon?
+    The app uses a Switch role today, and ARCH-010 §3.2 says "with an on/off state, as today". Options: (a) keep the Button
+    role as the approved case reads, so the implementing task changes the role; (b) relax the test to accept Switch. Pick:
+    (a). The approved Test design says "a button", and the task may not weaken an assertion. Switching to (b) would need a
+    new Test design version. If you prefer (b), the Test design should change first.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1232
+  status: to_confirm
+- id: D-9
+  at: '2026-12-31T18:19:57Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-12
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/DaysSetsE2eTest.kt,
+    tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/ProviderSignInBlackboxE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/DaysSetsE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/RememberedLoginE2eTest.kt, tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/setTimes/SetTimesTest.kt,
+    tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/workouts/LogWorkoutTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drops/DropSetUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/login/RememberedLoginUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/settimes/SetTimesUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1232
+  status: to_confirm
+  risk: changed tests
