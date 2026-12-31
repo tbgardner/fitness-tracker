@@ -124,3 +124,4 @@ As the PM, I want the apps and documents to name only addresses on the domain, s
 - 2026-12-31 CP-005 (BRF-005): the accessibility and cost requirements of quicker logging and the clearer calendar.
 - 2026-12-31 CP-007 (BRF-007): the home page at `https://fiare.app` and the web app at its own address, `https://fiare.app/app` (replaces CP-003/US-1.AC-1, CP-003/US-1.AC-3, CP-003/US-6.AC-1 and CP-003/US-6.AC-2), and its performance, accessibility, privacy, security, compatibility and cost requirements.
 - 2026-12-31 CP-006 (BRF-006): the accessibility and cost requirements of the rest timer.
+- 2026-12-31 FLC-166: the API contract's texts about the sign-in token, the privacy notice, `getWorkout` and `updateWorkout` say again what the consolidations dropped, and the empty month and the empty day have no button in the design's older text either; no behaviour changes.
