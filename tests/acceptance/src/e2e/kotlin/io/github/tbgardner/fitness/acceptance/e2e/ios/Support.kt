@@ -20,9 +20,7 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import platform.Foundation.NSData
@@ -52,8 +50,7 @@ class TestAccount(base: String, val password: String, private val helper: Accept
         repeat(60) {
             val code = newestCode()
             if (code != null && code != after) return code
-            // Real time: on the test's virtual clock the 60 waits passed in seconds, before the first email came (FLC-165).
-            withContext(Dispatchers.Default) { delay(1_000) }
+            delay(1_000)
         }
         fail("no new code was stored for the account")
     }

@@ -71,8 +71,6 @@ val acceptanceBrowser: String? =
     providers.gradleProperty("acceptance.browser").orNull?.also {
         require(it in acceptanceBrowsers) { "acceptance.browser must be one of $acceptanceBrowsers" }
     }
-// acceptance.headed    true: Firefox opens a window instead of running headless (the release matrix, on a virtual screen; FLC-165)
-val acceptanceHeaded: Provider<String> = providers.gradleProperty("acceptance.headed").orElse("false")
 val acceptanceTimeZone: String? =
     providers.gradleProperty("acceptance.timeZone").orNull?.also {
         require(it.matches(Regex("[A-Za-z0-9_+\\-/]+"))) { "acceptance.timeZone has unexpected characters" }
@@ -451,7 +449,6 @@ val e2eBrowserTest by tasks.registering(Test::class) {
     systemProperty("acceptance.artifactsDir", e2eArtifactsDir.get().asFile.absolutePath)
     // FLC-013: the release matrix's browser and time zone; the e2e support code reads them.
     acceptanceBrowser?.let { systemProperty("acceptance.browser", it) }
-    systemProperty("acceptance.headed", acceptanceHeaded.get())
     acceptanceTimeZone?.let { systemProperty("acceptance.timeZone", it) }
     // A failing run must not be served from the cache: dev changes between runs.
     outputs.upToDateWhen { false }
@@ -481,7 +478,6 @@ val e2eProdTest by tasks.registering(Test::class) {
     systemProperty("acceptance.evidenceDir", layout.buildDirectory.dir("evidence").get().asFile.absolutePath)
     // The release matrix's browser (FLC-013), as for the browser e2e level.
     acceptanceBrowser?.let { systemProperty("acceptance.browser", it) }
-    systemProperty("acceptance.headed", acceptanceHeaded.get())
     // The layout of the shared stand-in (PLAN-007/TASK-5): home-page (default) or root-app. Checked by the stand-in.
     // PLAN-007/TASK-23: home-page is the default now.
     systemProperty("acceptance.standinLayout", providers.gradleProperty("acceptance.standinLayout").getOrElse("home-page"))

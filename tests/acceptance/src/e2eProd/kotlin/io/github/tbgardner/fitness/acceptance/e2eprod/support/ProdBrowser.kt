@@ -29,12 +29,7 @@ private fun launch(playwright: Playwright, target: ProdTarget): Browser {
     return when (selectedBrowser) {
         "chromium" -> playwright.chromium().launch(chromium)
         "msedge" -> playwright.chromium().launch(chromium.setChannel("msedge"))
-        // As in the e2e level (Journey.kt): the login screen draws with WebGL, which Firefox needs a window for on GitHub's machines.
-        "firefox" -> playwright.firefox().launch(
-            BrowserType.LaunchOptions()
-                .setHeadless(!System.getProperty("acceptance.headed").toBoolean())
-                .setFirefoxUserPrefs(mapOf("webgl.disabled" to false, "webgl.force-enabled" to true)),
-        )
+        "firefox" -> playwright.firefox().launch()
         "webkit" -> playwright.webkit().launch()
         else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
     }

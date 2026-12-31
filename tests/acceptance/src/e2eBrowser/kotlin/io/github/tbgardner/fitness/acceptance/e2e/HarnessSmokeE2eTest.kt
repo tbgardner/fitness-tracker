@@ -27,18 +27,4 @@ class HarnessSmokeE2eTest {
             visitor.signOut()
             visitor.seeNotSignedIn()
         }
-
-    /** The web app is an empty page without WebGL: this test says so, and why, not 60 tests that run out of time (FLC-165). */
-    @Test
-    fun `smoke the browser draws with WebGL`() = e2eTest("webgl-smoke") { _, newVisitor ->
-        val problem = newVisitor("webgl-smoke").page.evaluate(
-            """() => {
-                const canvas = document.createElement('canvas');
-                let reason = 'no reason given';
-                canvas.addEventListener('webglcontextcreationerror', e => { reason = e.statusMessage || reason; });
-                return canvas.getContext('webgl2') || canvas.getContext('webgl') ? '' : reason;
-            }""",
-        )
-        assertEquals("", problem, "the browser gives no WebGL")
-    }
 }
