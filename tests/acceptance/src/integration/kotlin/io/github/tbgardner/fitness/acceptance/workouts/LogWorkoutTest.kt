@@ -26,7 +26,7 @@ private fun sets(vararg repsAndWeight: Pair<Int, Double>) = repsAndWeight.map { 
 /** Logging a workout over the HTTP API (SPEC-001/US-4, US-5; DES-001.openapi.yaml createWorkout, getWorkout, listWorkouts). */
 class LogWorkoutTest {
     @Test
-    fun tc_4_3_1_setsAreShownInTheOrderTheyWereEntered() = apiTest {
+    fun theSetsOfAWorkoutAreKeptInTheOrderTheyWereEntered() = apiTest {
         // Given a workout saved with squat sets 100 × 5, 105 × 5, 110 × 3 in that order
         val saved = api.createWorkout(
             workout("2026-06-01T10:00:00Z", WorkoutExerciseInputDto(SQUAT, sets(5 to 100.0, 5 to 105.0, 3 to 110.0))),
@@ -35,7 +35,7 @@ class LogWorkoutTest {
         // When the workout is reopened
         val reopened = api.getWorkout(saved.id)
 
-        // Then the sets are shown as set 1: 100 × 5, set 2: 105 × 5, set 3: 110 × 3
+        // Then the sets are in the order they were entered: 100 × 5, 105 × 5, 110 × 3 (the app shows them without a number)
         assertEquals(1, reopened.exercises.size, "one exercise")
         assertEquals(SQUAT, reopened.exercises.single().exerciseId)
         assertEquals(

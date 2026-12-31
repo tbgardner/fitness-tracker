@@ -60,7 +60,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
- * See the time between sets afterwards (CP-006/US-7; TST-006 TC-7.1.1, TC-7.1.3, TC-7.2.1, TC-7.3.1, TC-7.3.2, TC-7.4.1, TC-7.5.1 and
+ * See the time between sets afterwards (CP-006/US-7; TST-006 TC-7.2.1, TC-7.3.1, TC-7.3.2, TC-7.4.1, TC-7.5.1 and
  * TC-7.6.1, level ui), on the shared screens with a faked API that keeps rest settings per account, a set clock (2026-12-28 18:00,
  * UTC+2) and in-memory stores that outlive the app's composition. The words are those of ARCH-006 §3.2: "<m:ss> since set <n>" and
  * "<m:ss> since the last set of <exercise name>". Until the implementing tasks of PLAN-006 are merged these tests fail because the
@@ -99,16 +99,6 @@ class SetTimesUiTest {
         waitForField(firstLift.reps(1))
     }
 
-    /** A current workout with Back Squat, 3 sets, in which set 1 is finished at 18:00:00, set 2 at 18:03:20 and set 3 at 18:06:50. */
-    private fun ComposeUiTest.finishThreeSets(clock: SetClock) {
-        startWorkoutWith(squat, 3)
-        finishSet(squat, 1, "5", "100")
-        moveClock(clock, 200.seconds)
-        finishSet(squat, 2, "5", "105")
-        moveClock(clock, 210.seconds)
-        finishSet(squat, 3, "5", "110")
-    }
-
     private fun ComposeUiTest.assertSquatTimesOfTc711() {
         assertNoTimeBetweenSets(squat, 1)
         assertTimeBetweenSets(squat, 2, SetTimeTexts.sinceSet("3:20", 1))
@@ -118,27 +108,9 @@ class SetTimesUiTest {
     // ---- US-7.AC-1 -------------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `tst_006_tc_7_1_1 a saved workout says 3 20 since set 1 at set 2 and 3 30 since set 2 at set 3 and nothing at set 1`() =
+    fun `tst_006 neither the calendar's day view nor the previous performance of Back Squat shows a time between sets`() =
         runComposeUiTest {
-            // Given a current workout with the rest timer on, in which the user finished set 1 of Back Squat at 18:00:00, set 2 at
-            // 18:03:20 and set 3 at 18:06:50
-            val clock = SetClock(RestNow.AT)
-            val api = api()
-            openApp(api, clock)
-            finishThreeSets(clock)
-
-            // When they save the workout and open it again
-            saveAndWait(api)
-            openSavedWorkout()
-
-            // Then set 2 says "3:20 since set 1", set 3 says "3:30 since set 2", and set 1 says nothing
-            assertSquatTimesOfTc711()
-        }
-
-    @Test
-    fun `tst_006_tc_7_1_3 neither the calendar's day view nor the previous performance of Back Squat shows a time between sets`() =
-        runComposeUiTest {
-            // Given a saved workout of 2026-12-28 with set times, as in TC-7.1.1
+            // Given a saved workout of 2026-12-28 with set times: Back Squat 5 × 100, 5 × 105 and 5 × 110 at 18:00:00, 18:03:20 and 18:06:50
             val api = api().also {
                 it.derivePrevious = true
                 it.workouts += savedWorkoutOfTc711("7c1f0c5e-0b8e-4c52-9a3f-2f6b1f0c5e71")

@@ -36,6 +36,9 @@ import kotlin.time.Instant
 object SetTimeTexts {
     fun sinceSet(time: String, n: Int) = "$time since set $n"
 
+    /** The words of CP-010/US-9.AC-3, which replace "since set <n>": ARCH-010 §3.2, "<m:ss> since the last set". */
+    fun sinceTheLastSet(time: String) = "$time since the last set"
+
     fun sinceLastSetOf(time: String, exercise: String) = "$time since the last set of $exercise"
 
     /** Any time between sets, in whatever form ARCH-006 §3.2 gives it. */

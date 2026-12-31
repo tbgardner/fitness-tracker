@@ -203,7 +203,7 @@ fun ComposeUiTest.windowSize(): DrawnBox {
     return node.drawn()
 }
 
-private fun SemanticsNodeInteraction.drawn(): DrawnBox = getBoundsInRoot().let { DrawnBox(it.left, it.top, it.right, it.bottom) }
+internal fun SemanticsNodeInteraction.drawn(): DrawnBox = getBoundsInRoot().let { DrawnBox(it.left, it.top, it.right, it.bottom) }
 
 /** Where the one node that matches [matcher] is drawn. */
 fun ComposeUiTest.drawnBounds(matcher: SemanticsMatcher): DrawnBox = onNode(matcher).drawn()
