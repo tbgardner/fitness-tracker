@@ -1,0 +1,113 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-010/TASK-13
+change_request: "pull request #1223"
+commit: "8f16b2523307b4e0cf7db70a72e4ab76da107724"
+round: 1
+date: 2026-12-31
+packet: "00054538073fa5dd7010475b7b3d1ebfc8b42f88668da187b5bd648a26c0e518"
+agents:
+  author: "implementation-test@8 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-010-TC-1.3.2.md: Given/When/Then copied from the case; the iPhone settings (iOS version, model, text size, Display Zoom, keyboard, Reduce Motion/Transparency, orientation, no hardware keyboard, build); steps 1-6 cover top, middle and end of the workout and Log in, Sign up, Create exercise, Delete account; the record table has one column for each of the three checks of 'then', per place and field"
+        - "Manual case: judged by reading"
+    - id: TC-1.3.3
+      verdict: not_proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_1_3_3_theWeightOfTheLastOf8SetsAndTheKeyboardBarAreAboveThePhonesKeyboard (e2eAndroidBlackbox, WorkoutPhoneBlackboxE2eTest.kt:73)"
+        - "Then is asserted at :86-87 (seeFieldAboveKeyboard(weight(8)), seeAboveKeyboard(\"Next field\")), but the Given 'scrolled to its end' is not set up: see F-1"
+        - "Not run by the author: judged by reading"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_2_2_1_theBackButtonFirstClosesTheKeyboardAndThenShowsCalendarWithContinueWorkout (WorkoutPhoneBlackboxE2eTest.kt:93)"
+        - "Set 5 × 100, keyboard opened and asserted open; first PhoneInput back: keyboard closed, set still shown, 'Continue workout' not shown (:103-107); second back: 'Continue workout' shown and app process alive (:109-112). Real back button through PhoneInput.pressBack (BlackboxApp.kt:394)"
+        - "Not run by the author: judged by reading"
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "Android: SaveWorkoutE2eTest.tst_010_tc_3_1_2_aSavedWorkoutOfBackSquat5x100And5x105OpenedAgainHasBothSetsInThisOrderAndroid (e2eAndroid/.../SaveWorkoutE2eTest.kt:27): Back Squat 5 × 100, 5 × 105, saveWorkout (presses 'Save workout' by text or name, AndroidApp.kt:318), logs out and in, opens today's workout, asserts reps and weight of sets 1 and 2 in order"
+        - "Web, 400 px wide: e2eBrowser SaveWorkoutE2eTest 'tst_010_tc_3_1_2 a saved workout of Back Squat 5 × 100 and 5 × 105 opened again has both sets in this order, 400 px wide' (e2eBrowser/.../SaveWorkoutE2eTest.kt:20) with usePhoneWindow(); same assertions"
+        - "Both examples covered; fixed accounts. Not run by the author: judged by reading"
+    - id: TC-4.1.3
+      verdict: proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_4_1_3_aSetSwipedFarToTheLeftAndTakenBackWithUndoIsInTheSavedWorkout (WorkoutPhoneBlackboxE2eTest.kt:118)"
+        - "Sets 5 × 100 and 5 × 105; real far swipe left on set 2 (BlackboxApp.swipeSetLeft, BlackboxApp.kt:420); 'Undo'; save; seeSavedSets logs out and in and asserts both sets in order (:56-69)"
+        - "Not run by the author: judged by reading"
+    - id: TC-5.1.3
+      verdict: proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_5_1_3_threeSetsEnteredWithOnlyTheKeyboardAndTheNextIconAreInTheSavedWorkout (WorkoutPhoneBlackboxE2eTest.kt:141)"
+        - "Three sets typed into the focused field with the phone's input and moved on with 'Next field' only (:150-157); save; seeSavedSets asserts the three sets. See F-3 (note) on the conditional 'Add set'"
+        - "Not run by the author: judged by reading"
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-010-TC-7.1.1.md: iOS 26+ and the other settings listed; steps cover scrolling under the bar, the menu, the picker, holding back and save, and the swipe from the left edge; record table per check of 'then'. Extra checks noted in F-2"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-010-TC-7.2.1.md: both examples (iOS 16, iOS 18) with one record column each; flat bar without glass, back at left, menu and save at right, workout and picker. Extra check noted in F-2"
+    - id: TC-7.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-010-TC-7.3.1.md: Reduce Transparency off then on, 'before'/'after' screenshots, comparison with an Apple app, 'everything else as before' (step 6); record table"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.3.3, WorkoutPhoneBlackboxE2eTest.kt:79"
+      text: "The case's Given is 'a workout of 8 sets scrolled to its end'. The test calls app.scrollToField(weight(8)). That is scrollDownTo (BlackboxApp.kt:432), which returns as soon as the weight field of set 8 is on the screen. It does not scroll to the end. The weight field can be visible with content still below it (the 'Add set' icon, 'Add exercise', the bottom padding). The app can then scroll the field above the keyboard without the extra room the case is about. So the test can pass without proving the hard case of US-1.AC-3: the end of the list, where nothing below can be scrolled up."
+      suggestion: "Scroll the workout's scrollable container down until it can't scroll any further (UiObject2.scroll(Direction.DOWN, …) returns false, or scrollUntil end), as a step in the test or a support helper. Then assert that weight(8) is shown before tapping it."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "manual/TST-010-TC-7.1.1.md:25,48-49,64; manual/TST-010-TC-7.2.1.md:21,36,46"
+      text: "The checklists ask for checks the cases don't state. TC-7.1.1 step 6 also checks that 'Calendar says Continue workout'. TC-7.1.1 step 7 and TC-7.2.1 step 3 repeat the checks in Dark appearance. TC-7.2.1 step 3 checks 'no set can be read through the bar', which is in TC-7.1.1's 'then' but not in TC-7.2.1's. A 'not ok' on one of these would fail a case for an expectation it doesn't have."
+      suggestion: "Mark these rows as additional observations that don't decide the case's result, or remove them."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-5.1.3, WorkoutPhoneBlackboxE2eTest.kt:148"
+      text: "When set 1 has no field yet, the test presses 'Add set to Back Squat' before typing. The case says 'only the keyboard and the next icon', but on a screen that starts an exercise without a set, no field can take the keyboard otherwise. Pressing it as part of setting up the Given is a reasonable reading. The author named it under 'noticed'."
+      suggestion: "None needed; keep the comment that explains the step."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "WorkoutPhoneBlackboxE2eTest.kt:62; e2eAndroid/.../SaveWorkoutE2eTest.kt:56; e2eBrowser/.../SaveWorkoutE2eTest.kt:46"
+      text: "The day to open is worked out after the save, the log-out and the log-in, not when the workout was started. A run that crosses midnight between those steps looks on the wrong day and fails. The window is short, and existing tests use the same pattern (DaysSetsE2eTest.kt:105)."
+      suggestion: "Capture the day just before startNewWorkout and use that value when opening the saved workout."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-2.2.1, WorkoutPhoneBlackboxE2eTest.kt:111"
+      text: "'Calendar is shown' is inferred from 'Continue workout', which only Calendar shows (CP-005/US-1.AC-1). Also checking HistoryTexts.CALENDAR or the day grid would make the assertion direct."
+      suggestion: "Optional: also see the Calendar tab or a day cell."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

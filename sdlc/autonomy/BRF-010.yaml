@@ -45,3 +45,10 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1212
   status: to_confirm
   risk: changed tests
+- id: D-6
+  at: '2026-12-31T15:29:31Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52972309467
+  status: to_confirm
