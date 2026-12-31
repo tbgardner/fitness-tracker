@@ -1,0 +1,91 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-010/TASK-17
+change_request: "pull request #1241"
+commit: "7dc7cf449cee52b702a417b2c508246e926e1f59"
+round: 1
+date: 2026-12-31
+packet: "67b4c543c63ff885e1ae65e4f2a70909416c82e9969397f3b8c9bb96b62786bd"
+agents:
+  author: "coder@8 (Claude Code / Claude Sonnet 5.5)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5), second reviewer"
+  acceptance_criteria:
+    - id: CP-010/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:388: the navigation bar is drawn only when !coversNavigation && !phoneWorkout. Picker, details and create are drawn inside the phone workout (LogWorkoutScreen.kt:498-502), so no navigation bar shows on them."
+        - "SignedInShell.kt:319-337: the bar is shown for the whole phone workout. The removed `shown = !coversNavigation` used to hide it while an exercise screen was open. The wide layout keeps its rail, because LocalTopBarControls is provided only when phoneWorkout is true and CoversTopBar returns false without it (TopBar.kt:84)."
+        - "RoomForSetsUiTest `tst_010_tc_1_1_1 the exercise picker …`, `… an exercise's details …`, `… Create exercise …` (lines 136-172), run by the pipeline's ui-test job"
+    - id: CP-010/US-2.AC-4
+      verdict: met
+      evidence:
+        - "ExercisePicker.kt:60-62: page, text and group are remembered above the `when (page)`, so search and filter outlive the Details page. ExerciseDetailsScreen.kt:19: ClosesOnBack(BackLevel.ExerciseScreen) → page = Search. LogWorkoutScreen.kt:420: ClosesOnBack(BackLevel.Picker) → picking = false. BackOrder closes ExerciseScreen before Picker (BackOrder.kt:10-25, D-8). onChoose is not called on back, so nothing is added."
+        - "GoingBackUiTest `tst_010_tc_2_4_1 back from an exercise's details shows the picker as it was, back again shows the workout` (line 310)"
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest: one test per example row (lines 113, 124, 137, 149, 162), each named tst_010_tc_1_1_1. Each one calls assertNoNavigationBar (line 105), which checks the screen with and without the keyboard. Level ui. No clock or date is involved. The tests are unchanged by this diff. Judged by reading; the pipeline's ui job runs them."
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest:310-332. Given: Back Squat, then search \"row\", filter Back, details of Barbell Row. When: pressTopBarBack twice, finding the icon by its exact name \"Back\". Then: assertPickerAsLeft(\"row\", BACK) checks the field value and the filter state. After the second back it checks the workout with Back Squat only, set 2 absent, and Barbell Row entries = 0. Every part of `then` is asserted. Level ui. The test is unchanged by this diff. Judged by reading."
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "TopBar.kt:66-89: an exercise screen writes its title and action into TopBarControls.cover. SignedInShell.kt:325-333 builds a single TopBarSpec from it for the bar it was handed (the TopBar interface), so the iPhone's bar gets the same spec. No iOS UINavigationBar is in app/src/iosMain yet; that belongs to other tasks."
+    - id: D-8
+      verdict: met
+      evidence:
+        - "The bar's back calls backOrder.goBack (SignedInShell.kt:327), as BackHandler does (line 191). Details and create register BackLevel.ExerciseScreen (ExerciseDetailsScreen.kt:19, CreateExerciseScreen.kt:93) and the picker registers Picker (LogWorkoutScreen.kt:420), so each back closes one level in the D-8 order."
+    - id: D-10
+      verdict: met
+      evidence:
+        - "The bar's plus and check mark are TopBarAction(AppIcon.Plus / AppIcon.Check) drawn by the shared icon control of the bar (TopBar.kt DrawnTopBar). No icon library is added. The width part (margin of 8 dp in place of the 400 dp column, SignedInShell.kt:397) is still 400 dp here. PLAN-010/TASK-18 covers it (CP-010/US-1.AC-6, TC-1.6.1), so it is outside this task."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/CreateExerciseScreen.kt:93"
+      text: "While an exercise is being saved, the bar's \"Back\" looks enabled but does nothing (`if (!saving) onCancel()`). The old \"Cancel\" button was disabled while saving. Behaviour is the same: leaving stays blocked."
+      suggestion: "Dim back while saving, as the menu is dimmed for a saving workout, or leave it as it is."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/TopBar.kt:86"
+      text: "CoversTopBar writes a new TopBarCover on every recomposition of the exercise screen, for example on each keystroke in the search field. TopBarCover has identity equality, so the bar recomposes each time. This doesn't loop, because the frame content is not recomposed by the bar's scope. It is the same pattern as LogWorkoutScreen.kt:378 (TASK-15)."
+      suggestion: null
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt:198,204; CardAndDropScreens.kt:323-325"
+      text: "Both harness fixes were checked as the second reviewer. They change only acceptance_support code: no test, case data or assertion. (1) createAndAddExercise uses pressControl (text or content description, exact match) in place of click (text), because \"Create exercise\" and \"Save\" are now icons named in the bar. \"Save\" doesn't match \"Save workout\": the match is exact and the cover replaces the workout's action. (2) pictureColours moves the pointer off the window before it captures, so a hover overlay isn't counted. That makes the capture show the picture as drawn and accepts nothing more than the case states. Neither makes a case easier to pass. The commit message mentions the two helper fixes. The change request's own description wasn't in my input, so I couldn't check that it lists them under Harness fixes."
+      suggestion: null
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/ExercisePickerFlowTest.kt:163,186,229"
+      text: "The coder's unit test now finds \"Save\" and \"Back\" by exact content description. The muscle group's chip has the label \"Back filter\", so it isn't matched. This follows the DoD item \"'Back' and 'Back filter' are found by their exact names\". The test checks the same things as before."
+      suggestion: null
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
