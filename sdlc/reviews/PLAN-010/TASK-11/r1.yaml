@@ -1,0 +1,109 @@
+id: REV-TASK-11-r1
+type: review
+task: PLAN-010/TASK-11
+change_request: "pull request #1230"
+commit: "4b1d1642548f04f87a2ec4df31465582ada4c913"
+round: 1
+date: 2026-12-31
+packet: "35772c16b327474e1c561d67703d1dec5119e505a043db40f0d940d5cdfe95a3"
+agents:
+  author: "implementation-test@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:144, :148, :152 (one test per example row: top / end / middle with the keyboard), run by the ui job (wasmJsBrowserTest)"
+        - "Data: 6 exercises (SIX_LIFTS, TopBarScreens.kt:145), each with a filled set of 5 × 100 (enterSixExercises, TopBarScreens.kt:163)"
+        - "Then: assertSaveIconInTopBar (TopBarScreens.kt:50) checks there is exactly one control named 'Save workout', inside the bar that holds 'Back', in the right half, inside the window; a single press gives createCalls == 1 and the body equals sixExercisesSaved()"
+        - "Fixed clock FixedTime.DRAFT_NOW, so it does not depend on the hour or the time zone. Judged by reading; the hand-over reports it fails today for the missing top bar"
+    - id: TC-3.1.3
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:156: the save is held by ApiBehaviour.Held, the cell waits for SaveTexts.SAVING, then the workout is reopened from the day"
+        - "Then: the nodes named 'Save workout' and 'More' exist and all carry SemanticsProperties.Disabled; the exercise name, reps 5 and a weight can be read. Not asserting 100 vs 105 is right: the case doesn't say which one is shown"
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:188: 6 exercises, the first with reps '0', scrolled to the end of the last exercise, then pressSaveIcon"
+        - "Then: saveCalls == 0; the reps field of set 1 of Back Squat lies between the bottom of the top bar and the window; its value is '0'; the field shows an error; 'Reps must be a whole number from 1 to 100.' is in view (matches app strings.xml workout_error_reps)"
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:225 (new: Discard workout), :236 (saved, no changes: Delete workout), :247 (saved with changes: Discard changes, Delete workout)"
+        - "assertMenuOffers checks the offered entries out of the three equal the expected list exactly; assertEntryHasIconAndWords (TopBarScreens.kt:92) checks words and an icon (see F-1)"
+    - id: TC-3.3.2
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:259: new workout with Back Squat 5 × 100; 'Discard workout' in the menu shows the question; after 'Cancel', assertBackSquatWorkoutUnchanged (GoingBackScreens.kt:98); after confirming, waitForStartButton('Log workout') and no 'Continue workout'"
+    - id: TC-3.3.3
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:287 (Discard changes: 5 × 100 after confirming, no 'This workout has unsaved changes.')"
+        - "TopBarAndAlertUiTest.kt:311 (Delete workout: 'Confirm deletion', the fake's workouts are empty, Calendar shown, the cell of 2026-12-08 has no workout)"
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:335: new workout without exercises; the alert says 'Add at least one exercise.' with 'OK' (waitForAlert, TopBarScreens.kt:117); after 'OK' the message and 'OK' are gone, there are still no exercises, the date and time are unchanged and saveCalls == 0"
+    - id: TC-3.4.2
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:359 (dated 2026-12-26 18:05 against the fixed clock 2026-12-25 18:05 UTC+2: an alert with \"Workouts can't be dated in the future\", matching strings.xml workout_error_future_date)"
+        - "TopBarAndAlertUiTest.kt:374 (Back Squat with one empty set: an alert with noSetsMessage read from the app's resources). Both check saveCalls == 0"
+    - id: TC-3.4.3
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:390: saved workout, Back Squat removed, Save: 'Delete workout instead' shown as a button, saveCalls == 0, no DELETE request"
+        - "It already passes on today's screen. The definition of done allows that (see F-3)"
+    - id: TC-3.4.4
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:407: set 0 × 100 dated tomorrow; the alert says the future-date message; after 'OK' the alert is gone, the reps field holds '0' and shows an error, the reps message is in view below the top bar, saveCalls == 0 (see F-2)"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-3.3.1 — TopBarScreens.kt:92 assertEntryHasIconAndWords"
+      text: "The icon is found by comparing pixels with the one at x=1 of the entry. That can pass without an icon (for example an anti-aliased glyph edge just beyond the 2 px margin, or a ripple), and it fails for an icon drawn in the entry's own background colour. The author already reports this under noticed."
+      suggestion: "When the implementation lands, prefer a semantic or structural check (for example an Icon child in the unmerged tree), or widen the margin next to the text."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-3.4.4 — TopBarAndAlertUiTest.kt:407"
+      text: "'The alert was about the date' is checked only by the date message being on the screen with 'OK'. It does not check that the alert itself leaves out the reps message, which is on the screen behind it as well."
+      suggestion: "Scope the check to the alert's node (for example the dialog that holds 'OK') and assert that the reps message is not inside it."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-3.4.3"
+      text: "The test passes on today's screen, which the definition of done allows ('passes where the behaviour exists already'). It doesn't check that the offer is inside the alert (ARCH-010 D-9), and the case doesn't ask for that."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-3.3.2, TC-3.3.3"
+      text: "These tests also assert saveCalls == 0, which the cases don't state. It follows from discarding or deleting, so it adds no new expectation."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
