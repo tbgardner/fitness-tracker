@@ -188,3 +188,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-16
+- id: D-18
+  at: '2026-12-31T23:05:01Z'
+  kind: flc_done
+  subject: FLC-201
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: tc_4_5_1 and tc_10_1_2 pass in :acceptance:uiTest
+    without TASK-16''s work; With TASK-16''s work, both failed before the change and pass after it; The diff of the test files
+    only adds lines: in each file three imports, one comment and the guarded call; ktlintCheck and the existing tests pass;
+    sdlc validators pass; On PLAN-010/TASK-16''s branch, with this change merged in, its agent re-runs :acceptance:uiTest
+    and both tests pass; Q-TASK-16-1 is closed on PLAN-010/TASK-16''s change request as resolved by FLC-201'
+  link: '#1243 merged (fc0f68f)'
+  status: to_confirm
