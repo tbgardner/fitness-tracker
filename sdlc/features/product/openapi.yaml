@@ -291,7 +291,8 @@ paths:
           $ref: '#/components/responses/PrivacyNoticeRequired'
         '404':
           $ref: '#/components/responses/NotFound'
-      description: As before; a set carries `finishedAt` when it was recorded.
+      description: The sets carry `drop` when they are drops, and `finishedAt` when it was recorded; the exercises carry `bodyweight`
+        when they are bodyweight exercises.
     put:
       operationId: updateWorkout
       summary: Replace a workout's date and contents
@@ -331,8 +332,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
-      description: As before, with `finishedAt` and its rule as in createWorkout. A set sent without `finishedAt` is stored
-        without one.
+      description: Replaces the stored content, with the rules of createWorkout for weights, drops and `finishedAt`. A set sent
+        without `finishedAt` is stored without one. Repeating the request stores the same content again.
     delete:
       operationId: deleteWorkout
       summary: Delete a workout
@@ -497,7 +498,8 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Cognito access token, validated by the API Gateway JWT authorizer
+      description: Cognito access token with the scope aws.cognito.signin.user.admin, from the password sign-in or from a provider
+        sign-in (ARCH-004 D-1), validated by the API Gateway JWT authorizer.
   parameters:
     ExerciseId:
       name: exerciseId
@@ -546,7 +548,9 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     PrivacyNoticeRequired:
-      description: The account has not accepted the privacy notice (code PRIVACY_NOTICE_REQUIRED, ARCH-004 D-4)
+      description: The account has not accepted the privacy notice (code PRIVACY_NOTICE_REQUIRED, ARCH-004 D-4), so nothing of it
+        can be read or written (CP-004/BR-5). Every operation of the product except acceptPrivacyNotice and requestAccountDeletion
+        can answer it.
       content:
         application/json:
           schema:
