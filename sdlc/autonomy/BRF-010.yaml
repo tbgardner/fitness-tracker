@@ -34,3 +34,14 @@ entries:
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52884670255
   status: to_confirm
+- id: D-5
+  at: '2026-12-31T12:40:23Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-7
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/ExercisePickerUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drafts/UnfinishedWorkoutUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/EditWorkoutUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestStartsByItselfUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/unsaved/UnsavedChangesUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/LogWorkoutUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1212
+  status: to_confirm
+  risk: changed tests

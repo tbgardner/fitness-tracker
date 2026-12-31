@@ -1,0 +1,100 @@
+id: REV-TASK-7-r1
+type: review
+task: PLAN-010/TASK-7
+change_request: "pull request #1212"
+commit: "a1ee9d8fa5537a0a742d9456edf1cd27adc2f469"
+round: 1
+date: 2026-12-31
+packet: "10b72b105427d1f325f831db4448d044f91edbe403de8d5587481aa4c6eeaa08"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-010 §8 (How tests reach it)"
+      verdict: not_met
+      evidence:
+        - "WorkoutControls.kt:100-115: the helpers for Discard workout, Discard changes, Delete workout and Remove <exercise> open the menu first when there is one"
+        - "WorkoutControls.kt:132-136 setValue opens a closed exercise first; SetRowScreens.kt:65-67 and CardAndDropScreens.kt:219-230 read through it"
+        - "Not met only because of F-1: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/unsaved/UnsavedChangesUiTest.kt:135 and navigation/NavigationBarUiTest.kt:240 still find a moved control without a helper"
+    - id: CP-010/NFR-3
+      verdict: met
+      evidence:
+        - "The ui tests changed here run on the shared screens; :acceptance:uiTest in the pull-request pipeline (pending)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "DoD 'No ui test finds one of these controls without a helper'; tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/unsaved/UnsavedChangesUiTest.kt:135; tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt:240"
+      text: >-
+        Two existing ui tests still find a control that CP-010 moves, without a helper.
+        (1) `tst_005_tc_1_5_2 opening the workout with unsaved changes shows 5 × 105 with Save workout and Discard changes`
+        calls assertButtonShown(UnsavedTexts.DISCARD_CHANGES) (UnsavedChangesUiTest.kt:135). assertButtonShown (HistoryScreens.kt:353)
+        waits for a clickable node with that text on the screen. PLAN-010/TASK-15 makes "Discard changes" an entry of the top bar's
+        menu, so the node isn't there until the menu is open, and the test will fail at TASK-15. The hand-over doesn't mention it.
+        (2) `tst_002_tc_2_8_1 at 400 px the exercise picker shows no bar and Cancel brings it back` still calls
+        assertShownText(HistoryTexts.CANCEL) (NavigationBarUiTest.kt:240) to tell that the picker is shown. ARCH-010 §3.2 and
+        PLAN-010/TASK-32 replace "Cancel" with "Back". The hand-over lists this under noticed, but raises no open question,
+        which _shared.md §2 asks for. So the DoD item has no evidence, and two tests carry a failure forward to later tasks.
+      suggestion: >-
+        For (1), add a helper in the task's paths that checks "Discard changes" is offered wherever the screen puts it. On
+        the screen of today it is the button. When "More" is there, it opens the menu, checks the entry and closes the menu
+        again. The test calls the helper, so it still asserts that the control is offered. For (2), do the same with a helper
+        that checks that the picker is shown (today's "Cancel", or the picker's "Back" icon once it has one). Change neither
+        if you judge that this changes what the case asserts. In that case, raise a blocking open question for each test with
+        the options and the exact edits, and add changes_artifact if a case's text has to change. Either way, list both
+        tests in the change request.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt:128"
+      text: >-
+        pressLeaveExercisePicker falls back to pressBackIcon(), which matches hasText("Back") or hasContentDescription("Back").
+        The picker also shows the muscle group "Back". If its chip has the text "Back" (the name "Back filter" is only its
+        label), onNode matches two nodes and fails. That is a loud failure, not a false pass, and it can only happen once the
+        picker gets its top bar (TASK-32).
+      suggestion: "When TASK-32 lands, consider matching the icon by its content description alone."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt:133"
+      text: >-
+        setValue, and so repsOf, weightOf and assertSet, opens a closed exercise as a side effect of reading. ARCH-010 §8 and the
+        task's description ask for this. A test that later asserts which exercise is open should know that a read changed it.
+        On the screen of today it does nothing, because isExerciseClosed is never true.
+      suggestion: "None needed; the KDoc already says so."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Tests the diff changes, compared with what they checked before"
+      text: >-
+        I checked every changed call against the code it replaces. pressWorkoutButton(DISCARD_WORKOUT) became pressDiscardWorkout().
+        The old call asserted the button and pressed it; the new one waits for it and presses it (HistoryScreens.kt:358). The
+        pressControl(DELETE_WORKOUT / DISCARD_CHANGES / removeExercise) calls became pressDeleteWorkout, pressDiscardChanges and
+        pressRemoveExercise. On today's screen these press the same button. click(CANCEL) became pressLeaveExercisePicker,
+        click(ExerciseTexts.BACK) became pressBackIcon, and valueOf became setValue. No assertion, case data or test name changed,
+        and no test now accepts more than its case allows. Nothing in the diff touches tokens, stored data or a paid service.
+        I judged this by reading the code; the ui results come from the hand-over (297 tests, 0 failed) and the pending pipeline.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
