@@ -2,7 +2,7 @@
 
 | File | What |
 |---|---|
-| `fitness-observability.ts` | Per environment: four alarms (five: prod adds the mail forwarder's, dev the stand-in's cap), the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
+| `fitness-observability.ts` | The alarms (five in prod, three in dev), the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
 | `log-retention.ts` | 14-day retention on every log group (the period is in `retention-period.ts`); a function without a log group gets one. |
 | `retention-review.sh` | Checks a deployed environment's retention, and its logs for a deleted account's data. |
 | `budget-stack.ts` | The account's cost alerts: monthly and daily budgets, and anomaly detection per service. The budgets have no cost filter, so the domain's registrar, Route 53 and SES charges count towards them (CP-003/US-5.AC-3). |
@@ -10,8 +10,8 @@
 ## Alarms
 | Alarm | Fires when |
 |---|---|
-| `fitness-<env>-api-5xx-rate` | over 0.5% of requests, and at least 3, answered 5xx in 15 minutes |
-| `fitness-<env>-api-latency` | p95 latency above 500 ms in three 5-minute periods in a row; a period with under 20 requests never counts |
+| `fitness-prod-api-5xx-rate` | prod only: over 0.5% of requests, and at least 3, answered 5xx in 15 minutes |
+| `fitness-prod-api-latency` | prod only: p95 latency above 500 ms in three 5-minute periods in a row; a period with under 20 requests never counts |
 | `fitness-<env>-account-deletion-failed` | a message is in the queue `fitness-account-deletion-failed-<env>`: a deletion failed after Lambda's retries |
 | `fitness-<env>-account-deletion-start-failed` | any `AccountDeletionStartFailed` (namespace `Fitness`): the API function couldn't start a deletion |
 | `fitness-prod-mail-forwarder-errors` | prod only: any error of the contact address forwarder in 5 minutes. The message stays in its bucket 14 days: run it again as `infra/README.md` says |
@@ -21,7 +21,11 @@ For both deletion alarms, rerun the deletion by hand: `infra/lib/service/README.
 
 Missing data never fires an alarm.
 
-Both notify the environment's alarm topic ("Fitness tracker `<env>` alarms"). After the first deployment, subscribe your
+AWS bills an alarm per metric it reads: 10 are free for the whole account, each further one costs $0.10 a month
+([pricing](https://aws.amazon.com/cloudwatch/pricing/)). The 5xx and latency alarms read two each, so prod uses 7 and dev 3, which is
+all 10. That is why dev has neither (FLC-161): there, look at the dashboard. Any new alarm costs money.
+
+All notify the environment's alarm topic ("Fitness tracker `<env>` alarms"). After the first deployment, subscribe your
 email to it in the SNS console (eu-central-1) and confirm the subscription. No address goes into the repository.
 
 There is no alarm on Cognito email delivery errors (DES-001 §13). It would read a log Cognito writes, which may hold email
@@ -80,7 +84,7 @@ Run with your own AWS credentials, in eu-central-1.
 ### 1. Notification of every alarm
 Each notification should arrive; each alarm returns to OK by itself.
 ```bash
-for alarm in fitness-dev-api-5xx-rate fitness-dev-api-latency; do
+for alarm in fitness-dev-account-deletion-failed fitness-dev-account-deletion-start-failed fitness-dev-test-provider-cap-reached; do
   aws cloudwatch set-alarm-state --region eu-central-1 --alarm-name "$alarm" --state-value ALARM --state-reason "Manual test"
 done
 ```
@@ -104,7 +108,8 @@ for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{http_code}\n' -H "Authorizatio
 aws iam detach-role-policy --role-name "$role" --policy-arn "$policy"   # always, also if a step failed
 unset TOKEN
 ```
-At least three answers must be 500. The 5xx alarm should fire within about 15 minutes, if they are over 0.5% of the requests in
-that time. Check that both logs have the failed requests with request id and user id, and no token.
+At least three answers must be 500. The 5xx rate on the dashboard `fitness-dev-availability` should rise within about 15 minutes; dev has
+no alarm on it (FLC-161). Check that both logs have the failed requests with request id and user id, and no token.
 
-The latency alarm has no real test; a CDK test checks its metric, statistic and threshold.
+The 5xx alarm was tested this way before FLC-161 removed it from dev. The latency alarm has no real test. A CDK test checks the metrics,
+statistic and threshold of both in prod.

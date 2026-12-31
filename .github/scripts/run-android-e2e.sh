@@ -151,9 +151,9 @@ for entry in "${modules[@]}"; do
   "$adb" pull "$screens_on_device/." "$screens/" > /dev/null 2>&1 || echo ":$project: no screens to pull."
 
   if [ -n "$(find "$results" -name '*.xml' 2>/dev/null | head -n 1)" ]; then
-    # Test names only (they name cases, never data): no failure messages, no output.
+    # Test names only (they name cases, never data): no failure messages, no output. Of a message, only the words of a time limit (FLC-163).
     python3 - "$results" "$project" <<'PY'
-import os, sys
+import os, re, sys
 import xml.etree.ElementTree as ET
 total = failed = 0
 for d, _, files in os.walk(sys.argv[1]):
@@ -162,9 +162,12 @@ for d, _, files in os.walk(sys.argv[1]):
             continue
         for tc in ET.parse(os.path.join(d, f)).getroot().iter('testcase'):
             total += 1
-            if tc.find('failure') is not None or tc.find('error') is not None:
+            bad = tc.findall('failure') + tc.findall('error')
+            if bad:
                 failed += 1
-                print(f"FAILED {tc.get('classname', '')} > {tc.get('name', '')}")
+                text = ' '.join(f"{b.get('message') or ''} {b.text or ''}" for b in bad)
+                limit = re.search(r'Timed out waiting for [0-9]+ ms|still not satisfied after [0-9]+ ms', text)
+                print(f"FAILED {tc.get('classname', '')} > {tc.get('name', '')}" + (f": {limit.group(0)}" if limit else ''))
 print(f":{sys.argv[2]}: {total} Android e2e tests, {failed} failed; check_cases.py decides whether that fails the job.")
 PY
   else

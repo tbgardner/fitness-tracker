@@ -4,14 +4,14 @@ feature: workout-logging
 title: "Workout logging"
 status: live
 owner: "Tiberiu (PM)"
-updated: 2026-12-23
-change_proposals: [CP-001, CP-002]
+updated: 2026-12-31
+change_proposals: [CP-001, CP-002, CP-005]
 ---
 
 # Workout logging — Feature Spec
 
 ## 1. Purpose
-Lifters log a workout set by set, pick catalogue or custom exercises, see what they lifted last time while logging, and edit or delete past workouts. Every derived view (calendar, PRs, previous performance) follows the current data.
+Lifters log a workout set by set, pick catalogue or custom exercises, see what they lifted last time while logging, and edit or delete past workouts. Every derived view (calendar, PRs, previous performance) follows the current data. What a user enters is kept on the device until it is saved or discarded, the next set appears by itself, a save runs behind the calendar, bodyweight exercises and drop sets can be logged, exercises are picked from cards with a muscle picture, and a wide browser window has a workout screen of its own.
 
 ## 2. Stories and acceptance criteria
 
@@ -21,10 +21,8 @@ As a lifter, I want to record a workout with every set, so that I have an accura
 - **CP-001/US-4.AC-1**: Given a logged-in user, when they create a workout with a date/time and at least one exercise with at least one set (reps, weight), and save, then the workout is stored and appears on the calendar on that date ([CP-001/US-8](../../archive/fitness-tracker/CP-001.md#us-8)).
 - **CP-001/US-4.AC-2**: Given a new workout, when the user opens it, then its date/time defaults to the current date and time in the user's time zone, or, when it is opened from the calendar with a past day selected in the month shown ([CP-001/US-8](../../archive/fitness-tracker/CP-001.md#us-8)), to that day at the current time.
 - **CP-001/US-4.AC-3**: Given a workout exercise with several sets, when the workout is saved and reopened, then the sets are shown numbered 1…n in the order they were entered.
-- **CP-001/US-4.AC-4**: Given a set being entered, when reps is not a whole number from 1 to 100, or weight is not a number greater than 0 and at most 1000 kg with up to 2 decimals ([CP-001/BR-4](../../archive/fitness-tracker/CP-001.md#br-4)), then the field shows an error and the workout cannot be saved.
 - **CP-001/US-4.AC-5**: Given a workout with no exercises, or an exercise with no sets, when the user tries to save, then saving is blocked with a message naming what is missing ([CP-001/BR-7](../../archive/fitness-tracker/CP-001.md#br-7)).
 - **CP-001/US-4.AC-6**: Given a workout that already contains exercise X, when the user adds X again, then no second entry is created and the existing X entry is opened for adding sets ([CP-001/BR-8](../../archive/fitness-tracker/CP-001.md#br-8)).
-- **CP-001/US-4.AC-7**: Given the device has no connection (online-only, [BRF-001/Q-14](../../archive/fitness-tracker/BRF-001.md#q-14)), when the user saves a workout, then an error says the workout was not saved, and everything entered stays on screen so the user can retry.
 - **CP-001/US-4.AC-8**: Given a new workout, when the user sets its date/time to any moment in the past and saves, then it is saved and shown on the calendar on that past date.
 - **CP-001/US-4.AC-9**: Given a new or edited workout, when the user sets its date/time later than the current time, then saving is blocked with "Workouts can't be dated in the future" ([CP-001/BR-10](../../archive/fitness-tracker/CP-001.md#br-10)).
 - **CP-001/US-4.AC-10**: Given a workout that already has 40 exercises, when the user tries to add another exercise, then it is not added and the message "A workout can have at most 40 exercises" is shown ([CP-001/BR-11](../../archive/fitness-tracker/CP-001.md#br-11)).
@@ -80,29 +78,116 @@ As a lifter, I want each set's previous performance in its own column next to th
 - **CP-002/US-4.AC-3**: Given the user has never logged an exercise before the workout's date, when they add it, then the previous-performance column shows "First time logging this exercise", as [CP-001/US-5.AC-3](../../archive/fitness-tracker/CP-001.md#us-5-ac-3) requires.
 - **CP-002/US-4.AC-4**: Given a phone 360 dp wide and a set row with previous performance "5 × 105", when the log-workout screen is shown, then the previous-performance, reps and weight columns of every set row are fully visible without scrolling sideways.
 
+### Keep a workout that isn't saved yet (CP-005/US-1)
+As a lifter logging during training, I want to find my workout as I left it, so that I never enter it twice.
+
+- **CP-005/US-1.AC-1**: Given a new workout with Back Squat and the sets 5 × 100 and 5 × 105, not saved, when the user opens PRs in the navigation, or closes the app or the browser tab, and returns to the calendar on the same device, then the button that says "Log workout" says "Continue workout"; choosing it opens the workout with the same date and time, exercise and sets.
+- **CP-005/US-1.AC-3**: Given a new workout opened from "Log workout", in which nothing was entered or changed, when the user leaves it, then nothing is kept, and the calendar says "Log workout".
+- **CP-005/US-1.AC-4**: Given an unfinished workout that is open, when the user chooses "Discard workout" and confirms, then it is removed from the device, nothing is stored on the server, and the calendar says "Log workout"; when they cancel the confirmation, the workout stays as it was.
+- **CP-005/US-1.AC-5**: Given a saved workout of 2026-12-08 in which the user changed a set from 5 × 100 to 5 × 105 without saving, when they leave it and select 2026-12-08 on the calendar, then the day still shows the saved 5 × 100 and says that the workout has unsaved changes; opening it shows 5 × 105 with "Save workout" and "Discard changes".
+- **CP-005/US-1.AC-6**: Given a logged-in user with an unfinished workout or unsaved changes, when they choose "Log out", then they are asked to confirm that it will be discarded; confirming logs them out and removes it from the device, and cancelling keeps them logged in with everything kept.
+- **CP-005/US-1.AC-7**: Given an unfinished workout of user A, whose session ended without "Log out", when user B logs in on the same device, and later user A logs in there again, then user B is never shown the workout, and user A finds it as they left it.
+- **CP-005/US-1.AC-8**: Given a user with an unfinished workout, when they delete their account on that device, then the unfinished workout and any unsaved changes are removed from the device.
+- **CP-005/US-1.AC-9**: Given an unfinished workout, and a saved workout of 2026-12-08, when the user changes a set of the saved workout and leaves it without saving, then both are kept: "Continue workout" opens the unfinished workout, and 2026-12-08 says that its workout has unsaved changes.
+- **CP-005/US-1.AC-10**: Given unsaved changes to the workout of 2026-12-08, when the user makes a first change in another saved workout, then they are asked to save or discard the changes to the workout of 2026-12-08 first; until they choose, both workouts stay as they are.
+
+### The next set appears by itself (CP-005/US-2)
+As a lifter, I want the next set ready when I finish one, so that I don't tap "Add set" every time.
+
+- **CP-005/US-2.AC-1**: Given Back Squat with one set, whose reps field holds 5 and whose weight field the user is typing 100 in, when they leave the weight field, then an empty set 2 appears below it, with no value copied from set 1.
+- **CP-005/US-2.AC-2**: Given Pull-Up with one set, whose reps field the user is typing 8 in, when they leave the reps field, then an empty set 2 appears below it, and set 1 has added weight 0.
+- **CP-005/US-2.AC-3**: Given the last set of an exercise has reps 5 and an empty weight, or reps 0, when the user leaves the field, then no set appears.
+- **CP-005/US-2.AC-4**: Given an exercise with sets 1, 2 and 3 filled in and an empty set 4, when the user corrects set 1 and leaves the field, then no further set appears, as the last set is still empty.
+- **CP-005/US-2.AC-5**: Given an exercise with 50 sets ([CP-001/BR-11](../../archive/fitness-tracker/CP-001.md#br-11)), when the user fills in set 50 and leaves the field, then no set appears and no message is shown.
+- **CP-005/US-2.AC-6**: Given a set being entered that is not an empty set, when reps is not a whole number from 1 to 100, or the weight is not one that [CP-005/BR-2](../../artifacts/logging-and-calendar/CP-005.md#br-2) allows, then the field shows an error and the workout cannot be saved.
+- **CP-005/US-2.AC-7**: Given an exercise with the sets 5 × 100 and 5 × 105, then an empty set, when the user saves the workout, then the workout is saved with two sets, and no error is shown for the empty one.
+- **CP-005/US-2.AC-8**: Given an exercise that holds only empty sets, when the user saves the workout, then saving is blocked with the message for an exercise with no sets ([CP-001/US-4.AC-5](../../archive/fitness-tracker/CP-001.md#us-4-ac-5)).
+- **CP-005/US-2.AC-9**: Given a workout with an exercise, when the log-workout screen is shown, then "Add set" and "Add exercise" each have a plus icon and the shape of a button, and "Add set" still adds an empty set.
+
+### Save in the background (CP-005/US-3)
+As a lifter, I want to be back on the calendar as soon as I save and to see how the save went, so that I'm not left waiting or guessing.
+
+- **CP-005/US-3.AC-1**: Given a valid workout dated today, when the user chooses "Save workout", then the calendar is shown without waiting for the server, and today's cell shows that a workout is being saved, in a way that does not rely on colour alone.
+- **CP-005/US-3.AC-2**: Given a workout that is being saved, when the server confirms it, then the saving mark goes, the day shows the workout's dots and its sets, and nothing of it is kept on the device as unfinished.
+- **CP-005/US-3.AC-3**: Given the device has no connection, or the server answers with an error, when the user saves a workout, then the calendar shows the workout's day as "Not saved", with "Try again" and "Open workout"; everything entered stays on the device, and "Open workout" shows it with a message that says it was not saved.
+- **CP-005/US-3.AC-4**: Given a workout that is "Not saved", and the connection is back, when the user chooses "Try again", then the day shows that it is being saved, and then the saved workout.
+- **CP-005/US-3.AC-5**: Given a save that reached the server while its answer was lost, when the user chooses "Try again", then the workout exists once on the calendar and counts once in the PRs.
+- **CP-005/US-3.AC-6**: Given a workout that is being saved, when the app or the browser tab is closed before the answer, and opened again, then the workout is shown either as saved or as "Not saved" with everything entered; it is never missing.
+- **CP-005/US-3.AC-7**: Given a workout that is being saved, when the user looks for "Log workout", then the button is disabled until the save has ended; after a failed save it says "Continue workout" and opens the workout that is "Not saved".
+- **CP-005/US-3.AC-8**: Given changes to a saved workout that the user saves without a connection, when the save fails, then the day still shows the workout as last saved, marked "Not saved", with "Try again" and "Open workout".
+
+### Log bodyweight exercises (CP-005/US-4)
+As a lifter who trains with body weight, I want to log reps alone or with added weight, so that my history is true.
+
+- **CP-005/US-4.AC-1**: Given any user, when they open the exercise picker, then Pull-Up, Chin-Up, Dip and Push-Up are listed, and Weighted Pull-Up, Weighted Chin-Up and Weighted Dip are not.
+- **CP-005/US-4.AC-2**: Given a new workout with Pull-Up, when the user enters 8 reps, leaves added weight as it is, and saves, then the workout is saved with one set of 8 reps and added weight 0.
+- **CP-005/US-4.AC-3**: Given a new workout with Pull-Up, when the user enters 6 reps with added weight 10, and saves, then the set is saved and shown as "6 × 10".
+- **CP-005/US-4.AC-4**: Given a saved Pull-Up set of 8 reps with added weight 0, when it is shown on the calendar or as previous performance, or its workout is opened, then on the calendar and as previous performance it reads "8 reps", with no weight; in the opened workout its reps field holds 8 and its added-weight field holds 0.
+- **CP-005/US-4.AC-5**: Given a user who logged Weighted Pull-Up with 5 × 20 before this change, when they open that workout, or add Pull-Up to a new one, then the earlier set is unchanged and belongs to Pull-Up, also as previous performance and as PR.
+- **CP-005/US-4.AC-6**: Given Back Squat or a custom exercise, when the user enters 5 reps and weight 0, and saves, then the weight field shows an error and the workout is not saved ([CP-005/BR-2](../../artifacts/logging-and-calendar/CP-005.md#br-2)).
+- **CP-005/US-4.AC-11**: Given a user who made a custom exercise "Pull-Up" with logged sets before this change, when they open the exercise picker, then both their own Pull-Up and the catalogue's Pull-Up are listed and can be told apart, and each keeps its own history and PR.
+
+### Log drop sets (CP-005/US-5)
+As a lifter who does drop sets, I want to link a drop to the set before it, so that my log shows what I did.
+
+- **CP-005/US-5.AC-1**: Given an exercise with the sets 8 × 60 and 6 × 40, when the user marks set 2 as a drop, then the two sets are shown together as a drop set, and stay numbered 1 and 2.
+- **CP-005/US-5.AC-2**: Given a drop set of 8 × 60, 6 × 40 and 5 × 30, when the workout is saved and opened again, or its day is selected on the calendar, then the three sets are shown together as a drop set, in the same order.
+- **CP-005/US-5.AC-3**: Given a set marked as a drop, when the user takes the mark off, then it is a set of its own again, with its reps and weight unchanged.
+- **CP-005/US-5.AC-4**: Given the first set of an exercise, when it is shown, then it can't be marked as a drop.
+- **CP-005/US-5.AC-5**: Given a drop set of sets 1, 2 and 3, when the user removes set 2, then the former set 3 is set 2 and a drop of set 1.
+- **CP-005/US-5.AC-6**: Given a drop set of sets 1, 2 and 3, when the user removes set 1, then the former set 2 is set 1 and no drop, and the former set 3 is a drop of it.
+- **CP-005/US-5.AC-8**: Given a set of 8 × 60, when the user marks the next set, 6 × 70, as a drop, then it is accepted: a drop may have any weight that [CP-005/BR-2](../../artifacts/logging-and-calendar/CP-005.md#br-2) allows.
+
+### Exercise cards with a muscle picture (CP-005/US-6)
+As a lifter, I want to see which muscles an exercise works while I pick it, so that a name I don't know still tells me something.
+
+- **CP-005/US-6.AC-1**: Given the exercise picker, when it opens, then each exercise is a card with its name, its main muscle group in words, and a muscle picture with the main muscle group filled in and the secondary one, if set, lighter.
+- **CP-005/US-6.AC-2**: Given a custom exercise with main muscle group back and secondary muscle group arms, when the exercise picker lists it, then its card has the muscle picture for back and arms.
+- **CP-005/US-6.AC-3**: Given the cards, when the user searches for text or chooses a muscle group filter, then the cards are filtered as [CP-001/US-6.AC-2](../../archive/fitness-tracker/CP-001.md#us-6-ac-2) describes.
+- **CP-005/US-6.AC-4**: Given a user with a screen reader, when they reach a card, then it reads the exercise's name, its main muscle group and, if set, its secondary muscle group; the picture adds no other text.
+
+### Use the width of a desktop window (CP-005/US-9)
+As a lifter on a desktop browser, I want the workout screen to use my window, so that I see more of the workout at once.
+
+- **CP-005/US-9.AC-1**: Given a browser window of 1280 × 800 px and a workout with 2 exercises of 3 sets each, when the user opens it, then both exercises with all their sets are visible without scrolling, in the wide layout for workouts of the approved UX design.
+- **CP-005/US-9.AC-3**: Given a workout being entered in a window of 1280 px, when the user makes the window 400 px wide, then the phone layout is shown and everything entered is still there.
+
 ## 3. Business rules
 | Rule | Statement | Applies to |
 |---|---|---|
 | **CP-001/BR-3** | Previous performance of exercise X for a workout dated D = the sets of X in the user's latest workout dated before D that contains X, excluding the workout itself. | CP-001/US-5 |
-| **CP-001/BR-4** | Reps: whole number 1–100. Weight: number > 0 and ≤ 1000 kg, max 2 decimals. *(proposed)* | CP-001/US-4, CP-001/US-10 |
 | **CP-001/BR-6** | A custom exercise is visible only to its creator. Exercise names are unique per user across catalogue + that user's custom exercises. Two names are the same if they are equal after removing leading and trailing whitespace and ignoring letter case; whitespace inside a name is compared as it is (not collapsed). A custom exercise's name is saved and shown without leading and trailing whitespace; a name that is empty after that counts as missing. | CP-001/US-6, CP-001/US-7 |
 | **CP-001/BR-7** | A workout has ≥ 1 workout exercise; a workout exercise has ≥ 1 set. | CP-001/US-4, CP-001/US-10 |
 | **CP-001/BR-8** | An exercise appears at most once per workout. | CP-001/US-4, CP-001/US-10 |
 | **CP-001/BR-9** | Calendar, PRs and previous performance are always derived from current workout data, never from stored snapshots. | CP-001/US-5, CP-001/US-8, CP-001/US-9 |
 | **CP-001/BR-10** | A workout's date/time may be any moment up to the current time; never in the future. | CP-001/US-4, CP-001/US-10 |
 | **CP-001/BR-11** | A workout has at most 40 workout exercises; a workout exercise has at most 50 sets. | CP-001/US-4, CP-001/US-10 |
+| **CP-005/BR-1** | What a user enters in a workout is kept on the device, for that account only, from the first entry until it is saved, discarded, or removed by "Log out", by deleting the account or by deleting the workout. Per account and device there is at most one unfinished workout and, next to it, the unsaved changes of at most one saved workout. Neither shows in the calendar's dots, the PRs or the previous performance. | [CP-005/US-1](../../artifacts/logging-and-calendar/CP-005.md#us-1), [CP-005/US-3](../../artifacts/logging-and-calendar/CP-005.md#us-3) |
+| **CP-005/BR-2** | Reps: whole number 1–100. Weight: number > 0 and ≤ 1000 kg, max 2 decimals; for a bodyweight exercise, added weight: number ≥ 0 and ≤ 1000 kg, max 2 decimals. | [CP-005/US-2](../../artifacts/logging-and-calendar/CP-005.md#us-2), [CP-005/US-4](../../artifacts/logging-and-calendar/CP-005.md#us-4), [CP-005/US-5](../../artifacts/logging-and-calendar/CP-005.md#us-5) |
+| **CP-005/BR-3** | Empty sets are left out when a workout is saved, and the other sets are numbered 1…n in the order shown. An exercise still needs at least one set that is not empty ([CP-001/BR-7](../../archive/fitness-tracker/CP-001.md#br-7)). | [CP-005/US-2](../../artifacts/logging-and-calendar/CP-005.md#us-2) |
+| **CP-005/BR-5** | A drop is a set of its own with its own number, reps and weight, and counts towards the 50 sets of [CP-001/BR-11](../../archive/fitness-tracker/CP-001.md#br-11). It belongs to the set directly before it. The first set of an exercise is never a drop. | [CP-005/US-5](../../artifacts/logging-and-calendar/CP-005.md#us-5) |
+| **CP-005/BR-6** | Saving the same workout again after an unclear or failed answer never creates a second workout. | [CP-005/US-3](../../artifacts/logging-and-calendar/CP-005.md#us-3) |
 
 ## 4. Non-functional requirements
 | NFR | Requirement | Threshold | Verified by |
 |---|---|---|---|
-| — | No NFR of its own; see platform | — | — |
+| **CP-005/NFR-1** | Time to log one exercise with 3 sets on a phone ([BRF-005/M-2](../../artifacts/logging-and-calendar/BRF-005.md#m-2)) (performance) | ≤ 45 s | Timed manual test, before the first task and at acceptance |
+| **CP-005/NFR-2** | Time from "Save workout" to the calendar, also while the server doesn't answer (performance) | ≤ 1 s *(inferred)* | UI test with a server that doesn't answer |
+| **CP-005/NFR-3** | Workouts stored before this change keep their date, exercises, reps and weights (reliability) | 0 differences between the stored sets before and after | Test that reads workouts written in the old form |
+| **CP-005/NFR-4** | An unfinished workout stays on the device until it is saved, and is not readable from another account in the app (privacy) | 0 requests that send an unsaved workout before "Save workout"; 0 left on the device after "Log out" or account deletion | UI and integration tests |
 
 ## 5. Out of scope
 - Units other than kg.
 - Editing or deleting custom exercises after creation.
-- Routines or templates, cardio, timed or bodyweight-only exercises, offline logging.
+- Routines or templates, cardio, timed exercises, offline logging.
+- Continuing an unfinished workout on another device, saving without a connection, and saving by itself when the connection returns.
+- Two tabs of one browser with the same unfinished workout: the last change is the one kept.
+- Custom bodyweight exercises, the user's body weight, and cardio or timed exercises.
+- A picture of how an exercise is done.
+- Copying the last set's weight into the next set.
 
 ## 6. Change log
 - 2026-12-19 CP-001 (BRF-001): logging, previous performance, exercise picker, custom exercises, editing and deleting workouts.
 - 2026-12-19 CP-002 (BRF-003): previous performance in its own column while logging.
 - 2026-12-23 FLC-064: a new workout opened with a past day selected on the calendar is dated that day (CP-001 v8, CP-002 v5).
+- 2026-12-31 CP-005 (BRF-005): an unfinished workout and unsaved changes kept on the device, the next set by itself, saving behind the calendar, bodyweight exercises and drop sets, exercise cards with a muscle picture, the wide workout screen; added weight and drops in the weight and reps rules.

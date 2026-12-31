@@ -157,6 +157,15 @@ class Accounts(private val caseId: String = "") : AutoCloseable {
     suspend fun assertStatus(expected: AccountStatus, email: String, what: String) =
         assertEquals(expected, helper.accountStatus(email), what)
 
+    /** As [assertStatus], for a change that completes a moment after the app's answer (the account's deletion): polls up to 30 s. */
+    suspend fun awaitStatus(expected: AccountStatus, email: String, what: String) {
+        repeat(30) {
+            if (helper.accountStatus(email) == expected) return
+            delay(1.seconds)
+        }
+        assertStatus(expected, email, what)
+    }
+
     override fun close() = runBlocking {
         val failures = mutableListOf<Exception>()
         synchronized(emails) { emails.toList() }.forEach {
@@ -551,11 +560,17 @@ private const val NAVIGATION_BAR = "Navigation bar"
 /** The browsers the release matrix names (FLC-013): the Gradle property acceptance.browser reaches the tests as a system property. */
 private val selectedBrowser: String = System.getProperty("acceptance.browser") ?: "chromium"
 
+/**
+ * The web app draws with WebGL, and a machine without a graphics card, such as GitHub's, has only a software one. Chromium and WebKit
+ * bring theirs; Firefox may refuse the machine's, and then the page stays empty (release-matrix run 52553316030, FLC-163).
+ */
+private val firefoxPreferences: Map<String, Any> = mapOf("webgl.disabled" to false, "webgl.force-enabled" to true)
+
 /** Launches the browser of acceptance.browser (default chromium); msedge is Chromium with the Edge channel (FLC-013). */
 fun launchSelectedBrowser(playwright: Playwright): Browser = when (selectedBrowser) {
     "chromium" -> playwright.chromium().launch()
     "msedge" -> playwright.chromium().launch(BrowserType.LaunchOptions().setChannel("msedge"))
-    "firefox" -> playwright.firefox().launch()
+    "firefox" -> playwright.firefox().launch(BrowserType.LaunchOptions().setFirefoxUserPrefs(firefoxPreferences))
     "webkit" -> playwright.webkit().launch()
     else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
 }
@@ -571,7 +586,7 @@ internal fun launchProfile(playwright: Playwright, profile: Path, zoneId: String
     return when (selectedBrowser) {
         "chromium" -> playwright.chromium().launchPersistentContext(profile, options)
         "msedge" -> playwright.chromium().launchPersistentContext(profile, options.setChannel("msedge"))
-        "firefox" -> playwright.firefox().launchPersistentContext(profile, options)
+        "firefox" -> playwright.firefox().launchPersistentContext(profile, options.setFirefoxUserPrefs(firefoxPreferences))
         "webkit" -> playwright.webkit().launchPersistentContext(profile, options)
         else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
     }

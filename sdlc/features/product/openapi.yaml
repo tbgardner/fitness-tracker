@@ -1,23 +1,17 @@
-# Built by sdlc/tools/build_feature.py: the merged contracts of the consolidated Architectures. Do not edit.
+# The current API contract (conventions: Feature): each Architecture's contract merged in at its consolidation; the source of truth from then on (L-063).
 openapi: 3.1.0
 info:
-  title: Fitness tracker API
-  version: 2.2.1
-  description: 'Contract for ARCH-001 v12 (parent CP-001 v5). 2.0.0: /me renamed to /profile (breaking). 2.1.0: exercise names
-    are trimmed of whitespace (CP-001 v5 BR-6). 2.1.1: the 401 response has API Gateway''s `{message}` body (ARCH-001 §6).
-    2.2.0: getProfile, createExercise and createWorkout answer 404 for an account whose deletion has started (ARCH-001 §9
-    "Deleted accounts"). 2.2.1: the 401 body''s schema is inline, not a component schema; a token without the scope aws.cognito.signin.user.admin
-    gets 403 (ARCH-001 §6). Every operation lists the acceptance
-
-    criteria it serves in `x-sdlc-covers`. The user is always identified by the
-
-    token''s `sub` claim; ids belonging to other users return 404.
-
-    '
-  x-sdlc-artifact: ARCH-001
+  title: Fitness tracker API (quicker logging and a clearer calendar)
+  version: 3.1.0
+  description: '3.1.0 (ARCH-005): createWorkout takes the workout''s id from the client, so that a repeated save never makes
+    a second workout; a set can be a drop; a bodyweight exercise takes weight 0. The changes add optional properties; an app
+    build from before them can''t read a workout that has a drop, or the list of exercises (ARCH-005 D-2).'
+  x-sdlc-artifact: ARCH-005
 servers:
 - url: https://api.fiare.app
-  description: The prod API address (ARCH-003 D-4)
+  description: prod
+- url: https://api.dev.fiare.app
+  description: dev
 security:
 - cognitoJwt: []
 paths:
@@ -25,17 +19,23 @@ paths:
     get:
       operationId: getProfile
       summary: Current user's profile
+      description: 'For an account that has accepted the privacy notice, its profile. For a provider account that has not,
+        403 PRIVACY_NOTICE_REQUIRED: the apps then show the notice step (CP-004/US-5).'
       x-sdlc-covers:
       - CP-001/US-2.AC-1
+      - CP-004/US-2.AC-3
+      - CP-004/US-5.AC-4
       responses:
         '200':
-          description: Profile
+          description: The profile
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Profile'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
         '404':
           $ref: '#/components/responses/NotFound'
   /profile/deletion:
@@ -43,9 +43,17 @@ paths:
       operationId: requestAccountDeletion
       summary: Delete the account and all its data
       description: Deletion starts immediately and completes asynchronously; the user can no longer log in once this returns.
+        It is confirmed by the word DELETE in any capitalisation, for every account (CP-004/BR-6). It also works for an account
+        that has not accepted the privacy notice.
       x-sdlc-covers:
       - CP-001/US-3.AC-1
-      - CP-001/US-3.AC-2
+      - CP-004/US-6.AC-1
+      - CP-004/US-6.AC-2
+      - CP-004/US-6.AC-3
+      - CP-004/US-6.AC-4
+      - CP-004/US-6.AC-5
+      - CP-004/US-7.AC-2
+      - CP-004/US-5.AC-5
       requestBody:
         required: true
         content:
@@ -55,10 +63,18 @@ paths:
       responses:
         '202':
           description: Deletion accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionAccepted'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '422':
-          $ref: '#/components/responses/ValidationError'
+          description: The confirmation is not the word DELETE (CONFIRMATION_MISMATCH), or the body is malformed (VALIDATION_ERROR)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /exercises:
     get:
       operationId: listExercises
@@ -68,6 +84,8 @@ paths:
       - CP-001/US-6.AC-3
       - CP-001/US-6.AC-4
       - CP-001/US-7.AC-2
+      - CP-005/US-4.AC-1
+      - CP-005/US-4.AC-11
       responses:
         '200':
           description: All exercises visible to the user
@@ -79,6 +97,9 @@ paths:
                   $ref: '#/components/schemas/Exercise'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+      description: As before, with `bodyweight` on the four bodyweight exercises of ARCH-005-catalogue.yaml.
     post:
       operationId: createExercise
       summary: Create a custom exercise
@@ -125,6 +146,7 @@ paths:
       - CP-001/US-5.AC-3
       - CP-001/US-5.AC-4
       - CP-001/US-2.AC-4
+      - CP-005/US-4.AC-5
       parameters:
       - $ref: '#/components/parameters/ExerciseId'
       - name: before
@@ -150,8 +172,11 @@ paths:
                 $ref: '#/components/schemas/PreviousPerformanceResult'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
         '404':
           $ref: '#/components/responses/NotFound'
+      description: As before; the sets carry `drop`.
   /workouts:
     get:
       operationId: listWorkouts
@@ -194,32 +219,46 @@ paths:
       x-sdlc-covers:
       - CP-001/US-4.AC-1
       - CP-001/US-4.AC-3
-      - CP-001/US-4.AC-4
       - CP-001/US-4.AC-5
       - CP-001/US-4.AC-6
       - CP-001/US-4.AC-8
       - CP-001/US-4.AC-9
       - CP-001/US-4.AC-10
       - CP-001/US-4.AC-11
+      - CP-005/US-2.AC-6
+      - CP-005/US-2.AC-7
+      - CP-005/US-3.AC-2
+      - CP-005/US-3.AC-4
+      - CP-005/US-3.AC-5
+      - CP-005/US-4.AC-2
+      - CP-005/US-4.AC-3
+      - CP-005/US-4.AC-6
+      - CP-005/US-5.AC-2
+      - CP-005/US-5.AC-8
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/WorkoutInput'
+              $ref: '#/components/schemas/CreateWorkoutInput'
       responses:
         '201':
-          description: Created
+          description: 'The workout is stored: created, or replaced when the caller already had a workout with this id'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Workout'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+      description: 'Creates the workout with the id the client sends. Sending the same id again never creates a second workout
+        (CP-005/BR-6): the stored one is replaced by this content, under the same checks as updateWorkout, and the answer
+        is again 201. An id is looked up among the caller''s own workouts only.'
   /workouts/{workoutId}:
     parameters:
     - $ref: '#/components/parameters/WorkoutId'
@@ -229,7 +268,9 @@ paths:
       x-sdlc-covers:
       - CP-001/US-2.AC-4
       - CP-001/US-4.AC-3
-      - CP-001/US-8.AC-4
+      - CP-005/US-3.AC-6
+      - CP-005/US-5.AC-2
+      - CP-005/US-7.AC-1
       responses:
         '200':
           description: Workout
@@ -239,8 +280,11 @@ paths:
                 $ref: '#/components/schemas/Workout'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
         '404':
           $ref: '#/components/responses/NotFound'
+      description: As before; the sets carry `drop` and the exercises `bodyweight`.
     put:
       operationId: updateWorkout
       summary: Replace a workout's date and contents
@@ -251,6 +295,12 @@ paths:
       - CP-001/US-4.AC-9
       - CP-001/US-4.AC-10
       - CP-001/US-4.AC-11
+      - CP-005/US-2.AC-6
+      - CP-005/US-2.AC-7
+      - CP-005/US-3.AC-4
+      - CP-005/US-5.AC-3
+      - CP-005/US-5.AC-5
+      - CP-005/US-5.AC-6
       requestBody:
         required: true
         content:
@@ -266,10 +316,14 @@ paths:
                 $ref: '#/components/schemas/Workout'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+      description: As before, with the rules of createWorkout for weights and drops. Repeating it stores the same content
+        again.
     delete:
       operationId: deleteWorkout
       summary: Delete a workout
@@ -288,10 +342,14 @@ paths:
       operationId: listPersonalRecords
       summary: PR per exercise, computed from current data
       x-sdlc-covers:
-      - CP-001/US-9.AC-1
       - CP-001/US-9.AC-2
-      - CP-001/US-9.AC-3
       - CP-001/US-9.AC-4
+      - CP-005/US-4.AC-5
+      - CP-005/US-4.AC-7
+      - CP-005/US-4.AC-8
+      - CP-005/US-4.AC-9
+      - CP-005/US-4.AC-10
+      - CP-005/US-5.AC-7
       responses:
         '200':
           description: One entry per exercise with at least one logged set
@@ -303,6 +361,40 @@ paths:
                   $ref: '#/components/schemas/PersonalRecord'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+      description: As before, with the order of CP-005/BR-4 and drops counted as sets.
+  /profile/privacy-notice:
+    put:
+      operationId: acceptPrivacyNotice
+      summary: Record the acceptance of the privacy notice (the notice step)
+      description: Records the version the user was shown as accepted, creates the profile and lets the account use the other
+        operations. Repeating it for an account that has accepted already changes nothing and answers 200 with the stored
+        profile.
+      x-sdlc-covers:
+      - CP-004/US-1.AC-3
+      - CP-004/US-5.AC-2
+      - CP-004/US-5.AC-3
+      - CP-004/US-7.AC-1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptPrivacyNoticeRequest'
+      responses:
+        '200':
+          description: The notice is accepted; the profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 components:
   securitySchemes:
     cognitoJwt:
@@ -357,6 +449,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    PrivacyNoticeRequired:
+      description: The account has not accepted the privacy notice (code PRIVACY_NOTICE_REQUIRED, ARCH-004 D-4)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
     MuscleGroup:
       type: string
@@ -386,15 +484,15 @@ components:
         privacyAcceptedAt:
           type: string
           format: date-time
+          description: For a password account the time of sign-up; for a provider account the time of the notice step.
     AccountDeletionRequest:
       type: object
       required:
-      - confirmEmail
+      - confirmation
       properties:
-        confirmEmail:
+        confirmation:
           type: string
-          format: email
-          description: Must equal the account's email (CP-001/US-3.AC-2)
+          description: The word DELETE in any capitalisation, compared as typed (no trimming). Anything else is refused (CP-004/US-6.AC-2).
     Exercise:
       type: object
       required:
@@ -419,6 +517,11 @@ components:
           enum:
           - catalogue
           - custom
+        bodyweight:
+          type: boolean
+          default: false
+          description: True for a bodyweight exercise, whose weightKg is the added weight and may be 0 (CP-005/BR-2). Left
+            out when false. Never true for a custom exercise.
     ExerciseInput:
       type: object
       required:
@@ -453,9 +556,15 @@ components:
           maximum: 100
         weightKg:
           type: number
-          exclusiveMinimum: 0
+          minimum: 0
           maximum: 1000
-          description: At most 2 decimals (CP-001/BR-4), checked by COMP-1
+          description: At most 2 decimals. Greater than 0, except for a bodyweight exercise, where it is the added weight
+            and may be 0 (CP-005/BR-2). COMP-1 checks both.
+        drop:
+          type: boolean
+          default: false
+          description: True when the set is a drop of the set before it (CP-005/BR-5). Left out when false. On the first set
+            of an exercise, 422 VALIDATION_ERROR on that field.
     WorkoutExerciseInput:
       type: object
       required:
@@ -500,6 +609,10 @@ components:
             type: string
           mainMuscleGroup:
             $ref: '#/components/schemas/MuscleGroup'
+          bodyweight:
+            type: boolean
+            default: false
+            description: As in Exercise; left out when false.
     Workout:
       type: object
       required:
@@ -607,7 +720,8 @@ components:
           type: number
         setScore:
           type: number
-          description: weightKg × reps (CP-001/BR-1)
+          description: weightKg × reps (CP-001/BR-1); 0 for a bodyweight set without added weight, which the apps show as
+            reps only (CP-005/US-4.AC-10)
         workoutId:
           type: string
           format: uuid
@@ -632,9 +746,39 @@ components:
           - FUTURE_DATE
           - DUPLICATE_EXERCISE
           - DUPLICATE_NAME
-          - EMAIL_MISMATCH
+          - CONFIRMATION_MISMATCH
+          - PRIVACY_NOTICE_REQUIRED
         message:
           type: string
         field:
           type: string
           description: JSON path of the offending field, for VALIDATION_ERROR
+    AcceptPrivacyNoticeRequest:
+      type: object
+      required:
+      - privacyNoticeVersion
+      properties:
+        privacyNoticeVersion:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: The version the user was shown, the app's PRIVACY_NOTICE_VERSION (a date such as 2027-01-10).
+    AccountDeletionAccepted:
+      type: object
+      required:
+      - appleAccessRemoved
+      properties:
+        appleAccessRemoved:
+          type: boolean
+          description: false only for an Apple account whose access Apple did not end (or that Fiare could not end), so the
+            app tells the user to remove Fiare in their Apple account settings (CP-004/US-6.AC-5). Always true for other accounts.
+    CreateWorkoutInput:
+      allOf:
+      - $ref: '#/components/schemas/WorkoutInput'
+      - type: object
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: The workout's id, made by the client once per workout and sent again with every retry (CP-005/BR-6).
+              Without it the server makes one.
