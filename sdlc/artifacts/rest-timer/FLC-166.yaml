@@ -4,7 +4,7 @@ id: FLC-166
 version: 1
 type: maintenance          # descriptions only; no behaviour, criterion, operation, schema or test changes
 title: "Restore the texts that the consolidations of CP-003 to CP-007 dropped or left outdated"
-status: in_review          # draft | in_review | approved | done | rejected
+status: approved           # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   Found while the consolidations of CP-004 to CP-007 were checked (#1200, #1203, #1216, #1217). When a later Architecture's contract is
@@ -66,8 +66,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # feature_changes (Fast lane rule 7)
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-31 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-31 }          # feature_changes (Fast lane rule 7)
 
 links:
   reviews: []
