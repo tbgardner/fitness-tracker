@@ -342,6 +342,8 @@ class Device(
     val timers: TimerStore = InMemoryTimerStore(),
     val alert: FakeRestAlert = FakeRestAlert(),
     val lifecycle: DeviceLifecycle = DeviceLifecycle(),
+    /** The hints shown, the keyboard, the text size and the way back (PLAN-010/TASK-6); every hint shown unless the test says not. */
+    val phone: Phone = Phone(),
 )
 
 /** A line of one drawn frame of a node: the colour of the pixel at its middle, as ARGB. */

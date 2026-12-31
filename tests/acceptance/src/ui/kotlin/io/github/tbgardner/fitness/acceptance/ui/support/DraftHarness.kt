@@ -115,6 +115,9 @@ class RestartableApp(
     /** The rest alert of the device the app runs on. */
     val alert: FakeRestAlert get() = onDevice.alert
 
+    /** What the test sets about the phone of the device the app runs on: hints, keyboard, text size, way back (PLAN-010/TASK-6). */
+    val phone: Phone get() = onDevice.phone
+
     /** The lifecycle of the device the app runs on: the test puts the app in the background and brings it back. */
     val lifecycle: DeviceLifecycle get() = onDevice.lifecycle
 
@@ -158,6 +161,7 @@ class RestartableApp(
                             timerStore = run.device.timers,
                             restAlert = run.device.alert,
                             lifecycleOwner = run.device.lifecycle,
+                            phone = run.device.phone,
                         )
                     }
                 }
