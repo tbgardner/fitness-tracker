@@ -62,9 +62,9 @@ fun ComposeUiTest.assertSetShown(lift: Lift, set: Int, shown: Boolean = true) {
 }
 
 /** What the reps field and the weight field of [set] hold. */
-fun ComposeUiTest.repsOf(lift: Lift, set: Int): String = valueOf(lift.reps(set))
+fun ComposeUiTest.repsOf(lift: Lift, set: Int): String = setValue(lift.name, lift.reps(set))
 
-fun ComposeUiTest.weightOf(lift: Lift, set: Int): String = valueOf(lift.weight(set))
+fun ComposeUiTest.weightOf(lift: Lift, set: Int): String = setValue(lift.name, lift.weight(set))
 
 /** Starts a new workout, adds [lift] and gives it [sets] sets, all empty (a set that the user adds). */
 fun ComposeUiTest.startWorkoutWith(lift: Lift, sets: Int = 1) {

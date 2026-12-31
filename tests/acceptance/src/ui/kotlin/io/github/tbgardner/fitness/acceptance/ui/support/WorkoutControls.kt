@@ -120,3 +120,17 @@ fun ComposeUiTest.pressBackIcon() {
     onNode(named(WorkoutControlTexts.BACK) and hasClickAction()).performClick()
     waitForIdle()
 }
+
+/**
+ * The icon "Back" that leaves the exercise picker, today's button "Cancel" on the screen of today (ARCH-010 §3.2: "Back" replaces
+ * "Cancel" in the picker and in "Create exercise").
+ */
+fun ComposeUiTest.pressLeaveExercisePicker() {
+    if (hasControl(HistoryTexts.CANCEL)) pressControl(HistoryTexts.CANCEL) else pressBackIcon()
+}
+
+/** What the field [label] of a set of [exercise] holds; an exercise that is shown closed is opened first. */
+fun ComposeUiTest.setValue(exercise: String, label: String): String {
+    openExerciseIfClosed(exercise)
+    return valueOf(label)
+}

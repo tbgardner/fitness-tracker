@@ -30,6 +30,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.chooseVerifyYourEmail
 import io.github.tbgardner.fitness.acceptance.ui.support.click
 import io.github.tbgardner.fitness.acceptance.ui.support.navigationBarShown
 import io.github.tbgardner.fitness.acceptance.ui.support.navigationEntry
+import io.github.tbgardner.fitness.acceptance.ui.support.pressLeaveExercisePicker
 import io.github.tbgardner.fitness.acceptance.ui.support.privacyCheckbox
 import io.github.tbgardner.fitness.acceptance.ui.support.scanAccessibility
 import io.github.tbgardner.fitness.acceptance.ui.support.seedPersonalRecord
@@ -240,7 +241,7 @@ class NavigationBarUiTest {
         assertTrue(!navigationBarShown(), "no navigation bar is shown on the exercise picker")
 
         // When they choose "Cancel"
-        click(HistoryTexts.CANCEL)
+        pressLeaveExercisePicker()
         // Then Log workout is shown with the navigation bar at the bottom
         assertShownText(WorkoutTexts.ADD_EXERCISE)
         assertBarAtBottom()

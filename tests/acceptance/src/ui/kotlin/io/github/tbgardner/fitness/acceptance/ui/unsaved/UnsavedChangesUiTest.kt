@@ -44,7 +44,9 @@ import io.github.tbgardner.fitness.acceptance.ui.support.openDay
 import io.github.tbgardner.fitness.acceptance.ui.support.openSavedWorkoutOf
 import io.github.tbgardner.fitness.acceptance.ui.support.openScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.pressControl
+import io.github.tbgardner.fitness.acceptance.ui.support.pressDeleteWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.pressDialogButton
+import io.github.tbgardner.fitness.acceptance.ui.support.pressDiscardChanges
 import io.github.tbgardner.fitness.acceptance.ui.support.repsOf
 import io.github.tbgardner.fitness.acceptance.ui.support.saveWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.savedBackSquat
@@ -143,7 +145,7 @@ class UnsavedChangesUiTest {
         fill(lift, 1, "5", "105")
 
         // When the user chooses "Discard changes", confirms if asked, and selects 2026-12-08 on the calendar
-        pressControl(UnsavedTexts.DISCARD_CHANGES)
+        pressDiscardChanges()
         if (shown(UnsavedTexts.DISCARD_CHANGES_HEADING)) pressDialogButton(UnsavedTexts.DISCARD_CHANGES)
         openScreen(HistoryTexts.CALENDAR)
         assertDayShowsSavedSet()
@@ -163,7 +165,7 @@ class UnsavedChangesUiTest {
 
         // When the user deletes the workout of 2026-12-08
         openSavedWorkoutOf(day, savedAt)
-        pressControl(HistoryTexts.DELETE_WORKOUT)
+        pressDeleteWorkout()
         pressControl(UnsavedTexts.CONFIRM_DELETION)
         openScreen(HistoryTexts.CALENDAR)
 

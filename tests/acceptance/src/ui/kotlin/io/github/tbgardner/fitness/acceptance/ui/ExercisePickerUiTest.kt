@@ -4,12 +4,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeApi
-import io.github.tbgardner.fitness.acceptance.ui.support.click
 import io.github.tbgardner.fitness.acceptance.ui.support.hasAnyGroupLine
 import io.github.tbgardner.fitness.acceptance.ui.support.hasGroupLine
 import io.github.tbgardner.fitness.acceptance.ui.support.listedExercises
 import io.github.tbgardner.fitness.acceptance.ui.support.openDetailsOf
 import io.github.tbgardner.fitness.acceptance.ui.support.openExercisePicker
+import io.github.tbgardner.fitness.acceptance.ui.support.pressBackIcon
 import io.github.tbgardner.fitness.acceptance.ui.support.search
 import io.github.tbgardner.fitness.acceptance.ui.support.selectFilter
 import io.github.tbgardner.fitness.acceptance.ui.support.startLoggedIn
@@ -73,7 +73,7 @@ class ExercisePickerUiTest {
         assertTrue(hasGroupLine(ExerciseTexts.MAIN_GROUP_FIELD, MuscleGroup.CHEST), "Barbell Bench Press shows main chest")
         assertTrue(hasGroupLine(ExerciseTexts.SECONDARY_GROUP_FIELD, MuscleGroup.ARMS), "Barbell Bench Press shows secondary arms")
 
-        click(ExerciseTexts.BACK)
+        pressBackIcon()
         openDetailsOf("Dumbbell Fly")
 
         // Dumbbell Fly shows main chest and no secondary group
