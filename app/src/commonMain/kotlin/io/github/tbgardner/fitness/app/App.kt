@@ -2,6 +2,8 @@
 
 package io.github.tbgardner.fitness.app
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -13,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import io.github.tbgardner.fitness.app.auth.AuthFlow
 import io.github.tbgardner.fitness.app.auth.LocalNoticeRequired
 import io.github.tbgardner.fitness.app.auth.NoticeStep
@@ -35,7 +39,14 @@ import io.github.tbgardner.fitness.app.rest.RestKeeper
 import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
 import io.github.tbgardner.fitness.app.rest.asRestServer
 import io.github.tbgardner.fitness.app.rest.rememberDeviceTimerStore
+import io.github.tbgardner.fitness.app.ui.AlertPresenter
+import io.github.tbgardner.fitness.app.ui.DrawnAlert
+import io.github.tbgardner.fitness.app.ui.DrawnTopBar
+import io.github.tbgardner.fitness.app.ui.LocalAlertPresenter
+import io.github.tbgardner.fitness.app.ui.LocalKeyboardHeight
+import io.github.tbgardner.fitness.app.ui.LocalTopBar
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
+import io.github.tbgardner.fitness.app.ui.TopBar
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
 import io.github.tbgardner.fitness.app.workouts.OnAppBackground
 import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
@@ -52,6 +63,7 @@ import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
 import io.github.tbgardner.fitness.shared.auth.StorageChange
 import io.github.tbgardner.fitness.shared.draft.DraftStore
+import io.github.tbgardner.fitness.shared.hint.HintStore
 import io.github.tbgardner.fitness.shared.rest.TimerStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -84,7 +96,9 @@ import kotlin.time.ExperimentalTime
  * [timerStore] keeps the rest timer's data beside the drafts (ARCH-006 §3.1) and [restAlert] alerts when a rest ends while the app
  * is closed; the defaults are the platform's store and an alert that is not available. They are provided as [LocalTimerStore] and
  * [LocalRestAlert]; the rest keeper of the session uses the store ([RestKeeper]). [openWorkoutRequest] is the platform's tap on a rest alert:
- * the shell opens the unfinished workout when it is pending (CP-006/US-5.AC-2).
+ * the shell opens the unfinished workout when it is pending (CP-006/US-5.AC-2). [hintStore], [topBar], [alert] and [keyboardHeight]
+ * are the parts the platforms hand in (ARCH-010 §3.1): the device's hint store, the bar and the alert the app draws itself, and the
+ * keyboard's height from the window's insets are the defaults. No screen uses them yet.
  */
 @Composable
 fun App(
@@ -102,8 +116,23 @@ fun App(
     openWorkoutRequest: OpenWorkoutRequest? = null,
     storageChanges: Flow<Unit> = emptyFlow(),
     onOtherUserLogin: () -> Unit = {},
+    hintStore: HintStore = rememberDeviceHintStore(),
+    topBar: TopBar = DrawnTopBar,
+    alert: AlertPresenter = DrawnAlert,
+    keyboardHeight: (() -> Dp)? = null,
 ) {
-    CompositionLocalProvider(LocalDraftStore provides draftStore, LocalTimerStore provides timerStore, LocalRestAlert provides restAlert) {
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val keyboard = keyboardHeight ?: remember(density, ime) { { with(density) { ime.getBottom(density).toDp() } } }
+    CompositionLocalProvider(
+        LocalDraftStore provides draftStore,
+        LocalTimerStore provides timerStore,
+        LocalRestAlert provides restAlert,
+        LocalHintStore provides hintStore,
+        LocalTopBar provides topBar,
+        LocalAlertPresenter provides alert,
+        LocalKeyboardHeight provides keyboard,
+    ) {
         ProvideAppTheme {
             ProvideAppTime(clock, timeZone) {
                 val session by cognitoClient.session.collectAsState()
