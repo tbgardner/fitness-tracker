@@ -81,7 +81,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
 /**
- * Go back (CP-010/US-2; TST-010 TC-2.1.1 to TC-2.1.4, TC-2.2.2, TC-2.3.1, TC-2.3.2, TC-2.4.1 and TC-2.5.1, level ui), on the shared
+ * Go back (CP-010/US-2; TST-010 TC-2.1.1, TC-2.1.2, TC-2.1.3, TC-2.1.4, TC-2.2.2, TC-2.3.1, TC-2.3.2, TC-2.4.1 and TC-2.5.1, level ui), on the shared
  * screens on a phone of 360 × 800 dp, with the API faked, a set clock, in-memory stores that outlive the app's composition, and every
  * hint shown. The back button of the top bar is found by its name "Back", the phone's own way back is sent through the back dispatcher
  * ([pressPhoneBack]); the words are those of ARCH-010 §3.2. The order of going back is ARCH-010 D-8. Until the implementing tasks of
