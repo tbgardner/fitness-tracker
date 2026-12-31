@@ -1,0 +1,89 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-010/TASK-16's Q-TASK-16-1.
+
+id: FLC-201
+version: 1
+type: maintenance          # two acceptance tests adapted to the approved CP-010 and ARCH-010; no product, artifact or case changes
+title: "Close the alert of a blocked save in tc_4_5_1 and tc_10_1_2"
+status: draft                       # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-010/Q-TASK-16-1]
+origin: >
+  PLAN-010/TASK-16's Q-TASK-16-1 (needs_change_in acceptance_tests): TASK-16 says in an alert why a workout can't be saved. Two ui tests
+  of TST-001 go on after such a blocked save without closing the alert, so they fail with TASK-16: LogWorkoutUiTest tc_4_5_1
+  (TST-001/TC-4.5.1) and EditWorkoutUiTest tc_10_1_2 (TST-001/TC-10.1.2).
+
+  The human's answer is option A: a call of the existing helper pressAlertOk() (support/TopBarScreens.kt:128) and its import, in
+  tc_4_5_1 after the three (a) checks and before addExercise, and in tc_10_1_2 after the first FUTURE_DATE check and its "nothing was
+  sent" check and before openScreen(HistoryTexts.CALENDAR). Nothing after the save with 101 reps (a wrong set shows no alert, D-9) or
+  after the last FUTURE_DATE check (the test ends there). No assertion, case data or check changes; TASK-16's code stays as it is.
+
+  The approved artifacts the tests are adapted to: CP-010/US-3.AC-4 (every reason that doesn't belong to a set's field is shown in an
+  alert, and "OK" closes it) and ARCH-010 §3.2 and D-9.
+
+  One addition to the answer, for the reviewer: this change merges before TASK-16, and pressAlertOk() fails after 5 s when no alert is
+  shown, so the bare call breaks both tests until TASK-16 is merged. The call is therefore guarded, `if (hasControl(TopBarTexts.OK))
+  pressAlertOk()`, which accepts both states and needs the imports of the existing hasControl and TopBarTexts too. That the alert is
+  shown and "OK" closes it is required by TST-010 TC-3.4.1, TC-3.4.2 and TC-3.4.4, not by these two tests.
+
+  Measured on 2027-01-01 at epic/BRF-010 14613670, with and without the app code of TASK-16's commit d5505ffb (a local copy, not
+  committed). (1) With TASK-16, tests unchanged: both fail, tc_4_5_1 with "(b) a message names the missing set" and tc_10_1_2 with "the
+  screen name "Calendar" is shown" not satisfied after 5000 ms. (2) Without TASK-16, bare call: both fail with "the alert's "OK" is
+  shown" not satisfied after 5000 ms. (3) Without TASK-16, guarded call: both pass. (4) With TASK-16, guarded call: both pass.
+created: 2027-01-01
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-3.AC-4]   # what the tests now agree with; it doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-001/TC-4.5.1, TST-001/TC-10.1.2]   # their given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the alert is ARCH-010 D-9, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one guarded call in each of two tests
+
+artifact_changes: []
+
+task:
+  id: FLC-201/TASK-1
+  title: "Close the alert of a blocked save in tc_4_5_1 and tc_10_1_2"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-001/TC-4.5.1, TST-001/TC-10.1.2]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-010/US-3"
+    - "ARCH-010 §3.2, §4 D-9"
+    - "PLAN-010/TASK-16"
+  change: >
+    Two files under tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/. Each gets the line
+    `if (hasControl(TopBarTexts.OK)) pressAlertOk()`, a one-line comment above it (an alert that says it is closed first,
+    CP-010/US-3.AC-4), and the imports of support.TopBarTexts, support.hasControl and support.pressAlertOk.
+    1. workouts/LogWorkoutUiTest.kt, tc_4_5_1: right after the assertOnWorkoutScreen() that follows "(a) nothing was sent to the API",
+    before addExercise(FakeExercises.BENCH_PRESS).
+    2. history/EditWorkoutUiTest.kt, tc_10_1_2: right after "nothing was sent to the API for a date in the future", before
+    openScreen(HistoryTexts.CALENDAR).
+    Every other line stays: the tests' names, data, steps and assertions. No support file changes.
+  definition_of_done:
+    - "tc_4_5_1 and tc_10_1_2 pass in :acceptance:uiTest without TASK-16's work"
+    - "With TASK-16's work, both failed before the change and pass after it"
+    - "The diff of the test files only adds lines: in each file three imports, one comment and the guarded call"
+    - "ktlintCheck and the existing tests pass; sdlc validators pass"
+    - "On PLAN-010/TASK-16's branch, with this change merged in, its agent re-runs :acceptance:uiTest and both tests pass"
+    - "Q-TASK-16-1 is closed on PLAN-010/TASK-16's change request as resolved by FLC-201"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
