@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
 
+import android.app.KeyguardManager
 import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -73,19 +74,26 @@ class PhoneControl {
         return shell("appops get $packageName SCHEDULE_EXACT_ALARM").contains("allow")
     }
 
-    /** Whether the phone's keyguard (the lock screen) is shown. */
-    fun isLocked(): Boolean =
-        KEYGUARD_DELEGATE_SHOWING.containsMatchIn(shell("dumpsys window policy")) || "isKeyguardShowing=true" in shell("dumpsys window")
+    /** Whether the keyguard (the lock screen) is shown. The dumps' words differ by Android version; the manager's answer doesn't. */
+    fun isLocked(): Boolean {
+        if (instrumentation.context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) return true
+        return KEYGUARD_DELEGATE_SHOWING.containsMatchIn(shell("dumpsys window policy")) ||
+            "isKeyguardShowing=true" in shell("dumpsys window")
+    }
 
     /**
      * An emulator image can have its lock screen turned off, so that the power key leaves no lock screen behind. The first lock turns
-     * it on (the phone still has no PIN: a swipe unlocks it), and [restore] turns it off again, so that the phone is as it was.
+     * it on (the phone still has no PIN: a swipe unlocks it), and [restore] turns it off again, so that the phone is as it was. A
+     * version whose shell can't say whether it is off (FLC-165) gets it turned on in any case, and it stays on.
      */
     private fun ensureLockScreenIsOn() {
-        if (shell("locksettings get-disabled") == "true") {
+        val off = shell("locksettings get-disabled")
+        if (off == "true") {
             lockScreenWasOff = true
             shell("locksettings set-disabled false")
             waitFor("the lock screen is turned on") { shell("locksettings get-disabled") != "true" }
+        } else if (off != "false") {
+            shell("locksettings set-disabled false")
         }
     }
 
@@ -142,13 +150,16 @@ class PhoneControl {
     /**
      * Turns airplane mode on or off and waits for the result: the setting changed and, when it is off again, the phone has a default
      * network. The tests reach the helper through the phone's network, so a test makes its calls to the helper before it goes on.
+     * Before Android 11 the shell can only change the setting: only the system may announce it, so the radios are switched here (FLC-165).
      */
     fun setAirplaneMode(on: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             shell("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
         } else {
             shell("settings put global airplane_mode_on ${if (on) 1 else 0}")
-            shell("am broadcast -a android.intent.action.AIRPLANE_MODE --ez state $on")
+            val radios = if (on) "disable" else "enable"
+            shell("svc wifi $radios")
+            shell("svc data $radios")
         }
         waitFor("airplane mode is ${if (on) "on" else "off"}") { isAirplaneModeOn() == on }
         if (on) {

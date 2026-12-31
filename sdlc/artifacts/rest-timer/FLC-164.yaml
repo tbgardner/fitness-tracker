@@ -4,7 +4,7 @@ id: FLC-164
 version: 1
 type: maintenance          # a harness test and a pipeline step; no product, artifact or case changes
 title: "Correct the second-device harness test and fail the pipeline when a harness test fails"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-31: #1202 merged (3313eee)
 resolves_questions: []
 origin: >
   RestHarnessSmokeTest, "a second device with stores of its own, and the app closed and opened on the same stores" (ui level,

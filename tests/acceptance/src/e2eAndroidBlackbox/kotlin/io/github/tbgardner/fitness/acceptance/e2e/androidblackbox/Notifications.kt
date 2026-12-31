@@ -50,15 +50,17 @@ class Notifications(private val phone: PhoneControl = PhoneControl()) {
 
     /**
      * Pulls the notification shade down and waits for the notification with [text] (its title or text), which stays in the shade
-     * until [closeShade] or [tap]. From the lock screen, the shade shows what the lock screen shows.
+     * until [closeShade] or [tap]. From the lock screen, the shade shows what the lock screen shows. When it isn't there, the shade is
+     * closed and pulled down once more, as a user does: on Android 8 the first pull showed nothing while the alert was new (FLC-165).
      */
     fun find(text: String): UiObject2 {
-        if (!device.openNotification()) fail("the notification shade did not open")
         val inShade = By.pkg(SYSTEM_UI).textContains(text)
-        return device.wait(Until.findObject(inShade), TIMEOUT) ?: run {
+        repeat(PULLS) {
+            if (!device.openNotification()) fail("the notification shade did not open")
+            device.wait(Until.findObject(inShade), TIMEOUT)?.let { return it }
             closeShade()
-            fail("no notification shows \"$text\"")
         }
+        fail("no notification shows \"$text\"")
     }
 
     /** Taps the notification with [text], as a user does, and waits until the shade is gone. */
@@ -77,6 +79,7 @@ class Notifications(private val phone: PhoneControl = PhoneControl()) {
     private companion object {
         const val SYSTEM_UI = "com.android.systemui"
         const val TIMEOUT = 10_000L
+        const val PULLS = 2
         const val POLL = 250L
     }
 }
