@@ -13,6 +13,12 @@ origin: >
   tst_006_tc_3_6_2 closed the last tab, which ends that browser; Firefox still shows an empty page in the e2e and e2e-prod levels, most
   likely because it has no WebGL without a screen (not proven); and the case gate of the e2e legs counted the cases of the other clients
   as missing, although every test of the leg had passed.
+
+  On Android 8 (API 26), 26 of the 28 tests that drive the phone failed, most of them because of the phone or the tests: Android asked "Open with"
+  at every sign-in, because the emulator has a second browser that phones don't have; the notification permission doesn't exist before Android 13;
+  the airplane mode, the lock screen and `am kill` work differently there. One is likely a fault of the app and is not repaired here:
+  tst_006_tc_3_6_2 shows that closing the keyboard doesn't start the rest on Android 8 (by reading the code also on 9 and 10), because the
+  activity doesn't ask for `adjustResize`. That test stays red until the app is corrected (BRF-010 builds the room for the keyboard).
 created: 2026-12-31
 drafted_by: "Claude (project thread), for the tech lead"
 
@@ -50,6 +56,11 @@ task:
   change: >
     Tests: on iOS, the wait for the emailed code runs in real time; closing a tab in the browser tests opens an empty page first, so
     that the browser stays; a new smoke test says whether the browser draws with WebGL, and why not.
+
+    Android 8: the second browser is switched off on the emulator; the harness doesn't ask for permissions that the version doesn't have, turns
+    the radios off for the airplane mode, turns the lock screen on when the version can't say whether it is, asks Android itself whether the
+    phone is locked, ends the app with the signal Android uses when `am kill` does nothing, and pulls the notifications down a second time.
+    What the cases check is unchanged. This part is not proven either: only the next run shows it.
 
     Setup: Firefox runs with a window on a virtual screen in the matrix, in the e2e and e2e-prod levels (property acceptance.headed).
 

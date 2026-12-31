@@ -130,6 +130,9 @@ for entry in "${modules[@]}"; do
   if [ "$waited" = 0 ]; then
     waited=1
     wait_for_emulator
+    # FLC-165: some emulator images (API 26) have Google's test app "WebView Browser Tester" next to Chrome. It opens web addresses
+    # too, so Android asked "Open with" at every sign-in. A phone doesn't have it. Does nothing where it isn't installed.
+    "$adb" shell pm disable-user --user 0 org.chromium.webview_shell > /dev/null 2>&1 || true
   fi
 
   # The earlier app for the cases of an app that was not updated. If it is missing, the tests still run: the results show which fail.
