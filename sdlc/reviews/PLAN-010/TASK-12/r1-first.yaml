@@ -1,0 +1,109 @@
+id: REV-TASK-12-r1
+type: review
+task: PLAN-010/TASK-12
+change_request: "pull request #1232"
+commit: "f2ad17aae149bd799796e83ad54027acca15d33f"
+round: 1
+date: 2026-12-31
+packet: "98b0cb9b3940e221b77cc75ec53423df03134708433da8563c0a65ea96496276"
+agents:
+  author: "implementation-test@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_5_5_1 the plus below the sets is named Add set to Back Squat and adds a third, empty set`"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/sets/SetsWithoutNumbersUiTest.kt:121-139: 2 sets, no field focused; exact name WorkoutTexts.addSet = 'Add set to Back Squat' (ARCH-010 §3.2) as a clickable node; then 3 sets, set 3 reps and weight empty"
+        - "Judged by reading. The author reports it fails as expected; the ui job of the pipeline runs it"
+    - id: TC-6.5.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_6_5_1 a screen reader reads the link icon of set 2 as a button, first off, then on`"
+        - "SetsWithoutNumbersUiTest.kt:144-162 and SetsWithoutNumbersScreens.kt:53-59: exact name 'Back Squat set 2 is a drop of set 1', Role.Button from the semantics tree, the state off and then on (CardAndDropScreens.kt:178-193)"
+        - "Starts with Phone.withoutHints(), as the TST-010 ui strategy says for US-6 cases. The Button role follows the case and CP-010/US-6.AC-5 ('that it is a button'). See F-3"
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_1_1 the sets of a saved workout are shown in the order they were entered, without a number`"
+        - "SetsWithoutNumbersUiTest.kt:167-196: 5 × 100, 5 × 105, 5 × 110; saved, reopened from the day view; values and top-down order checked; no number via pixels (SetsWithoutNumbersScreens.kt:96-101); 'Back Squat set 2 reps' read from the accessibility tree"
+        - "The previous-performance node always exists, empty when there is nothing (app/.../LogWorkoutScreen.kt:900-905). UXD-010 §5 puts the link icon after the weight, so the strip left of the previous performance holds only the card's padding"
+    - id: TC-9.2.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_2_1 on a phone 440 dp wide the link icon indents the previous performance and joins it to the set above`"
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_2_1 on a phone 360 dp wide the link icon indents the previous performance and joins it to the set above`"
+        - "SetsWithoutNumbersUiTest.kt:212-271: 8 × 60 and 6 × 40, both example widths; after the first tap it checks indent, more lime in the gap, the state on, and the four field boxes unchanged; after the second tap it checks that everything is as at first. See F-1 and F-2"
+    - id: TC-9.2.2
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_2_2 the first set of an exercise with one set has no link icon`"
+        - "SetsWithoutNumbersUiTest.kt:281-292: one set; assertNoDropControl(set 1) and anyDropControlShown() == false"
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_3_1 a saved workout says 3 20 since the last set at set 2 and 3 30 since the last set at set 3, nothing at set 1`"
+        - "SetsWithoutNumbersUiTest.kt:297-319: timer on; sets finished at RestNow.AT (2026-12-28 18:00 UTC+2, RestScreens.kt:36), then +200 s and +210 s on the set clock; saved and reopened; nothing at set 1, the exact texts '3:20 since the last set' and '3:30 since the last set' (SetTimeScreens.kt:39-40). Fixed clock and zone, so it passes at any hour"
+    - id: TC-9.3.2
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_3_2 the first set of Dumbbell Fly shows 3 10 since the last set of Back Squat`"
+        - "SetsWithoutNumbersUiTest.kt:322-340: Back Squat's last set at 18:06:50 and Dumbbell Fly's first set at 18:10:00 (setTime, fixed UTC+2); opens Dumbbell Fly; exact text '3:10 since the last set of Back Squat'"
+  architecture_conformance:
+    - id: "ARCH-010 §3.2"
+      verdict: met
+      evidence:
+        - "SetTimeScreens.kt:39-40 '<m:ss> since the last set'; CardAndDropScreens.kt:65 link icon name; WorkoutTexts.addSet 'Add set to <exercise name>'; SetsWithoutNumbersScreens.kt:31 drop hint text, word for word"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-9.2.1, SetsWithoutNumbersUiTest.kt:262 and SetsWithoutNumbersScreens.kt:110-121"
+      text: "After the second tap, the line check needs exactly as many lime pixels as before the first tap. The comment at SetsWithoutNumbersScreens.kt:113-116 says the baseline includes some accent from the focus ring. If tapping the link icon moves or clears focus, the count can differ even though no line is drawn, and the test fails for a reason the case doesn't state. Also, the strip's edges depend on previousBefore.left, so a ring that partly overlaps it makes the count sensitive to rendering."
+      suggestion: "Compare 'no more lime than before' (<= limeBefore), or take the baseline with no field focused. Either way the assertion still proves that the line is gone."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-9.2.1, SetsWithoutNumbersUiTest.kt:254, 268"
+      text: "assertSameBox compares all four edges of each field, not only where it starts. This is close to the case's 'start at the same places' and to US-9.AC-2's 'boxes stay in line', so it isn't a finding. 'The icon is shown as on' is checked through the semantics state (assertDropOn), not the lime frame. That is acceptable at ui level."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Q-TASK-12-1"
+      text: "This is listed as decided by the agent, but it cites no standing answer. None is needed: the test simply follows the approved case and CP-010/US-6.AC-5 ('that it is a button'). ARCH-010 §3.2 'with an on/off state, as today' is about the state, not the role. Compose allows Role.Button together with a toggle state, so the implementing task can meet both."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "e2e and ui files of TST-004, TST-005 and TST-007 (DaysSetsE2eTest.kt, ProviderSignIn*E2eTest.kt, RememberedLoginE2eTest.kt, DaySetsJourney.kt, RememberedLoginUiTest.kt)"
+      text: "check_change.py reads a bare 'TC-4.3.1' as TST-001's retired case (L-041), so the evidence and visitor names now carry the Test design in front, for example 'TST-005_TC-4.3.1'. No test name, data or assertion changed. The evidence folder names of those e2e cases change from the next post-deployment run."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Retired cases, DoD item 2"
+      text: "TST-005 TC-5.1.1 and TST-006 TC-7.1.1 were removed. What still holds is kept without the retired case IDs: LogWorkoutTest.theSetsOfAWorkoutAreKeptInTheOrderTheyWereEntered (the server keeps the order), SetTimesTest.tst_006_aSavedWorkoutKeepsTheSetTimesOfItsSetsForAnotherSession (the set times), and SetTimesUiTest.`tst_006 neither the calendar's day view nor the previous performance of Back Squat shows a time between sets`. As the author notes, TST-006 TC-7.2.1, TC-7.3.1 and TC-7.3.2 still assert 'since set <n>' and will fail once US-9.AC-3 lands. That is outside this task."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
