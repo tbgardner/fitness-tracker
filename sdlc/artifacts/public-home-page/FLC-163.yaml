@@ -4,7 +4,7 @@ id: FLC-163
 version: 1
 type: maintenance          # tests, their setup and the test log; no product, artifact or case changes
 title: "Repair the tests and the setup of the release matrix"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-31: #1171 merged (3871592)
 resolves_questions: []
 origin: >
   The first run of release-matrix.yml (52553316030, 2026-12-29, on 83b660bd; PLAN-007/TASK-24 step 5) was red in every part, with no
