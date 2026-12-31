@@ -120,3 +120,45 @@ fun ComposeUiTest.pressBackIcon() {
     onNode(named(WorkoutControlTexts.BACK) and hasClickAction()).performClick()
     waitForIdle()
 }
+
+/**
+ * The icon "Back" that leaves the exercise picker, today's button "Cancel" on the screen of today (ARCH-010 §3.2: "Back" replaces
+ * "Cancel" in the picker and in "Create exercise").
+ */
+fun ComposeUiTest.pressLeaveExercisePicker() {
+    if (hasControl(HistoryTexts.CANCEL)) pressControl(HistoryTexts.CANCEL) else pressBackIcon()
+}
+
+/** What the field [label] of a set of [exercise] holds; an exercise that is shown closed is opened first. */
+fun ComposeUiTest.setValue(exercise: String, label: String): String {
+    openExerciseIfClosed(exercise)
+    return valueOf(label)
+}
+
+/**
+ * Asserts that "Discard changes" is offered, wherever the screen puts it: the button of today, or the entry of the top bar's menu
+ * ("More"), which is opened to see it and left open (a test that goes on presses its next control through a helper, which
+ * opens the menu again only when "More" is on the screen).
+ */
+fun ComposeUiTest.assertDiscardChangesOffered() {
+    if (openWorkoutMenu()) {
+        waitUntil("the menu entry \"${UnsavedTexts.DISCARD_CHANGES}\" is shown", 5_000) { hasControl(UnsavedTexts.DISCARD_CHANGES) }
+    } else {
+        assertButtonShown(UnsavedTexts.DISCARD_CHANGES)
+    }
+}
+
+/**
+ * Asserts that the exercise picker is shown: its search field, which the workout screen does not have, and today's "Cancel" or the
+ * icon "Back" of its top bar.
+ */
+fun ComposeUiTest.assertExercisePickerShown() {
+    assertTrue(
+        onAllNodes(named(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().isNotEmpty(),
+        "the exercise picker's field \"${WorkoutTexts.SEARCH_EXERCISES}\" is shown",
+    )
+    assertTrue(
+        hasControl(HistoryTexts.CANCEL) || hasControl(WorkoutControlTexts.BACK),
+        "the exercise picker has \"${HistoryTexts.CANCEL}\" or the icon \"${WorkoutControlTexts.BACK}\"",
+    )
+}

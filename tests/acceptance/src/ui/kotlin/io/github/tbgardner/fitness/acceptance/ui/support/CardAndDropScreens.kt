@@ -217,8 +217,16 @@ fun ComposeUiTest.waitForField(label: String) {
 
 /** The reps and weight of set [n] as entered, for example (8.0, 60.0) -> "8" and "60". */
 fun ComposeUiTest.assertSet(exercise: String, n: Int, reps: Int, weightKg: Int) {
-    assertEquals(reps.toDouble(), valueOf(WorkoutTexts.reps(exercise, n)).toDoubleOrNull(), "reps of set $n of $exercise")
-    assertEquals(weightKg.toDouble(), valueOf(WorkoutTexts.weight(exercise, n)).toDoubleOrNull(), "weight of set $n of $exercise")
+    assertEquals(
+        reps.toDouble(),
+        setValue(exercise, WorkoutTexts.reps(exercise, n)).toDoubleOrNull(),
+        "reps of set $n of $exercise",
+    )
+    assertEquals(
+        weightKg.toDouble(),
+        setValue(exercise, WorkoutTexts.weight(exercise, n)).toDoubleOrNull(),
+        "weight of set $n of $exercise",
+    )
 }
 
 /** The sets of [exercise] shown: how many sets have their reps field. */

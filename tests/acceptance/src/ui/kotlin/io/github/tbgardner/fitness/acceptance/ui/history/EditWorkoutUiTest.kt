@@ -22,6 +22,8 @@ import io.github.tbgardner.fitness.acceptance.ui.support.openDay
 import io.github.tbgardner.fitness.acceptance.ui.support.openScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.openWorkoutAt
 import io.github.tbgardner.fitness.acceptance.ui.support.pressControl
+import io.github.tbgardner.fitness.acceptance.ui.support.pressDeleteWorkout
+import io.github.tbgardner.fitness.acceptance.ui.support.pressRemoveExercise
 import io.github.tbgardner.fitness.acceptance.ui.support.replaceValue
 import io.github.tbgardner.fitness.acceptance.ui.support.saveWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.savedWorkout
@@ -117,7 +119,7 @@ class EditWorkoutUiTest {
         openSavedWorkout()
 
         // When the user removes that exercise
-        pressControl(HistoryTexts.removeExercise(bench))
+        pressRemoveExercise(bench)
         assertTrue(!shown(HistoryTexts.DELETE_INSTEAD), "the offer to delete instead is not there before saving")
         saveWorkout()
 
@@ -136,7 +138,7 @@ class EditWorkoutUiTest {
         openSavedWorkout()
 
         // When the user chooses Delete workout
-        pressControl(HistoryTexts.DELETE_WORKOUT)
+        pressDeleteWorkout()
 
         // Then a confirmation showing 3 March appears, and nothing is deleted yet
         val date = HistoryTexts.deletionDate(3, "March", 2027)

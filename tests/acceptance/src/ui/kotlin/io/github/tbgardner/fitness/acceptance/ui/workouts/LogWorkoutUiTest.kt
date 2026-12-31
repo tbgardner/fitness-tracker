@@ -18,9 +18,9 @@ import io.github.tbgardner.fitness.acceptance.ui.support.enterSet
 import io.github.tbgardner.fitness.acceptance.ui.support.entryCount
 import io.github.tbgardner.fitness.acceptance.ui.support.messageCount
 import io.github.tbgardner.fitness.acceptance.ui.support.saveWorkout
+import io.github.tbgardner.fitness.acceptance.ui.support.setValue
 import io.github.tbgardner.fitness.acceptance.ui.support.startLoggedInApp
 import io.github.tbgardner.fitness.acceptance.ui.support.startNewWorkout
-import io.github.tbgardner.fitness.acceptance.ui.support.valueOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -103,8 +103,8 @@ class LogWorkoutUiTest {
 
         // Then there is still one Barbell Bench Press entry and it is opened for adding a third set
         assertEntryCountOf(bench, 1)
-        assertEquals("10", valueOf(WorkoutTexts.reps(bench, 1)), "set 1 is still in the entry")
-        assertEquals("8", valueOf(WorkoutTexts.reps(bench, 2)), "set 2 is still in the entry")
+        assertEquals("10", setValue(bench, WorkoutTexts.reps(bench, 1)), "set 1 is still in the entry")
+        assertEquals("8", setValue(bench, WorkoutTexts.reps(bench, 2)), "set 2 is still in the entry")
         assertFieldShown(WorkoutTexts.SEARCH_EXERCISES, shown = false) // the picker is closed
         // the entry is open for a third set: adding one works there, in the same single entry
         addSet(bench)
