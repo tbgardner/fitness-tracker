@@ -1,0 +1,47 @@
+id: GATE-FLC-200-v1-r2
+type: gate
+artifact: FLC-200
+version: 1
+part: null
+round: 2
+date: 2026-12-31
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Second reviewer (the change edits an existing acceptance-test file). I checked the record against the Fast lane
+  rules and its change (git diff origin/epic/BRF-010...HEAD). Type maintenance fits: no behaviour, artifact or case changes,
+  every eligibility item holds, size S, review two_ai. The diff touches only WorkoutControlsSmokeTest.kt, inside acceptance_tests
+  and acceptance_support. It deletes one assertion, adds none, and rewords the KDoc and one comment, exactly as the record
+  says. The test has no case, so no approved case can lose coverage. The deleted line asserted the old screen state ("no menu"),
+  which CP-010/US-3.AC-3 and ARCH-010 §3.2 replace. TC-3.3.1 checks what the menu offers. The test''s other steps, data and
+  assertions are unchanged. I ran it myself: :acceptance:uiTest and :acceptance:ktlintCheck pass, and WorkoutControlsSmokeTest
+  gives 2/2, report 2026-12-31T20:29Z. No security, cost, account, secret or stored-data concern. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: WorkoutControlsSmokeTest.kt:33-35, :56
+  text: 'Until TASK-15 merges, the KDoc and the comment describe the screen''s target state (ARCH-010 §3.2): "Delete workout"
+    as an entry of the top bar''s menu. On this branch it is still a button. The record asks for this wording, and "wherever
+    the screen has it" covers both states, so this is no finding against the record.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: WorkoutControls.kt:95-96, 109-115
+  text: 'The deleted line was the only thing that showed the first test went through the helpers'' button fallback. Once TASK-15
+    lands, no screen has those buttons, so the fallback is dead harness code and losing this check costs no coverage of the
+    product. A later test task may remove the fallback and rename the first test, which still says "today''s buttons" (see
+    GATE-FLC-200-v1-r1/G-1).
+
+    '
+  fix: None needed for this record.
+earlier_findings:
+- id: GATE-FLC-200-v1-r1/G-1
+  resolved: true
+  evidence: A note that asked for no change in this record; it stays a candidate for a later test task (see G-2).
+needs_human: null

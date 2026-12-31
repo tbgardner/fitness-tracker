@@ -30,9 +30,9 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
- * Smoke tests of the shared helpers of PLAN-010/TASK-6 (no case id): they press the control where the screen has it. First on the
- * screen of today, where "Discard workout", "Delete workout" and "Remove <exercise>" are buttons; then on a small screen of the
- * test's own with the top bar of UXD-010, where they are entries of menus and the exercise is first closed.
+ * Smoke tests of the shared helpers of PLAN-010/TASK-6 (no case id): they press each control wherever the screen has it. First on the
+ * workout screen, where "Discard workout" and "Delete workout" are entries of the top bar's menu and "Remove <exercise>" is the
+ * exercise's control; then on a small screen of the test's own with the top bar of UXD-010, where the exercise is first closed.
  */
 class WorkoutControlsSmokeTest {
     private val bench = FakeExercises.BENCH_PRESS
@@ -53,11 +53,11 @@ class WorkoutControlsSmokeTest {
     fun `harness smoke test the helpers press today's buttons`() = runComposeUiTest {
         startHistoryApp(savedApi(), now)
 
-        // Remove <exercise> and Delete workout of a saved workout
+        // A saved workout: Remove <exercise> is the exercise's control, Delete workout an entry of the top bar's menu; the helpers
+        // press each one wherever the screen has it
         openScreen(HistoryTexts.CALENDAR)
         openDay("2027-03-03")
         openWorkoutAt("17:00")
-        assertEquals(false, openWorkoutMenu(), "the screen of today has no menu")
         pressRemoveExercise(bench)
         assertEquals(0, onAllNodes(named(WorkoutTexts.addSet(bench))).fetchSemanticsNodes().size, "the exercise was removed")
         pressDeleteWorkout()
