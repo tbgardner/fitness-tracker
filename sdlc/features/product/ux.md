@@ -2,6 +2,16 @@
 
 ## Screens
 
+<!-- from: UXD-007 §3 "Home page, wide" -->
+| Screen | Stories | Layout | Mockup |
+|---|---|---|---|
+| Home page, wide | US-1, US-2, US-6 | The wordmark at the top; headline, introduction and "Get started" in the middle; three columns, each a picture with its text under it; "Your account"; the privacy notice and the contact address | B, wide window |
+
+<!-- from: UXD-007 §3 "Home page, phone" -->
+| Screen | Stories | Layout | Mockup |
+|---|---|---|---|
+| Home page, phone | US-1, US-2, US-6 | The same in one column; each picture stands above its text | B, phone |
+
 ## Direction
 
 <!-- from: UXD-002 §2 -->
@@ -18,6 +28,10 @@
 <!-- from: UXD-005 §2 -->
 - **Chosen:** direction A, "Iron" ([UXD-002](../../archive/visual-refresh/UXD-002.md)), unchanged. The boards are drawn from the controls the app has today.
 - **Alternatives shown:** two layouts of the wide workout screen, A with the exercise list always open and B with two wider columns ([Q-1](../../artifacts/logging-and-calendar/UXD-005.md#q-1)).
+
+<!-- from: UXD-007 §2 -->
+- **Chosen:** the look is direction A, "Iron" ([UXD-002](../../archive/visual-refresh/UXD-002.md)), unchanged, with layout B: the headline in the middle and the three pictures side by side under it ([Q-1](../../artifacts/public-home-page/UXD-007.md#q-1)). In a wide window a visitor sees what Fiare does almost at once. Boards "B, wide window" and "B, phone".
+- **Alternatives shown:** layout A, one picture at a time, with text and picture side by side (boards "A, wide window" and "A, phone"). Not chosen: in a wide window the page is about half as long again.
 
 ## States
 
@@ -63,6 +77,9 @@ The words of every state are the existing message resources (ARCH-001 §3.1); th
 <!-- from: UXD-005 §6 -->
 `UXD-005-theme.yaml` is UXD-004's theme with every value unchanged, plus the block `muscle_picture`: the neutral grey, the strength of the secondary muscle group and the height. The picture is drawn by the app from simple shapes, not an image file, so it costs almost no download size and works for custom exercises. It uses the muscle-group colours of the calendar.
 
+<!-- from: UXD-007 §6 -->
+`UXD-007-theme.yaml` is UXD-005's theme with every value unchanged, plus the block `home_page`: the headline, which is larger than the app's titles, the text sizes, the widths and the gaps of the page. The home page is plain HTML, so its style sheet repeats the theme's values.
+
 ## Accessibility
 
 <!-- from: UXD-002 §7 -->
@@ -86,3 +103,11 @@ The words of every state are the existing message resources (ARCH-001 §3.1); th
 - **Narrow phones:** at 360 dp the previous performance, reps and weight of a set stay visible without scrolling sideways ([CP-002/US-4.AC-4](../../archive/visual-refresh/CP-002.md#us-4-ac-4)); a long previous performance wraps onto a second line.
 - **Screen readers:** the fields keep their full names ("Back Squat set 1 reps") although the words are no longer drawn inside them ([Q-3](../../artifacts/logging-and-calendar/UXD-005.md#q-3)). "Saving workout…" is announced politely, "Not saved" as an alert. The two arrows read "Previous month" and "Next month".
 - **Keyboard (web):** in a set row the order is reps, weight, Drop, then the next row.
+
+<!-- from: UXD-007 §7 -->
+- **Contrast:** the theme's pairs pass `check_ux.py`; the page uses only those.
+- **Links** are underlined, so they don't differ by colour alone. Every link outside a sentence, and the button, is at least 48 px high.
+- **Focus:** the 2 px ring in `focus` around links and the button.
+- **Structure:** one main heading, a heading per part, and the reading order of the phone layout.
+- **Small windows:** at 360 px nothing scrolls sideways; checked in the mockups of both layouts.
+- **Motion:** none.

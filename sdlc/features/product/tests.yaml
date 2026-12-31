@@ -8,6 +8,7 @@ change_proposals:
 - CP-003
 - CP-004
 - CP-005
+- CP-007
 cases:
 - id: TST-001/TC-8.1.3
   verifies:
@@ -89,14 +90,6 @@ cases:
   given: the prod deployment
   when: a visitor opens http://fiare.app
   then: the browser is redirected to https://fiare.app, and no page or file of the web app is served in an HTTP response
-- id: TST-003/TC-1.3.1
-  verifies:
-  - CP-003/US-1.AC-3
-  kind: positive
-  level: e2e
-  given: a verified user with a workout on 2026-03-08 with Barbell Bench Press 5 × 100 kg, on the web app at https://fiare.app
-  when: they log in and show March 2026 in the Calendar
-  then: the Calendar shows the workout on 2026-03-08
 - id: TST-003/TC-1.4.1
   verifies:
   - CP-003/US-1.AC-4
@@ -216,22 +209,6 @@ cases:
   given: the dev deployment
   when: someone opens http://dev.fiare.app
   then: no page or file of the web app is served in an HTTP response
-- id: TST-003/TC-6.2.1
-  verifies:
-  - CP-003/US-6.AC-2
-  kind: negative
-  level: e2e
-  given: a prod account that does not exist in dev
-  when: someone logs in with its correct email and password at https://dev.fiare.app
-  then: the login fails with the generic error of CP-001/US-2.AC-2
-- id: TST-003/TC-6.2.2
-  verifies:
-  - CP-003/US-6.AC-2
-  kind: negative
-  level: infra
-  given: a dev account that does not exist in prod
-  when: someone logs in with its correct email and password at https://fiare.app
-  then: the login fails with the generic error of CP-001/US-2.AC-2
 - id: TST-003/TC-6.3.1
   verifies:
   - CP-003/US-6.AC-3
@@ -367,3 +344,240 @@ cases:
   given: The calendar shows December 2026, and the user has a screen reader.
   when: They reach the two arrow buttons.
   then: They are read as "Previous month" and "Next month".
+- id: TST-007/TC-1.1.1
+  verifies:
+  - CP-007/US-1.AC-1
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e-prod
+  given: The prod deployment, and a browser that has never logged in to Fiare
+  when: A visitor opens https://fiare.app
+  then: The home page is shown, not the login screen. The browser reports a valid certificate for fiare.app
+- id: TST-007/TC-1.1.2
+  verifies:
+  - CP-007/US-1.AC-1
+  kind: positive
+  level: e2e-prod
+  given: The prod deployment, and a browser that remembers no login
+  when: A visitor opens <address>
+  then: The browser ends at https://fiare.app with no certificate error, and the home page is shown
+  examples:
+  - address: http://fiare.app
+  - address: https://www.fiare.app
+  - address: http://www.fiare.app
+- id: TST-007/TC-1.1.3
+  verifies:
+  - CP-007/US-1.AC-1
+  - CP-007/NFR-1
+  kind: boundary
+  level: e2e
+  given: A browser with an empty cache that remembers no login
+  when: A visitor opens https://fiare.app and scrolls to the end, until all three app pictures are shown
+  then: All downloads together are at most 1 MB, and none of them is a file of the web app
+- id: TST-007/TC-1.1.4
+  verifies:
+  - CP-007/US-1.AC-1
+  - CP-007/US-6.AC-1
+  - CP-007/NFR-3
+  kind: negative
+  level: e2e
+  given: A browser with no cookies that remembers no login
+  when: A visitor opens <address> and scrolls to the end
+  then: The page sets 0 cookies, and the browser sends 0 requests to any host other than fiare.app
+  examples:
+  - address: https://fiare.app
+  - address: https://fiare.app/about
+- id: TST-007/TC-1.1.5
+  verifies:
+  - CP-007/US-1.AC-1
+  kind: negative
+  level: e2e
+  given: Ana logged in on 2027-01-04. On 2027-01-12 the browser deleted everything that fiare.app kept in it, as Safari does
+    after 7 days without a tap or typing on the site
+  when: She opens https://fiare.app on 2027-01-12
+  then: The home page is shown
+- id: TST-007/TC-1.6.2
+  verifies:
+  - CP-007/US-1.AC-6
+  - CP-007/NFR-2
+  kind: positive
+  level: e2e
+  given: The home page in a browser window <width> wide
+  when: The automated accessibility scan for WCAG 2.1 AA runs on the whole page
+  then: It reports 0 violations
+  examples:
+  - width: 360 px
+  - width: 1280 px
+- id: TST-007/TC-2.1.1
+  verifies:
+  - CP-007/US-2.AC-1
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: The home page at https://fiare.app, in a browser that remembers no login
+  when: The visitor chooses "Get started", and then "Sign up" on the screen that opens
+  then: '"Get started" shows the login screen of the web app in the same tab, and no new tab opens. "Sign up" then opens the
+    sign-up screen'
+- id: TST-007/TC-2.1.2
+  verifies:
+  - CP-007/US-2.AC-1
+  - CP-007/US-3.AC-3
+  kind: positive
+  level: e2e
+  given: A browser that remembers Ana's login of the day before, with https://fiare.app/about open
+  when: She chooses "Get started"
+  then: The app opens and shows the calendar with her workouts. She is not asked to log in
+- id: TST-007/TC-3.1.1
+  verifies:
+  - CP-007/US-3.AC-1
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e-prod
+  given: The prod deployment, and a browser that remembers no login
+  when: Someone opens https://fiare.app/app
+  then: The login screen is shown, not the home page
+- id: TST-007/TC-3.2.1
+  verifies:
+  - CP-007/US-3.AC-2
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: Ana, a verified user, on the login screen at https://fiare.app/app
+  when: She logs in with ana.lifter@example.com and her correct password
+  then: The Calendar shows her workouts of 2027-01-04 and 2027-01-06, and nobody else's. The address still begins with https://fiare.app/app
+- id: TST-007/TC-3.2.2
+  verifies:
+  - CP-007/US-3.AC-2
+  - CP-007/US-5.AC-1
+  - CP-007/NFR-4
+  kind: negative
+  level: e2e
+  given: A user on the login screen at https://fiare.app/app, while every page address of the browser and every request is
+    recorded
+  when: They log in with <method>, reload the page, open a workout and log out
+  then: No page address and no line of the application logs holds a token of the login. The login is sent only to the sign-in
+    service and the API, and only over HTTPS
+  examples:
+  - method: an email and a password
+  - method: Apple
+  - method: Google
+- id: TST-007/TC-3.3.1
+  verifies:
+  - CP-007/US-3.AC-3
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: Ana logged in on this browser one hour ago and is at https://fiare.app/app
+  when: She <action>
+  then: The calendar with her workouts is shown, and she is not asked to log in
+  examples:
+  - action: reloads the page
+  - action: closes the tab and opens a bookmark of https://fiare.app/app
+- id: TST-007/TC-3.4.1
+  verifies:
+  - CP-007/US-3.AC-4
+  kind: positive
+  level: e2e-prod
+  given: The prod deployment, and a browser that remembers no login
+  when: Someone opens <address>
+  then: The web app's login screen is shown at https://fiare.app/app, with or without a slash at the end, and with no certificate
+    error
+  examples:
+  - address: https://fiare.app/app/
+  - address: http://fiare.app/app
+  - address: https://www.fiare.app/app
+- id: TST-007/TC-3.5.1
+  verifies:
+  - CP-007/US-3.AC-5
+  kind: positive
+  level: e2e
+  given: Ana is logged in to the web app at https://fiare.app/app
+  when: She logs out
+  then: The same tab shows the login screen at the app address, not the home page
+- id: TST-007/TC-3.6.1
+  verifies:
+  - CP-007/US-3.AC-6
+  kind: positive
+  level: e2e
+  given: The dev deployment, a browser that remembers no login, and an account dev.lifter@example.com that exists only in
+    dev, with one workout on 2027-01-05
+  when: Someone opens https://dev.fiare.app, then https://dev.fiare.app/app, and logs in there with the dev account
+  then: The first address shows the home page and the second the login screen of the dev web app, both with a valid certificate.
+    After the login the calendar shows the dev workout of 2027-01-05, and every request for data goes to dev, none to prod
+- id: TST-007/TC-3.7.1
+  verifies:
+  - CP-007/US-3.AC-7
+  kind: negative
+  level: e2e
+  given: Ana's account exists in prod and not in dev
+  when: Someone logs in at https://dev.fiare.app/app with ana.lifter@example.com and her correct prod password
+  then: The login fails with the single generic error that is also shown for a wrong password. It does not say which field
+    was wrong or that the account doesn't exist
+- id: TST-007/TC-4.1.1
+  verifies:
+  - CP-007/US-4.AC-1
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: A user with a workout on 2027-01-04 logged in with <method> on 2027-01-06 and did not log out
+  when: They close <closed> and open https://fiare.app in a new tab on 2027-01-07
+  then: The calendar with their workout of 2027-01-04 is shown at the app address, without a tap or a typed field
+  examples:
+  - method: an email and a password
+    closed: the tab
+  - method: an email and a password
+    closed: the whole browser
+  - method: Apple
+    closed: the tab
+  - method: Apple
+    closed: the whole browser
+  - method: Google
+    closed: the tab
+  - method: Google
+    closed: the whole browser
+- id: TST-007/TC-4.2.1
+  verifies:
+  - CP-007/US-4.AC-2
+  - CP-007/NFR-5
+  kind: boundary
+  level: e2e
+  given: Ana logged in on 2027-01-04 at 08:00, has used the app every day since, the last time on 2027-02-03 at 07:55, and
+    did not log out
+  when: She opens https://fiare.app on 2027-02-03 at 08:00, exactly 30 days after she logged in, and then https://fiare.app/app
+  then: The first shows the home page and the second the login screen. Using the app has not extended the login
+- id: TST-007/TC-4.3.1
+  verifies:
+  - CP-007/US-4.AC-3
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: Ana is logged in on a browser
+  when: She logs out, opens https://fiare.app in a new tab, and then https://fiare.app/app
+  then: The first shows the home page and the second the login screen
+- id: TST-007/TC-4.3.3
+  verifies:
+  - CP-007/US-4.AC-3
+  - CP-007/NFR-4
+  kind: negative
+  level: integration
+  given: Ana is logged in, and a copy was made of everything the browser keeps of her login. She then logs out
+  when: The copy is used after the log-out to ask for her workouts and to get a new login
+  then: Both are refused, and no data of hers is returned
+- id: TST-007/TC-4.4.1
+  verifies:
+  - CP-007/US-4.AC-4
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: Ana has the web app open in two tabs of one browser. Tab 2 shows her workout of 2027-01-04
+  when: She logs out in tab 1, and nobody touches tab 2
+  then: Within 5 seconds tab 2 shows the login screen and no workout data
+- id: TST-007/TC-4.4.2
+  verifies:
+  - CP-007/US-4.AC-4
+  - CP-007/US-3.AC-3
+  kind: negative
+  level: e2e
+  given: Ana had the web app open in two tabs of one browser and logged out in tab 1. Ben then logged in in tab 1
+  when: Tab 2 is reloaded at the app address
+  then: Tab 2 shows Ben's calendar with his workout of 2027-01-05, and no data of Ana. Nobody is asked to log in

@@ -6,6 +6,7 @@ change_proposals:
 - CP-001
 - CP-003
 - CP-004
+- CP-007
 cases:
 - id: TST-001/TC-1.1.1
   verifies:
@@ -1039,3 +1040,248 @@ cases:
   when: They accept the notice step.
   then: A second account with no workouts is created, and the password account joined@example.com stays as it was, with its
     workout.
+- id: TST-007/TC-3.2.2
+  verifies:
+  - CP-007/US-3.AC-2
+  - CP-007/US-5.AC-1
+  - CP-007/NFR-4
+  kind: negative
+  level: e2e
+  given: A user on the login screen at https://fiare.app/app, while every page address of the browser and every request is
+    recorded
+  when: They log in with <method>, reload the page, open a workout and log out
+  then: No page address and no line of the application logs holds a token of the login. The login is sent only to the sign-in
+    service and the API, and only over HTTPS
+  examples:
+  - method: an email and a password
+  - method: Apple
+  - method: Google
+- id: TST-007/TC-4.1.1
+  verifies:
+  - CP-007/US-4.AC-1
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: A user with a workout on 2027-01-04 logged in with <method> on 2027-01-06 and did not log out
+  when: They close <closed> and open https://fiare.app in a new tab on 2027-01-07
+  then: The calendar with their workout of 2027-01-04 is shown at the app address, without a tap or a typed field
+  examples:
+  - method: an email and a password
+    closed: the tab
+  - method: an email and a password
+    closed: the whole browser
+  - method: Apple
+    closed: the tab
+  - method: Apple
+    closed: the whole browser
+  - method: Google
+    closed: the tab
+  - method: Google
+    closed: the whole browser
+- id: TST-007/TC-4.1.2
+  verifies:
+  - CP-007/US-4.AC-1
+  kind: positive
+  level: e2e
+  given: A browser that remembers Ana's login of the day before
+  when: She opens <address> in a new tab
+  then: The calendar with her workouts is shown at the app address, without a tap or a typed field, and with no certificate
+    error
+  examples:
+  - address: http://fiare.app
+  - address: https://www.fiare.app
+  - address: http://www.fiare.app
+- id: TST-007/TC-4.1.3
+  verifies:
+  - CP-007/US-4.AC-1
+  - CP-007/US-4.AC-2
+  kind: boundary
+  level: e2e
+  given: Ana logged in on 2027-01-04 at 08:00, has used the app every day since and did not log out
+  when: She opens https://fiare.app in a new tab on 2027-02-03 at 07:55, 5 minutes before the 30 days are over
+  then: The calendar with her workouts is shown at the app address, and she is not asked to log in
+- id: TST-007/TC-4.1.4
+  verifies:
+  - CP-007/US-4.AC-1
+  kind: boundary
+  level: e2e
+  given: Ana logged in on 2027-01-04 at 08:00, logged out on 2027-01-10, and logged in again on the same browser on 2027-01-10
+    at 09:00
+  when: She opens https://fiare.app on 2027-02-03 at 08:05, more than 30 days after the first login and less than 30 days
+    after the second
+  then: The calendar with her workouts is shown at the app address, and she is not asked to log in
+- id: TST-007/TC-4.2.1
+  verifies:
+  - CP-007/US-4.AC-2
+  - CP-007/NFR-5
+  kind: boundary
+  level: e2e
+  given: Ana logged in on 2027-01-04 at 08:00, has used the app every day since, the last time on 2027-02-03 at 07:55, and
+    did not log out
+  when: She opens https://fiare.app on 2027-02-03 at 08:00, exactly 30 days after she logged in, and then https://fiare.app/app
+  then: The first shows the home page and the second the login screen. Using the app has not extended the login
+- id: TST-007/TC-4.3.1
+  verifies:
+  - CP-007/US-4.AC-3
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: Ana is logged in on a browser
+  when: She logs out, opens https://fiare.app in a new tab, and then https://fiare.app/app
+  then: The first shows the home page and the second the login screen
+- id: TST-007/TC-4.3.2
+  verifies:
+  - CP-007/US-4.AC-3
+  kind: positive
+  level: ui
+  given: A user with the throwaway account delete.me@example.com is logged in on a browser
+  when: They delete their account, confirm it by typing DELETE, open https://fiare.app in a new tab, and then https://fiare.app/app
+  then: The first shows the home page and the second the login screen
+- id: TST-007/TC-4.3.3
+  verifies:
+  - CP-007/US-4.AC-3
+  - CP-007/NFR-4
+  kind: negative
+  level: integration
+  given: Ana is logged in, and a copy was made of everything the browser keeps of her login. She then logs out
+  when: The copy is used after the log-out to ask for her workouts and to get a new login
+  then: Both are refused, and no data of hers is returned
+- id: TST-007/TC-4.4.1
+  verifies:
+  - CP-007/US-4.AC-4
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: Ana has the web app open in two tabs of one browser. Tab 2 shows her workout of 2027-01-04
+  when: She logs out in tab 1, and nobody touches tab 2
+  then: Within 5 seconds tab 2 shows the login screen and no workout data
+- id: TST-007/TC-4.4.2
+  verifies:
+  - CP-007/US-4.AC-4
+  - CP-007/US-3.AC-3
+  kind: negative
+  level: e2e
+  given: Ana had the web app open in two tabs of one browser and logged out in tab 1. Ben then logged in in tab 1
+  when: Tab 2 is reloaded at the app address
+  then: Tab 2 shows Ben's calendar with his workout of 2027-01-05, and no data of Ana. Nobody is asked to log in
+- id: TST-007/TC-4.5.1
+  verifies:
+  - CP-007/US-4.AC-5
+  kind: negative
+  level: ui
+  given: A browser remembers the login of delete.me@example.com, which has a workout on 2027-01-04. The account was then deleted
+    on another device
+  when: Someone opens https://fiare.app on this browser, and afterwards opens https://fiare.app again in a new tab
+  then: The first time, the login screen says that the session has ended, and no data of the account is shown at any moment.
+    The second time, the home page is shown
+- id: TST-007/TC-4.6.1
+  verifies:
+  - CP-007/US-4.AC-6
+  kind: positive
+  level: e2e
+  given: A new user signed in with <provider> for the first time and closed the tab on the notice step without accepting
+  when: They open https://fiare.app in a new tab
+  then: The notice step is shown, not the calendar and not the home page
+  examples:
+  - provider: Apple
+  - provider: Google
+- id: TST-007/TC-4.6.2
+  verifies:
+  - CP-007/US-4.AC-6
+  kind: negative
+  level: integration
+  given: A new user signed in with Google, closed the tab on the notice step without accepting, and came back to the notice
+    step through https://fiare.app
+  when: Without accepting, their login is used to <action>
+  then: It is refused, and nothing is returned or saved
+  examples:
+  - action: read the list of workouts
+  - action: save a workout on 2027-01-08 with Squat 3 x 5 x 80 kg
+- id: TST-007/TC-4.7.1
+  verifies:
+  - CP-007/US-4.AC-7
+  kind: positive
+  level: infra
+  given: The privacy notice at https://fiare.app/privacy, and the version date it had before this change
+  when: A visitor reads it
+  then: Its version date is later than the one before. It says that the web app keeps the login in the browser until the user
+    logs out, for at most 30 days, and no longer says that the login is kept only for the tab session. It says that an account
+    deletion is confirmed by typing DELETE
+- id: TST-007/TC-4.7.2
+  verifies:
+  - CP-007/US-4.AC-7
+  kind: negative
+  level: ui
+  given: Ana accepted the privacy notice in the version before this change
+  when: She logs in at https://fiare.app/app after the change
+  then: The calendar is shown. She is not asked to accept the notice again, and her account keeps the version date she accepted
+- id: TST-007/TC-5.1.1
+  verifies:
+  - CP-007/US-5.AC-1
+  kind: positive
+  level: e2e
+  given: A <provider> account that has accepted the privacy notice, on the login screen at https://fiare.app/app
+  when: The user chooses <provider> and finishes the provider's page
+  then: The calendar is shown at the app address, and the home page is not shown at any moment on the way
+  examples:
+  - provider: Google
+  - provider: Apple
+- id: TST-007/TC-5.2.1
+  verifies:
+  - CP-007/US-5.AC-2
+  kind: negative
+  level: e2e
+  given: A visitor without an account started a sign-in with <provider> on the <screen> screen of the web app
+  when: They cancel it in the provider's page
+  then: They are back on the <screen> screen at the app address, not on the home page. A message says that the sign-in was
+    cancelled. No account is created and nobody is logged in
+  examples:
+  - provider: Google
+    screen: login
+  - provider: Google
+    screen: sign-up
+  - provider: Apple
+    screen: login
+  - provider: Apple
+    screen: sign-up
+- id: TST-007/TC-5.2.2
+  verifies:
+  - CP-007/US-5.AC-2
+  kind: negative
+  level: e2e
+  given: A visitor without an account started a sign-in with Google on the <screen> screen of the web app
+  when: The provider's page finishes with an error
+  then: They are back on the <screen> screen at the app address, not on the home page. A message says that the sign-in failed
+    and to try again or to use email and password. No account is created and nobody is logged in
+  examples:
+  - screen: login
+  - screen: sign-up
+- id: TST-007/TC-5.3.1
+  verifies:
+  - CP-007/US-5.AC-3
+  kind: positive
+  level: e2e
+  given: The <platform> app, installed before this change and not updated, and a <provider> account that has accepted the
+    privacy notice
+  when: The user signs in with <provider> after the change is deployed
+  then: The calendar is shown in the app
+  examples:
+  - platform: Android
+    provider: Apple
+  - platform: Android
+    provider: Google
+  - platform: iOS
+    provider: Apple
+  - platform: iOS
+    provider: Google
+- id: TST-007/TC-5.3.2
+  verifies:
+  - CP-007/US-5.AC-3
+  kind: positive
+  level: e2e
+  given: The <platform> app, installed before this change and not updated, on its sign-up screen
+  when: The user opens the privacy-notice link after the change is deployed
+  then: The privacy notice is shown, not the home page and not the login screen
+  examples:
+  - platform: Android
+  - platform: iOS
