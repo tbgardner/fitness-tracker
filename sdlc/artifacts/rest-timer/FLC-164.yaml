@@ -4,7 +4,7 @@ id: FLC-164
 version: 1
 type: maintenance          # a harness test and a pipeline step; no product, artifact or case changes
 title: "Correct the second-device harness test and fail the pipeline when a harness test fails"
-status: in_review             # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   RestHarnessSmokeTest, "a second device with stores of its own, and the app closed and opened on the same stores" (ui level,
@@ -59,7 +59,7 @@ task:
     - "The pull request's pipeline passes, with the new step green: RestHarnessSmokeTest passes"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-31 }   # always
 
 links:
   reviews: []
