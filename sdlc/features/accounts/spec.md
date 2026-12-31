@@ -5,13 +5,13 @@ title: "Accounts"
 status: live
 owner: "Tiberiu (PM)"
 updated: 2026-12-31
-change_proposals: [CP-001, CP-003, CP-004, CP-007]
+change_proposals: [CP-001, CP-003, CP-004, CP-007, CP-006]
 ---
 
 # Accounts — Feature Spec
 
 ## 1. Purpose
-Lifters create an account with an email and a password, or with Apple or Google, verify a password account with an emailed code, log in and out, stay logged in on the web for up to 30 days, reset a forgotten password, and delete the account, whichever way they signed in, with all its data. A provider sign-in gets into the account that has the same verified email. A new Apple or Google user accepts the privacy notice once, on a step after the first sign-in. Each user sees only their own data.
+Lifters create an account with an email and a password, or with Apple or Google, verify a password account with an emailed code, log in and out, stay logged in on the web for up to 30 days, reset a forgotten password, and delete the account, whichever way they signed in, with all its data. A provider sign-in gets into the account that has the same verified email. A new Apple or Google user accepts the privacy notice once, on a step after the first sign-in. Each user sees only their own data. The privacy notice names the time at which each set was finished and the rest settings, and deleting the account deletes them.
 
 ## 2. Stories and acceptance criteria
 
@@ -146,6 +146,13 @@ As a user or store visitor, I want to write to an address on Fiare's domain, so 
 - **CP-003/US-3.AC-4**: Given the prod privacy notice with the contact address, when a visitor signs up in the Android app, the iOS app or the web app, then the privacy-notice page shows a new version date, later than the one before the contact change, and the new account stores that same date.
 - **CP-003/US-3.AC-5**: Given an account that accepted the privacy notice before the contact change, when its user logs in after the change, then they are not asked to accept the notice again, and the account keeps the version date it accepted.
 
+### Know and remove what is kept (CP-006/US-8)
+As a user, I want the privacy notice to name the new data and account deletion to remove it, so that I stay in control of it.
+
+- **CP-006/US-8.AC-1**: Given the privacy notice at `https://fiare.app/privacy`, when anyone opens it after this change is in production, then it names the time at which each set was finished and the rest settings among the training data, and has a new version date; new accounts accept that version.
+- **CP-006/US-8.AC-2**: Given an account that accepted an earlier version of the notice, when its user opens the app, then they are not asked to accept again, as in [CP-003/US-3.AC-5](../../artifacts/custom-domain/CP-003.md#us-3-ac-5).
+- **CP-006/US-8.AC-3**: Given a user with own rest times, the rest timer turned on, and workouts with set times, when they delete their account, then all of these are deleted with the account, and nothing of them stays on that device.
+
 ## 3. Business rules
 | Rule | Statement | Applies to |
 |---|---|---|
@@ -169,6 +176,7 @@ As a user or store visitor, I want to write to an address on Fiare's domain, so 
 | **CP-004/NFR-4** | Fiare's own data of provider accounts stays in AWS eu-central-1 ([CP-001/NFR-3](../../archive/fitness-tracker/CP-001.md#nfr-3)) and holds only the fields of [CP-004/BR-4](../../artifacts/social-sign-in/CP-004.md#br-4) (privacy) | 100% of resources in eu-central-1; 0 stored provider fields other than email address, provider id and, for Apple, the refresh token; 0 refresh tokens left of a deleted account | Infrastructure assertions, test of [CP-004/US-1.AC-5](../../artifacts/social-sign-in/CP-004.md#us-1-ac-5), check of the stored token after a deletion |
 | **CP-004/NFR-5** | The new buttons and the notice step keep [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7) and follow Apple's and Google's button rules (accessibility) | 0 violations in the automated accessibility scan (WCAG 2.1 AA); touch targets ≥ 48 dp; each button's design checked against the provider's rules | Automated accessibility scan in every UI test run, manual review before release |
 | **CP-004/NFR-6** | Time from the sign-up screen to the calendar for a new user on a phone already signed in to the provider ([BRF-004/M-2](../../artifacts/social-sign-in/BRF-004.md#m-2)) (performance) | ≤ 30 s, on Apple and on Google | Timed manual test at acceptance, one per provider |
+| **CP-006/NFR-4** | Set times and rest settings are readable only by their own account (privacy) | 0 cross-user reads or writes in the isolation tests; 0 items left after account deletion | Integration tests |
 
 ## 5. Out of scope
 - Removing or replacing email and password; any other sign-in (Facebook, passkeys, SMS codes, links by email).
@@ -193,3 +201,4 @@ As a user or store visitor, I want to write to an address on Fiare's domain, so 
 - 2026-12-31 CP-003 (BRF-002): the privacy notice at `https://fiare.app/privacy`, the contact address `contact@fiare.app` with the notice's new version date, and where the data stays.
 - 2026-12-31 CP-004 (BRF-004): sign-in and sign-up with Apple or Google on all three platforms, joining the account with the same verified email, the notice step, deletion confirmed by typing DELETE (which replaces typing the email), ending Fiare's access to an Apple account at deletion, and the hidden Apple email.
 - 2026-12-31 CP-007 (BRF-007): the web app remembers a login for up to 30 days, its tabs follow a log-out, a remembered login of a new provider user comes back to the notice step, Apple and Google return to the web app at `/app/`, and the privacy notice says how long the browser keeps the login.
+- 2026-12-31 CP-006 (BRF-006): the privacy notice names the set times and the rest settings, with a new version date, and account deletion removes them; set times and rest settings are readable only by their own account.

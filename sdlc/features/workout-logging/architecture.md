@@ -7,11 +7,14 @@
 | `createExercise` | `POST /exercises` | CP-001/US-7.AC-1, CP-001/US-7.AC-3, CP-001/US-7.AC-4, CP-001/US-7.AC-5, CP-001/US-7.AC-6, CP-001/US-7.AC-7, CP-001/US-7.AC-8, CP-001/US-7.AC-9 |
 | `getPreviousPerformance` | `GET /exercises/{exerciseId}/previous-performance` | CP-001/US-5.AC-1, CP-001/US-5.AC-3, CP-001/US-5.AC-4, CP-001/US-2.AC-4, CP-005/US-4.AC-5 |
 | `listWorkouts` | `GET /workouts` | CP-001/US-8.AC-1, CP-001/US-8.AC-2, CP-001/US-8.AC-5, CP-001/US-11.AC-1 |
-| `createWorkout` | `POST /workouts` | CP-001/US-4.AC-1, CP-001/US-4.AC-3, CP-001/US-4.AC-5, CP-001/US-4.AC-6, CP-001/US-4.AC-8, CP-001/US-4.AC-9, CP-001/US-4.AC-10, CP-001/US-4.AC-11, CP-005/US-2.AC-6, CP-005/US-2.AC-7, CP-005/US-3.AC-2, CP-005/US-3.AC-4, CP-005/US-3.AC-5, CP-005/US-4.AC-2, CP-005/US-4.AC-3, CP-005/US-4.AC-6, CP-005/US-5.AC-2, CP-005/US-5.AC-8 |
-| `getWorkout` | `GET /workouts/{workoutId}` | CP-001/US-2.AC-4, CP-001/US-4.AC-3, CP-005/US-3.AC-6, CP-005/US-5.AC-2, CP-005/US-7.AC-1 |
-| `updateWorkout` | `PUT /workouts/{workoutId}` | CP-001/US-10.AC-1, CP-001/US-10.AC-2, CP-001/US-2.AC-4, CP-001/US-4.AC-9, CP-001/US-4.AC-10, CP-001/US-4.AC-11, CP-005/US-2.AC-6, CP-005/US-2.AC-7, CP-005/US-3.AC-4, CP-005/US-5.AC-3, CP-005/US-5.AC-5, CP-005/US-5.AC-6 |
+| `createWorkout` | `POST /workouts` | CP-001/US-4.AC-1, CP-001/US-4.AC-3, CP-001/US-4.AC-5, CP-001/US-4.AC-6, CP-001/US-4.AC-8, CP-001/US-4.AC-9, CP-001/US-4.AC-10, CP-001/US-4.AC-11, CP-005/US-2.AC-6, CP-005/US-2.AC-7, CP-005/US-3.AC-2, CP-005/US-3.AC-4, CP-005/US-3.AC-5, CP-005/US-4.AC-2, CP-005/US-4.AC-3, CP-005/US-4.AC-6, CP-005/US-5.AC-2, CP-005/US-5.AC-8, CP-006/US-1.AC-6, CP-006/US-7.AC-1, CP-006/US-7.AC-3 |
+| `getWorkout` | `GET /workouts/{workoutId}` | CP-001/US-2.AC-4, CP-001/US-4.AC-3, CP-005/US-3.AC-6, CP-005/US-5.AC-2, CP-005/US-7.AC-1, CP-006/US-7.AC-1, CP-006/US-7.AC-2, CP-006/US-7.AC-4, CP-006/US-7.AC-5 |
+| `updateWorkout` | `PUT /workouts/{workoutId}` | CP-001/US-10.AC-1, CP-001/US-10.AC-2, CP-001/US-2.AC-4, CP-001/US-4.AC-9, CP-001/US-4.AC-10, CP-001/US-4.AC-11, CP-005/US-2.AC-6, CP-005/US-2.AC-7, CP-005/US-3.AC-4, CP-005/US-5.AC-3, CP-005/US-5.AC-5, CP-005/US-5.AC-6, CP-006/US-1.AC-6, CP-006/US-7.AC-6 |
 | `deleteWorkout` | `DELETE /workouts/{workoutId}` | CP-001/US-11.AC-1, CP-001/US-2.AC-4 |
 | `listPersonalRecords` | `GET /personal-records` | CP-001/US-9.AC-2, CP-001/US-9.AC-4, CP-005/US-4.AC-5, CP-005/US-4.AC-7, CP-005/US-4.AC-8, CP-005/US-4.AC-9, CP-005/US-4.AC-10, CP-005/US-5.AC-7 |
+| `getRestSettings` | `GET /rest-settings` | CP-006/US-1.AC-1, CP-006/US-1.AC-2, CP-006/US-6.AC-1, CP-006/US-6.AC-2, CP-006/US-6.AC-4, CP-006/US-6.AC-7 |
+| `setRestTimer` | `PUT /rest-settings/timer` | CP-006/US-1.AC-2 |
+| `setRestTime` | `PUT /rest-settings/exercises/{exerciseId}` | CP-006/US-6.AC-3, CP-006/US-6.AC-4, CP-006/US-6.AC-5, CP-006/US-6.AC-6 |
 
 ## Design
 
@@ -204,3 +207,232 @@ The table `fitness-<env>`, its keys and its index are unchanged. Inside the `set
 | [CP-005/NFR-4](../../artifacts/logging-and-calendar/CP-005.md#nfr-4) | Drafts only in app-private storage, cleared by "Log out" and account deletion ([D-5](../../artifacts/logging-and-calendar/ARCH-005.md#d-5)) | ui tests that count requests before "Save workout" and read the store after both; a test with two users on one store |
 | [CP-005/NFR-5](../../artifacts/logging-and-calendar/CP-005.md#nfr-5) | Words or a shape next to every colour (§3.2); controls of at least 48 dp as in UXD-005 §7 | The accessibility scan in every ui run; a screen-reader pass before release. This also keeps [CP-001/NFR-7](../../archive/fitness-tracker/CP-001.md#nfr-7), which `check_architecture.py` reads as `CP-005/NFR-7` |
 | [CP-005/NFR-6](../../artifacts/logging-and-calendar/CP-005.md#nfr-6) | No new AWS resource; the tests use the fixed accounts that exist (§11.2) | §11; the monthly cost review |
+
+<!-- from: ARCH-006 §3.1 -->
+**Rules in [COMP-1](../../artifacts/rest-timer/ARCH-006.md#comp-1)** (`shared/rest`), pure functions that get the current time as an argument:
+
+| Function | Result |
+|---|---|
+| is current | whether a new workout's date and time lies at most 12 hours before now ([CP-006/BR-1](../../artifacts/rest-timer/CP-006.md#br-1)) |
+| rest time of an exercise | the own one, else the predefined one, else 60 seconds ([CP-006/BR-4](../../artifacts/rest-timer/CP-006.md#br-4)) |
+| step | a rest time one step of 15 seconds up or down, held between 15 and 600 ([CP-006/BR-3](../../artifacts/rest-timer/CP-006.md#br-3)) |
+| start, add, take off, restart, skip | the next state of the rest ([D-1](../../artifacts/rest-timer/ARCH-006.md#d-1)) |
+| set times to keep | a workout's sets with or without their set times ([D-7](../../artifacts/rest-timer/ARCH-006.md#d-7)) |
+| times between sets | for every set nothing, or the seconds since the set before and which set that was ([CP-006/BR-5](../../artifacts/rest-timer/CP-006.md#br-5)) |
+
+**Timer store in [COMP-1](../../artifacts/rest-timer/ARCH-006.md#comp-1)** (`shared/rest`): one JSON document per user id with `format` (1), beside the drafts and in the same kind of place as [ARCH-005/D-5](../../artifacts/logging-and-calendar/ARCH-005.md#d-5). It holds:
+
+| Part | Content |
+|---|---|
+| settings | the last RestSettings the server answered |
+| pending | the changes that the server hasn't confirmed: the timer's state and own rest times, each with `changedAt` ([D-5](../../artifacts/rest-timer/ARCH-006.md#d-5)) |
+| rest | the one rest of this account on this device, or none ([D-1](../../artifacts/rest-timer/ARCH-006.md#d-1)) |
+
+Its operations are read, write and clear, as for drafts; a document that can't be read is ignored and removed. Tests use an in-memory one. One flag belongs to the device and not to an account: whether Fiare has asked for notifications ([D-4](../../artifacts/rest-timer/ARCH-006.md#d-4)).
+
+**Rest keeper in [COMP-2](../../artifacts/rest-timer/ARCH-006.md#comp-2)** (`app/rest`, common code, so [COMP-3](../../artifacts/rest-timer/ARCH-006.md#comp-3) uses it too): created per signed-in session above the screens, next to the workout keeper. It publishes the settings and the rest; the screens change both only through it.
+
+**Rest alert** (`app/rest`, one interface with a part per platform, handed to the app like the provider sheet):
+
+| Operation | Meaning |
+|---|---|
+| state | whether alerts are: not asked, allowed, refused, allowed but possibly late (Android, [D-3](../../artifacts/rest-timer/ARCH-006.md#d-3)), or not available (web) |
+| ask | shows the phone's question and returns the new state |
+| schedule | end moment and exercise name; replaces the alert scheduled before |
+| cancel | nothing is scheduled, and a shown alert is removed |
+| open settings | the phone's settings page for the state above |
+| vibrate | once; nothing on the web |
+
+<!-- from: ARCH-006 §3.2 "Workout, rest running" -->
+| Screen | Control | Text |
+|---|---|---|
+| Workout, rest running | Switch | "Rest timer" (UXD), with an on/off state; shown only in a current workout |
+| Workout, rest running | Rest time of an exercise | Drawn "<m:ss>", for example "3:00"; label "Rest time of <exercise name>: <m:ss>" (UXD) |
+| Workout, rest running | Rest row | A group "Rest, time left" (UXD) whose value is "<m:ss>", for example "2:41"; not announced by itself |
+| Workout, rest running | Buttons of the rest row | Drawn "−15" and "+15", labels "15 seconds less" and "15 seconds more"; two icons with the labels "Restart" and "Skip" (UXD). On the web the last two also show as a tooltip |
+
+<!-- from: ARCH-006 §3.2 "Workout, entering the next set" -->
+| Screen | Control | Text |
+|---|---|---|
+| Workout, entering the next set | Rest row | The same row and buttons |
+
+<!-- from: ARCH-006 §3.2 "Workout, rest over" -->
+| Screen | Control | Text |
+|---|---|---|
+| Workout, rest over | Rest row | "Rest over" (UXD), announced once as an alert; the button "Restart" |
+
+<!-- from: ARCH-006 §3.2 "Workout, rest row out of sight" -->
+| Screen | Control | Text |
+|---|---|---|
+| Workout, rest row out of sight | Bar at the bottom | The same words as the row; while the bar is shown, the row is not in the accessibility tree, so each name is found once |
+
+<!-- from: ARCH-006 §3.2 "Calendar, PRs, Profile, exercise picker: rest over" -->
+| Screen | Control | Text |
+|---|---|---|
+| Calendar, PRs, Profile, exercise picker: rest over | Bar | One button "Rest over" (UXD); announced once as an alert |
+
+<!-- from: ARCH-006 §3.2 "Workout, rest timer off" -->
+| Screen | Control | Text |
+|---|---|---|
+| Workout, rest timer off | Switch | "Rest timer", off; no rest time and no rest row |
+
+<!-- from: ARCH-006 §3.2 "Changing a rest time" -->
+| Screen | Control | Text |
+|---|---|---|
+| Changing a rest time | Row under the exercise's name | "Rest time"; buttons with the labels "15 seconds less" and "15 seconds more" around "<m:ss>"; "Kept for <exercise name> in your next workouts too." (UXD). The row is a group "Rest time of <exercise name>", which tells its buttons apart from those of the rest row |
+
+<!-- from: ARCH-006 §3.2 "Notifications, explanation" -->
+| Screen | Control | Text |
+|---|---|---|
+| Notifications, explanation | Heading, text, button | "Know when your rest is over"; "Fiare can send you a notification when a rest ends while your phone is locked or you use another app. Your phone asks for permission next."; "Continue" (UXD) |
+
+<!-- from: ARCH-006 §3.2 "Workout, notifications refused" -->
+| Screen | Control | Text |
+|---|---|---|
+| Workout, notifications refused | Line and link on the "Rest timer" card | "Notifications are off, so there is no alert while the app is closed."; "Open phone settings" (UXD) |
+
+<!-- from: ARCH-006 §3.2 "Workout, alerts possibly late (Android 12 and later)" -->
+| Screen | Control | Text |
+|---|---|---|
+| Workout, alerts possibly late (Android 12 and later) | Line and link in the same place and look | New ([Q-1](../../artifacts/rest-timer/ARCH-006.md#q-1)): "Your phone may show the alert some minutes late."; "Allow alerts on time" |
+
+<!-- from: ARCH-006 §3.2 "Rest alert" -->
+| Screen | Control | Text |
+|---|---|---|
+| Rest alert | Notification | Title "Rest over", text "<exercise name>" (UXD). Its category in Android's settings is named "Rest timer" |
+
+<!-- from: ARCH-006 §3.2 "Saved workout" -->
+| Screen | Control | Text |
+|---|---|---|
+| Saved workout | Time between sets | "<m:ss> since set <n>", for example "3:20 since set 1"; "<m:ss> since the last set of <exercise name>", for example "3:10 since the last set of Back Squat" (UXD) |
+
+<!-- from: ARCH-006#d-1 -->
+### <a id="d-1"></a>D-1: A rest is a record with an end moment, kept by one keeper
+- **Decision:** The rest holds: the workout's id, the exercise's id and name, the number of the set it follows, the moment it started, the moment it ends, and its length for the line that shrinks. It has no running counter: every second the screen shows the end moment minus now, rounded up, and the rest is over once that is zero. The rest keeper owns it and writes it to the timer store at every change. That gives [CP-006/US-3.AC-6](../../artifacts/rest-timer/CP-006.md#us-3-ac-6) and [CP-006/US-5.AC-5](../../artifacts/rest-timer/CP-006.md#us-5-ac-5) without anything running in the background.
+  - **Start:** the start moment is the set time. A new rest replaces the old one ([CP-006/BR-2](../../artifacts/rest-timer/CP-006.md#br-2)).
+  - **"+15" and "−15"** move the end moment and change no rest time. "−15" with 15 seconds or less left skips; "+15" is disabled when more than 10:00 would be left. **"Restart"** starts a rest with the exercise's rest time of now.
+  - **Place:** the row stands under the set with that number. When a set above it is removed the number goes down with it; when the exercise is removed, the bar stands in (UXD-006 §5).
+  - **End without a flash:** the timer is turned off, the workout is no longer current, the next set is marked as a drop while it is empty, the workout is saved or discarded, the user logs out or deletes the account, or the session ends by itself. The alert is cancelled with it.
+  - **Flash:** only when the zero is reached while the app is on screen. A rest that is already over when the app opens is shown as over, without a flash and without a vibration. When the zero is reached while the app is on screen, the rest alert is cancelled at once (a scheduled one and a shown one); the receiver of [D-3](../../artifacts/rest-timer/ARCH-006.md#d-3) and the delegate of [D-4](../../artifacts/rest-timer/ARCH-006.md#d-4) still show nothing while the app is on screen, for an alarm that fires just before the app sees zero.
+- **Alternatives:** A counter that is reduced every second (wrong as soon as the phone sleeps or the browser slows down a hidden tab); the rest inside the workout's draft (the draft is removed when it is empty, and the lock-screen view would have to read a whole workout for one time).
+- **Consequences:** A change of the phone's clock moves the rest; CP-006 §7 accepts that. A rest found for a workout that the device no longer keeps is dropped.
+
+<!-- from: ARCH-006#d-2 -->
+### <a id="d-2"></a>D-2: A set is finished once, and the draft remembers it
+- **Decision:** Leaving a field already runs one function on every platform (ARCH-005: focus lost, screen left, app in the background). There, in a current workout, a set that is complete and not yet marked `finished` gets the mark. If the timer is on, it also gets its set time and starts the rest; if it is off, it gets the mark only. So a set finished with the timer off neither starts a rest nor gets a time when it is corrected later ([CP-006/US-1.AC-5](../../artifacts/rest-timer/CP-006.md#us-1-ac-5), [CP-006/US-2.AC-3](../../artifacts/rest-timer/CP-006.md#us-2-ac-3), [CP-006/US-7.AC-3](../../artifacts/rest-timer/CP-006.md#us-7-ac-3)), and Pull-Up's added weight comes after the start ([CP-006/US-2.AC-4](../../artifacts/rest-timer/CP-006.md#us-2-ac-4)). The stored draft's set gets `finished` and `finishedAt`, both optional, so a draft written by an earlier build still opens; its complete sets count as finished. A set that the app adds is new and unmarked.
+- **Alternatives:** Work out from the set times alone whether a set is finished (a set from before the timer was turned on would start a rest when it is corrected); start when the next set appears (set 50 has none, and a set can be completed that isn't the last).
+- **Consequences:** Clearing a finished set and typing it again starts no second rest; "Restart" does.
+
+<!-- from: ARCH-006#d-3 -->
+### <a id="d-3"></a>D-3: Android: an exact alarm with the user's permission, and a late one without
+- **Decision:** The alert is set with `setExactAndAllowWhileIdle` for the end moment, at the start of the rest and not when the app is left, so an app that is closed or stopped by the system still alerts. A receiver in the app shows the notification from what the alarm carries, without reading the store or the network. If the app is on screen at that moment, it shows nothing ([CP-006/US-4.AC-1](../../artifacts/rest-timer/CP-006.md#us-4-ac-1)).
+  - **Permission:** Android 12 and later count this as "Alarms & reminders" (`SCHEDULE_EXACT_ALARM`). Android 12 and 13 give it at installation; from Android 14 on it is off until the user allows it in the phone's settings. `USE_EXACT_ALARM`, which needs no question, is reserved by Google Play for alarm, timer and calendar apps, and an app that doesn't qualify can't be published.
+  - **Without it:** the alarm is set inexact, with `setWindow`; Android may deliver it 10 minutes late or later. The line of §3.2 says so and leads to the settings page. When the user returns with the permission, the line goes and a running rest is set again, exact. The line comes only when notifications are allowed: one line at a time.
+  - **Notification:** a category "Rest timer" of high importance with the phone's standard sound and vibration, visible on the lock screen. A tap opens the app on the workout.
+- **Alternatives:** A foreground service that keeps the app alive during a rest: it needs no visit to the settings, but shows a second, permanent notification during every rest, which CP-006 §7 leaves to the next roadmap item, and Google Play reviews its use (`specialUse`); the type without a review ends after about 3 minutes, and rests go to 10. `setAlarmClock` (needs the same permission and shows an alarm clock in the status bar at every rest). A push message from a server (against [CP-006/NFR-6](../../artifacts/rest-timer/CP-006.md#nfr-6), and it needs a connection).
+- **Consequences:** On Android 14 and later, one visit to the phone's settings, once. Removing the permission later stops the app and cancels the alarm: Android's rule. [CP-006/NFR-1](../../artifacts/rest-timer/CP-006.md#nfr-1) holds with the permission given.
+
+<!-- from: ARCH-006#d-4 -->
+### <a id="d-4"></a>D-4: iOS: a local notification; both phones ask at one moment
+- **Decision:** iOS gets a `UNTimeIntervalNotificationRequest` with one fixed identifier when the rest starts, with the standard sound and the normal interruption level, so silent mode and focus modes decide. The app's notification delegate is set when the app starts and shows nothing while the app is on screen; a tap reaches it, also when it starts the app.
+  - **Asking:** when the timer is turned on, or a current workout is opened with it on, and the state is "not asked", the app shows the explanation and then the phone's question, for sound and alert only. Android before version 13 has no question: the state is "allowed", unless the user turned notifications off. A flag on the device remembers that Android was asked, because Android doesn't say so; "Log out" keeps that flag.
+  - **State:** read again at every return to the app, as the user can change it in the settings.
+  - **Stale alerts:** opening the app, or the next rest, removes a shown alert ([CP-006/US-5.AC-2](../../artifacts/rest-timer/CP-006.md#us-5-ac-2)).
+- **Alternatives:** AlarmKit (iOS 26 and later only, rings through silent mode and focus, which CP-006 rules out); the time-sensitive level (breaks through a focus mode).
+- **Consequences:** No entitlement and no change at Apple's developer pages.
+
+<!-- from: ARCH-006#d-5 -->
+### <a id="d-5"></a>D-5: Rest settings live with the account; the device sends changes when it can
+- **Decision:** The screens always use the device's copy: the last answer of the server with the pending changes over it. A change is written there first and then sent with setRestTimer or setRestTime. While something is pending it is sent again after 5 seconds, then with doubled waits up to 5 minutes, and at once when the app starts, returns to the screen or opens a workout. No error is shown.
+  - **The last change wins** (CP-006 §4): each change carries `changedAt`, and the server keeps it only if the one it has is not newer. A phone that was offline for a day can't undo a newer change from the web. A moment in the future counts as the server's now. The answer is always the settings as kept, and replaces the device's copy.
+  - **An answer the server gives for good** (404, 422) removes that change from pending; no connection, 5xx or 429 keeps it.
+  - **Reading:** getRestSettings runs at the app's start, when a new workout is opened, and on a return to the screen after more than 15 minutes. The screen doesn't wait for it. On a device without a copy the switch is off until the answer comes; an answer never overwrites what the user has just changed.
+- **Alternatives:** One operation that replaces all settings (two devices would overwrite each other's exercises); the last request to arrive wins (an old offline change would beat a newer one); the settings in the profile (read at every start and tied to the account's acceptance of the notice).
+- **Consequences:** "Log out" clears the copy, with changes that never reached the server. The order depends on the devices' clocks, which is good enough for a rest time.
+
+<!-- from: ARCH-006#d-6 -->
+### <a id="d-6"></a>D-6: The predefined rest times stand in the catalogue and come with the settings
+- **Decision:** Each exercise of ARCH-006-catalogue.yaml has `rest` in seconds, and the backend's catalogue reader refuses an exercise without one, so a gap fails the build. getRestSettings gives all 60 and the one for custom exercises, 60 seconds. A changed value reaches the apps with their next read, after a deployment of the API and without an app release; own rest times are other data and stay ([CP-006/US-6.AC-7](../../artifacts/rest-timer/CP-006.md#us-6-ac-7)). The app has 60 seconds built in for an id it has no value for, for example a custom exercise just made.
+- **Alternatives:** `rest` in the answer of listExercises (every build from before this change would refuse the whole exercise list, as ARCH-005 §13 describes); the list inside the apps (a release for every change, which the PM ruled out); a table edited in the AWS console (a change that no review sees).
+- **Consequences:** The list of §5.4 is the PM's to approve.
+
+<!-- from: ARCH-006#d-7 -->
+### <a id="d-7"></a>D-7: Set times are part of the set, and one rule decides whether they are kept
+- **Decision:** A set gets `finishedAt` in UTC and whole seconds, in the contract and in the stored workout; not in the performance items, so previous performance and PRs never carry it. One function in [COMP-1](../../artifacts/rest-timer/ARCH-006.md#comp-1) decides: if a set time of the workout lies more than 12 hours from its date and time, before or after, all of them are left out ([CP-006/BR-1](../../artifacts/rest-timer/CP-006.md#br-1)). The app applies it when it builds the request, the backend again before it stores. Editing a saved workout sends the times it was opened with; added sets have none ([CP-006/US-7.AC-6](../../artifacts/rest-timer/CP-006.md#us-7-ac-6)).
+  - **Shown** in a saved workout, worked out by "times between sets": the set time minus the latest earlier one of the whole workout, without drops, first sets and gaps over 60 minutes. "since set <n>" when that earlier set belongs to the same exercise; else "since the last set of <exercise name>", also between two sets when the user alternates exercises.
+- **Alternatives:** Store the rest's length ([CP-006/Q-1](../../artifacts/rest-timer/CP-006.md#q-1) decided against it); refuse such a workout with 422 (the user can't see or repair a set time, so saving must not fail because of one).
+- **Consequences:** Without the attribute a set has no time, so old workouts need no migration ([CP-006/NFR-5](../../artifacts/rest-timer/CP-006.md#nfr-5)). The workout keeper's check after an interrupted save compares sets including their times; whole seconds and one rule on both sides keep that exact.
+
+<!-- from: ARCH-006 §5.1 -->
+| Entity | Fields | Notes |
+|---|---|---|
+| Rest | workoutId, exerciseId, exerciseName, afterSet, startedAt, endsAt, length | On the device only ([D-1](../../artifacts/rest-timer/ARCH-006.md#d-1)) |
+| Rest timer setting | on, changedAt | With the account; missing means off |
+| Own rest time | exerciseId, seconds, changedAt | With the account; one per exercise the user changed |
+| Predefined rest time | in the catalogue: `rest` | 180, 120 or 60; custom exercises 60 ([D-6](../../artifacts/rest-timer/ARCH-006.md#d-6)) |
+| Set | as in ARCH-005 §5.1, plus finishedAt | The set time ([D-7](../../artifacts/rest-timer/ARCH-006.md#d-7)) |
+| Set as typed, in a draft | as in ARCH-005 §3.1, plus finished, finishedAt | On the device only ([D-2](../../artifacts/rest-timer/ARCH-006.md#d-2)) |
+| Time between sets | not stored | Worked out when shown ([D-7](../../artifacts/rest-timer/ARCH-006.md#d-7)) |
+
+<!-- from: ARCH-006 §5.2 -->
+The table `fitness-<env>`, its keys and its index are unchanged. New items, both under the user's partition, so account deletion removes them with everything else:
+
+| Item | Key | Attributes |
+|---|---|---|
+| Rest timer setting | `PK` = `USER#<userId>`, `SK` = `REST#TIMER` | `on` (BOOL), `changedAt` (S, sortable UTC) |
+| Own rest time | `PK` = `USER#<userId>`, `SK` = `REST#EXERCISE#<exerciseId>` | `seconds` (N), `changedAt` |
+
+Inside the `sets` lists of the workout item a set may have `finishedAt` (S). Nothing is migrated.
+
+<!-- from: ARCH-006 §5.3 -->
+| ID | Need | Implementation | Used by |
+|---|---|---|---|
+| <a id="ap-1"></a>AP-1 | All rest settings of a user | Query, `PK` and `SK` begins with `REST#`, consistent; joined with the bundled catalogue | getRestSettings, and the answer of the two writes |
+| <a id="ap-2"></a>AP-2 | Keep a change unless a newer one is kept | A transaction: the profile exists (ARCH-001 §9 "Deleted accounts", else 404); put, on condition that there is no item or its `changedAt` is not newer. A failed second condition is no error | setRestTimer, setRestTime |
+| <a id="ap-3"></a>AP-3 | Is the exercise the user's to change | The bundled catalogue, else the custom exercises as in ARCH-001 §5.3 | setRestTime |
+| <a id="ap-4"></a>AP-4 | Create, replace and read a workout | The create, replace and read patterns of ARCH-005 §5.3, with the rule of [D-7](../../artifacts/rest-timer/ARCH-006.md#d-7) before storing | createWorkout, updateWorkout, getWorkout |
+
+<!-- from: ARCH-006 §5.4 -->
+The same list as in ARCH-006-catalogue.yaml, for the PM's approval ([BRF-006/Q-12](../../artifacts/rest-timer/BRF-006.md#q-12)): 3:00 for the 8 heaviest barbell lifts, 2:00 for the 24 other exercises that work several joints, 1:00 for the 28 that work one joint or the core. A custom exercise has 1:00.
+
+| Rest time | Main muscle group | Exercises |
+|---|---|---|
+| 3:00 | Chest | Barbell Bench Press, Incline Barbell Bench Press, Decline Barbell Bench Press |
+| 3:00 | Back | Deadlift, Rack Pull |
+| 3:00 | Legs | Back Squat, Front Squat |
+| 3:00 | Shoulders | Overhead Press |
+| 2:00 | Chest | Dumbbell Bench Press, Incline Dumbbell Press, Machine Chest Press, Dip, Push-Up |
+| 2:00 | Back | Barbell Row, Pendlay Row, Dumbbell Row, T-Bar Row, Seated Cable Row, Lat Pulldown, Pull-Up, Chin-Up |
+| 2:00 | Legs | Hack Squat, Goblet Squat, Leg Press, Romanian Deadlift, Bulgarian Split Squat, Walking Lunge, Hip Thrust |
+| 2:00 | Shoulders | Seated Dumbbell Shoulder Press, Arnold Press, Machine Shoulder Press |
+| 2:00 | Arms | Close-Grip Bench Press |
+| 1:00 | Chest | Dumbbell Fly, Cable Crossover, Pec Deck |
+| 1:00 | Back | Barbell Shrug |
+| 1:00 | Legs | Leg Extension, Lying Leg Curl, Standing Calf Raise |
+| 1:00 | Shoulders | Dumbbell Lateral Raise, Cable Lateral Raise, Dumbbell Front Raise, Rear Delt Fly, Face Pull |
+| 1:00 | Arms | Barbell Curl, Dumbbell Curl, Hammer Curl, Preacher Curl, Cable Curl, Skull Crusher, Triceps Pushdown, Overhead Triceps Extension, Wrist Curl |
+| 1:00 | Core | Cable Crunch, Machine Crunch, Weighted Decline Sit-Up, Weighted Russian Twist, Pallof Press, Cable Woodchopper, Landmine Rotation |
+
+<!-- from: ARCH-006 §7 -->
+| Rule | Implemented in | Enforced at |
+|---|---|---|
+| [CP-006/BR-1](../../artifacts/rest-timer/CP-006.md#br-1) | [COMP-1](../../artifacts/rest-timer/ARCH-006.md#comp-1), [COMP-2](../../artifacts/rest-timer/ARCH-006.md#comp-2), [COMP-3](../../artifacts/rest-timer/ARCH-006.md#comp-3), [COMP-6](../../artifacts/rest-timer/ARCH-006.md#comp-6) | "Is current" when the workout is opened, its date is changed, a set is finished and once a minute while it is open; the rule of [D-7](../../artifacts/rest-timer/ARCH-006.md#d-7) in the app and again in the backend |
+| [CP-006/BR-2](../../artifacts/rest-timer/CP-006.md#br-2) | [COMP-1](../../artifacts/rest-timer/ARCH-006.md#comp-1), [COMP-2](../../artifacts/rest-timer/ARCH-006.md#comp-2) | The timer store holds one rest per account; a phone has one alert, which every schedule replaces ([D-3](../../artifacts/rest-timer/ARCH-006.md#d-3), [D-4](../../artifacts/rest-timer/ARCH-006.md#d-4)) |
+| [CP-006/BR-3](../../artifacts/rest-timer/CP-006.md#br-3) | [COMP-1](../../artifacts/rest-timer/ARCH-006.md#comp-1), [COMP-6](../../artifacts/rest-timer/ARCH-006.md#comp-6) | The step function in the app; the shared validator in the backend, 422 `VALIDATION_ERROR` on `seconds` |
+| [CP-006/BR-4](../../artifacts/rest-timer/CP-006.md#br-4) | [COMP-1](../../artifacts/rest-timer/ARCH-006.md#comp-1), [COMP-6](../../artifacts/rest-timer/ARCH-006.md#comp-6) | One function chooses the rest time (§3.1); own and predefined ones are kept apart ([D-6](../../artifacts/rest-timer/ARCH-006.md#d-6)) |
+| [CP-006/BR-5](../../artifacts/rest-timer/CP-006.md#br-5) | [COMP-1](../../artifacts/rest-timer/ARCH-006.md#comp-1) | "Times between sets" ([D-7](../../artifacts/rest-timer/ARCH-006.md#d-7)) |
+
+<!-- from: ARCH-006 §8 "[CP-006/NFR-1](CP-006.md#nfr-1)" -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-006/NFR-1](../../artifacts/rest-timer/CP-006.md#nfr-1) | The phone's own exact alarm and local notification ([D-3](../../artifacts/rest-timer/ARCH-006.md#d-3), [D-4](../../artifacts/rest-timer/ARCH-006.md#d-4)) | By hand, 10 rests of 60 seconds on an Android phone and on an iPhone, locked, permissions given, filmed next to a clock |
+
+<!-- from: ARCH-006 §8 "[CP-006/NFR-2](CP-006.md#nfr-2)" -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-006/NFR-2](../../artifacts/rest-timer/CP-006.md#nfr-2) | The rest starts without a tap, and the row never takes the cursor or scrolls the screen | Timed by hand at acceptance, the rests left out |
+
+<!-- from: ARCH-006 §8 "[CP-006/NFR-5](CP-006.md#nfr-5)" -->
+| Requirement | How it is met | Verification |
+|---|---|---|
+| [CP-006/NFR-5](../../artifacts/rest-timer/CP-006.md#nfr-5) | No migration; a missing `finishedAt` means none ([D-7](../../artifacts/rest-timer/ARCH-006.md#d-7)) | An integration test that writes items in the old form, taken from today's code, and reads them through the API |

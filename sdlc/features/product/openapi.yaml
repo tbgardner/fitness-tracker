@@ -1,12 +1,11 @@
 # The current API contract (conventions: Feature): each Architecture's contract merged in at its consolidation; the source of truth from then on (L-063).
 openapi: 3.1.0
 info:
-  title: Fitness tracker API (quicker logging and a clearer calendar)
-  version: 3.1.0
-  description: '3.1.0 (ARCH-005): createWorkout takes the workout''s id from the client, so that a repeated save never makes
-    a second workout; a set can be a drop; a bodyweight exercise takes weight 0. The changes add optional properties; an app
-    build from before them can''t read a workout that has a drop, or the list of exercises (ARCH-005 D-2).'
-  x-sdlc-artifact: ARCH-005
+  title: Fitness tracker API (rest timer)
+  version: 3.2.0
+  description: '3.2.0 (ARCH-006): the rest settings of an account, and the set time on a set. The new property is optional;
+    an app build from before it can''t read a workout that has set times (ARCH-006 D-8).'
+  x-sdlc-artifact: ARCH-006
 servers:
 - url: https://api.fiare.app
   description: prod
@@ -235,6 +234,9 @@ paths:
       - CP-005/US-4.AC-6
       - CP-005/US-5.AC-2
       - CP-005/US-5.AC-8
+      - CP-006/US-1.AC-6
+      - CP-006/US-7.AC-1
+      - CP-006/US-7.AC-3
       requestBody:
         required: true
         content:
@@ -258,7 +260,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
       description: 'Creates the workout with the id the client sends. Sending the same id again never creates a second workout
         (CP-005/BR-6): the stored one is replaced by this content, under the same checks as updateWorkout, and the answer
-        is again 201. An id is looked up among the caller''s own workouts only.'
+        is again 201. An id is looked up among the caller''s own workouts only. ARCH-006: a set may carry `finishedAt`; the
+        rule for keeping set times is applied to the content before it is stored (ARCH-006 D-7).'
   /workouts/{workoutId}:
     parameters:
     - $ref: '#/components/parameters/WorkoutId'
@@ -271,6 +274,10 @@ paths:
       - CP-005/US-3.AC-6
       - CP-005/US-5.AC-2
       - CP-005/US-7.AC-1
+      - CP-006/US-7.AC-1
+      - CP-006/US-7.AC-2
+      - CP-006/US-7.AC-4
+      - CP-006/US-7.AC-5
       responses:
         '200':
           description: Workout
@@ -284,7 +291,7 @@ paths:
           $ref: '#/components/responses/PrivacyNoticeRequired'
         '404':
           $ref: '#/components/responses/NotFound'
-      description: As before; the sets carry `drop` and the exercises `bodyweight`.
+      description: As before; a set carries `finishedAt` when it was recorded.
     put:
       operationId: updateWorkout
       summary: Replace a workout's date and contents
@@ -301,6 +308,8 @@ paths:
       - CP-005/US-5.AC-3
       - CP-005/US-5.AC-5
       - CP-005/US-5.AC-6
+      - CP-006/US-1.AC-6
+      - CP-006/US-7.AC-6
       requestBody:
         required: true
         content:
@@ -322,8 +331,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
-      description: As before, with the rules of createWorkout for weights and drops. Repeating it stores the same content
-        again.
+      description: As before, with `finishedAt` and its rule as in createWorkout. A set sent without `finishedAt` is stored
+        without one.
     delete:
       operationId: deleteWorkout
       summary: Delete a workout
@@ -391,6 +400,93 @@ paths:
                 $ref: '#/components/schemas/Profile'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /rest-settings:
+    get:
+      operationId: getRestSettings
+      summary: Whether the rest timer is on, and the rest times of the exercises
+      x-sdlc-covers:
+      - CP-006/US-1.AC-1
+      - CP-006/US-1.AC-2
+      - CP-006/US-6.AC-1
+      - CP-006/US-6.AC-2
+      - CP-006/US-6.AC-4
+      - CP-006/US-6.AC-7
+      description: The predefined rest times come from the catalogue on the server, so changing one needs no new app version
+        (CP-006/BR-4). An account that never changed anything has `timerOn` false and an empty `own`.
+      responses:
+        '200':
+          description: The rest settings as they are now kept
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+  /rest-settings/timer:
+    put:
+      operationId: setRestTimer
+      summary: Turn the rest timer on or off for the coming workouts
+      x-sdlc-covers:
+      - CP-006/US-1.AC-2
+      description: Kept only when `changedAt` is not older than the change already kept; the answer is 200 with the kept state
+        in both cases (ARCH-006 D-5).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestTimerInput'
+      responses:
+        '200':
+          description: The rest settings as they are now kept
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /rest-settings/exercises/{exerciseId}:
+    parameters:
+    - $ref: '#/components/parameters/ExerciseId'
+    put:
+      operationId: setRestTime
+      summary: Set the user's own rest time of an exercise
+      x-sdlc-covers:
+      - CP-006/US-6.AC-3
+      - CP-006/US-6.AC-4
+      - CP-006/US-6.AC-5
+      - CP-006/US-6.AC-6
+      description: For a catalogue exercise or one of the caller's custom exercises; any other id answers 404. Kept by the
+        same rule as setRestTimer. Changes no other exercise.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestTimeInput'
+      responses:
+        '200':
+          description: The rest settings as they are now kept
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -565,6 +661,12 @@ components:
           default: false
           description: True when the set is a drop of the set before it (CP-005/BR-5). Left out when false. On the first set
             of an exercise, 422 VALIDATION_ERROR on that field.
+        finishedAt:
+          type: string
+          format: date-time
+          description: 'The set time (CP-006 §2): the moment the set was first finished in a current workout with the rest
+            timer on, in UTC and whole seconds, for example 2026-12-28T18:03:20Z. Left out when there is none. Never part
+            of a previous performance.'
     WorkoutExerciseInput:
       type: object
       required:
@@ -782,3 +884,66 @@ components:
             format: uuid
             description: The workout's id, made by the client once per workout and sent again with every retry (CP-005/BR-6).
               Without it the server makes one.
+    RestSettings:
+      type: object
+      required:
+      - timerOn
+      - predefined
+      - predefinedCustom
+      - own
+      properties:
+        timerOn:
+          type: boolean
+        predefined:
+          type: object
+          description: Predefined rest time in seconds of every catalogue exercise, by exercise id
+          additionalProperties:
+            type: integer
+            minimum: 15
+            maximum: 600
+            multipleOf: 15
+        predefinedCustom:
+          type: integer
+          minimum: 15
+          maximum: 600
+          multipleOf: 15
+          description: Predefined rest time in seconds of a custom exercise
+        own:
+          type: object
+          description: The user's own rest times in seconds, by exercise id. One that is here counts, also when it equals
+            the predefined one (CP-006/BR-4).
+          additionalProperties:
+            type: integer
+            minimum: 15
+            maximum: 600
+            multipleOf: 15
+    RestTimerInput:
+      type: object
+      required:
+      - 'on'
+      - changedAt
+      properties:
+        'on':
+          type: boolean
+        changedAt:
+          type: string
+          format: date-time
+          description: When the user made the change on their device. A time in the future counts as the time the server received
+            it.
+    RestTimeInput:
+      type: object
+      required:
+      - seconds
+      - changedAt
+      properties:
+        seconds:
+          type: integer
+          minimum: 15
+          maximum: 600
+          multipleOf: 15
+          description: CP-006/BR-3
+        changedAt:
+          type: string
+          format: date-time
+          description: When the user made the change on their device. A time in the future counts as the time the server received
+            it.

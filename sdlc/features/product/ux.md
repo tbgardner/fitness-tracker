@@ -33,6 +33,10 @@
 - **Chosen:** the look is direction A, "Iron" ([UXD-002](../../archive/visual-refresh/UXD-002.md)), unchanged, with layout B: the headline in the middle and the three pictures side by side under it ([Q-1](../../artifacts/public-home-page/UXD-007.md#q-1)). In a wide window a visitor sees what Fiare does almost at once. Boards "B, wide window" and "B, phone".
 - **Alternatives shown:** layout A, one picture at a time, with text and picture side by side (boards "A, wide window" and "A, phone"). Not chosen: in a wide window the page is about half as long again.
 
+<!-- from: UXD-006 §2 -->
+- **Chosen:** direction A, "Iron" ([UXD-002](../../archive/visual-refresh/UXD-002.md)), unchanged, with the rest between the sets ([Q-1](../../artifacts/rest-timer/UXD-006.md#q-1)). The boards build on the approved workout screen and calendar of [UXD-005](../../artifacts/logging-and-calendar/UXD-005.md). The phone boards are drawn 360 dp wide, the narrowest phone.
+- **Alternatives shown:** a bar at the bottom of the screen, above "Save workout", and one at the top, both with a flash over the whole screen (the canvas's page "Not chosen").
+
 ## States
 
 <!-- from: UXD-002 §5 -->
@@ -80,6 +84,9 @@ The words of every state are the existing message resources (ARCH-001 §3.1); th
 <!-- from: UXD-007 §6 -->
 `UXD-007-theme.yaml` is UXD-005's theme with every value unchanged, plus the block `home_page`: the headline, which is larger than the app's titles, the text sizes, the widths and the gaps of the page. The home page is plain HTML, so its style sheet repeats the theme's values.
 
+<!-- from: UXD-006 §6 -->
+`UXD-006-theme.yaml` is UXD-007's theme with every value unchanged, plus the block `rest_timer`: the sizes of the rest row, its buttons and the rest time, and the flash. It adds no colour; the block names the roles it uses.
+
 ## Accessibility
 
 <!-- from: UXD-002 §7 -->
@@ -111,3 +118,13 @@ The words of every state are the existing message resources (ARCH-001 §3.1); th
 - **Structure:** one main heading, a heading per part, and the reading order of the phone layout.
 - **Small windows:** at 360 px nothing scrolls sideways; checked in the mockups of both layouts.
 - **Motion:** none.
+
+<!-- from: UXD-006 §7 -->
+- **Contrast:** the theme's pairs pass `check_ux.py` as before; "Rest over" is `on_accent` on `accent`, and `accent` on `surface` in the dark phase of the flash.
+- **Flash:** 2 flashes a second, below the limit of 3, for 2 seconds, on the rest row or bar only.
+- **Not by colour or movement alone:** "Rest over" stands in words, and a phone vibrates.
+- **Buttons without words:** each has a name for screen readers. "Rest over" stays in words, since [US-4.AC-1](../../artifacts/rest-timer/CP-006.md#us-4-ac-1) and the accessibility baseline need more than a colour.
+- **Touch targets:** every control is at least 48 dp; the rest time's button is drawn 40 dp high in a 48 dp target.
+- **Narrow phones:** at 360 dp the row holds "10:00" and all four buttons in one row, and a set row keeps all its columns. With larger text set on the phone the buttons move to a second row.
+- **Screen readers:** the time left is read only when the user moves to it; "Rest over" is announced as an alert.
+- **Keyboard (web):** the rest row comes between the two sets in the tab order; the bar comes after the exercises.
