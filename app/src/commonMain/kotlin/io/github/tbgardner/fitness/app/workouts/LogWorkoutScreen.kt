@@ -8,6 +8,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +47,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -54,15 +59,15 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
@@ -99,19 +104,17 @@ import io.github.tbgardner.fitness.app.ui.BottomStrip
 import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ClosesOnBack
-import io.github.tbgardner.fitness.app.ui.ColumnHeading
+import io.github.tbgardner.fitness.app.ui.IconButton
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.LocalBackOrder
 import io.github.tbgardner.fitness.app.ui.LocalTopBarControls
 import io.github.tbgardner.fitness.app.ui.LocalViewportHeight
 import io.github.tbgardner.fitness.app.ui.Message
-import io.github.tbgardner.fitness.app.ui.PlusButton
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.TopBarAction
 import io.github.tbgardner.fitness.app.ui.TopBarMenuEntry
-import io.github.tbgardner.fitness.app.ui.switchLabel
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
@@ -734,7 +737,7 @@ internal fun LogWorkoutScreen(
 
     topMessages()
     draft.exercises.forEach { entry -> key(entry) { entryView(entry) } }
-    AddExercise(full = full == Full.Workout, enabled = !saving && !locked) { picking = true }
+    AddExercise(full = full == Full.Workout, empty = draft.exercises.isEmpty(), enabled = !saving && !locked) { picking = true }
     discardWorkout()
     messages()
     // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
@@ -819,9 +822,13 @@ private class ScrollToSet(val set: SetDraft)
 /** Not a data class: each request to show an entry is a new one. */
 private class Opened(val entry: ExerciseDraft)
 
-/** "Add exercise", with the message of a refused one, which is scrolled into view: the user comes back from the picker. */
+/**
+ * "Add exercise": a dumbbell with a plus in a dashed outline, so that it isn't taken for "Add set" (UXD-010 §3). With no exercise in
+ * the workout the text of an empty workout stands over it. The message of a refused one is scrolled into view: the user comes back
+ * from the picker.
+ */
 @Composable
-private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun AddExercise(full: Boolean, empty: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(full) {
         if (full) {
@@ -829,9 +836,31 @@ private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
             requester.bringIntoView()
         }
     }
-    Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester)) {
+    val dash = AppTheme.workoutScreenAddExerciseDash
+    val shape = RoundedCornerShape(AppTheme.workoutScreenAddExerciseRadius)
+    Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (full) Message(Res.string.workout_error_too_many_exercises, isError = true)
-        PlusButton(ScreenLabels.ADD_EXERCISE, enabled = enabled, onClick = onClick)
+        if (empty) BasicText(ScreenLabels.NO_EXERCISES_YET, style = AppTheme.body.toTextStyle(AppTheme.textSecondary))
+        IconButton(
+            AppIcon.AddExercise,
+            ScreenLabels.ADD_EXERCISE,
+            onClick,
+            Modifier.clip(shape).semantics { text = AnnotatedString(ScreenLabels.ADD_EXERCISE) }.drawBehind {
+                val width = AppTheme.workoutScreenAddExerciseBorder.toPx()
+                drawRoundRect(
+                    dash,
+                    topLeft = Offset(width / 2, width / 2),
+                    size = Size(size.width - width, size.height - width),
+                    cornerRadius = CornerRadius(AppTheme.workoutScreenAddExerciseRadius.toPx()),
+                    style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 6.dp.toPx()))),
+                )
+            },
+            enabled = enabled,
+            tint = AppTheme.workoutScreenAddExerciseIcon,
+            iconSize = AppTheme.workoutScreenIconAddExercise,
+            wide = true,
+            height = AppTheme.workoutScreenAddExerciseHeight,
+        )
     }
 }
 
@@ -867,146 +896,148 @@ private fun ExerciseEntry(
     }
     // Closed again when the rest time goes away, as when the rest timer is turned off.
     var changingRest by remember(restTime == null) { mutableStateOf(false) }
-    Card {
-        if (restTime == null) {
-            CardTitle(name)
-        } else {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f)) { CardTitle(name) }
-                RestTimeChip(name, restTime) { changingRest = !changingRest }
-            }
-            if (changingRest) RestTimeChangeRow(name, restTime, onRestTime)
-        }
-        if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
-        // The place is as tall as the first-time line needs at this width, in every state, so that the controls below don't move
-        // when the answer arrives (FLC-042). What only keeps the place is not in the accessibility tree.
-        Box(Modifier.fillMaxWidth()) {
-            PreviousColumn { PreviousText(firstTime, Modifier.alpha(0f).clearAndSetSemantics {}) }
-            when (previous) {
-                PreviousState.Loading -> Unit
-
-                PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
-
-                // The line stays in the previous-performance column, and wraps there (DES-002 §3.2, D-8).
-                PreviousState.FirstTime -> PreviousColumn { Message(firstTime, isError = false) }
-
-                is PreviousState.Found -> PreviousColumn { PreviousText(previousDate(previous.performance.performedAt.dateTime.date)) }
-            }
-        }
-        SetColumnHeadings(entry.exercise.bodyweight)
-        // A row per set number up to the longer of the two: a previous set with no set entered yet shows alone (US-5.AC-1).
-        val previousSets = (previous as? PreviousState.Found)?.performance?.sets.orEmpty()
-        repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
-            val set = entry.sets.getOrNull(index)
-            if (set != null) {
-                // The time since the set before stands above the set; for a first set, under the headings (UXD-006 §3).
-                timesBetween.getOrNull(index)?.let { TimeBetweenSets(it) }
-                SetRow(
-                    name,
-                    index + 1,
-                    set,
-                    previousSets.getOrNull(index),
-                    onChange,
-                    onDropMarked,
-                    { onLeaveSet(set) },
-                    enabled,
-                    onRemoveSet?.takeIf {
-                        enabled
-                    }?.let { remove -> { remove(set) } },
-                    nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
-                    toSet = toSet?.takeIf { it.set === set },
-                )
-                // The row stands under the set that started the rest (UXD-006 §5); its own scope reads the rest.
-                restSlot?.invoke(index + 1)
+    val fontScale = LocalDensity.current.fontScale
+    // The card's own width decides between the wide and the narrow values of the theme (UXD-010-theme `workout_screen.narrow_below`).
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val narrow = maxWidth < AppTheme.workoutScreenNarrowBelow
+        val look = SetLook(narrow, twoLines = fontScale >= TWO_LINES_FROM_FONT_SCALE)
+        Card(padding = if (narrow) AppTheme.workoutScreenCardNarrowPadding else AppTheme.workoutScreenCardPadding) {
+            if (restTime == null) {
+                CardTitle(name)
             } else {
-                // A previous set with no set entered yet: its cell alone, in the first column.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
                 ) {
-                    SetNumber(index + 1)
-                    PreviousCell(index + 1, previousSets[index], Modifier.weight(1f))
-                    Spacer(Modifier.weight(1f))
-                    Spacer(Modifier.weight(1f))
-                    Spacer(Modifier.width(DROP_WIDTH))
+                    Box(Modifier.weight(1f)) { CardTitle(name) }
+                    RestTimeChip(name, restTime) { changingRest = !changingRest }
+                }
+                if (changingRest) RestTimeChangeRow(name, restTime, onRestTime)
+            }
+            if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
+            // One line high in every state, so that the sets don't move when the answer arrives (FLC-042); a date doesn't reserve
+            // the room of the longer first-time line (CP-010/US-1.AC-5). What only keeps the place is not in the accessibility tree.
+            // The line stays in the previous-performance column, and wraps there (DES-002 §3.2, D-8).
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(look.columnGap)) {
+                Box(Modifier.weight(if (look.twoLines) 1f else look.previous)) {
+                    PreviousText(PLACE_OF_A_DATE, look, Modifier.alpha(0f).clearAndSetSemantics {})
+                    when (previous) {
+                        PreviousState.Loading -> Unit
+
+                        PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
+
+                        PreviousState.FirstTime -> Message(firstTime, isError = false, Modifier.fillMaxWidth())
+
+                        is PreviousState.Found -> PreviousText(
+                            previousDate(previous.performance.performedAt.dateTime.date),
+                            look,
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                if (!look.twoLines) {
+                    Spacer(Modifier.weight(look.reps))
+                    Spacer(Modifier.weight(look.weight))
+                    Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
                 }
             }
-        }
-        if (full) Message(Res.string.workout_error_too_many_sets, isError = true)
-        Column(modifier = Modifier.bringIntoViewRequester(addSet)) {
-            PlusButton("Add set", accessibilityLabel = ScreenLabels.addSet(name), onClick = onAddSet)
+            // A row per set number up to the longer of the two: a previous set with no set entered yet shows alone (US-5.AC-1).
+            val previousSets = (previous as? PreviousState.Found)?.performance?.sets.orEmpty()
+            repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
+                val set = entry.sets.getOrNull(index)
+                if (set != null) {
+                    SetRow(
+                        name,
+                        index + 1,
+                        set,
+                        previousSets.getOrNull(index),
+                        look,
+                        // The time since the set before stands above the set; for a first set, under the date (UXD-006 §3).
+                        timesBetween.getOrNull(index),
+                        onChange,
+                        onDropMarked,
+                        { onLeaveSet(set) },
+                        enabled,
+                        onRemoveSet?.takeIf {
+                            enabled
+                        }?.let { remove -> { remove(set) } },
+                        nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
+                        toSet = toSet?.takeIf { it.set === set },
+                    )
+                    // The row stands under the set that started the rest (UXD-006 §5); its own scope reads the rest.
+                    restSlot?.invoke(index + 1)
+                } else {
+                    // A previous set with no set entered yet: its cell alone, in the first column.
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(look.columnGap),
+                    ) {
+                        if (look.twoLines) {
+                            PreviousCell(index + 1, previousSets[index], look, Modifier.weight(1f))
+                        } else {
+                            PreviousCell(index + 1, previousSets[index], look, Modifier.weight(look.previous))
+                            Spacer(Modifier.weight(look.reps))
+                            Spacer(Modifier.weight(look.weight))
+                            Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
+                        }
+                    }
+                }
+            }
+            if (full) Message(Res.string.workout_error_too_many_sets, isError = true)
+            Column(modifier = Modifier.bringIntoViewRequester(addSet)) {
+                val shape = RoundedCornerShape(AppTheme.workoutScreenAddSetRadius)
+                val label = ScreenLabels.addSet(name)
+                IconButton(
+                    AppIcon.Plus,
+                    label,
+                    onAddSet,
+                    Modifier.clip(shape).background(AppTheme.workoutScreenAddSetFill, shape).border(1.dp, AppTheme.border, shape)
+                        // The name is also the text of the button, as the words of today were.
+                        .semantics { text = AnnotatedString(label) },
+                    tint = AppTheme.workoutScreenAddSetIcon,
+                    iconSize = AppTheme.workoutScreenIconBar,
+                    wide = true,
+                    height = AppTheme.workoutScreenAddSetHeight,
+                )
+            }
         }
     }
 }
 
-/** The width of the set number that starts a row. */
-private val NUMBER_WIDTH = 20.dp
+/** The text size of a date, which keeps the place of the previous performance's line while it is loaded. */
+private const val PLACE_OF_A_DATE = "24 December"
 
-/** The width of the slot at the end of a set row that holds "Drop"; set 1 leaves it empty so that the fields line up. */
-private val DROP_WIDTH = 64.dp
+/** From this text scale on a row breaks into two lines (UXD-010 §5, "Large text"). */
+private const val TWO_LINES_FROM_FONT_SCALE = 1.3f
 
-/** Half the height of a set number's digits, plus a little air: the line to the set above stops this far from the middle of a number. */
-private val NUMBER_CLEARANCE = 12.dp
-
-/** The gap between the three columns of a set row. */
-private val COLUMN_GAP = 8.dp
-
-/** The time since the set before (ARCH-006 §3.2): one small line above the set it belongs to. */
-@Composable
-private fun TimeBetweenSets(text: String) {
-    BasicText(text, modifier = Modifier.padding(start = NUMBER_WIDTH), style = AppTheme.small.toTextStyle(AppTheme.textSecondary))
+/**
+ * The sizes of a set row, from the theme's `workout_screen` block: the narrow values for a card below 400 dp (a 360 dp phone), and
+ * two lines for large text: the previous performance, then the fields and the link icon.
+ */
+private class SetLook(narrow: Boolean, val twoLines: Boolean) {
+    val columnGap = if (narrow) AppTheme.workoutScreenSetRowNarrowColumnGap else AppTheme.workoutScreenSetRowColumnGap
+    val previous = if (narrow) AppTheme.workoutScreenSetRowNarrowPrevious else AppTheme.workoutScreenSetRowPrevious
+    val reps = AppTheme.workoutScreenSetRowReps
+    val weight = AppTheme.workoutScreenSetRowWeight
+    val fieldPadding = if (narrow) AppTheme.workoutScreenSetRowNarrowFieldPadding else AppTheme.workoutScreenSetRowFieldPadding
+    val previousSize = if (narrow) AppTheme.workoutScreenSetRowNarrowPreviousSize else AppTheme.workoutScreenSetRowPreviousSize
+    val indent = if (narrow) AppTheme.workoutScreenDropNarrowIndent else AppTheme.workoutScreenDropIndent
 }
 
 /** A previous-performance text, in the secondary text colour; it wraps to a second line instead of being clipped (D-8). */
 @Composable
-private fun PreviousText(text: String, modifier: Modifier = Modifier) {
-    BasicText(text, modifier = modifier, style = AppTheme.body.toTextStyle(AppTheme.textSecondary))
-}
-
-/** The width of the previous-performance column: one of the three equal columns of a set row, with the others left empty. */
-@Composable
-private fun PreviousColumn(content: @Composable () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
-        Spacer(Modifier.width(NUMBER_WIDTH))
-        Box(Modifier.weight(1f)) { content() }
-        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.width(DROP_WIDTH))
-    }
-}
-
-/** The headings "Previous", "Reps" and "kg" over the three columns, hidden from the accessibility tree. */
-@Composable
-private fun SetColumnHeadings(bodyweight: Boolean) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
-        Spacer(Modifier.width(NUMBER_WIDTH))
-        ColumnHeading("Previous", Modifier.weight(1f))
-        ColumnHeading("Reps", Modifier.weight(1f))
-        ColumnHeading(if (bodyweight) "+ kg" else "kg", Modifier.weight(1f))
-        Spacer(Modifier.width(DROP_WIDTH))
-    }
-}
-
-/** The number of a set; the fields carry it in their names. */
-@Composable
-private fun SetNumber(number: Int) {
-    BasicText(
-        number.toString(),
-        modifier = Modifier.width(NUMBER_WIDTH).clearAndSetSemantics {},
-        style = AppTheme.bodyStrong.toTextStyle(AppTheme.textMuted),
-    )
+private fun PreviousText(text: String, look: SetLook, modifier: Modifier = Modifier) {
+    BasicText(text, modifier = modifier, style = AppTheme.body.toTextStyle(AppTheme.textSecondary).copy(fontSize = look.previousSize))
 }
 
 /** The cell of set [number]'s previous performance; empty when there is none. */
 @Composable
-private fun PreviousCell(number: Int, previous: SetDto?, modifier: Modifier) {
+private fun PreviousCell(number: Int, previous: SetDto?, look: SetLook, modifier: Modifier) {
     PreviousText(
         previous?.let(::previousCellText).orEmpty(),
+        look,
         modifier.semantics { contentDescription = ScreenLabels.previousOfSet(number) },
     )
 }
@@ -1022,12 +1053,19 @@ private fun leaveWhenFocusLost(onLeave: () -> Unit): Modifier {
     }
 }
 
+/**
+ * A set: its previous performance, the reps and the weight and, from the second set on, the link icon; without a number
+ * (CP-010/US-9.AC-1). A drop's previous performance stands further in, with a line to the set above; its fields stay in line
+ * (US-9.AC-2, UXD-010 §3).
+ */
 @Composable
 private fun SetRow(
     exerciseName: String,
     number: Int,
     set: SetDraft,
     previous: SetDto?,
+    look: SetLook,
+    timeBetween: String?,
     onChange: () -> Unit,
     onDropMarked: (Int) -> Unit,
     onLeave: () -> Unit,
@@ -1046,29 +1084,51 @@ private fun SetRow(
             inSight.bringIntoView()
         }
     }
-    val lineColour = AppTheme.accent
-    // The height of the row proper: the number is centred in it. What follows the row (the remove button, the field messages) lies
-    // between this number and the next one, and the line crosses it.
+    val lineColour = AppTheme.workoutScreenDropLineColor
+    // Where the row proper stands in this column: under the time since the set before, and as high as its first line. What follows
+    // the row (the remove button, the field messages) lies between this set and the next one, and the line crosses it.
+    var timeHeight by remember { mutableStateOf(0) }
     var rowHeight by remember { mutableStateOf(0) }
     Column(
         modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inSight).drawBehind {
-            // A drop's number is joined to the number above by a line in the accent colour (UXD-005 §3): from the middle of the
-            // number above, through the gap and whatever lies between, to this number; the digits themselves are left clear.
-            val x = NUMBER_WIDTH.toPx() / 2
-            val centre = rowHeight / 2f
-            val clear = NUMBER_CLEARANCE.toPx()
-            val stroke = 2.dp.toPx()
-            if (set.drop) drawLine(lineColour, Offset(x, -COLUMN_GAP.toPx()), Offset(x, centre - clear), stroke)
-            if (nextIsDrop) drawLine(lineColour, Offset(x, centre + clear), Offset(x, size.height + COLUMN_GAP.toPx()), stroke)
+            // A drop is joined to the set above by a line in the accent colour (UXD-010 §3): from the set above, down the left edge
+            // of the previous-performance column, round a corner to this set's previous performance.
+            val width = AppTheme.workoutScreenDropLine.toPx()
+            val x = width / 2
+            val centre = (if (timeBetween == null) 0 else timeHeight) + rowHeight / 2f
+            val radius = AppTheme.workoutScreenDropLineRadius.toPx()
+            val gap = AppTheme.workoutScreenCardGap.toPx()
+            val stroke = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            if (set.drop) {
+                val corner = Path().apply {
+                    moveTo(x, -gap)
+                    lineTo(x, centre - radius)
+                    quadraticTo(x, centre, x + radius, centre)
+                    lineTo(look.indent.toPx() - LINE_TO_TEXT.toPx(), centre)
+                }
+                drawPath(corner, lineColour, style = stroke)
+            }
+            // Down to the next drop; a set that isn't a drop leaves the line clear of its own text.
+            if (nextIsDrop) {
+                val from = if (set.drop) centre else centre + LINE_CLEARANCE.toPx()
+                drawLine(lineColour, Offset(x, from), Offset(x, size.height + gap), width)
+            }
         },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
-        ) {
-            SetNumber(number)
-            PreviousCell(number, previous, Modifier.weight(1f))
+        if (timeBetween != null) {
+            BasicText(
+                timeBetween,
+                modifier = Modifier.padding(bottom = AppTheme.workoutScreenCardGap).onSizeChanged { timeHeight = it.height },
+                style = AppTheme.small.toTextStyle(AppTheme.textSecondary),
+            )
+        }
+        val previousCell: @Composable (Modifier) -> Unit = { modifier ->
+            Row(modifier) {
+                if (set.drop) Spacer(Modifier.width(look.indent))
+                PreviousCell(number, previous, look, Modifier.weight(1f))
+            }
+        }
+        val repsField: @Composable (Modifier) -> Unit = { modifier ->
             LabelledField(
                 ScreenLabels.reps(exerciseName, number),
                 set.reps,
@@ -1077,13 +1137,16 @@ private fun SetRow(
                     onChange()
                 },
                 KeyboardType.Number,
-                modifier = Modifier.weight(1f).then(leave),
+                modifier = modifier.then(leave),
                 errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
                 drawCaption = false,
                 enabled = enabled,
                 readable = true,
                 leaveOnDone = true,
+                horizontalPadding = look.fieldPadding,
             )
+        }
+        val weightField: @Composable (Modifier) -> Unit = { modifier ->
             LabelledField(
                 if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
                 set.weight,
@@ -1092,23 +1155,63 @@ private fun SetRow(
                     onChange()
                 },
                 KeyboardType.Decimal,
-                modifier = Modifier.weight(1f).then(leave),
+                modifier = modifier.then(leave),
                 errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
                 drawCaption = false,
                 enabled = enabled,
                 readable = true,
                 leaveOnDone = true,
+                horizontalPadding = look.fieldPadding,
             )
-            // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
+        }
+        // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
+        val dropIcon: @Composable () -> Unit = {
             if (number >= 2) {
-                DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop, enabled) {
-                    set.drop = !set.drop
-                    // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
-                    if (set.drop && set.isEmpty) onDropMarked(number)
-                    onChange()
-                }
+                IconButton(
+                    AppIcon.Link,
+                    ScreenLabels.dropOf(exerciseName, number),
+                    {
+                        set.drop = !set.drop
+                        // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
+                        if (set.drop && set.isEmpty) onDropMarked(number)
+                        onChange()
+                    },
+                    enabled = enabled,
+                    state = set.drop,
+                    tint = if (set.drop) AppTheme.workoutScreenIconPrimary else AppTheme.workoutScreenIconFill,
+                    iconSize = AppTheme.workoutScreenIconDrop,
+                    // Pressing it must not take the cursor from the field being edited, or leaving that field would add the next
+                    // set under the set the user is marking (CP-005/US-2).
+                    takesCursor = false,
+                    frame = if (set.drop) AppTheme.workoutScreenIconPrimary else null,
+                )
             } else {
-                Spacer(Modifier.width(DROP_WIDTH))
+                Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
+            }
+        }
+        if (look.twoLines) {
+            Column(verticalArrangement = Arrangement.spacedBy(look.columnGap)) {
+                previousCell(Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height })
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(look.columnGap),
+                ) {
+                    repsField(Modifier.weight(look.reps))
+                    weightField(Modifier.weight(look.weight))
+                    dropIcon()
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(look.columnGap),
+            ) {
+                previousCell(Modifier.weight(look.previous))
+                repsField(Modifier.weight(look.reps))
+                weightField(Modifier.weight(look.weight))
+                dropIcon()
             }
         }
         if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
@@ -1117,57 +1220,11 @@ private fun SetRow(
     }
 }
 
-/** "Drop", a button that is on or off: on, it has a 2 dp accent border (UXD-005 §3); the on state is also in the accessibility tree. */
-@Composable
-private fun DropButton(label: String, on: Boolean, enabled: Boolean, onToggle: () -> Unit) {
-    val shape = RoundedCornerShape(AppTheme.cornerSmall)
-    var focused by remember { mutableStateOf(false) }
-    val focusColour = AppTheme.focus
-    Box(
-        modifier = Modifier
-            .width(DROP_WIDTH)
-            .drawBehind {
-                // The keyboard focus ring: 2 dp in the focus colour, just outside the button.
-                if (focused) {
-                    val outset = 3.dp.toPx()
-                    drawRoundRect(
-                        focusColour,
-                        Offset(-outset, -outset),
-                        Size(size.width + 2 * outset, size.height + 2 * outset),
-                        CornerRadius(AppTheme.cornerSmall.toPx() + outset),
-                        style = Stroke(2.dp.toPx()),
-                    )
-                }
-            }
-            .heightIn(min = AppTheme.touchTargetMin)
-            .clip(shape)
-            .background(AppTheme.surfaceRaised, shape)
-            .border(if (on) 2.dp else 1.dp, if (on) AppTheme.accent else AppTheme.border, shape)
-            // Not `toggleable`: pressing it must not take the focus from the field being edited, or leaving that field would add
-            // the next set under the set the user is marking (CP-005/US-2). The keyboard still reaches it through the focus.
-            .onKeyEvent { event ->
-                val toggles = event.key == Key.Enter || event.key == Key.Spacebar
-                if (enabled && toggles && event.type == KeyEventType.KeyUp) onToggle()
-                toggles
-            }
-            .onFocusChanged { focused = it.isFocused }
-            .focusable()
-            .pointerInput(on, enabled) { detectTapGestures { if (enabled) onToggle() } }
-            .semantics {
-                switchLabel(label, on)
-                role = Role.Switch
-                toggleableState = if (on) ToggleableState.On else ToggleableState.Off
-                if (!enabled) disabled()
-                onClick {
-                    if (enabled) onToggle()
-                    true
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText("Drop", style = AppTheme.bodyStrong.toTextStyle(if (on) AppTheme.accent else AppTheme.text))
-    }
-}
+/** The line to a drop stops this far short of its previous performance. */
+private val LINE_TO_TEXT = 3.dp
+
+/** Half the height of a line of text, plus a little air: the line down to a drop stays this far below the middle of the set above. */
+private val LINE_CLEARANCE = 12.dp
 
 /**
  * "Discard workout" in the error colour (UXD-005 §3). Pressing it must not take the focus from the field being edited, or leaving

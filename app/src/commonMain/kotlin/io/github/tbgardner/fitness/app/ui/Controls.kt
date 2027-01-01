@@ -192,12 +192,12 @@ fun BottomBar(above: (@Composable () -> Unit)? = null, content: @Composable () -
 
 /** A card of the theme: the surface colour, a 1 dp border and the large corner. */
 @Composable
-fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composable () -> Unit) {
     Column(
         modifier = modifier.fillMaxWidth().background(
             AppTheme.surface,
             CardCorner,
-        ).border(1.dp, AppTheme.border, CardCorner).padding(16.dp),
+        ).border(1.dp, AppTheme.border, CardCorner).padding(padding),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }
@@ -378,6 +378,8 @@ fun LabelledField(
     readable: Boolean = false,
     // Closing the keyboard, with its "Done" key or in another way, takes the cursor out of the field, which leaves it (ARCH-006 D-2).
     leaveOnDone: Boolean = false,
+    // The space at each side of the text; a set's fields use less on a narrow card (UXD-010-theme `workout_screen.set_row.field_padding`).
+    horizontalPadding: Dp = 12.dp,
 ) {
     val focusManager = LocalFocusManager.current
     var hasCursor by remember { mutableStateOf(false) }
@@ -409,7 +411,9 @@ fun LabelledField(
                     .heightIn(min = MinTouchTarget)
                     .background(AppTheme.surfaceRaised, Corner)
                     .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else AppTheme.border, Corner)
-                    .padding(12.dp, 8.dp),
+                    .padding(horizontalPadding, 8.dp),
+                // Without a caption the text stands in the middle of the field's height (CP-010/US-1.AC-4).
+                verticalArrangement = if (drawCaption) Arrangement.Top else Arrangement.Center,
             ) {
                 if (drawCaption) BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
                 input()

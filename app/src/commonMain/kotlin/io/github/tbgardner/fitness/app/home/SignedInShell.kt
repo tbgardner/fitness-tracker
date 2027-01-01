@@ -310,6 +310,8 @@ internal fun SignedInShell(
                             insets = false,
                             maxWidth = when {
                                 wideWorkout -> WideWorkoutColumn
+                                // The workout uses the width of the phone, with the frame's 8 dp at each side (ARCH-010 D-10).
+                                workoutScreen -> PhoneWorkoutColumn
                                 mode == LayoutMode.Wide -> WideColumn
                                 else -> PhoneColumn
                             },
@@ -395,6 +397,9 @@ internal fun SignedInShell(
 private val AboveStartButton = 100.dp
 
 private val PhoneColumn = 400.dp
+
+/** The widest the workout and exercise screens get below the wide layout: a browser window (ARCH-010 D-10). */
+private val PhoneWorkoutColumn = 600.dp
 private val WideColumn = 560.dp
 
 /** The content of the wide workout screen is at most this wide (ARCH-005 D-9). */

@@ -11,6 +11,8 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -74,6 +76,11 @@ fun IconButton(
     takesCursor: Boolean = true,
     // The main action of a bar is the only filled icon (UXD-010 §3): a disc in [tint] with the drawing in `on_accent`.
     filled: Boolean = false,
+    // The icon's frame, for the link icon of a set that is on (UXD-010 §3, `workout_screen.drop.frame`).
+    frame: Color? = null,
+    // A button over the width it is given, [height] high (the plus below the sets, "Add exercise").
+    wide: Boolean = false,
+    height: Dp = AppTheme.touchTargetMin,
 ) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
@@ -90,9 +97,10 @@ fun IconButton(
     val shape = RoundedCornerShape(AppTheme.cornerMedium)
     Box(
         modifier = modifier
-            .size(AppTheme.touchTargetMin)
+            .then(if (wide) Modifier.fillMaxWidth().height(height) else Modifier.size(AppTheme.touchTargetMin))
             .alpha(if (enabled) 1f else DISABLED_ICON_ALPHA)
             .then(if (takesCursor) Modifier else Modifier.focusProperties { canFocus = false })
+            .then(if (frame != null) Modifier.border(AppTheme.workoutScreenDropFrame, frame, shape) else Modifier)
             .then(if (focused) Modifier.border(AppTheme.todayRing, AppTheme.focus, shape) else Modifier)
             .hoverable(source)
             .combinedClickable(
