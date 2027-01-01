@@ -465,3 +465,14 @@
 {"at": "2027-01-01T15:52:26Z", "subject": "FLC-232", "phase": "agent", "name": "gate-reviewer", "seconds": 41.6, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "work": "fastlane", "result": "pass"}
 {"at": "2027-01-01T15:53:22Z", "subject": "FLC-232", "phase": "agent", "name": "gate-reviewer", "seconds": 55.0, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "work": "fastlane", "result": "pass"}
 {"at": "2027-01-01T16:03:44Z", "subject": "FLC-232/TASK-1: Find the keyboard bar by \"Add set\" and \"Close keyboard\" in tc_1_3_3 (#1282)", "phase": "pipeline_wait", "name": "#1282", "seconds": 614.0, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T16:04:55Z", "subject": "Mark FLC-232 done (#1283)", "phase": "pipeline_wait", "name": "#1283", "seconds": 58.9, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T16:05:47Z", "subject": "TASK-28", "phase": "agent", "name": "coder", "seconds": 47.2, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "work": "answers", "result": "pass"}
+{"at": "2027-01-01T16:05:49Z", "subject": "TASK-28", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T16:05:57Z", "subject": "TASK-28", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.7, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T16:05:57Z", "subject": "TASK-28", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.5, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T16:08:31Z", "subject": "TASK-28", "phase": "local_check", "name": "screen (ui) tests, none too slow", "seconds": 154.1, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T16:08:33Z", "subject": "TASK-28", "phase": "push", "name": "git push", "seconds": 1.9, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T16:09:37Z", "subject": "TASK-28", "phase": "agent", "name": "reviewer", "seconds": 59.6, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "work": "review", "round": 2, "result": "pass"}
+{"at": "2027-01-01T16:10:42Z", "subject": "TASK-28", "phase": "agent", "name": "reviewer", "seconds": 64.9, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "work": "review", "round": 2, "result": "pass"}
+{"at": "2027-01-01T16:18:08Z", "subject": "TASK-28", "phase": "pipeline_wait", "name": "#1281", "seconds": 445.9, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T16:27:31Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after cceacae", "seconds": 553.5, "brief": "BRF-010", "task": "PLAN-010/TASK-28"}

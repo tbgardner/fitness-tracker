@@ -475,3 +475,47 @@ entries:
     as resolved by FLC-232'
   link: '#1282 merged (c24308f)'
   status: to_confirm
+- id: D-38
+  at: '2027-01-01T16:27:36Z'
+  kind: decision
+  subject: PLAN-010/TASK-28
+  text: '(agent) **Q-TASK-28-2 (F-2), status: answered, blocking: no.** What meets "The iOS tests of the app cover it too"?
+    Options: (a) rename the comma-named tests and run `KeyboardBarTest` on the iOS simulator, plus widen the iOS job''s filter;
+    (b) the test in `commonTest` is enough. Pick: (a) for what lies inside this task''s paths. I renamed the six tests (only
+    their names changed) and ran `:app:iosSimulatorArm64Test --tests ''*KeyboardBarTest*''`: 4 of 4 passed. The pipeline''s
+    iOS job filter is outside the task''s paths: see Q-TASK-28-3.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1281
+  status: to_confirm
+- id: D-39
+  at: '2027-01-01T16:27:36Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-28
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RemovingSetsScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestHarness.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1281
+  status: to_confirm
+  risk: sensitive code
+- id: D-40
+  at: '2027-01-01T16:27:36Z'
+  kind: decision
+  subject: PLAN-010/TASK-28
+  text: 'Q-TASK-28-1: - **Q-TASK-28-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): The Android e2e
+    test of TC-1.3.3 (`WorkoutPhoneBlackboxE2eTest.kt:88`, with `BlackboxApp.kt:415-417`) finds the keyboard bar by "Next
+    field", which TASK-29 adds, so it fails on the device job until TASK-29 is merged. Options: (a) recommended: the test
+    finds the bar by "Close keyboard", as the ui helpers do (`RoomForSetsScreens.kt:75`), a one-line fast-lane change at `WorkoutPhoneBlackboxE2eTest.kt:88`
+    and the helper it calls; (b) `changes_artifact: [PLAN-010]`: TC-1.3.3 moves from TASK-28''s `tests` to TASK-29 — decided:
+    Fast-lane change to the acceptance tests. In tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/WorkoutPhoneBlackboxE2eTest.kt,
+    in tst_010_tc_1_3_3_theWeightOfTheLastOf8SetsAndTheKeyboardBarAreAboveThePhonesKeyboard, replace line 88 `app.seeAboveKeyboard("Next
+    field")` with the two lines `app.seeAboveKeyboard("Add set")` and `app.seeAboveKeyboard("Close keyboard")`. These are
+    the icons at the bar''s left and right ends (ARCH-010 D on the keyboard bar; PLAN-010/TASK-28 description). Keep every
+    other line of the test. Do not change the helper BlackboxApp.seeAboveKeyboard (BlackboxApp.kt:415-417): it already takes
+    any icon name. Do not change the uses of "Next field" at lines 155 and 157, which belong to TASK-29''s case. TC-1.3.3
+    stays in TASK-28''s tests.. Why: TC-1.3.3 needs the field and the keyboard bar above the keyboard and names no icon. "Next
+    field" is TASK-29''s icon, so the test fails for a reason the case doesn''t state. Checking both end icons proves the
+    whole bar is above the keyboard, so the test checks no less than the approved case, and the Plan keeps its version. Rejected:
+    (a) as proposed, with "Close keyboard" alone: it also works, but it checks only the right end of the bar. (b) moving TC-1.3.3
+    to TASK-29: it needs a new Plan version and delays proof of CP-010/US-1.AC-3, which PLAN-010/TASK-28 covers, for no reason
+    the case gives.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1281
+  status: to_confirm
+  risk: unsettled question
