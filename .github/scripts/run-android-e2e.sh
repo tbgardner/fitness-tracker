@@ -133,6 +133,18 @@ for entry in "${modules[@]}"; do
     # FLC-165: some emulator images (API 26) have Google's test app "WebView Browser Tester" next to Chrome. It opens web addresses
     # too, so Android asked "Open with" at every sign-in. A phone doesn't have it. Does nothing where it isn't installed.
     "$adb" shell pm disable-user --user 0 org.chromium.webview_shell > /dev/null 2>&1 || true
+    # FLC-170: Android 8 doesn't let the shell user switch the Wi-Fi, which the tests without a connection need (before Android 11 they
+    # switch the radios themselves, PhoneControl.setAirplaneMode). Google's emulator images without the Play Store allow root.
+    sdk="$("$adb" shell getprop ro.build.version.sdk 2> /dev/null | tr -d '\r\n ')"
+    if [ "${sdk:-99}" -lt 30 ]; then
+      "$adb" root > /dev/null 2>&1 || true
+      "$adb" wait-for-device
+      if [ "$("$adb" shell id -u 2> /dev/null | tr -d '\r\n ')" = 0 ]; then
+        echo "The tests' shell is root: this Android version needs it to switch the Wi-Fi."
+      else
+        echo "The tests' shell is not root: the tests without a connection will fail on this Android version."
+      fi
+    fi
   fi
 
   # The earlier app for the cases of an app that was not updated. If it is missing, the tests still run: the results show which fail.
