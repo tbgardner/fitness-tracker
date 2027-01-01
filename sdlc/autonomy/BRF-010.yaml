@@ -620,3 +620,13 @@ entries:
     everything.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1295
   status: to_confirm
+- id: D-49
+  at: '2027-01-01T23:09:16Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-32
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/AuthScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/IconsAndHintsScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetRowScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WideWorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1297
+  status: to_confirm
+  risk: sensitive code
