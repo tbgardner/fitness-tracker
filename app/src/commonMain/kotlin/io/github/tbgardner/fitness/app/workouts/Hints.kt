@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.app.workouts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,9 +26,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -83,6 +91,9 @@ internal class HintPlace {
     /** Where the rows of the sets stand; read only when a hint is about to appear, so no state. */
     val rows = HashMap<SetDraft, IntRect>()
 
+    /** A field of the screen has the cursor (and so the focus): then the scene's Escape handler hears the key. */
+    var fieldHasCursor by mutableStateOf(false)
+
     /** The height of the bubble as last drawn; an estimate until then. */
     var bubbleHeight by mutableStateOf(0)
 
@@ -96,12 +107,15 @@ internal class HintPlace {
  * it appears. [cursorSet] is the set whose field has the cursor; a bubble that would cover it waits.
  */
 @Composable
-internal fun HintEffects(place: HintPlace, screen: HintScreen, anchorSet: SetDraft?, cursorSet: SetDraft?) {
+internal fun HintEffects(place: HintPlace, screen: HintScreen, anchorSet: SetDraft?, cursorSet: SetDraft?, anyCursor: Boolean) {
     val store = LocalHintStore.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     LaunchedEffect(store) { place.shown = store.read() }
-    SideEffect { place.anchorSet = anchorSet }
+    SideEffect {
+        place.anchorSet = anchorSet
+        place.fieldHasCursor = anyCursor
+    }
     val shown = place.shown
     val candidate = if (shown == null || place.active != null) null else hintToShow(shown, screen)
     val waiting = candidate != null && covers(place, density.density, cursorSet)
@@ -134,8 +148,21 @@ internal fun HintBubble(place: HintPlace) {
     val hint = place.active ?: return
     val text = textOf(hint)
     if (text.isEmpty()) return
-    val gap = 0
-    AppPopup(remember { UnderAnchor(gap) }, onDismissRequest = place::close) {
+    // Escape closes the hint also when no field has the focus (the scene's handler hears keys only while something has it): a passive
+    // target of no size takes the focus then, and only then. A field that gets the cursor later takes the focus from it.
+    val escape = remember { FocusRequester() }
+    Box(
+        Modifier.size(0.dp).focusRequester(escape)
+            .onPreviewKeyEvent { event ->
+                val isEscape = event.key == Key.Escape
+                if (isEscape && event.type == KeyEventType.KeyUp) place.close()
+                isEscape
+            }
+            .focusable()
+            .clearAndSetSemantics {},
+    )
+    LaunchedEffect(hint) { if (!place.fieldHasCursor) escape.requestFocus() }
+    AppPopup(remember { UnderAnchor(0) }, onDismissRequest = place::close) {
         Column(
             // The arrow at the icon, under the last 24 dp of the bubble's right edge: the middle of the 48 dp icon.
             Modifier.width(AppTheme.workoutScreenHintWidth).onSizeChanged { place.bubbleHeight = it.height },

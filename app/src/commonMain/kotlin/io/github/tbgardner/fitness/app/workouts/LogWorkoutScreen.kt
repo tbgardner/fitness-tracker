@@ -728,10 +728,11 @@ internal fun LogWorkoutScreen(
     // The hints (ARCH-010 D-7): the first link icon is the one of set 2 of the first open exercise with two sets or more.
     val hintPlace = remember { HintPlace() }
     val openMenus = LocalOpenMenus.current
+    val firstLink = firstLinkSet(draft, wide)
     HintEffects(
         hintPlace,
         HintScreen(
-            linkIconShown = firstLinkSet(draft, wide) != null,
+            linkIconShown = firstLink != null,
             blocked = (lastRemoval != null && undoPossible) ||
                 alerting ||
                 held ||
@@ -740,8 +741,9 @@ internal fun LogWorkoutScreen(
                 confirmingDiscard ||
                 confirmingDiscardChanges,
         ),
-        firstLinkSet(draft, wide),
+        firstLink,
         watch.inSet?.set,
+        watch.anywhere,
     )
 
     val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
