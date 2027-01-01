@@ -463,3 +463,15 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-28
+- id: D-37
+  at: '2027-01-01T16:03:52Z'
+  kind: flc_done
+  subject: FLC-232
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff of the test is exactly the replacement
+    in `change`; :acceptance-android-blackbox:assembleDebug compiles the test without TASK-28''s work; ktlintCheck and the
+    existing unit tests pass; sdlc validators pass; On PLAN-010/TASK-28''s branch, with this change merged in, TC-1.3.3 passes
+    on an Android emulator, or fails for another reason than a missing "Next field", and its agent reports it; where its agent
+    can''t run it, the run against dev after the merge shows it; Q-TASK-28-1 is closed on PLAN-010/TASK-28''s change request
+    as resolved by FLC-232'
+  link: '#1282 merged (c24308f)'
+  status: to_confirm
