@@ -1,0 +1,108 @@
+id: REV-TASK-16-r1
+type: review
+task: PLAN-010/TASK-16
+change_request: "pull request #1245"
+commit: "b76ee76dfda67b5303e9f9ec3466789ea715d56f"
+round: 1
+date: 2027-01-01
+packet: "d1c1d68b02e04f30e716237569418e32423e35628d37f79c8fde674f70240d8d"
+agents:
+  author: "coder@8 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-3.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:341-347 (saveTried on every set; the first set with repsError or weightError becomes a ScrollToSet request; nothing is sent while problems is not empty, :348)"
+        - "LogWorkoutScreen.kt:1037-1054 (SetRow: bringIntoViewRequester on the row and its messages, bringIntoView after one frame)"
+        - "TopBarAndAlertUiTest `tst_010_tc_3_2_1 saving with 0 reps in the first of 6 exercises moves to that set and shows its message` (pipeline job :acceptance:uiTest)"
+    - id: CP-010/US-3.AC-4
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:344 (alert for every problem other than InvalidSet), :326-327 (the server's FUTURE_DATE also goes to the alert)"
+        - "LogWorkoutScreen.kt:501-522 (AppAlert with problemText messages and OK; OK clears the alert and changes nothing in the draft)"
+        - "LogWorkoutScreen.kt:1210-1223 problemText: today's strings workout_error_no_exercises, workout_error_future_date, workout_error_no_sets"
+        - "AppAlert.kt:66 OK = ScreenLabels.OK (ScreenLabels.kt:114)"
+        - "tests tst_010_tc_3_4_1, tst_010_tc_3_4_2 (both examples), tst_010_tc_3_4_3, tst_010_tc_3_4_4 (pipeline job :acceptance:uiTest)"
+    - id: CP-010/US-8.AC-5
+      verdict: met
+      evidence:
+        - "This task's part (the set and its error are brought into view) is LogWorkoutScreen.kt:345-347 and :1041-1048. Opening the closed exercise belongs to PLAN-010/TASK-24 per the recorded answer to Q-TASK-16-2 (given_to: TASK-24). This branch has no closed exercises yet: no Collapsed or Expanded state in app/src/commonMain."
+        - "tst_010_tc_3_2_1 (pipeline job :acceptance:uiTest)"
+  test_cases:
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:188 `tst_010_tc_3_2_1 …`: 6 exercises, first reps 0, scrolled to the last (:192-193); asserts no save (:199), the reps field between the top bar and the window bottom (:201-205), the value 0 and its error (:206-207), the message in view (:208-209). Fixed clock FixedTime.DRAFT_NOW. Pipeline job :acceptance:uiTest; judged by reading."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:335 `tst_010_tc_3_4_1 …`: new workout without exercises; alert says 'Add at least one exercise.' (:347); after OK the alert is gone, there are still no exercises, the date and time are unchanged, 0 saves (:350-355)."
+    - id: TC-3.4.2
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:359 `tst_010_tc_3_4_2 a date of tomorrow …`: TOMORROW = 2026-12-26 18:05 against the fixed today 2026-12-25 18:05; alert with FUTURE_DATE; 0 saves."
+        - "TopBarAndAlertUiTest.kt:374 `tst_010_tc_3_4_2 a Back Squat without a filled set …`: alert with noSetsMessage(Back Squat); 0 saves."
+    - id: TC-3.4.3
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:390 `tst_010_tc_3_4_3 …`: saved workout, last exercise removed, save; 'Delete workout instead' shown, 0 saves, no DELETE request. Implemented at LogWorkoutScreen.kt:503, :511-516."
+    - id: TC-3.4.4
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.kt:407 `tst_010_tc_3_4_4 …`: reps 0 and dated tomorrow; alert about the date, then OK; the set keeps 0 reps and its error, the message in view, 0 saves. Implemented by alerting and toSet both set in save() (LogWorkoutScreen.kt:344-347)."
+  architecture_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "The checks before saving are unchanged: WorkoutDraft.kt problems() is not in the diff; save() still calls draft.problems(clock.now()) (LogWorkoutScreen.kt:342)."
+        - "The wrong set: LogWorkoutScreen.kt:345-347, :1041-1054. Opening its exercise is TASK-24's (Q-TASK-16-2)."
+        - "One alert for every other reason, over the set: LogWorkoutScreen.kt:501-522. 'Delete workout instead' leads to DeleteWorkoutConfirmation, today's question: :512-516, :432-444."
+        - "'Not saved' and 'This workout has unsaved changes.' stay in topMessages (:562-571); the 40-exercise message stays (:693); the 50-set message is not touched (Full.Exercise)."
+        - "Android and the web draw the alert (DrawnAlert, AppAlert.kt). The iPhone's UIAlertController is PLAN-010's 'iOS: Apple's own alert' task (PLAN-010.yaml:1668); the shared code calls it through LocalAlertPresenter."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "LogWorkoutScreen.kt:279, :288-294, :1041-1048 (ScrollToSet)"
+      text: "toSet is never cleared, neither by changed(), nor by OK, nor after the scroll. SetRow's LaunchedEffect(toSet) runs again whenever that row enters the composition anew with the same request. Two cases: the set's exercise is removed and brought back with Undo (key(entry) composes it again), or a browser window crosses the wide breakpoint. In both, the screen jumps back to a set from an earlier failed save. Once TASK-24 adds closed exercises, reopening that exercise would do the same."
+      suggestion: "Clear the request once it is served, for example with an onServed callback that sets toSet = null after bringIntoView, or clear it in changed()."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TopBar.kt:139"
+      text: "isTraversalGroup on DrawnTopBar adds a semantics node with no name. It keeps the icons' order for a screen reader and lets the harness find the bar. AccessibilityTest (pending in the pipeline) confirms that this unnamed group is not reported as a control without a name."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "AccessibilityTest.kt:261-265"
+      text: "Only adds diagnostic detail to a finding's text. No assertion is loosened."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "LogWorkoutScreen.kt:1222 problemText(InvalidSet) = \"\""
+      text: "This branch is never reached, because the callers filter InvalidSet out first. That is fine, but an error() or a narrower type would make the rule plain."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

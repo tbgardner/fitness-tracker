@@ -199,3 +199,47 @@ entries:
     and both tests pass; Q-TASK-16-1 is closed on PLAN-010/TASK-16''s change request as resolved by FLC-201'
   link: '#1243 merged (fc0f68f)'
   status: to_confirm
+- id: D-19
+  at: '2027-01-01T00:13:27Z'
+  kind: decision
+  subject: PLAN-010/TASK-16
+  text: 'Q-TASK-16-1: - **Q-TASK-16-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): two older acceptance
+    tests assume the inline messages and fail now. - `LogWorkoutUiTest` `tc_4_5_1` (`LogWorkoutUiTest.kt:62`): after the first
+    save it expects to carry on with the alert up, and its check "(b) a message names the missing set" fails. - `EditWorkoutUiTest`
+    `tc_10_1_2` (`EditWorkoutUiTest.kt:70`): after the alert for the date in the future, `openScreen("Calendar")` times out
+    because the alert is still open. - Option A: a fast-lane change adds `pressAlertOk()` after each blocked save in both
+    test — decided: Option A, as a fast-lane change to the acceptance tests. No assertion, case data or check changes; only
+    one call to the existing helper `pressAlertOk()` (tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/TopBarScreens.kt:128)
+    is added, plus its import. (1) LogWorkoutUiTest.kt, `tc_4_5_1`: right after the three (a) checks (the `assertOnWorkoutScreen()`
+    that follows "(a) nothing was sent to the API") and before `addExercise(FakeExercises.BENCH_PRESS)`, add `pressAlertOk()`.
+    The (b) part stays as it is. (2) EditWorkoutUiTest.kt, `tc_10_1_2`: right after the first `assertMessageShownAs(HistoryTexts.FUTURE_DATE)`
+    and its "nothing was sent to the API for a date in the future" check, before `openScreen(HistoryTexts.CALENDAR)`, add
+    `pressAlertOk()`. Nothing goes after the 101-reps save: that is a wrong set, which shows no alert (D-9). Nothing goes
+    after the last FUTURE_DATE check either, because the test ends there. Add `import io.github.tbgardner.fitness.acceptance.ui.support.pressAlertOk`
+    to both files. TASK-16''s code stays as it is.. Why: CP-010/US-3.AC-4 and ARCH-010 D-9 (both approved) say these reasons
+    now come in an alert that "OK" closes. The tests only need to close the alert before they go on, as the user would. Every
+    check of the cases stays, so the tests check no less than their cases say. Rejected: Option B (leave the tests failing):
+    the pipeline stays red, and the tests contradict approved behaviour. Changing TASK-16''s code to keep inline messages:
+    that goes against US-3.AC-4 and D-9.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1245
+  status: to_confirm
+  risk: unsettled question
+- id: D-20
+  at: '2027-01-01T00:13:27Z'
+  kind: decision
+  subject: PLAN-010/TASK-16
+  text: 'Q-TASK-16-2: - **Q-TASK-16-2** (status: open, blocking: no): US-8.AC-5 says the wrong set''s exercise "opens". The
+    app doesn''t collapse exercises yet, since TASK-24 ("Keep only the current exercise open") builds that. I only scroll
+    to the set. When TASK-24 lands, a save that fails on a wrong set should also open that exercise. It can use the same `ScrollToSet`
+    request in `LogWorkoutScreen.kt` as its hook. Suggested follow-up: add this to TASK-24''s description, which needs a new
+    Plan version. — decided: TASK-16 keeps what it does: it scrolls to the wrong set and shows its message, through the `ScrollToSet`
+    request in LogWorkoutScreen.kt. Opening that set''s exercise belongs to TASK-24. TASK-24''s approved description already
+    says "A failed save opens the exercise with the wrong set", and it already covers CP-010/US-8.AC-5. So no new Plan version
+    is needed. TASK-24''s agent should use the same `ScrollToSet` request as its hook, so that a failed save first opens the
+    exercise and then scrolls to the set. (TASK-24 does it). Why: Exercises only close once TASK-24 lands, so until then the
+    wrong set''s exercise is always open. The Plan already gives US-8.AC-5 to TASK-24, which hasn''t started. Rejected: Making
+    TASK-16 build opening and closing exercises: scope creep into TASK-24. A new Plan version to add it to TASK-24''s description:
+    not needed, because the description already says it.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1245
+  status: to_confirm
+  risk: unsettled question
