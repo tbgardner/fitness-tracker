@@ -4,7 +4,7 @@ id: FLC-235
 version: 1
 type: maintenance          # one acceptance test takes a step the approved app asks for; no product, artifact or case changes
 title: "Confirm the logout question in tc_6_2_3"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-010/Q-TASK-33-1]
 origin: >
   PLAN-010/TASK-33's Q-TASK-33-1: the logout example of TST-010 TC-6.2.3 (IconsAndHintsUiTest.kt:245-246) can't pass, because an
@@ -81,7 +81,7 @@ task:
     - "Q-TASK-33-1 is closed on PLAN-010/TASK-33's change request as resolved by FLC-235"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-02 }   # always
   # pm: not needed for maintenance
 
 links:
