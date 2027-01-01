@@ -4,7 +4,7 @@ id: FLC-235
 version: 1
 type: maintenance          # one acceptance test takes a step the approved app asks for; no product, artifact or case changes
 title: "Confirm the logout question in tc_6_2_3"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2027-01-02: #1299 merged (130ae64)
 resolves_questions: [PLAN-010/Q-TASK-33-1]
 origin: >
   PLAN-010/TASK-33's Q-TASK-33-1: the logout example of TST-010 TC-6.2.3 (IconsAndHintsUiTest.kt:245-246) can't pass, because an

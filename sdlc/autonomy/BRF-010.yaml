@@ -645,3 +645,15 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-33
+- id: D-51
+  at: '2027-01-01T23:41:29Z'
+  kind: flc_done
+  subject: FLC-235
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no check,
+    case or data is removed; On TASK-33''s commit b6034076 the logout test of TC-6.2.3 fails before the change ("Log in" is
+    not shown) and passes after it; Without TASK-33''s work, no ui test fails except those of cases that are pending until
+    TASK-33 and later tasks are merged; ktlintCheck and the existing unit tests pass; sdlc validators pass; On PLAN-010/TASK-33,
+    after this change is merged, both tests of TC-6.2.3 pass; Q-TASK-33-1 is closed on PLAN-010/TASK-33''s change request
+    as resolved by FLC-235'
+  link: '#1299 merged (130ae64)'
+  status: to_confirm
