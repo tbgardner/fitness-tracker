@@ -40,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 
@@ -193,7 +192,7 @@ object DrawnTopBar : TopBar {
 private fun BarMenu(entries: List<TopBarMenuEntry>, onClose: () -> Unit) {
     val shape = RoundedCornerShape(AppTheme.workoutScreenMenuRadius)
     val below = with(LocalDensity.current) { AppTheme.touchTargetMin.roundToPx() }
-    Popup(alignment = Alignment.TopEnd, offset = IntOffset(0, below), onDismissRequest = onClose) {
+    AppPopup(AlignedToAnchor(Alignment.TopEnd, IntOffset(0, below)), onDismissRequest = onClose) {
         Box(
             Modifier.width(AppTheme.workoutScreenMenuWidth)
                 .background(AppTheme.workoutScreenMenuFill, shape)

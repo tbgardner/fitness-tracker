@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
@@ -163,7 +162,7 @@ private val FILL_PADDING = 6.dp
 /** The small dark label with the icon's name, below the icon and inside the window (UXD-010 §5, "Holding an icon"). */
 @Composable
 private fun NameLabel(name: String) {
-    Popup(popupPositionProvider = BelowAnchor(with(LocalDensity.current) { LABEL_GAP.roundToPx() })) {
+    AppPopup(BelowAnchor(with(LocalDensity.current) { LABEL_GAP.roundToPx() })) {
         BasicText(
             name,
             modifier = Modifier
@@ -178,7 +177,7 @@ private fun NameLabel(name: String) {
 private val LABEL_GAP = 4.dp
 
 /** Centred under the anchor, or above it when there is no room below; kept inside the window. */
-internal class BelowAnchor(private val gap: Int) : PopupPositionProvider {
+internal data class BelowAnchor(private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
