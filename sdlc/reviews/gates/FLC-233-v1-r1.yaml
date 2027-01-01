@@ -1,0 +1,45 @@
+id: GATE-FLC-233-v1-r1
+type: gate
+artifact: FLC-233
+version: 1
+part: null
+round: 1
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against conventions (Fast lane rules 1-6), the fastlane card''s Musts and the template, and judged
+  its change (git diff origin/epic/BRF-010...HEAD) as the reviewer would. type bug: it names the broken item (CP-010/US-2''s
+  edge case "closes the keyboard first", ARCH-010 D-3 "takes the cursor out of the field") and an existing case that fails
+  before the fix (TST-010/TC-1.3.3); no test changes. Eligibility holds: Android-only view setup, no API, data model, decision,
+  NFR or constitution change, size S. The diff is two files under app/src/androidMain/** (COMP-2), does what `change` says
+  line by line, and the definition of done is checkable. No cost, account, secret, identity or data concern. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.change / KeepKeyboardClosed.kt
+  text: 'Technical check of the fix: making android.R.id.content focusable with FOCUS_BEFORE_DESCENDANTS only changes where
+    focus lands when Android assigns it by itself (out of touch mode, no focused view); a child''s own requestFocus (a tap
+    on a field, Compose moving the cursor with "Next field") still reaches the Compose view, so D-3''s keyboard bar is unaffected.
+    IMPORTANT_FOR_ACCESSIBILITY_NO hides only the frame, not its children (that would be NO_HIDE_DESCENDANTS), so TalkBack
+    and CP-010/NFR-2 are unaffected. defaultFocusHighlightEnabled needs API 26, which is the app''s minSdk (gradle/libs.versions.toml).
+    Setting an id on the AndroidComposeView doesn''t change Compose''s saved-state key, which uses the parent''s id.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: affects.acceptance_criteria
+  text: 'The broken behaviour is US-2''s edge case and D-3; US-1.AC-3 is listed because TC-1.3.3 verifies it and can''t reach
+    its "when". No case tests the edge case with a hardware key directly; Fast lane rule 4 is met by TC-1.3.3 failing before
+    and passing after, and TC-4.1.3 fails for the same cause, so the DoD''s "no Android end-to-end test fails that passed
+    before" covers it too.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null
