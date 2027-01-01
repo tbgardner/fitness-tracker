@@ -260,3 +260,15 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-18
+- id: D-22
+  at: '2027-01-01T02:15:17Z'
+  kind: flc_done
+  subject: FLC-202
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The five tests pass in :acceptance:uiTest
+    without TASK-18''s work; With TASK-18''s work, the five failed before the change and pass after it; With TASK-18''s work,
+    tc_2_9_1 fails when the icon of "Add set" or of "Add exercise" isn''t drawn; TST-010 TC-9.3.1 still accepts only "<m:ss>
+    since the last set"; ktlintCheck and the existing tests pass; sdlc validators pass; On PLAN-010/TASK-18''s branch, with
+    this change merged in, its agent re-runs the pipeline and the five tests pass; Q-TASK-18-1 is closed on PLAN-010/TASK-18''s
+    change request as resolved by FLC-202'
+  link: '#1248 merged (f05a116)'
+  status: to_confirm
