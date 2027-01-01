@@ -138,7 +138,8 @@ suspend fun noSetsMessage(exercise: String): String = getString(Res.string.worko
 private fun addSetButton(exercise: String): SemanticsMatcher =
     (hasText(WorkoutTexts.addSet(exercise)) or hasContentDescription(WorkoutTexts.addSet(exercise))) and hasClickAction()
 
-private fun addExerciseButton(): SemanticsMatcher = hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction()
+private fun addExerciseButton(): SemanticsMatcher =
+    (hasText(WorkoutTexts.ADD_EXERCISE) or hasContentDescription(WorkoutTexts.ADD_EXERCISE)) and hasClickAction()
 
 /** The button to press for "Add set" of [exercise]. */
 fun ComposeUiTest.assertAddSetIsAButtonWithPlus(exercise: String) = assertButtonWithPlus(addSetButton(exercise), "Add set", "\"Add set\"")

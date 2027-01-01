@@ -31,6 +31,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -168,7 +173,7 @@ object DrawnTopBar : TopBar {
                 )
             }
             if (spec.menu.isNotEmpty()) {
-                Box {
+                Box(Modifier.closesOnEscape(menuOpen) { menuOpen = false }) {
                     IconButton(
                         AppIcon.More,
                         TOP_BAR_MENU_NAME,
@@ -177,6 +182,7 @@ object DrawnTopBar : TopBar {
                         tint = AppTheme.workoutScreenTopBarAndroidIcon,
                         // Like "Back": opening the menu doesn't leave the field being edited, so that no next set is added.
                         takesCursor = false,
+                        keyboardReachable = true,
                     )
                     // Back closes an open menu first (ARCH-010 D-8).
                     ClosesOnBack(BackLevel.Menu, menuOpen) { menuOpen = false }
@@ -187,12 +193,19 @@ object DrawnTopBar : TopBar {
     }
 }
 
+/** Escape closes the open menu, when the key reaches this or something inside it (the icon that opened the menu has the focus). */
+fun Modifier.closesOnEscape(open: Boolean, onClose: () -> Unit): Modifier = onPreviewKeyEvent { event ->
+    val escape = open && event.key == Key.Escape
+    if (escape && event.type == KeyEventType.KeyUp) onClose()
+    escape
+}
+
 /** The menu that the app draws itself (theme `workout_screen.menu`): entries with an icon and words, under the icon that opened it. */
 @Composable
-internal fun BarMenu(entries: List<TopBarMenuEntry>, onClose: () -> Unit) {
+internal fun BarMenu(entries: List<TopBarMenuEntry>, above: Boolean = false, onClose: () -> Unit) {
     val shape = RoundedCornerShape(AppTheme.workoutScreenMenuRadius)
     val below = with(LocalDensity.current) { AppTheme.touchTargetMin.roundToPx() }
-    AppPopup(AlignedToAnchor(Alignment.TopEnd, IntOffset(0, below)), onDismissRequest = onClose) {
+    AppPopup(if (above) AboveAnchor else AlignedToAnchor(Alignment.TopEnd, IntOffset(0, below)), onDismissRequest = onClose) {
         Box(
             Modifier.width(AppTheme.workoutScreenMenuWidth)
                 .background(AppTheme.workoutScreenMenuFill, shape)
@@ -246,4 +259,17 @@ fun ScreenWithTopBar(spec: TopBarSpec, shown: Boolean = true, content: @Composab
         Box(Modifier.padding(top = if (shown) height else 0.dp)) { content() }
         if (shown) bar.Draw(spec) { height = it }
     }
+}
+
+/** Over the anchor, at its right edge: the menu of an icon at the bottom of the screen; kept inside the window. */
+private object AboveAnchor : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect,
+        windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        popupContentSize: androidx.compose.ui.unit.IntSize,
+    ): IntOffset = IntOffset(
+        (anchorBounds.right - popupContentSize.width).coerceAtLeast(0),
+        (anchorBounds.top - popupContentSize.height).coerceAtLeast(0),
+    )
 }

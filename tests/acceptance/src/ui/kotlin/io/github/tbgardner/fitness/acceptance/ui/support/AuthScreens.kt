@@ -73,7 +73,10 @@ suspend fun ComposeUiTest.startApp(cognito: FakeCognitoClient): FitnessApiClient
 }
 
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.button(text: String): SemanticsNodeInteraction = onNode(hasText(text) and hasClickAction(), useUnmergedTree = false)
+fun ComposeUiTest.button(text: String): SemanticsNodeInteraction = onNode(
+    (hasText(text) or hasContentDescription(text)) and hasClickAction(),
+    useUnmergedTree = false,
+)
 
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.field(label: String): SemanticsNodeInteraction =

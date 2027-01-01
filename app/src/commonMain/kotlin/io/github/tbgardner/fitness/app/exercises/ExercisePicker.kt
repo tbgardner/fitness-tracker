@@ -1,11 +1,16 @@
 package io.github.tbgardner.fitness.app.exercises
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
@@ -13,9 +18,11 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.AppIcon
+import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ChipRow
 import io.github.tbgardner.fitness.app.ui.CoversTopBar
 import io.github.tbgardner.fitness.app.ui.FilterChip
+import io.github.tbgardner.fitness.app.ui.IconButton
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
@@ -52,6 +59,8 @@ internal fun ExercisePicker(
     // Null in the wide workout screen, where the list is a column that is always open (ARCH-005 D-9): nothing to close.
     onClose: (() -> Unit)?,
     compact: Boolean = false,
+    // The title of the wide layout's list, with the plus "Create exercise" next to it (UXD-010 §3); null where a top bar has them.
+    listTitle: String? = null,
     // False while the workout can't be changed (a save runs, or it is opened read-only): nothing can be chosen or created.
     enabled: Boolean = true,
 ) {
@@ -79,6 +88,14 @@ internal fun ExercisePicker(
         }
     }
 
+    if (listTitle != null) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { CardTitle(listTitle) }
+            if (page == PickerPage.Search) {
+                IconButton(AppIcon.Plus, ScreenLabels.CREATE_EXERCISE, { page = PickerPage.Create }, enabled = enabled)
+            }
+        }
+    }
     when (val shown = page) {
         is PickerPage.Details -> ExerciseDetailsScreen(shown.exercise, onBack = { page = PickerPage.Search })
         PickerPage.Create ->
@@ -102,7 +119,7 @@ internal fun ExercisePicker(
             if (onClose != null && !inBar) TextButton(ScreenLabels.CANCEL, onClick = onClose)
             LabelledField(ScreenLabels.SEARCH_EXERCISES, text, { text = it }, KeyboardType.Text)
             MuscleGroupFilters(group) { group = it }
-            if (!inBar) PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = enabled) { page = PickerPage.Create }
+            if (!inBar && listTitle == null) PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = enabled) { page = PickerPage.Create }
             failure?.let { Message(it, isError = true) }
             filterExercises(exercises.orEmpty(), text, group).forEach { exercise ->
                 ExerciseCard(

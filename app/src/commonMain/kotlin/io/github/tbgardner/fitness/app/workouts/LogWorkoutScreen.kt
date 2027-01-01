@@ -83,7 +83,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -136,9 +135,11 @@ import io.github.tbgardner.fitness.app.ui.MuscleGroupDot
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.SwipeRows
+import io.github.tbgardner.fitness.app.ui.TOP_BAR_MENU_NAME
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.TopBarAction
 import io.github.tbgardner.fitness.app.ui.TopBarMenuEntry
+import io.github.tbgardner.fitness.app.ui.closesOnEscape
 import io.github.tbgardner.fitness.app.ui.swipeToTheLeft
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
@@ -465,35 +466,38 @@ internal fun LogWorkoutScreen(
 
     // The phone's top bar holds "Save workout" and the menu; the wide layout keeps its buttons (UXD-010 §3, PLAN-010/TASK-15).
     val barControls = if (wide) null else LocalTopBarControls.current
+    // The entries of the menu: the top bar's on phones, the one at the bottom right in the wide layout (UXD-010 §3).
+    val discardWorkoutText = ScreenLabels.DISCARD_WORKOUT
+    val discardChangesText = ScreenLabels.DISCARD_CHANGES
+    val deleteText = ScreenLabels.DELETE_WORKOUT
+    val menuEntries: List<TopBarMenuEntry> = buildList {
+        if (kept != null) {
+            add(
+                TopBarMenuEntry(AppIcon.Close, discardWorkoutText, {
+                    kept.track(draft)
+                    kept.flush()
+                    confirmingDiscard = true
+                }, removesForGood = true),
+            )
+        }
+        if (ownChanges && edit != null && !locked) {
+            add(
+                TopBarMenuEntry(AppIcon.Undo, discardChangesText, {
+                    edit.trackEdit(existing.id, original!!, draft)
+                    edit.flush()
+                    confirmingDiscardChanges = true
+                }, removesForGood = true),
+            )
+        }
+        if (existing != null) add(TopBarMenuEntry(AppIcon.Bin, deleteText, { confirmingDelete = true }, removesForGood = true))
+    }
+
     if (barControls != null) {
         val saveName = ScreenLabels.SAVE_WORKOUT
-        val discardWorkoutText = ScreenLabels.DISCARD_WORKOUT
-        val discardChangesText = ScreenLabels.DISCARD_CHANGES
-        val deleteText = ScreenLabels.DELETE_WORKOUT
         SideEffect {
             barControls.action = TopBarAction(AppIcon.Check, saveName, ::save, enabled = !saving && !locked, main = true)
             barControls.menuEnabled = !saving && !locked
-            barControls.menu = buildList {
-                if (kept != null) {
-                    add(
-                        TopBarMenuEntry(AppIcon.Close, discardWorkoutText, {
-                            kept.track(draft)
-                            kept.flush()
-                            confirmingDiscard = true
-                        }, removesForGood = true),
-                    )
-                }
-                if (ownChanges && edit != null && !locked) {
-                    add(
-                        TopBarMenuEntry(AppIcon.Undo, discardChangesText, {
-                            edit.trackEdit(existing.id, original!!, draft)
-                            edit.flush()
-                            confirmingDiscardChanges = true
-                        }, removesForGood = true),
-                    )
-                }
-                if (existing != null) add(TopBarMenuEntry(AppIcon.Bin, deleteText, { confirmingDelete = true }, removesForGood = true))
-            }
+            barControls.menu = menuEntries
         }
         DisposableEffect(barControls) {
             onDispose {
@@ -773,7 +777,7 @@ internal fun LogWorkoutScreen(
         )
     }
     val discardWorkout: @Composable () -> Unit = {
-        if (kept != null && barControls == null) {
+        if (kept != null && barControls == null && !wide) {
             DiscardButton(ScreenLabels.DISCARD_WORKOUT) {
                 kept.track(draft)
                 kept.flush()
@@ -789,7 +793,7 @@ internal fun LogWorkoutScreen(
         }
     }
     val savedWorkoutButtons: @Composable () -> Unit = {
-        if (ownChanges && edit != null && !locked && barControls == null) {
+        if (ownChanges && edit != null && !locked && barControls == null && !wide) {
             DiscardButton(ScreenLabels.DISCARD_CHANGES) {
                 edit.trackEdit(existing!!.id, original!!, draft)
                 edit.flush()
@@ -797,7 +801,7 @@ internal fun LogWorkoutScreen(
             }
         }
         if (existing != null) {
-            if (barControls == null) {
+            if (barControls == null && !wide) {
                 TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving && !locked) { confirmingDelete = true }
             }
         }
@@ -842,20 +846,30 @@ internal fun LogWorkoutScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Each button has its own width: both fill the width they are given.
-                    if (kept != null) Box(Modifier.width(WideButtonWidth)) { discardWorkout() }
-                    Box(Modifier.width(WideButtonWidth)) { saveButton() }
+                    // The menu and the check mark are icons (UXD-010 §3): the menu only with entries, the check mark filled.
+                    if (menuEntries.isNotEmpty()) WideMenu(menuEntries, enabled = !saving && !locked)
+                    Box(Modifier.width(AppTheme.workoutScreenWideSaveWidth)) {
+                        IconButton(
+                            AppIcon.Check,
+                            ScreenLabels.SAVE_WORKOUT,
+                            ::save,
+                            enabled = !saving && !locked,
+                            tint = AppTheme.workoutScreenIconPrimary,
+                            filled = true,
+                            wide = true,
+                            height = AppTheme.workoutScreenWideHeight,
+                        )
+                    }
                 }
             }
             Column(Modifier.width(WideListWidth).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-                CardTitle(ScreenLabels.ADD_EXERCISE)
                 ExercisePicker(
                     apiClient,
                     onChoose = { chosen -> chooseExercise(chosen) },
                     onClose = null,
                     compact = true,
-                    enabled =
-                    !saving && !locked,
+                    listTitle = ScreenLabels.ADD_EXERCISE,
+                    enabled = !saving && !locked,
                 )
             }
         }
@@ -897,8 +911,25 @@ private val WideRestBarWidth = AppTheme.restTimerRowWideBarWidth
 /** The width of the exercise list in the wide workout screen (ARCH-005 D-9). */
 private val WideListWidth = 304.dp
 
-/** The width of "Discard workout" and "Save workout" at the bottom right of the wide workout screen. */
-private val WideButtonWidth = 200.dp
+/** The menu icon at the bottom right of the wide workout screen: its entries open above it, as the icon is at the bottom. */
+@Composable
+private fun WideMenu(entries: List<TopBarMenuEntry>, enabled: Boolean) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.width(AppTheme.workoutScreenWideMenuWidth).closesOnEscape(open) { open = false }) {
+        IconButton(
+            AppIcon.More,
+            TOP_BAR_MENU_NAME,
+            { open = true },
+            enabled = enabled,
+            takesCursor = false,
+            keyboardReachable = true,
+            wide = true,
+            height = AppTheme.workoutScreenWideHeight,
+        )
+        ClosesOnBack(BackLevel.Menu, open) { open = false }
+        if (open && enabled) BarMenu(entries, above = true) { open = false }
+    }
+}
 
 /**
  * The previous performance of [entry]'s exercise for the workout's date (SPEC-001/BR-3, getPreviousPerformance), fetched when
@@ -990,7 +1021,7 @@ private fun AddExercise(full: Boolean, empty: Boolean, enabled: Boolean, onClick
             AppIcon.AddExercise,
             ScreenLabels.ADD_EXERCISE,
             onClick,
-            Modifier.clip(shape).semantics { text = AnnotatedString(ScreenLabels.ADD_EXERCISE) }.drawBehind {
+            Modifier.clip(shape).drawBehind {
                 val width = AppTheme.workoutScreenAddExerciseBorder.toPx()
                 drawRoundRect(
                     dash,
@@ -1206,9 +1237,7 @@ private fun ExerciseEntry(
                     AppIcon.Plus,
                     label,
                     onAddSet,
-                    Modifier.clip(shape).background(AppTheme.workoutScreenAddSetFill, shape).border(1.dp, AppTheme.border, shape)
-                        // The name is also the text of the button, as the words of today were.
-                        .semantics { text = AnnotatedString(label) },
+                    Modifier.clip(shape).background(AppTheme.workoutScreenAddSetFill, shape).border(1.dp, AppTheme.border, shape),
                     tint = AppTheme.workoutScreenAddSetIcon,
                     iconSize = AppTheme.workoutScreenIconBar,
                     wide = true,
@@ -1590,6 +1619,7 @@ private fun SetRow(
                         takesCursor = false,
                         keyboardReachable = true,
                         frame = if (set.drop) AppTheme.workoutScreenIconPrimary else null,
+                        shownName = ScreenLabels.DROP_SET,
                     )
                 } else {
                     Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
@@ -1726,8 +1756,10 @@ private fun ExerciseMenu(
     }
     if (entries.isEmpty()) return
     var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(AppIcon.More, ScreenLabels.moreFor(name), { open = true }, enabled = enabled, takesCursor = false)
+    Box(Modifier.closesOnEscape(open) { open = false }) {
+        IconButton(AppIcon.More, ScreenLabels.moreFor(name), {
+            open = true
+        }, enabled = enabled, takesCursor = false, keyboardReachable = true)
         // Back closes an open menu first (ARCH-010 D-8).
         ClosesOnBack(BackLevel.Menu, open) { open = false }
         if (open && enabled) BarMenu(entries) { open = false }

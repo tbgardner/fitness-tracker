@@ -16,6 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,6 +62,14 @@ fun PopupsInTheScene(content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInWindow().round() }
+            // Escape closes the popup that was opened last, when the key reaches the scene (a field has the focus). The menus'
+            // own `closesOnEscape` stays for popups drawn in a layer of their own (no scene), where this handler is not there.
+            .onPreviewKeyEvent { event ->
+                val popup = popups.lastOrNull { it.onDismissRequest != null }
+                val escape = popup != null && event.key == Key.Escape
+                if (escape && event.type == KeyEventType.KeyUp) popup?.onDismissRequest?.invoke()
+                escape
+            }
             .pointerInput(popups) {
                 // A press beside a popup closes it and still reaches what it was for, as with a layer that doesn't take the focus.
                 awaitPointerEventScope {

@@ -2,6 +2,8 @@
 
 package io.github.tbgardner.fitness.acceptance.ui.support
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -120,10 +122,12 @@ class ButtonOnScreen(val words: List<String>, val names: List<String>) {
 /** Every button of the screen that the rule of BR-2 applies to: whatever can be pressed and is not a field. */
 fun ComposeUiTest.buttonsOfTheScreen(): List<ButtonOnScreen> {
     // The wide layout's exercise picker is the column under its search field (earlier screen, BR-2): found by where it is.
-    val search = onAllNodes(hasSetTextAction() and named(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+    // Where a node stands, not what is visible of it: boundsInRoot is empty for a card that the column has scrolled out of sight.
+    fun SemanticsNode.placed() = Rect(positionInRoot, Size(size.width.toFloat(), size.height.toFloat()))
+    val search = onAllNodes(hasSetTextAction() and named(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().firstOrNull()?.placed()
     return onAllNodes(hasClickAction() and !hasSetTextAction()).fetchSemanticsNodes()
         .filterNot { node ->
-            val at = node.boundsInRoot
+            val at = node.placed()
             node.isExerciseCard() ||
                 node.isInNavigation() ||
                 (search != null && at.left >= search.left - 1f && at.right <= search.right + 1f && at.top >= search.top - 1f)

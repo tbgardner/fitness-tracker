@@ -196,7 +196,7 @@ fun ComposeUiTest.chooseInPicker(name: String) {
  * (CP-005/US-7 of the first product: the form of ExerciseTexts).
  */
 fun ComposeUiTest.createAndAddExercise(name: String, group: MuscleGroup = MuscleGroup.LEGS) {
-    scrollToAndClick(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction())
+    scrollToAndClick((hasText(WorkoutTexts.ADD_EXERCISE) or hasContentDescription(WorkoutTexts.ADD_EXERCISE)) and hasClickAction())
     pressControl(ExerciseTexts.CREATE_EXERCISE)
     enter(ExerciseTexts.NAME_FIELD, name)
     onAllNodes(hasText(ExerciseTexts.MAIN_GROUP_FIELD) or hasContentDescription(ExerciseTexts.MAIN_GROUP_FIELD))[0].performClick()

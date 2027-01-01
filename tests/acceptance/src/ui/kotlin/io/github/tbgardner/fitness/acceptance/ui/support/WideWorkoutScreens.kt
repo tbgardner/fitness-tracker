@@ -124,7 +124,8 @@ fun ComposeUiTest.startWorkoutWithAnyLayout(lift: Lift) {
         pressByAction(hasText(lift.name) and hasClickAction() and !hasSetTextAction(), "the card of ${lift.name}")
         // The card of the exercise is shown; its first set is added below when the screen did not add one (as on the phone).
         waitUntil("the card of ${lift.name} is shown", 5_000) {
-            onAllNodes(hasText(WorkoutTexts.addSet(lift.name))).fetchSemanticsNodes().isNotEmpty()
+            onAllNodes(hasText(WorkoutTexts.addSet(lift.name)) or hasContentDescription(WorkoutTexts.addSet(lift.name)))
+                .fetchSemanticsNodes().isNotEmpty()
         }
     } else {
         addExercise(lift.name)
