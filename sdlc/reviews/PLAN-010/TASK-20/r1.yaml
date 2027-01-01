@@ -1,0 +1,110 @@
+id: REV-TASK-20-r1
+type: review
+task: PLAN-010/TASK-20
+change_request: "pull request #1255"
+commit: "d62d38dfd186c9a37cf227693c71bf4c7c7d3ff0"
+round: 1
+date: 2027-01-01
+packet: "c0706d04f63b57970d0fd49f2c6ffe2a33578a04629389b8d14bb3c3398067c9"
+agents:
+  author: "implementation-test@8 (runtime and model not given)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-8.1.1
+      verdict: proven
+      evidence:
+        - "OpenExerciseUiTest.kt:101 `tst_010_tc_8_1_1 adding Dumbbell Fly opens it and closes Barbell Bench Press with its sets in one line`: data 10 × 82.5, 8 × 92.5; asserts Fly open (:111) and Bench closed with \"2 sets · 10 × 82.5, 8 × 92.5\" (:113)"
+        - "Judged by reading; pipeline job :acceptance:wasmJsBrowserTest runs it (author reports it fails as expected)"
+    - id: TC-8.1.2
+      verdict: proven
+      evidence:
+        - "OpenExerciseUiTest.kt:128, :135, :145: one test per example row, each named tst_010_tc_8_1_2, with the exact rows (one empty set; 10 × 60 plus an empty set; Pull-Up 8 reps, no weight) and texts \"No sets yet\", \"1 set · 10 × 60\", \"1 set · 8 reps\""
+        - "Given 'Dumbbell Fly open' asserted at :121"
+    - id: TC-8.2.1
+      verdict: proven
+      evidence:
+        - "OpenExerciseUiTest.kt:157 `tst_010_tc_8_2_1 ...`: Bench with both sets, Fly with 6 sets, scrolled until both names are in sight (:169-170, isNameInSight checks the window bounds, OpenExerciseScreens.kt:92)"
+        - "Then: Bench open (:176), both sets' values (:177-178), Fly closed (:180), Bench name still in sight (:182)"
+    - id: TC-8.3.1
+      verdict: proven
+      evidence:
+        - "OpenExerciseUiTest.kt:215 (4 exercises, all closed with name and summary) and :229 (1 exercise, open with its sets), both via openSavedWorkoutAndGoBack (:187)"
+        - "No unsaved changes: Calendar at once with no question (:203), no \"Continue workout\" (:204), no draft kept (:206-207), no save request (:208); fixed clock RestNow.AT"
+    - id: TC-8.4.1
+      verdict: proven
+      evidence:
+        - "OpenExerciseUiTest.kt:260 (back to Calendar) and :275 (close and open the app: app.close() and a new composition on the same stores), each named tst_010_tc_8_4_1"
+        - "Given: Fly opened by a tap, the others closed (:238-247); Then: assertOnlyFlyIsOpen (:249-254)"
+    - id: TC-8.4.2
+      verdict: proven
+      evidence:
+        - "OpenExerciseUiTest.kt:292 `tst_010_tc_8_4_2 ...`: a format-1 document with two exercises and no openExerciseId; same fields and enum names as WorkoutDraft/DraftSet/DraftExercise on origin/main (shared/.../draft/WorkoutDraft.kt), defaults left out as that build's encoder leaves them out"
+        - "Then: Fly (the last exercise) open with 12 × 20 (:322-324), Back Squat closed with \"2 sets · 5 × 100, 5 × 105\" (:325), order kept (:326-328). See F-3 for how the document was obtained"
+    - id: TC-8.5.1
+      verdict: proven
+      evidence:
+        - "OpenExerciseUiTest.kt:339 `tst_010_tc_8_5_1 ...`: Given Back Squat closed with a set of 0 reps and Lat Pulldown open (:348-349); Then Back Squat open (:355), the field holds 0 and shows an error (:357-359), the reps message is shown (:360)"
+        - "'on the screen' is only checked as composed, not inside the window; with this data everything fits in 740 dp (F-1)"
+    - id: TC-8.6.1
+      verdict: proven
+      evidence:
+        - "OpenExerciseUiTest.kt:367 `tst_010_tc_8_6_1 ...`: a window WindowWidth.WIDER = 1280 (UiHarness.kt:77), a workout with 3 exercises; each one is not a closed card and shows its 3 sets with their values (:379-386)"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "Tests match D-4: a draft without openExerciseId opens its last exercise (OpenExerciseUiTest.kt:321-325); a saved workout starts closed, or open with one exercise, and leaves no draft or request (:187-208); the wide layout shows all open (:367)"
+        - "The task implements nothing (implements is empty); listed for context only"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-8.5.1, OpenExerciseUiTest.kt:357"
+      text: "'that set and its message are on the screen' is checked with fieldBox(...) != null and assertShownText. Both only check that the node is composed, not that it lies inside the window. An app that opened Back Squat but left it scrolled out of sight would still pass. With this case's data (two exercises of one set each in 740 dp) the whole list fits, so this doesn't make the case unproven."
+      suggestion: "Check the reps field's and the message's bounds against windowSize(), as isNameInSight does."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "OpenExerciseScreens.kt:46"
+      text: "closedCardMatcher copies the private closedExercise matcher in WorkoutControls.kt:50 word for word. TC-8.6.1 uses isExerciseClosed (the old one) while the other tests use the new one, so a change to how a closed card is recognised must be made twice."
+      suggestion: "Make closedExercise internal and reuse it, or have isExerciseClosed use closedCardMatcher."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-8.4.2, OpenExerciseUiTest.kt:303 and OpenExerciseScreens.kt:135"
+      text: "The task and TST-010's strategy say the stored workout is copied from a build before this change; here it is hand-written, as the change request says. It matches the model on origin/main, so the case is proven. But the file doesn't say where the shape comes from, and the test store EarlierBuildDraftStore stands in for the app's own DocumentDraftStore, which is internal. The real store's reading of such a document is proven only at unit level (DraftStoreTest.aDocumentWrittenBeforeThisChangeStillReads)."
+      suggestion: "Name the commit whose WorkoutDraft model the document follows (for example a0c79b8c) in a comment next to the document, so a later reader can check it."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-8.5.1, OpenExerciseUiTest.kt:361"
+      text: "assertEquals(0, api.saveCalls) asserts 'nothing was saved', which the case doesn't state. It follows from US-3.AC-2 (a wrong set blocks the save), so it doesn't widen the case in practice."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "OpenExerciseScreens.kt:45, assertExerciseClosed"
+      text: "The card is found by named(exercise), an exact text or label. If the new screen gives the card a single merged label (name plus summary), the name match fails although the summary check would pass. ARCH-010 §3.2 gives the name and the summary as two texts, so the tests follow the source."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
