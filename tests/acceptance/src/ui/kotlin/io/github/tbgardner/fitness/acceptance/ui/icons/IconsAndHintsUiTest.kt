@@ -290,13 +290,16 @@ class IconsAndHintsUiTest {
     fun `tst_010_tc_6_3_2 a tap on the reps field of set 1 beside the hint closes it and puts the cursor there, never two hints`() =
         runComposeUiTest {
             // Given the same: a workout with 3 sets and the hint about drop sets on the screen
-            workoutWithTheDropHint()
+            val app = workoutWithTheDropHint()
             val field = squat.reps(1)
             assertTrue(hasSet(squat, 1), "set 1 is on the screen")
 
             // When the user taps the reps field of set 1, beside the hint
             watchingThatNeverTwoHintsShow {
                 onAllNodes(hasSetTextAction() and (hasText(field) or hasContentDescription(field)))[0].performClick()
+                // As a phone does when a field gets the cursor: the keyboard opens, and with it the keyboard bar, whose moment is the
+                // one of the next-field hint (ARCH-010 D-7). The frames that follow are watched with it.
+                app.phone.showKeyboard()
             }
 
             // Then the hint is gone, and the cursor is in that field; at no time were two hints shown

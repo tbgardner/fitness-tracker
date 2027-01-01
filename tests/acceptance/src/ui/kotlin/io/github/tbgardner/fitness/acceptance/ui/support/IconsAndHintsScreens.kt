@@ -11,7 +11,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -22,8 +21,9 @@ import kotlin.test.assertTrue
  * of the buttons that are known:
  *  - a button that shows a value or a number ("3:00", "+15": BR-2, BRF-006);
  *  - the card of an exercise, which says "Collapsed" or "Expanded" (its words are the exercise's name, ARCH-010 §3.2);
- *  - the entries of the navigation bar or rail, and the rows and filters of the exercise picker in the wide layout: screens built
- *    earlier, which "follow in a Brief of their own" (BR-2).
+ *  - the navigation bar or rail (a node inside it, or a tab), and the exercise picker of the wide layout (the column under its search
+ *    field): screens built earlier, which "follow in a Brief of their own" (BR-2). They are left out by where they are, never by
+ *    their words, so a button that says "Back" anywhere else fails.
  */
 
 object HintTexts {
@@ -60,7 +60,9 @@ private fun gap(a: DrawnBox, b: DrawnBox): Float {
 
 /** The hint [text] stands at the icon named [icon]: its bubble touches the icon or is less than [NEAR] dp from it. */
 fun ComposeUiTest.assertHintAtIcon(text: String, icon: String) {
-    waitForHint(text)
+    // At once: the screen is settled, and the hint is there; it is not waited for.
+    waitForIdle()
+    assertTrue(hintShown(text), "the hint \"$text\" is shown at once")
     val bubble = onAllNodes(hasText(text) and hasClickAction())[0].drawn()
     val at = onAllNodes(hasContentDescriptionAndClick(icon))[0].drawn()
     assertTrue(gap(bubble, at) <= NEAR, "the hint at $bubble is at the icon \"$icon\" at $at")
@@ -93,15 +95,6 @@ fun ComposeUiTest.watchingThatNeverTwoHintsShow(action: () -> Unit) {
 
 private val VALUE = Regex("""^[+\-−–]?\d+([:.,]\d+)*$""")
 
-private val PICKER_WORDS: Set<String> by lazy {
-    (
-        CARD_CATALOGUE.map {
-            it.name
-        } + FakeExercises.all.map { it.name } + RestExercises.dumbbellFly.name + RestExercises.latPulldown.name +
-            MuscleGroup.entries.flatMap { listOf(ExerciseTexts.group(it), ExerciseTexts.filter(it)) } + "Search exercises"
-        ).toSet()
-}
-
 private fun SemanticsNode.words(): List<String> = config.getOrNull(SemanticsProperties.Text).orEmpty().map {
     it.text
 }.filter { it.isNotBlank() }
@@ -113,8 +106,11 @@ private fun SemanticsNode.names(): List<String> = config.getOrNull(SemanticsProp
 private fun SemanticsNode.isExerciseCard(): Boolean = config.getOrNull(SemanticsProperties.StateDescription)
     .let { it == WorkoutControlTexts.COLLAPSED || it == WorkoutControlTexts.EXPANDED }
 
-private fun SemanticsNode.isOfEarlierScreens(): Boolean = config.getOrNull(SemanticsProperties.Role) == Role.Tab ||
-    (words() + names()).any { it in NavigationTexts.ENTRIES || it in PICKER_WORDS || it.startsWith("Details of ") }
+/** Whether the node is inside the navigation bar or rail, or is one of its tabs: found by where it is, not by its words. */
+private fun SemanticsNode.isInNavigation(): Boolean = generateSequence(this) { it.parent }.any {
+    it.config.getOrNull(SemanticsProperties.Role) == Role.Tab ||
+        it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(NavigationTexts.BAR)
+}
 
 /** What a button of the screen is, for the message of a failed check. */
 class ButtonOnScreen(val words: List<String>, val names: List<String>) {
@@ -122,9 +118,18 @@ class ButtonOnScreen(val words: List<String>, val names: List<String>) {
 }
 
 /** Every button of the screen that the rule of BR-2 applies to: whatever can be pressed and is not a field. */
-fun ComposeUiTest.buttonsOfTheScreen(): List<ButtonOnScreen> = onAllNodes(hasClickAction() and !hasSetTextAction()).fetchSemanticsNodes()
-    .filterNot { it.isExerciseCard() || it.isOfEarlierScreens() }
-    .map { ButtonOnScreen(it.words(), it.names()) }
+fun ComposeUiTest.buttonsOfTheScreen(): List<ButtonOnScreen> {
+    // The wide layout's exercise picker is the column under its search field (earlier screen, BR-2): found by where it is.
+    val search = onAllNodes(hasSetTextAction() and named(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+    return onAllNodes(hasClickAction() and !hasSetTextAction()).fetchSemanticsNodes()
+        .filterNot { node ->
+            val at = node.boundsInRoot
+            node.isExerciseCard() ||
+                node.isInNavigation() ||
+                (search != null && at.left >= search.left - 1f && at.right <= search.right + 1f && at.top >= search.top - 1f)
+        }
+        .map { ButtonOnScreen(it.words(), it.names()) }
+}
 
 /** No button shows words, except one that shows a value; every button has a name (its label, or the value it shows). */
 fun ComposeUiTest.assertButtonsAreIconsWithNames(where: String) {
