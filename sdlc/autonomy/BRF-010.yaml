@@ -533,3 +533,14 @@ entries:
   link: sdlc/reviews/gates/FLC-233-v1-r1.yaml
   status: to_confirm
   task: TASK-28
+- id: D-42
+  at: '2027-01-01T18:47:00Z'
+  kind: flc_done
+  subject: FLC-233
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: TC-1.3.3 failed on an Android emulator
+    against the local stand-in before the change (af2d251) and passes after it, with the test unchanged; No Android end-to-end
+    test fails against the local stand-in that passed before; Tab and the arrow keys still go from the frame to the first
+    field or button of the screen (tried by adb on the login screen); ktlintCheck, :app:lintDebug and the existing unit tests
+    pass; sdlc validators pass; Q-TASK-28-901 is closed on PLAN-010/TASK-28''s change request (#1281) as resolved by FLC-233'
+  link: '#1288 merged (c5ec7d1)'
+  status: to_confirm

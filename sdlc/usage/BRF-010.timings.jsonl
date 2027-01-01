@@ -486,3 +486,10 @@
 {"at": "2027-01-01T16:42:20Z", "subject": "TASK-29", "phase": "agent", "name": "reviewer", "seconds": 136.2, "brief": "BRF-010", "task": "PLAN-010/TASK-29", "work": "review", "round": 1, "result": "pass"}
 {"at": "2027-01-01T16:50:50Z", "subject": "TASK-29", "phase": "pipeline_wait", "name": "#1286", "seconds": 510.2, "brief": "BRF-010", "task": "PLAN-010/TASK-29", "result": "pass"}
 {"at": "2027-01-01T16:59:09Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 7898fa3", "seconds": 489.5, "brief": "BRF-010", "task": "PLAN-010/TASK-29"}
+{"at": "2027-01-01T17:00:16Z", "subject": "Records: PLAN-010/TASK-29 (#1287)", "phase": "pipeline_wait", "name": "#1287", "seconds": 58.9, "brief": "BRF-010", "task": "PLAN-010/TASK-29", "result": "pass"}
+{"at": "2027-01-01T17:31:24Z", "subject": "PLAN-010/MS-3", "phase": "local_check", "name": "local tests", "seconds": 1856.7, "brief": "BRF-010", "result": "fail"}
+{"at": "2027-01-01T18:36:02Z", "subject": "TASK-28", "phase": "agent", "name": "fastlane", "seconds": 3873.7, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T18:36:18Z", "subject": "FLC-233", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.5, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T18:36:19Z", "subject": "FLC-233", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.8, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
+{"at": "2027-01-01T18:37:43Z", "subject": "FLC-233", "phase": "agent", "name": "gate-reviewer", "seconds": 78.2, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T18:46:51Z", "subject": "FLC-233/TASK-1: Keep the keyboard closed on Android after a key of a hardware keyboard (#1288)", "phase": "pipeline_wait", "name": "#1288", "seconds": 539.1, "brief": "BRF-010", "task": "PLAN-010/TASK-28", "result": "pass"}
