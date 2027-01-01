@@ -38,6 +38,7 @@ object ScreenLabels {
 
     /** The names of the icons of the keyboard bar (ARCH-010 §3.2). */
     const val KEYBOARD_ADD_SET = "Add set"
+    const val KEYBOARD_NEXT_FIELD = "Next field"
     const val KEYBOARD_CLOSE = "Close keyboard"
     const val DATE_AND_TIME = "Date and time"
 

@@ -56,10 +56,17 @@ internal class CursorWatch {
  * The bar on the keyboard (ARCH-010 D-3, UXD-010 §3): shown only while the on-screen keyboard is open and a field of the screen has
  * the cursor. "Add set" stands at the left, "Close keyboard" at the right edge; in "Date and time" only the latter. Its icons never
  * take the cursor from the field. [onAddSet] gets the field that has the cursor; [onClose] takes the cursor out of it, as "Done" on
- * Android's keyboard does.
+ * Android's keyboard does. "Next field" stands before it and is
+ * dimmed when [nextEnabled] is false (no further field); [onNext] gets the field that has the cursor.
  */
 @Composable
-internal fun KeyboardBar(watch: CursorWatch, onAddSet: (SetField) -> Unit, onClose: () -> Unit) {
+internal fun KeyboardBar(
+    watch: CursorWatch,
+    onAddSet: (SetField) -> Unit,
+    onClose: () -> Unit,
+    onNext: (SetField) -> Unit = {},
+    nextEnabled: (SetField) -> Boolean = { true },
+) {
     val keyboardOpen = LocalKeyboardHeight.current() > 0.dp
     if (!keyboardOpen || !watch.anywhere) return
     val field = watch.inSet
@@ -80,17 +87,21 @@ internal fun KeyboardBar(watch: CursorWatch, onAddSet: (SetField) -> Unit, onClo
                     KeyboardBarIcon(AppIcon.Plus, ScreenLabels.KEYBOARD_ADD_SET) { onAddSet(field) }
                 }
             }
-            KeyboardBarIcon(AppIcon.CloseKeyboard, ScreenLabels.KEYBOARD_CLOSE, onClose)
+            if (field != null) {
+                KeyboardBarIcon(AppIcon.NextField, ScreenLabels.KEYBOARD_NEXT_FIELD, enabled = nextEnabled(field)) { onNext(field) }
+            }
+            KeyboardBarIcon(AppIcon.CloseKeyboard, ScreenLabels.KEYBOARD_CLOSE, onClick = onClose)
         }
     }
 }
 
 @Composable
-private fun KeyboardBarIcon(icon: AppIcon, name: String, onClick: () -> Unit) {
+private fun KeyboardBarIcon(icon: AppIcon, name: String, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(
         icon,
         name,
         onClick,
+        enabled = enabled,
         iconSize = AppTheme.workoutScreenIconKeyboard,
         // A press never takes the cursor from the field being edited (ARCH-010 D-3); the keyboard still reaches the icon.
         takesCursor = false,
