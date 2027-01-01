@@ -604,3 +604,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53192174611
   status: to_confirm
   risk: failing tests
+- id: D-47
+  at: '2027-01-01T22:09:22Z'
+  kind: decision
+  subject: PLAN-010/TASK-31
+  text: '(standing answer) SA-7: "at the icon" and "at that set" mean the bubble spans the target''s middle and stands within
+    24 dp of it.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1295
+  status: to_confirm
+- id: D-48
+  at: '2027-01-01T22:09:22Z'
+  kind: decision
+  subject: PLAN-010/TASK-31
+  text: '(standing answer) SA-7: the cursor moves by requesting focus in the 1280 dp window, where a pointer can''t reach
+    everything.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1295
+  status: to_confirm
