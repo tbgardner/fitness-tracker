@@ -22,16 +22,6 @@ import kotlin.test.assertTrue
  * find things. A hint is a button over its whole area whose text is the hint's words (ARCH-010 §3.2, "Any hint"), so it is found by
  * its text among the nodes that can be pressed. Where it stands is read from the place of that node.
  */
-object HintTexts {
-    const val DROP = SetsWithoutNumbersTexts.DROP_HINT
-    const val NEXT_FIELD = "Next field. From reps to weight, then on to the next set or exercise."
-    const val ADD_SET = "Add set. Adds one more set to this exercise."
-    const val SWIPE = "Swipe to remove. Pull a set to the left and it’s gone."
-    const val CLOSE_KEYBOARD = "Set done. Closes the keyboard and, with the rest timer on, starts your rest."
-
-    val ALL = listOf(DROP, NEXT_FIELD, ADD_SET, SWIPE, CLOSE_KEYBOARD)
-}
-
 /** A phone on which only the hint about drop sets was shown (TC-6.6.1, TC-6.6.2, TC-6.7.1 to TC-6.7.3). */
 fun phoneWhereOnlyTheDropHintWasShown(): Phone = Phone(hints = InMemoryHintStore(setOf(Hint.Drop)))
 
@@ -48,11 +38,6 @@ fun ComposeUiTest.hintBox(text: String): DrawnBox? {
     val nodes = onAllNodes(hintBubble(text))
     if (nodes.fetchSemanticsNodes().isEmpty()) return null
     return nodes[0].drawn()
-}
-
-/** The hint with [text] comes: it is on the screen within 5 seconds. */
-fun ComposeUiTest.waitForHint(text: String) {
-    waitUntil("the hint \"$text\" is shown", 5_000) { isHintShown(text) }
 }
 
 fun ComposeUiTest.assertHintNotShown(text: String, what: String) {
