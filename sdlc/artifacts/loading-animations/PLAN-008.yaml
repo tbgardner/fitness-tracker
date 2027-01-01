@@ -1,0 +1,1264 @@
+id: PLAN-008
+type: plan
+title: Fiare — animations while the app is working
+version: 2
+status: approved
+parents:
+  - id: ARCH-008
+    version: 3
+  - id: TST-008
+    version: 2
+  - id: UXD-008
+    version: 2
+owner: Tiberiu (tech lead)
+drafted_by: AI (Claude, project thread)
+created: '2026-12-28'
+updated: '2026-12-29'
+approved_by: Tiberiu Gradinariu (tech lead, PM)
+approved_at: 2026-12-29
+milestones:
+  - id: MS-1
+    name: 'Walking skeleton: the two animations and the harnesses'
+    goal: The working sign, the loading shapes and the clock behind them exist and are proven, and the test levels are ready for the new cases.
+      Users see no change, apart from the grey blocks of today, which move.
+  - id: MS-2
+    name: Buttons, logging out and signing in
+    goal: On dev every button that asks the server shows the working sign, logging out can be seen, and "Signing you in" moves.
+  - id: MS-3
+    name: Loading shapes and saving
+    goal: On dev every screen that loads shows moving shapes, the card of a workout that is being saved shows the sign, and all of it is right
+      with reduced motion and a screen reader.
+  - id: MS-4
+    name: The two web pages, and everyone
+    goal: The web app shows the sign while it is downloaded and on the way to Apple and Google, and after the PM's checks all of it is in production.
+tasks:
+  - id: TASK-1
+    title: Bring the two animations into the theme and note the size of the web app
+    milestone: MS-1
+    type: infra
+    executor: agent
+    size: M
+    review: two_ai
+    description: Copy the blocks working_sign and loading_shape of UXD-008-theme.yaml into contracts/theme.yaml, name the source in contracts/sources.yaml,
+      and let generate-theme.py write their values into the app's theme object, with its check mode. Build the web app before any other change
+      of this Plan and commit its size in bytes. The rest of the theme is in contracts/theme.yaml already, from BRF-010. Compare the list of waits
+      in BRF-008 §1 with the code after BRF-006, BRF-007 and BRF-010, and report each difference in the change request.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-7
+    verifies_nfr:
+      - CP-008/NFR-2
+    components:
+      - COMP-2
+      - COMP-11
+    tests: []
+    writes_tests: []
+    depends_on: []
+    context:
+      - UXD-008-theme.yaml
+      - UXD-008 §6
+      - ARCH-008 §4 D-7
+      - ARCH-008 §13
+      - CP-008/NFR-2
+    definition_of_done:
+      - The generated theme holds every value of the two blocks; no value that exists today changed
+      - The generator's own tests cover both blocks, a missing value and a page or file that differs from the theme
+      - .github/web-size-before-BRF-008.txt holds the size from the command that check-visual-refresh.sh size uses, and the change request names
+        the commit
+      - The change request lists the 23 waits of BRF-008 §1 with the file of each; a wait that is missing, new or has moved is an open question
+        of the task, not a silent change
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-2
+    title: 'Extend the ui harness: slow answers and a clock that stands still'
+    milestone: MS-1
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: 'Extend the ui harness: the faked API and login client answer, or fail, at a moment of the test''s own clock and count their
+      requests, for every request of the 23 waits; the clock moves by exact steps; two pictures of one place, 0.3 s apart on the stopped clock,
+      are compared; the words given to live regions are recorded in order; the reduced motion switch and the shared helpers of BRF-010 for the
+      top bar, the menus and the hints are reused.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    harness_for:
+      - ui
+    depends_on: []
+    context:
+      - TST-008 strategy
+      - ARCH-008 §4 D-8
+      - ARCH-008 §3.2
+    definition_of_done:
+      - A smoke test proves each new part without any new sign; the comparison of pictures is proven on the ring in today's cell of the calendar,
+        moving and, with reduced motion, still
+      - A scenario that sets no delay answers as before, so existing tests pass unchanged
+      - No test waits for real seconds
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-3
+    title: 'Extend the e2e harness: hold back files and the sign-in address'
+    milestone: MS-1
+    type: test
+    executor: agent
+    size: S
+    review: ai
+    description: 'Extend the browser part of the e2e harness: Playwright holds back every file of the web app after the page itself, and the answer
+      of the sign-in address, for a time that the test sets, with an empty browser store and with reduced motion on request. It records what is
+      on the page from the first moment and compares two pictures of one place. The same code works on the local stand-in and against dev.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-11
+    tests: []
+    writes_tests: []
+    harness_for:
+      - e2e
+    depends_on: []
+    context:
+      - TST-008 strategy
+      - ARCH-008 §4 D-8
+      - ARCH-008 §11.2
+    definition_of_done:
+      - A smoke test proves each new part on today's pages, in the local browser run
+      - No account is used, nothing reaches Cognito, and the API gets no request
+      - The tests take the app's address from DevStack only
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-4
+    title: Build the wait clock and the working sign
+    milestone: MS-1
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Add the wait clock to the common code: "is waiting" becomes "show the sign" after 300 ms, at once where a screen asks for it,
+      and false in the same frame when the wait ends. Add the working sign, the barbell whose plates slide on, in the sizes and colours of the
+      theme, drawn from one number that runs through the loop, and still with reduced motion. No screen uses them yet.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+        - CP-008/BR-3
+      decisions:
+        - D-1
+        - D-2
+    verifies_nfr:
+      - CP-008/NFR-3
+      - CP-008/NFR-4
+    components:
+      - COMP-2
+      - COMP-3
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-1
+    context:
+      - ARCH-008 §3.1
+      - ARCH-008 §4 D-1
+      - ARCH-008 §4 D-2
+      - ARCH-008 §4 D-8
+      - UXD-008 §2
+      - UXD-008-theme.yaml
+      - CP-008/BR-1
+      - CP-008/BR-2
+      - CP-008/BR-3
+    definition_of_done:
+      - Unit tests hold the clock at 0, 299 and 300 ms, with "at once", after the end of a wait, and for two waits in a row that are one
+      - Unit tests hold the place and strength of every plate at the moments of the loop that the theme names, and that no part comes and goes
+        more than 3 times a second
+      - Only drawing reads the running number, no screen is rebuilt by it; no new library
+      - The unit tests also run for Android and iOS
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-5
+    title: Build the loading shapes and the announcement
+    milestone: MS-1
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Turn today''s grey block into the loading shape: it takes its place from the first frame, is drawn once the screen''s wait is
+      visible, and a light band passes over all shapes of a screen together; plain grey with reduced motion. Add the one invisible, polite live
+      region per window that says a text once when a sign or shapes appear and is emptied when the wait ends, and the words of ARCH-008 §3.2 to
+      the screen labels.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+        - CP-008/BR-3
+      decisions:
+        - D-2
+        - D-5
+    verifies_nfr:
+      - CP-008/NFR-3
+      - CP-008/NFR-4
+    components:
+      - COMP-2
+      - COMP-3
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-4
+    context:
+      - ARCH-008 §3.1
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-2
+      - ARCH-008 §4 D-5
+      - UXD-008 §5
+      - UXD-008 §7
+      - UXD-008-theme.yaml
+      - CP-008/BR-2
+    definition_of_done:
+      - Unit tests hold the place of the band at the moments that the theme names, and that two shapes read the same place
+      - Screens that show today's grey blocks keep their layout; their existing tests pass
+      - Shapes and signs are hidden from screen readers; the live region is there before its first text
+      - The unit tests also run for Android and iOS
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-6
+    title: Write the ui cases of the buttons that show a wait
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: 'Turn the cases of the pressed button into executable tests: login, sign-up, codes, forgotten password, notice step, "Save" of
+      a custom exercise in the top bar and deletion of a workout, a second press, a failure, the time limit of 30 s, and the moments 0.2, 0.3
+      and 0.5 s after the press.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests:
+      - TC-1.3.1
+      - TC-1.3.2
+      - TC-1.4.1
+      - TC-1.5.1
+      - TC-1.6.1
+      - TC-1.6.2
+      - TC-5.2.1
+      - TC-5.2.2
+    depends_on:
+      - TASK-2
+    context:
+      - TST-008 strategy
+      - TST-008 cases in writes_tests
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-8
+      - CP-008/US-1
+      - CP-008/US-5
+      - UXD-008 §5
+    definition_of_done:
+      - Each case is an executable test named after TST-008 and its case, one per example row
+      - The tests build and run; each fails only because its feature is missing, never because of the harness, or passes already where today's
+        app does what the case says
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-7
+    title: Write the ui cases of logging out and of deleting the account
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: 'Turn the cases of the log-out into executable tests: from Profile, without a connection, with an unfinished workout, a press
+      on something else meanwhile, and the deletion of the account with the log-out that follows it.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests:
+      - TC-1.1.1
+      - TC-1.1.2
+      - TC-1.1.3
+      - TC-1.2.1
+      - TC-1.4.2
+    depends_on:
+      - TASK-2
+    context:
+      - TST-008 strategy
+      - TST-008 cases in writes_tests
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-8
+      - CP-008/US-1
+      - UXD-008 §5
+    definition_of_done:
+      - Each case is an executable test named after TST-008 and its case, one per example row
+      - The tests build and run; each fails only because its feature is missing, never because of the harness, or passes already where today's
+        app does what the case says
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-8
+    title: Write the ui cases of "Signing you in"
+    milestone: MS-2
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases of the way back from Apple or Google and of the start with a remembered login into executable tests, with two
+      waits in a row that show one sign without a break, and a refused login.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests:
+      - TC-2.1.1
+      - TC-2.1.2
+      - TC-2.2.1
+      - TC-2.2.2
+    depends_on:
+      - TASK-2
+    context:
+      - TST-008 strategy
+      - TST-008 cases in writes_tests
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-8
+      - CP-008/US-2
+      - ARCH-008 §4 D-1
+    definition_of_done:
+      - Each case is an executable test named after TST-008 and its case, one per example row
+      - The tests build and run; each fails only because its feature is missing, never because of the harness, or passes already where today's
+        app does what the case says
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-9
+    title: Show the wait at the buttons of Log in and Sign up
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Give the shared primary, provider and text buttons the state working: the fill stays dimmed, the sign and the words are drawn
+      over it at full strength, and size and name don''t change. Use it on Log in and Sign up, where the screen remembers which button was pressed,
+      with the line "Opening Apple…" or "Opening Google…" under the two provider buttons with reduced motion.'
+    covers:
+      - CP-008/US-1.AC-3
+      - CP-008/US-1.AC-6
+      - CP-008/US-5.AC-2
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+      decisions:
+        - D-3
+        - D-5
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-1.3.2
+      - TC-1.6.2
+      - TC-5.2.2
+    writes_tests: []
+    depends_on:
+      - TASK-5
+      - TASK-6
+    context:
+      - ARCH-008 §3.1
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-3
+      - ARCH-008 §4 D-5
+      - UXD-008 §3
+      - UXD-008 §5
+      - CP-008/US-1
+      - CP-008/US-5
+    definition_of_done:
+      - 'Test cases pass: TC-1.3.2, TC-1.6.2, TC-5.2.2'
+      - A button that is only ready or busy looks as before
+      - The existing ui tests of Log in, Sign up and the provider buttons pass unchanged
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-10
+    title: Show the wait at the other buttons that ask the server
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Use the state working on the code screens ("Verify", "Send a new code"), Forgot password, "Continue" on the notice step and
+      "Confirm deletion" of a workout. The action of the top bar gets the same state for "Save" of a custom exercise: in the bar that the app
+      draws, the sign takes the place of the check mark, and with reduced motion the title says "Saving…". Each screen remembers which button
+      was pressed, and that button stays working until the next screen or message is there, also from a verification to the login that follows
+      it.'
+    covers:
+      - CP-008/US-1.AC-3
+      - CP-008/US-1.AC-4
+      - CP-008/US-1.AC-5
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-3
+      decisions:
+        - D-3
+        - D-5
+    verifies_nfr:
+      - CP-008/NFR-5
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-1.3.1
+      - TC-1.4.1
+      - TC-1.5.1
+    writes_tests: []
+    depends_on:
+      - TASK-9
+    context:
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-3
+      - ARCH-008 §4 D-5
+      - UXD-008 §3
+      - UXD-008 §5
+      - CP-008/US-1
+    definition_of_done:
+      - 'Test cases pass: TC-1.3.1, TC-1.4.1, TC-1.5.1'
+      - The size and place of every button is the same before, during and after the wait
+      - The check mark keeps its name "Save", and the check mark of a workout looks as before
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-11
+    title: 'iOS: show the wait in Apple''s own top bar'
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: S
+    review: ai
+    description: 'The bar that the iPhone app hands in learns the state working of its action: the bar button shows a small view of its own that
+      draws the barbell in the place of the check mark, from the values of the generated theme, moved by iOS''s own animations and still with
+      reduced motion. Button size, name and the rest of the bar stay as they are.'
+    covers:
+      - CP-008/US-6.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+      decisions:
+        - D-3
+        - D-8
+    verifies_nfr:
+      - CP-008/NFR-4
+    components:
+      - COMP-2
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-10
+    context:
+      - ARCH-008 §3.1
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-3
+      - ARCH-008 §4 D-2
+      - ARCH-008 §4 D-8
+      - ARCH-008 §13
+      - UXD-008 §3
+      - UXD-008-theme.yaml
+      - CP-008/US-1
+    definition_of_done:
+      - Tests in app/src/iosTest hold the state working, the way back to the check mark, the title with reduced motion, and that the view's sizes,
+        moments and colours are those of the theme
+      - The iOS jobs of the pipeline pass, for iOS 16 to 18 and from iOS 26 on
+      - The shared tests still use the bar that the app draws
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-12
+    title: Make logging out a state of the app and show it
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: M
+    review: two_ai
+    description: 'The app keeps "logging out" next to the session, set by every way out: "Log out", "Log out and discard", "Already have an account?
+      Log in with your email" on the notice step, and the log-out after the deletion of the account. While it is set, the pressed button works
+      and "Delete account", the navigation, "Cancel" and a second press do nothing. It is cleared in every case when the session has ended.'
+    covers:
+      - CP-008/US-1.AC-1
+      - CP-008/US-1.AC-2
+      - CP-008/US-1.AC-4
+      - CP-008/US-1.AC-6
+      - CP-008/US-5.AC-2
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-3
+      decisions:
+        - D-3
+        - D-4
+    verifies_nfr:
+      - CP-008/NFR-1
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-1.1.1
+      - TC-1.1.2
+      - TC-1.1.3
+      - TC-1.2.1
+      - TC-1.4.2
+      - TC-1.6.1
+      - TC-5.2.1
+    writes_tests: []
+    depends_on:
+      - TASK-7
+      - TASK-10
+    context:
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-3
+      - ARCH-008 §4 D-4
+      - UXD-008 §3
+      - UXD-008 §5
+      - CP-008/US-1
+      - CP-008/US-5
+    definition_of_done:
+      - 'Test cases pass: TC-1.1.1, TC-1.1.2, TC-1.1.3, TC-1.2.1, TC-1.4.2, TC-1.6.1, TC-5.2.1'
+      - The request to log out and what is removed from the device are as before
+      - The confirmation of the account deletion shows its sign without a break until the login screen is there
+      - A failed deletion of the account shows today's message and leaves the user logged in
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-13
+    title: Show the working sign on "Signing you in"
+    milestone: MS-2
+    type: mobile
+    executor: agent
+    size: S
+    review: two_ai
+    description: 'Make one branch of the app out of the three that show "Signing you in" today: the way back from Apple or Google, the check of
+      the notice, and the check of a remembered login. The screen shows the working sign with its heading, and the sign doesn''t start again from
+      one wait to the next.'
+    covers:
+      - CP-008/US-2.AC-1
+      - CP-008/US-2.AC-2
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+        - CP-008/BR-3
+      decisions:
+        - D-1
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-2.1.1
+      - TC-2.1.2
+      - TC-2.2.1
+      - TC-2.2.2
+    writes_tests: []
+    depends_on:
+      - TASK-8
+      - TASK-12
+    context:
+      - ARCH-008 §4 D-1
+      - ARCH-008 §3.2
+      - UXD-008 §3
+      - UXD-008 §5
+      - CP-008/US-2
+    definition_of_done:
+      - 'Test cases pass: TC-2.1.1, TC-2.1.2, TC-2.2.1, TC-2.2.2'
+      - Which screen follows, and what is asked of the server, is as before
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-14
+    title: Write the ui cases of the calendar and of saving a workout
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: 'Turn the cases of the calendar into executable tests: a month and a day that load, a day that was seen before, a month that
+      is loaded again, an empty month; and the card of a workout that is being saved, that fails, that is tried again, and that doesn''t hold
+      the user up.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests:
+      - TC-3.1.1
+      - TC-3.1.2
+      - TC-3.1.3
+      - TC-3.1.4
+      - TC-4.1.1
+      - TC-4.1.2
+      - TC-4.1.3
+      - TC-4.2.1
+    depends_on:
+      - TASK-2
+    context:
+      - TST-008 strategy
+      - TST-008 cases in writes_tests
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-8
+      - CP-008/US-3
+      - CP-008/US-4
+    definition_of_done:
+      - Each case is an executable test named after TST-008 and its case, one per example row
+      - The tests build and run; each fails only because its feature is missing, never because of the harness, or passes already where today's
+        app does what the case says
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-15
+    title: Write the ui cases of loading shapes on the other screens
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases of the saved workout, the exercise picker, the previous performance, PRs and Profile into executable tests, with
+      content that can't be loaded, and with the empty place that keeps its size before the shapes appear.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests:
+      - TC-3.2.1
+      - TC-3.3.1
+      - TC-3.4.1
+      - TC-3.5.1
+      - TC-3.5.2
+      - TC-3.6.1
+      - TC-5.1.2
+    depends_on:
+      - TASK-2
+    context:
+      - TST-008 strategy
+      - TST-008 cases in writes_tests
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-8
+      - CP-008/US-3
+      - CP-008/US-5
+    definition_of_done:
+      - Each case is an executable test named after TST-008 and its case, one per example row
+      - The tests build and run; each fails only because its feature is missing, never because of the harness, or passes already where today's
+        app does what the case says
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-16
+    title: Write the ui cases of quick answers, reduced motion and screen readers
+    milestone: MS-3
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: 'Turn the cases across the screens into executable tests: an answer after 0.2 s that shows nothing, an answer after 0.4 s that
+      isn''t held back, signs and shapes that stand still with their words, and the words that a screen reader is given once, or not at all.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-2
+    tests: []
+    writes_tests:
+      - TC-5.1.1
+      - TC-5.3.1
+      - TC-6.1.1
+      - TC-6.2.1
+      - TC-6.2.2
+      - TC-6.3.1
+      - TC-6.3.2
+    depends_on:
+      - TASK-2
+    context:
+      - TST-008 strategy
+      - TST-008 cases in writes_tests
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-8
+      - CP-008/US-5
+      - CP-008/US-6
+      - UXD-008 §7
+    definition_of_done:
+      - Each case is an executable test named after TST-008 and its case, one per example row
+      - The tests build and run; each fails only because its feature is missing, never because of the harness, or passes already where today's
+        app does what the case says
+      - The accessibility scan runs on each screen while its sign or shapes are shown
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-17
+    title: Show loading shapes in the calendar
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: Show the loading shapes in the place of the days of a month and of a day's sets, from the screen's one wait clock. A day's sets
+      that the app has already are shown at once; a month is loaded again each time it is opened, as today. With reduced motion "Loading…" stands
+      with the shapes once.
+    covers:
+      - CP-008/US-3.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+        - CP-008/BR-3
+      decisions:
+        - D-1
+        - D-2
+        - D-5
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-3.1.1
+      - TC-3.1.2
+      - TC-3.1.3
+      - TC-3.1.4
+    writes_tests: []
+    depends_on:
+      - TASK-5
+      - TASK-14
+    context:
+      - ARCH-008 §4 D-1
+      - ARCH-008 §4 D-2
+      - ARCH-008 §3.2
+      - UXD-008 §3
+      - UXD-008 §5
+      - CP-008/US-3
+    definition_of_done:
+      - 'Test cases pass: TC-3.1.1, TC-3.1.2, TC-3.1.3, TC-3.1.4'
+      - The number of requests for months and days is as before
+      - The wide layout of the calendar shows the shapes too
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-18
+    title: Show the working sign on the card of a workout that is being saved
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: S
+    review: ai
+    description: The card "Saving workout…" in the calendar shows the working sign at once, for a new save, a change to a saved workout and "Try
+      again". The ring in today's cell stays. The save itself, and what the user can do meanwhile, don't change.
+    covers:
+      - CP-008/US-4.AC-1
+      - CP-008/US-4.AC-2
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+        - CP-008/BR-3
+      decisions:
+        - D-1
+        - D-2
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-4.1.1
+      - TC-4.1.2
+      - TC-4.1.3
+      - TC-4.2.1
+    writes_tests: []
+    depends_on:
+      - TASK-17
+    context:
+      - ARCH-008 §4 D-1
+      - ARCH-008 §3.2
+      - UXD-008 §3
+      - UXD-008 §5
+      - CP-008/US-4
+    definition_of_done:
+      - 'Test cases pass: TC-4.1.1, TC-4.1.2, TC-4.1.3, TC-4.2.1'
+      - The card keeps its size when it changes to "Not saved"
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-19
+    title: Show loading shapes in PRs and Profile
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: S
+    review: ai
+    description: Show the loading shapes in the place of the records, and one in the place of the email on Profile, which keeps its height so
+      that "Log out" stays where it is and can be pressed meanwhile. The shape of the email is skipped by screen readers and has no words.
+    covers:
+      - CP-008/US-3.AC-4
+      - CP-008/US-3.AC-5
+      - CP-008/US-5.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+        - CP-008/BR-3
+      decisions:
+        - D-1
+        - D-2
+        - D-5
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-3.4.1
+      - TC-3.5.1
+      - TC-3.5.2
+      - TC-5.1.2
+    writes_tests: []
+    depends_on:
+      - TASK-12
+      - TASK-15
+    context:
+      - ARCH-008 §4 D-1
+      - ARCH-008 §4 D-5
+      - ARCH-008 §3.2
+      - UXD-008 §3
+      - UXD-008 §5
+      - CP-008/US-3
+    definition_of_done:
+      - 'Test cases pass: TC-3.4.1, TC-3.5.1, TC-3.5.2, TC-5.1.2'
+      - Before the shapes appear their place is empty and has its final size
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-20
+    title: Show loading shapes in a saved workout, the exercise picker and the previous performance
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: Show the loading shapes in a saved workout, one for "Date and time" and two as large as closed exercises, and in the exercise
+      picker below its search and filters, and one in the place of the previous performance of an exercise just added, in its open card, without
+      words. What the user types meanwhile stays.
+    covers:
+      - CP-008/US-3.AC-2
+      - CP-008/US-3.AC-3
+      - CP-008/US-3.AC-6
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+        - CP-008/BR-3
+      decisions:
+        - D-1
+        - D-2
+        - D-5
+    verifies_nfr: []
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-3.2.1
+      - TC-3.3.1
+      - TC-3.6.1
+    writes_tests: []
+    depends_on:
+      - TASK-17
+      - TASK-19
+    context:
+      - ARCH-008 §4 D-1
+      - ARCH-008 §4 D-5
+      - ARCH-008 §3.2
+      - ARCH-008 §10
+      - UXD-008 §3
+      - UXD-008 §5
+      - CP-008/US-3
+    definition_of_done:
+      - 'Test cases pass: TC-3.2.1, TC-3.3.1, TC-3.6.1'
+      - 'Nothing else on the workout screen changes: the top bar, the open exercise, the hints and the rest row stay as they are'
+      - A failed load shows today's message on each of the seven places of TC-3.6.1
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-21
+    title: Prove quick answers, reduced motion and the words on every screen
+    milestone: MS-3
+    type: mobile
+    executor: agent
+    size: M
+    review: ai
+    description: 'Go through every row of ARCH-008 §3.2 on the finished screens: the words with reduced motion, the announcement once per wait,
+      nothing for the email and the previous performance, no sign for a quick answer, and no result that is held back. Correct what differs.'
+    covers:
+      - CP-008/US-5.AC-1
+      - CP-008/US-5.AC-3
+      - CP-008/US-6.AC-1
+      - CP-008/US-6.AC-2
+      - CP-008/US-6.AC-3
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-3
+      decisions:
+        - D-1
+        - D-5
+    verifies_nfr:
+      - CP-008/NFR-1
+      - CP-008/NFR-3
+    components:
+      - COMP-2
+      - COMP-3
+    tests:
+      - TC-5.1.1
+      - TC-5.3.1
+      - TC-6.1.1
+      - TC-6.2.1
+      - TC-6.2.2
+      - TC-6.3.1
+      - TC-6.3.2
+    writes_tests: []
+    depends_on:
+      - TASK-11
+      - TASK-13
+      - TASK-16
+      - TASK-18
+      - TASK-20
+    context:
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-1
+      - ARCH-008 §4 D-5
+      - UXD-008 §5
+      - UXD-008 §7
+      - CP-008/US-5
+      - CP-008/US-6
+    definition_of_done:
+      - 'Test cases pass: TC-5.1.1, TC-5.3.1, TC-6.1.1, TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-6.3.2'
+      - Every row of ARCH-008 §3.2 except the two web pages is checked, and the change request lists the test or the look that proves it
+      - 0 violations in the accessibility scan of the ui run
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-22
+    title: Write the e2e cases of the two web pages
+    milestone: MS-4
+    type: test
+    executor: agent
+    size: M
+    review: ai
+    description: Turn the cases of the web app's download and of the page on the way to Apple or Google into browser tests that hold back the
+      app's files and the sign-in address, on the local stand-in and against dev alike.
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr: []
+    components:
+      - COMP-3
+      - COMP-8
+    tests: []
+    writes_tests:
+      - TC-2.3.1
+      - TC-2.4.1
+      - TC-6.1.2
+    depends_on:
+      - TASK-3
+    context:
+      - TST-008 strategy
+      - TST-008 cases in writes_tests
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-8
+      - CP-008/US-2
+      - CP-008/US-6
+      - ARCH-008 §4 D-6
+    definition_of_done:
+      - Each case is an executable test named after TST-008 and its case, one per example row
+      - The tests build and run; each fails only because its feature is missing, never because of the harness, or passes already where today's
+        app does what the case says
+      - No account is used, and the tests add no round on dev
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-23
+    title: Let the web app draw into its own element
+    milestone: MS-4
+    type: web
+    executor: agent
+    size: M
+    review: ai
+    description: The web app's start page gets the element `app`, which fills the window, and the app draws into it instead of the page's body.
+      Nothing else changes for users. This is the riskiest step of the two pages, so it comes alone and first.
+    covers:
+      - CP-008/US-2.AC-4
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions:
+        - D-6
+    verifies_nfr:
+      - CP-008/NFR-4
+    components:
+      - COMP-3
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-13
+      - TASK-21
+      - TASK-22
+    context:
+      - ARCH-008 §3.1
+      - ARCH-008 §4 D-6
+      - ARCH-008 §13
+      - UXD-008 §3
+      - CP-008/US-2
+    definition_of_done:
+      - The whole local browser run passes on it, and the change request says so with the result
+      - Typing, scrolling, the phone's keyboard, the browser's back button and zoom are checked in Chromium, Firefox and WebKit
+      - The security headers of the site are unchanged, and no browser shows a policy message in its console
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-24
+    title: Show the working sign while the web app is downloaded
+    milestone: MS-4
+    type: web
+    executor: agent
+    size: M
+    review: two_ai
+    description: The theme generator writes the finished drawing and its CSS into the start page of the web app, between two marker comments,
+      and its check mode covers the page. The sign lies in the element `starting` from the first bytes on, moves without a script, stands still
+      with "Loading…" with reduced motion, and is removed by the app once its first screen is drawn.
+    covers:
+      - CP-008/US-2.AC-4
+      - CP-008/US-6.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+        - CP-008/BR-3
+      decisions:
+        - D-6
+        - D-7
+    verifies_nfr:
+      - CP-008/NFR-1
+    components:
+      - COMP-3
+      - COMP-11
+    tests:
+      - TC-2.4.1
+    writes_tests: []
+    depends_on:
+      - TASK-23
+    context:
+      - ARCH-008 §3.1
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-6
+      - ARCH-008 §4 D-7
+      - UXD-008 §3
+      - UXD-008 §5
+      - UXD-008-theme.yaml
+      - CP-008/US-2
+    definition_of_done:
+      - 'Test cases pass: TC-2.4.1'
+      - 'The generator''s own tests cover the marked part of a page: written, unchanged, changed by hand, markers missing'
+      - The page asks for no further file and holds no new script
+      - With the processor slowed down in the browser the sign goes on while the app is compiled
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-25
+    title: Show the working sign on the way to Apple and Google, and compare the download size
+    milestone: MS-4
+    type: web
+    executor: agent
+    size: M
+    review: two_ai
+    description: The generator writes the same drawing over the heading of the sign-in start page, where it appears 300 ms after the page opened,
+      by CSS alone. As the last change to the product, this task also compares the size of the web app with the size from before this Brief.
+    covers:
+      - CP-008/US-2.AC-3
+      - CP-008/US-6.AC-1
+    implements:
+      operations: []
+      access_patterns: []
+      rules:
+        - CP-008/BR-1
+        - CP-008/BR-2
+      decisions:
+        - D-6
+        - D-7
+    verifies_nfr:
+      - CP-008/NFR-1
+      - CP-008/NFR-2
+    components:
+      - COMP-3
+      - COMP-8
+      - COMP-11
+    tests:
+      - TC-2.3.1
+      - TC-6.1.2
+    writes_tests: []
+    depends_on:
+      - TASK-24
+    context:
+      - ARCH-008 §3.2
+      - ARCH-008 §4 D-6
+      - ARCH-008 §4 D-7
+      - UXD-008 §3
+      - UXD-008 §5
+      - UXD-008-theme.yaml
+      - CP-008/US-2
+      - CP-008/US-6
+      - CP-008/NFR-2
+    definition_of_done:
+      - 'Test cases pass: TC-2.3.1, TC-6.1.2'
+      - The script of the page and its hash in the content security policy are unchanged; the test that holds them passes
+      - The size of the web app is at most 101% of the one before this Brief, both numbers in the change request. If another Brief has come in
+        since TASK-1, the comparison is with a build of the main branch that this branch contains
+      - The whole local browser run passes
+      - The pull-request pipeline is green
+      - Lint, type checks and existing tests pass
+      - sdlc validators pass
+  - id: TASK-26
+    title: Try the result on phones and a computer, and deploy to production
+    milestone: MS-4
+    type: setup
+    executor: human
+    when: final
+    size: M
+    description: 'Human task, after the last agent task: the demo on dev on an Android phone, an iPhone and a computer, a screen-reader pass,
+      reduced motion on both phones, the release matrix in the browsers, a look at the AWS costs so far, the production deployment and new test
+      builds.'
+    covers: []
+    implements:
+      operations: []
+      access_patterns: []
+      rules: []
+      decisions: []
+    verifies_nfr:
+      - CP-008/NFR-3
+      - CP-008/NFR-4
+      - CP-008/NFR-5
+    components:
+      - COMP-2
+      - COMP-3
+      - COMP-8
+    tests: []
+    writes_tests: []
+    depends_on:
+      - TASK-25
+    context:
+      - runbooks/TASK-26.md
+      - CP-008/NFR-3
+      - CP-008/NFR-4
+      - CP-008/NFR-5
+      - ARCH-008 §10
+      - ARCH-008 §11
+    definition_of_done:
+      - The Outputs table of runbooks/TASK-26.md is filled in
+      - The signs and shapes are seen on an Android phone, an iPhone and a computer, also with reduced motion
+      - The release matrix is green
+      - The daily AWS costs since the first deployment to dev show no new service and no rise from this Brief
+renumbered: []
+open_questions:
+  - id: Q-1
+    question: When can the first agent task start?
+    raised_by: planning
+    affects:
+      - TASK-1
+    status: answered
+    answer: 'Once BRF-006, BRF-007 and BRF-010, the new Log workout screen, have all landed on main (Tiberiu Gradinariu, 2026-12-29: "let''s do
+      it before the animations"; BRF-008 v1 had named the first two). Possibly at the same time as BRF-009.'
+changelog:
+  - version: 1
+    date: '2026-12-28'
+    author: AI (Claude, project thread)
+    change: Initial plan from ARCH-008 v2, TST-008 v1 and UXD-008 v1. Approved on a decision card in the project thread, 2026-12-29
+  - version: 2
+    date: '2026-12-29'
+    author: AI (Claude, project thread)
+    change: 'In line with BRF-010, the new Log workout screen, which is built first. New TASK-11: the sign in the top bar of iPhones; the old
+      TASK-11 to TASK-25 are now TASK-12 to TASK-26 (nothing had started, so no history changes). TASK-1, 2, 6, 10, 20 and 26 name the new screens;
+      Q-1 has the new order. No case moved to another kind of task. Approved on a decision card in the project thread, 2026-12-29'
