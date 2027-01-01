@@ -4,7 +4,7 @@ id: FLC-170
 version: 1
 type: maintenance          # tests, their setup and one workflow; no product, artifact or case changes
 title: "Repair what the third run of the release matrix found"
-status: in_review          # draft | in_review | approved | done | rejected
+status: approved           # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   The third run of release-matrix.yml (53113727409, 2027-01-01), which FLC-165 asks for. Its repairs for iOS, WebKit, Firefox and
@@ -65,7 +65,7 @@ task:
     - "After the merge: a run of release-matrix.yml, started by the tech lead, shows which of the causes are gone"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2027-01-01 }   # always
 
 links:
   reviews: []
