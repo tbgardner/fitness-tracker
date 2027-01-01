@@ -446,3 +446,20 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1273
   status: to_confirm
   risk: unsettled question
+- id: D-36
+  at: '2027-01-01T15:53:22Z'
+  kind: gate_approval
+  subject: FLC-232 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second review, hands-off mode. I checked the record against
+    Fast lane rules 1-7 and its eligibility, and its change (git diff origin/epic/BRF-010...HEAD): the record plus one edit
+    in WorkoutPhoneBlackboxE2eTest.kt. At line 88, seeAboveKeyboard("Next field") becomes seeAboveKeyboard("Add set") and
+    seeAboveKeyboard("Close keyboard"), as `change` says. Nothing else in the test or in BlackboxApp.kt changed. Compared
+    with the approved case TST-010 TC-1.3.3, whose "then" is the field and the keyboard bar above the keyboard, and with the
+    old check (one icon of the bar), the new test checks more, not less. It now needs both end icons above the keyboard. The
+    names match ARCH-010 §3.2 line 77 and D-3, UXD-010 §3 lines 58 and 108, and PLAN-010/TASK-28 (bar with "Add set" and "Close
+    keyboard"; "Next field" follows in TASK-29). There is no security, stored-data, cost, account or identity impact: the
+    test uses the same fixed example.com account as before. Approve.'
+  link: sdlc/reviews/gates/FLC-232-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-28

@@ -1,0 +1,57 @@
+id: GATE-FLC-232-v1-r2
+type: gate
+artifact: FLC-232
+version: 1
+part: null
+round: 2
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Second review, hands-off mode. I checked the record against Fast lane rules 1-7 and its eligibility, and its change
+  (git diff origin/epic/BRF-010...HEAD): the record plus one edit in WorkoutPhoneBlackboxE2eTest.kt. At line 88, seeAboveKeyboard("Next
+  field") becomes seeAboveKeyboard("Add set") and seeAboveKeyboard("Close keyboard"), as `change` says. Nothing else in the
+  test or in BlackboxApp.kt changed. Compared with the approved case TST-010 TC-1.3.3, whose "then" is the field and the keyboard
+  bar above the keyboard, and with the old check (one icon of the bar), the new test checks more, not less. It now needs both
+  end icons above the keyboard. The names match ARCH-010 §3.2 line 77 and D-3, UXD-010 §3 lines 58 and 108, and PLAN-010/TASK-28
+  (bar with "Add set" and "Close keyboard"; "Next field" follows in TASK-29). There is no security, stored-data, cost, account
+  or identity impact: the test uses the same fixed example.com account as before. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: WorkoutPhoneBlackboxE2eTest.kt:88-89 / BlackboxApp.kt:406 / PhoneInput.kt:57
+  text: 'Only the keyboard bar can meet the new checks. seeAboveKeyboard uses By.desc(name) or By.text(name), and both match
+    the exact text only. So the "Add set to <exercise name>" icon below the sets (ARCH-010 §3.2 line 72) and the "Add set.
+    ..." hint text don''t match. PhoneInput.awaitAbove also needs the keyboard to be shown and the element''s bottom to be
+    at or above the keyboard''s top, so a control inside the keyboard''s own window can''t meet the check either. app.closeKeyboard()
+    in the Given step uses device.closeKeyboard(), not the app''s icon, so it does not depend on the change.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: task.definition_of_done[1-3]
+  text: 'This gate did not run the compile, ktlint or validator items. The packet says the validators passed. The edit only
+    calls an existing helper with String literals. The task''s pipeline and reviewers confirm the rest, and the dev run after
+    TASK-28 confirms the emulator item.
+
+    '
+  fix: None needed.
+- id: G-3
+  severity: note
+  where: packet
+  text: The packet names the earlier round as .sdlc/gates/FLC-232-v1-r1.yaml. The file is at .sdlc/gate/FLC-232-v1-r1.yaml.
+    I read it there.
+  fix: None needed for this record.
+earlier_findings:
+- id: GATE-FLC-232-v1-r1/G-1
+  resolved: true
+  evidence: A note, not a defect. The r2 note G-2 says the same, and nothing in the diff casts doubt on it.
+- id: GATE-FLC-232-v1-r1/G-2
+  resolved: true
+  evidence: A note. Confirmed at BlackboxApp.kt:406-408 and PhoneInput.kt:57-72 (r2 G-1).
+needs_human: null
