@@ -331,6 +331,8 @@ internal fun LogWorkoutScreen(
     fun undo() {
         val last = lastRemoval ?: return
         lastRemoval = null
+        // A workout that is being saved can only be read (UXD-010 §5).
+        if (saving || locked) return
         if (!draft.canRestoreSet(last.entry)) return
         changed()
         last.entry.restoreSet(last.removed)
@@ -387,6 +389,8 @@ internal fun LogWorkoutScreen(
     }
 
     fun save() {
+        // The line goes when the workout is saved (ARCH-010 D-5); a save that fails doesn't bring it back.
+        lastRemoval = null
         changed()
         draft.exercises.forEach { entry -> entry.sets.forEach { it.saveTried = true } }
         problems = draft.problems(clock.now())
