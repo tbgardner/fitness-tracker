@@ -166,7 +166,9 @@ class AccessibilityTest {
         waitForIdle()
         waitForNode((hasText("Save workout") or hasContentDescription("Save workout")) and hasClickAction())
         scan("opened workout")
-        press("Remove Bench Press")
+        // Its only exercise is open; it is removed from its menu (ARCH-010 §3.2).
+        press("More for Bench Press")
+        press("Remove exercise")
         scan("opened workout without exercises")
         // A save with no exercise left is blocked and offers the delete instead (US-10.AC-3).
         press("Save workout")

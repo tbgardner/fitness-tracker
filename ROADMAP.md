@@ -6,11 +6,11 @@ to change the priorities; remove an item once its Brief is approved.
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | [Show the workout on the lock screen](#1-show-the-workout-on-the-lock-screen) | Idea, after BRF-006 |
-| 2 | [Remove an exercise while logging a workout](#2-remove-an-exercise-while-logging-a-workout) | Idea |
-| 3 | [Import workouts from a handwritten notebook with the camera](#3-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 4 | [Link to the apps in the stores from the home page](#4-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
-| 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
+| 1 | [Show an animation while the app is working](#1-show-an-animation-while-the-app-is-working) | Planned as BRF-008, after BRF-010 |
+| 2 | [Show the workout on the lock screen](#2-show-the-workout-on-the-lock-screen) | Planned as BRF-009, after BRF-008 |
+| 3 | [Show how long a workout, its exercises and its breaks took](#3-show-how-long-a-workout-its-exercises-and-its-breaks-took) | Idea |
+| 4 | [Import workouts from a handwritten notebook with the camera](#4-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
+| 5 | [Link to the apps in the stores from the home page](#5-link-to-the-apps-in-the-stores-from-the-home-page) | Idea, waits for the store launch |
 | 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
 | 7 | [Translate the app into Romanian](#7-translate-the-app-into-romanian) | Idea |
 | 8 | [Push notifications](#8-push-notifications) | Idea |
@@ -18,10 +18,34 @@ to change the priorities; remove an item once its Brief is approved.
 | 10 | [Weekly and monthly recap](#10-weekly-and-monthly-recap) | Idea |
 | 11 | [Leaderboards](#11-leaderboards) | Idea |
 
-## 1. Show the workout on the lock screen
+## 1. Show an animation while the app is working
+
+Show something that moves whenever the user waits for the app, in the same way everywhere, on the web, Android and iOS.
+Reported by Tibi for the login (2026-12-23), and for the Apple sign-in and saving a workout (2026-12-28), with the
+question where else it is missing. Tibi put it right after the better
+Log workout screen, BRF-010 (2026-12-29). The list below is from the app's code on 2026-12-28.
+
+- **Nothing changes on screen:** logging out. The screen stays as it was, and "Log out" can still be pressed, until the
+  server has answered.
+- **Only words that stand still:** "Signing you in", after Apple and Google, also on the web's page of that name. BRF-007
+  shows the same screen when the app starts with a remembered login.
+- **Only a dimmed button:** "Log in", the Apple and Google buttons, sign up, verifying the email, sending a new code,
+  resetting the password, accepting the privacy notice, creating an exercise, deleting a workout and deleting the account.
+- **An empty space:** opening a saved workout, the list of exercises in the picker, the email in Profile, the previous
+  performance of an exercise, and the start of the app, on the web also while the page downloads.
+- **Easy to miss:** saving a workout. The card "Saving workout…" stands still; only the small ring in the day's cell turns.
+- **Grey shapes that stand still:** the calendar, a day's sets and the PRs while they load.
+- Not needed for the rest timer (BRF-006), whose changes count at once and are sent in the background, nor for the public
+  home page (BRF-007), which is a plain page.
+- Changes approved designs: loading has no spinner (UXD-002 §5), and "Signing you in" is a heading alone (UXD-004 §5).
+- Questions for the Brief: what it looks like on a button, on a whole screen and on the grey shapes; whether it waits a
+  moment before it appears, so that it doesn't flash when the answer is quick; and what is shown with reduced motion set
+  on the device, where the ring of a save stands still today.
+
+## 2. Show the workout on the lock screen
 
 During a workout, show the current exercise, the set and the rest countdown on the phone's lock screen, so the user can
-follow them without unlocking it (Tibi, 2026-12-28). Ranked first
+follow them without unlocking it (Tibi, 2026-12-28). Ranked high
 because it builds on the rest timer of [BRF-006](sdlc/artifacts/rest-timer/BRF-006.md), which is built before it.
 
 - On iPhone this is a [Live Activity](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities),
@@ -36,23 +60,44 @@ because it builds on the rest timer of [BRF-006](sdlc/artifacts/rest-timer/BRF-0
   is running, and when the rest timer is off; when it starts and ends, also for a workout that is left open; what it shows
   after a rest ends while the app isn't running; and whether the user can turn it off.
 
-## 2. Remove an exercise while logging a workout
+## 3. Show how long a workout, its exercises and its breaks took
 
-Let the user take an exercise out of a workout that isn't saved yet (user feedback, passed on by Tibi, 2026-12-28).
-Ranked here because it is small and the missing button can cost a user a whole workout's entries.
+When the user picks a day in the calendar, the workout's card also says how long the workout took, how long each exercise
+took, and how much of it was breaks, measured or estimated (Tibi, 2027-01-01).
 
-- Today only a saved workout has this: opened from the calendar, each exercise has a "Remove" button, and so does each set
-  (CP-001/US-10.AC-1). The screen for a new workout has neither.
-- So an exercise added by mistake is in the way: the workout can't be saved while an exercise has no sets
-  (CP-001/US-4.AC-5). The user has to discard the whole workout, or enter a made-up set, save, and remove the exercise
-  afterwards.
-- A set entered by mistake can be emptied, and is then left out when saving (CP-005/BR-3), so removing sets is less
-  urgent.
-- Likely small: the code that removes exercises and sets exists, and is only switched off for a new workout.
-- Questions for the Brief: whether sets get the button too; whether removing an exercise that already has sets asks first
-  or can be undone; and what happens to a running rest timer (BRF-006) when its exercise is removed.
+What the app saves today:
 
-## 3. Import workouts from a handwritten notebook with the camera
+| Time | Saved? |
+|---|---|
+| Start of the workout | Yes, to the minute: when the new workout was opened, unless the user changed it |
+| End of the workout | No, only when the workout was first saved (`createdAt`) |
+| When each set was finished | Only with the rest timer on, since the rest timer came (BRF-006) |
+| When a set or an exercise was started | No |
+| The rests of the rest timer | No: a rest is only on the device while it runs, and how long it lasted is not kept |
+
+What can be shown from that:
+
+- **The whole workout:** from its start to its last finished set. Without set times, from its start to the moment it was
+  saved, as an estimate, and only if the two are close enough to believe; a workout entered afterwards has no length.
+- **Each exercise:** from the last set of the exercise before to its own last set. That includes the break before it, and for
+  the first exercise the time from the start of the workout. It doesn't work as simply when exercises alternate.
+- **The breaks:** only as an estimate. The time between two finished sets is the break plus the second set, so the time for
+  lifting has to be taken off, for example a few seconds per rep.
+- **Older workouts:** those from before the rest timer, or logged with it off, can only show the estimated length of the
+  whole workout. Their exercises and breaks can't be worked out later.
+
+Worth doing first, because no workout can get it afterwards: save when each set was finished with the rest timer off too.
+The privacy notice says that this time is kept when the rest timer is used, so it has to change with it.
+
+- Changes approved decisions: set times are only recorded with the rest timer on (CP-006/US-1), the calendar shows no times
+  between sets (CP-006/US-7), and a saved workout says "3:20 since set 1" rather than "Rest 3:20", because the app doesn't
+  know when a set was started (CP-006/Q-1).
+- The card already loads the whole workout with its set times, so showing them needs no new request.
+- Questions for the Brief: whether the real breaks are worth a tap at the start of each set, or an estimate is enough; how an
+  estimate is marked as one; whether the length of each rest is saved too; what counts as a break when the user stops for
+  very long; what happens to the times when a saved workout is edited; and whether the opened workout shows them as well.
+
+## 4. Import workouts from a handwritten notebook with the camera
 
 Photograph pages of a paper training notebook and turn them into logged workouts, so past training history comes into
 the app without typing it in.
@@ -61,7 +106,7 @@ the app without typing it in.
   text recognition or a cloud service, and what that costs), how the user checks and corrects what was read before it is
   saved, and how exercises written in the notebook are matched to the app's exercises.
 
-## 4. Link to the apps in the stores from the home page
+## 5. Link to the apps in the stores from the home page
 
 Once the apps are published, link to them in the App Store and Google Play from the public home page at
 https://fiare.app, so visitors can install them (Tibi, 2026-12-27). It completes the home
@@ -71,16 +116,6 @@ page of BRF-007, but it can only be done after the apps are launched.
 - Apple and Google each have their own badges, with rules for how they are used.
 - Questions for whoever picks it up: whether the links also go on `/about`, and whether a visitor on a phone sees only the
   store of that phone.
-
-## 5. Show progress while logging in
-
-Show that the app is working while it waits for the login request, on mobile web, Android and iOS (reported by Tibi,
-2026-12-23). Today the "Log in" button only dims until the answer arrives, which doesn't read as loading.
-
-- Questions for the Brief: what the progress looks like (the visual refresh's loading state, UXD-002 §5, is grey shapes
-  without a spinner, meant for content rather than a button), and whether the other account screens that wait the same
-  way (sign up, verify your email, password reset) get it too.
-- Related: the Apple and Google buttons wait for an answer too.
 
 ## 6. Send feedback from the app
 

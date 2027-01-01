@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -120,8 +121,9 @@ fun ScreenFrame(
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 // The height the content can use without scrolling, less the frame's own padding (ARCH-005 D-9).
                 val viewport = maxHeight - FrameVerticalPadding * 2
+                val scroll = rememberScrollState()
                 Box(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxSize().verticalScroll(scroll),
                     contentAlignment = if (alignStart) Alignment.TopStart else Alignment.TopCenter,
                 ) {
                     Column(
@@ -130,7 +132,7 @@ fun ScreenFrame(
                             .padding(horizontal = AppTheme.workoutScreenMargin, vertical = FrameVerticalPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        CompositionLocalProvider(LocalViewportHeight provides viewport) { content() }
+                        CompositionLocalProvider(LocalViewportHeight provides viewport, LocalScreenScroll provides scroll) { content() }
                     }
                 }
             }
@@ -141,6 +143,9 @@ fun ScreenFrame(
 }
 
 private val FrameVerticalPadding = 24.dp
+
+/** The scroll state of the frame, for a screen that keeps what the user tapped where it is while the content around it changes. */
+internal val LocalScreenScroll = compositionLocalOf<ScrollState?> { null }
 
 /** The height of the frame's area, less its padding: what a screen that lays itself out in columns (the wide workout) can fill. */
 internal val LocalViewportHeight = compositionLocalOf { 600.dp }

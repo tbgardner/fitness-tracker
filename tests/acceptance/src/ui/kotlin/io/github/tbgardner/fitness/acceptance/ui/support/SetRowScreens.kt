@@ -101,6 +101,8 @@ private fun ComposeUiTest.typeInto(label: String, value: String) {
 
 /** Types [reps] and [weight] into set [set] of [lift], those that are not null, reps first. The cursor stays in the last field typed. */
 fun ComposeUiTest.fill(lift: Lift, set: Int, reps: String?, weight: String?) {
+    // An exercise that is shown closed is opened first, as a user does (PLAN-010 rule: shared helpers open a closed exercise).
+    openExerciseIfClosed(lift.name)
     reps?.let { typeInto(lift.reps(set), it) }
     weight?.let { typeInto(lift.weight(set), it) }
 }

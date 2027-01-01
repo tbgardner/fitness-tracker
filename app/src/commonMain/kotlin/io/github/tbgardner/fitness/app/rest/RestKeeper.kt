@@ -253,6 +253,18 @@ internal class RestKeeper(
         persist()
     }
 
+    /**
+     * "Undo" of a removed set (ARCH-010 D-5): the row of the rest that started at [startedAt] gets the set number it had, [number], back,
+     * if that same rest still runs. Any other rest is left as it is.
+     */
+    fun setRestored(workoutId: String, exerciseId: String, startedAt: Instant, number: Int) {
+        val rest = current ?: return
+        if (cleared || rest.workoutId != workoutId || rest.exerciseId != exerciseId || rest.startedAt != startedAt) return
+        if (rest.setNumber == number) return
+        current = rest.copy(setNumber = number)
+        persist()
+    }
+
     private fun replace(rest: Rest) {
         current = rest
         persist()

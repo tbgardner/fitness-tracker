@@ -1,0 +1,142 @@
+id: REV-TASK-21-r1
+type: review
+task: PLAN-010/TASK-21
+change_request: "pull request #1257"
+commit: "3491bffe2fc0148d33e837e3282660357f5e98f2"
+round: 1
+date: 2027-01-01
+packet: "d303a072b004a6b40e1432dda9550d303c4c52c19daf6156564a450518891220"
+agents:
+  author: "implementation-test@8 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:129 tst_010_tc_4_1_1 one long swipe to the left removes the second set at once and offers Undo"
+        - "removing/RemovingSetsUiTest.kt:143 tst_010_tc_4_1_1 a short swipe to the left and a tap on the bin remove the second set at once and offer Undo"
+        - "Data 5 × 100/105/110 is used. The assertions in assertSecondSetOfThreeRemoved (:118-124) check that 5 × 105 is gone, that 5 × 110 follows 5 × 100, the line \"5 × 105 removed\" and \"Undo\"."
+        - "The bin is tapped with a real touch (pressControl -> performClick, WorkoutScreens.kt:283), so a bin still covered by its row would not get the tap. The swipes are 200 dp and 60 dp, not the D-6 limits: see F-1."
+        - "Judged by reading. The pipeline job ui (wasmJsBrowserTest) runs it, and it is expected to fail until the feature exists."
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:172, :176, :182, :186, :190 (five tst_010_tc_4_1_2 tests: 39 dp, a short swipe then a tap on the reps of set 1, 179 dp, a move of 120 dp up, a start 23 dp from the right edge)"
+        - "noSetIsRemoved (:158-169) asserts the three sets unchanged and no \"Undo\"."
+        - "These pass today only because there is no swipe yet. They only mean something once the feature is built. See F-2 for the missing check that the bin showed."
+    - id: TC-4.1.4
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:196 tst_010_tc_4_1_4 swiping away the set with the cursor puts the cursor in the set that took its place, keyboard open"
+        - "Asserts that the reps of the new set 2 (weight 110) have the cursor, via fieldWithCursor (RemovingSetsScreens.kt). Under TST-010, a field that holds the cursor is the ui-level reading of 'keyboard still open'. The keyboardHeight check at :216 is always true: see F-3."
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:248, :251, :254 tst_010_tc_4_2_1 undo puts the first/second/third set of a drop set back"
+        - "Uses 8 × 60, 6 × 40 and 5 × 30 with sets 2 and 3 marked as drops. After Undo it asserts the order and values, sets 2 and 3 as drops, and no drop mark on set 1 (undoOnADropSet :220-245)."
+    - id: TC-4.2.2
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:257 tst_010_tc_4_2_2 undo puts the removed set back as the second one and leaves 5 × 120 as the last"
+        - "Before Undo: 100, 110, 120. After Undo: 100, 105, 110, 120."
+    - id: TC-4.2.3
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:275 tst_010_tc_4_2_3 undo gives set 2 its time back, so the saved workout says 3 20 since the last set"
+        - "A fixed SetClock: set 1 at 18:00:00 (RestNow.AT, UTC+2), moved 200 s to 18:03:20. The rest timer is on. The test saves, reopens and asserts \"3:20 since the last set\" exactly (SetTimeTexts.sinceTheLastSet). It does not depend on the hour or time zone it runs in."
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:302 tst_010_tc_4_4_1 removing an empty set is without a line with Undo"
+        - "Set 1 is 5 × 100 and set 2 is asserted empty. After the swipe: one set, set 2 not shown, no \"Undo\". See F-5."
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:323 tst_010_tc_4_6_1 the rest of a removed set has run on, 1 15 left after Undo, under set 2"
+        - "A rest of 1:30 started by set 2, moved 10 s to 1:20. Remove, then 5 s, then Undo. Asserts 1:15 and assertRestStandsUnder(set 2) (RemovingSetsScreens.kt, between the row of set 2 and the reps of set 3)."
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:348 tst_010_tc_4_7_1 Remove sets shows a bin on every set, a tap removes the second and the check mark ends it"
+        - "Uses \"More for Back Squat\", then \"Remove sets\". Asserts bins drawn on sets 1-3, taps bin 2 and asserts 100, 110, then \"Done\" and no bin drawn. See F-4 and F-6."
+    - id: TC-4.7.2
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:374 tst_010_tc_4_7_2 a screen reader offers Remove Back Squat set 2 on every set and removes set 2 with it"
+        - "Runs with Phone(screenReaderOn = true) and no swipe. Asserts \"Remove Back Squat set n\" with a click action for n = 1..3, triggers it by its semantics action (pressByAction, WideWorkoutScreens.kt:87), then asserts 100, 110."
+    - id: TC-4.8.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt:396 tst_010_tc_4_8_1 in a window 1280 dp wide the bin in the row of the second set removes it and offers Undo"
+        - "Uses WindowWidth.WIDER = 1280 (UiHarness.kt:77) with no phone. Asserts both bins drawn, clicks with the mouse, then asserts 5 × 100 only and \"Undo\"."
+  architecture_conformance:
+    - id: D-6
+      verdict: not_met
+      evidence:
+        - "The bin's name \"Remove Back Squat set n\" and the 24 dp edge are right (PhoneHarness.kt:76). The distances below the limits are right (RemovingSetsScreens.kt JustBelow: 39, 179, 23)."
+        - "The swipes that must open or remove use 60 dp and 200 dp (PhoneHarness.kt:72-73) and start 32 dp from the edge (RemovingSetsScreens.kt:67), not the D-6 limits of 40 dp, 180 dp and 24 dp: F-1."
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done 'The swipes start and end at the distances of D-6, also just below them'; D-6; TC-4.1.1"
+      text: "Only the 'just below' half of this item is there (39 dp, 179 dp, a start 23 dp from the edge). No swipe is made exactly at a D-6 limit. The open swipe is 60 dp, not 40. The removing swipe is 200 dp, not 180. The ordinary swipes start 32 dp from the right edge, not 24. So an implementation that removes only from 190 dp would pass every case. So would one that opens the bin only from 50 dp, or that ignores starts up to 31 dp from the edge. So would one that loses the touch slop from its drag offset: a finger moved 180 dp then reads about 172 dp and does not remove. TC-4.1.2's below-limit runs only prove the side that should do nothing."
+      suggestion: "Add runs at exactly the limits, as extra runs of the cases (TC-4.1.1 long swipe at 180 dp; short swipe at 40 dp then the bin; a long swipe that starts 24 dp from the right edge removes the set). You can use moveFingerOnSet with named constants for 40, 180 and 24 dp, or add an AT-the-limit variant next to JustBelow. Keep the 39/179/23 runs."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-4.1.2 'a swipe that shows the bin and a tap on a field of another set' (RemovingSetsUiTest.kt:176); TC-4.1.1 short swipe (:151)"
+      text: "The test never asserts that the bin was actually drawn after the 60 dp swipe. If the swipe did not open the row, the TC-4.1.2 run would pass without testing what its example describes."
+      suggestion: "After swipeSet(…, SHORT), call assertBinShown(squat.name, 2) in both tests."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-4.1.4 (RemovingSetsUiTest.kt:215-216)"
+      text: "The comment says the phone's keyboard 'closes when no field has it'. But Phone.keyboardHeight changes only through showKeyboard/hideKeyboard (PhoneHarness.kt:100-107). So `phone.keyboardHeight > 0.dp` is always true and proves nothing. The real proof is the cursor check above it, which is fine."
+      suggestion: "Remove the check or fix the comment. Say that the cursor in a field is what 'keyboard still open' means at ui level."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "RemovingSetsScreens.kt:37 (helper comment), TC-4.7.1, TC-4.8.1"
+      text: "The comment says UXD-010 draws the bins of 'Remove sets' and of the wide layout in the error colour. UXD-010 says that only for the swipe ('uncovers a bin on the error colour', line 62). Lines 64 and 79 say nothing about colour. The pixel check still has a basis: ARCH-010 D-6 says 'Remove sets' and the wide layout 'draw the same bin in the row'."
+      suggestion: "Cite D-6 ('the same bin') instead of UXD-010 for those two bins."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-4.4.1 (RemovingSetsUiTest.kt:315)"
+      text: "This test asserts exactly one set, where the rest of the file uses assertSetsAre, which allows empty sets the app adds. If the app adds an empty set again after the removal, this fails. That may be the right reading of 'it is gone', but it is stricter than the other tests."
+      suggestion: "None required. Keep it in mind if the test fails with a count of 2 after the feature is built."
+      waits_on: null
+    - id: F-6
+      severity: minor
+      about: "TC-4.7.1 (RemovingSetsUiTest.kt:370)"
+      text: "'after the check mark no bin is shown' is checked for sets 1-2 only. The app may have added an empty set 3, and its bin is not checked."
+      suggestion: "Check every set from 1 to setCountOf(squat.name)."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "TC-4.8.1 test name (RemovingSetsUiTest.kt:396)"
+      text: "The name says '1280 dp wide' but the case says 1280 px. These are the same at the harness's density of 1."
+      suggestion: "None required."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
