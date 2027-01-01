@@ -579,3 +579,14 @@
 {"at": "2027-01-01T22:51:08Z", "subject": "TASK-32", "phase": "agent", "name": "reviewer", "seconds": 49.0, "brief": "BRF-010", "task": "PLAN-010/TASK-32", "work": "review", "round": 2, "result": "pass"}
 {"at": "2027-01-01T23:01:13Z", "subject": "TASK-32", "phase": "pipeline_wait", "name": "#1297", "seconds": 605.4, "brief": "BRF-010", "task": "PLAN-010/TASK-32", "result": "pass"}
 {"at": "2027-01-01T23:09:11Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after a77cde1", "seconds": 468.2, "brief": "BRF-010", "task": "PLAN-010/TASK-32"}
+{"at": "2027-01-01T23:10:07Z", "subject": "Records: PLAN-010/TASK-32 (#1298)", "phase": "pipeline_wait", "name": "#1298", "seconds": 47.5, "brief": "BRF-010", "task": "PLAN-010/TASK-32", "result": "pass"}
+{"at": "2027-01-01T23:15:26Z", "subject": "TASK-33", "phase": "agent", "name": "coder", "seconds": 305.7, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "work": "implementation", "result": "pass"}
+{"at": "2027-01-01T23:16:04Z", "subject": "TASK-33", "phase": "agent", "name": "decider", "seconds": 37.2, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "work": "implementation", "result": "pass"}
+{"at": "2027-01-01T23:16:19Z", "subject": "TASK-33", "phase": "agent", "name": "coder", "seconds": 15.2, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "work": "answers", "result": "pass"}
+{"at": "2027-01-01T23:27:42Z", "subject": "TASK-33", "phase": "agent", "name": "fastlane", "seconds": 680.3, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T23:27:57Z", "subject": "FLC-235", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.6, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "result": "pass"}
+{"at": "2027-01-01T23:27:57Z", "subject": "FLC-235", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.5, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "result": "pass"}
+{"at": "2027-01-01T23:27:58Z", "subject": "FLC-235", "phase": "local_check", "name": "screen (ui) tests, none too slow", "seconds": 0.7, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "result": "pass"}
+{"at": "2027-01-01T23:29:03Z", "subject": "FLC-235", "phase": "agent", "name": "gate-reviewer", "seconds": 59.6, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T23:29:53Z", "subject": "FLC-235", "phase": "agent", "name": "gate-reviewer", "seconds": 50.3, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T23:41:19Z", "subject": "FLC-235/TASK-1: Confirm the logout question in tc_6_2_3 (#1299)", "phase": "pipeline_wait", "name": "#1299", "seconds": 677.6, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "result": "pass"}

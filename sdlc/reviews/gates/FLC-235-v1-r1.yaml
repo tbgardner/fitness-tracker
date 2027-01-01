@@ -1,0 +1,43 @@
+id: GATE-FLC-235-v1-r1
+type: gate
+artifact: FLC-235
+version: 1
+part: null
+round: 1
+date: 2027-01-02
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against conventions Fast lane rules 1-6, the fastlane card''s Musts and the template, and its
+  change (git diff origin/epic/BRF-010...HEAD) as a reviewer would. The record is a maintenance change with no artifact changes.
+  Every eligibility check holds. The diff touches one acceptance test file and does exactly what `change` says: signOut()
+  becomes a comment citing CP-005/US-1.AC-6, then chooseLogOut(), assertShownText(UnsavedTexts.LOG_OUT_HEADING) and pressDialogButton(UnsavedTexts.LOG_OUT_AND_DISCARD).
+  The imports change to match. The case''s given, when, then, data and both assertions stay, and the test now checks one thing
+  more. No cost, account, secret, identity or stored-data concern. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: origin / resolves_questions
+  text: 'The human''s answer to PLAN-010/Q-TASK-33-1 is not in the repository; it lives on TASK-33''s change request. I took
+    it from `origin`, which quotes option (a) in full. The change matches it: it corrects the test only, uses the named helpers
+    and texts, adds the one-line comment, and keeps everything else. The texts match ARCH-005 §3.2 ("Log out and discard your
+    workout?", "Log out and discard"), and the helpers are the same existing ones that UnsavedChangesUiTest''s US-1.AC-6 test
+    and RestStartsByItselfUiTest use.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: task.review
+  text: '`review: two_ai` is right: the change edits an existing acceptance test in the hands-off run mode (Review rules 3
+    and 6). `components: [acceptance_tests]` matches the only path changed (tests/acceptance/src/**, not support/**), and
+    no helper changes.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null
