@@ -1,0 +1,83 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-010/TASK-28's Q-TASK-28-1.
+
+id: FLC-232
+version: 1
+type: maintenance          # one acceptance test adapted to the approved ARCH-010 D-3 and PLAN-010; no product, artifact or case changes
+title: "Find the keyboard bar by \"Add set\" and \"Close keyboard\" in tc_1_3_3"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-010/Q-TASK-28-1]
+origin: >
+  PLAN-010/TASK-28's Q-TASK-28-1 (needs_change_in acceptance_tests): the end-to-end test of TST-010 TC-1.3.3 finds the keyboard bar by its
+  icon "Next field". PLAN-010 gives TC-1.3.3 to TASK-28, which builds the bar with "Add set" and "Close keyboard" only; "Next field"
+  follows in TASK-29. So the test can't pass with TASK-28's work.
+
+  The human's answer: option (a). In the test, the line that looks for "Next field" becomes two lines that look for "Add set" and "Close
+  keyboard", the icons at the bar's left and right ends. Every other line stays, and so do the helper BlackboxApp.seeAboveKeyboard and the
+  uses of "Next field" in the test of TC-5.1.3, which is TASK-29's. TC-1.3.3 stays in TASK-28's tests.
+
+  The approved artifacts the test is adapted to: ARCH-010 D-3 and §3.2 (the bar and the names of its icons), UXD-010 §3 ("Add set" at the
+  left, "Close keyboard" at the right edge) and PLAN-010/TASK-28. The case stays: its "then" asks for the field and the keyboard bar above
+  the phone's keyboard. The bar is now checked at both ends instead of at one icon. "Next field" itself is pressed while the keyboard is
+  open by the test of TC-5.1.3.
+
+  For the reviewer: this test can't pass before TASK-28 is merged, neither with the old line nor with the new ones, because the app has no
+  keyboard bar until then (FLC-231 measured TC-1.3.3 failing for that reason). The change doesn't accept the state without a bar: the case
+  would then prove nothing about it. It turns no passing check red: the pull-request pipeline only compiles this level, which runs after a
+  deployment to dev.
+created: 2027-01-01
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-1.AC-3]   # what the case verifies; it doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-010/TC-1.3.3]   # given, when, then stay
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the bar and its icons are ARCH-010 D-3, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one step of one test
+
+artifact_changes: []
+
+task:
+  id: FLC-232/TASK-1
+  title: "Find the keyboard bar by \"Add set\" and \"Close keyboard\" in tc_1_3_3"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes an acceptance test, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-010/TC-1.3.3]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-010/US-1"
+    - "ARCH-010 §3.2"
+    - "ARCH-010 §4 D-3"
+    - "UXD-010 §3"
+    - "PLAN-010/TASK-28"
+  change: >
+    One file, tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/WorkoutPhoneBlackboxE2eTest.kt:
+    in tst_010_tc_1_3_3_theWeightOfTheLastOf8SetsAndTheKeyboardBarAreAboveThePhonesKeyboard, line 88, app.seeAboveKeyboard("Next field"),
+    is replaced with the two lines app.seeAboveKeyboard("Add set") and app.seeAboveKeyboard("Close keyboard"). Every other line stays: the
+    test's name, data, Given, When and Then lines, the check of the field, the screenshots, and both uses of "Next field" in the test of
+    TC-5.1.3. BlackboxApp.kt doesn't change.
+  definition_of_done:
+    - "The diff of the test is exactly the replacement in `change`"
+    - ":acceptance-android-blackbox:assembleDebug compiles the test without TASK-28's work"
+    - "ktlintCheck and the existing unit tests pass; sdlc validators pass"
+    - "On PLAN-010/TASK-28's branch, with this change merged in, TC-1.3.3 passes on an Android emulator, or fails for another reason than a missing \"Next field\", and its agent reports it; where its agent can't run it, the run against dev after the merge shows it"
+    - "Q-TASK-28-1 is closed on PLAN-010/TASK-28's change request as resolved by FLC-232"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-01 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

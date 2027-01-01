@@ -85,7 +85,8 @@ class WorkoutPhoneBlackboxE2eTest {
 
             // Then the field and the keyboard bar are visible above the phone's keyboard
             app.seeFieldAboveKeyboard(weight(8))
-            app.seeAboveKeyboard("Next field")
+            app.seeAboveKeyboard("Add set")
+            app.seeAboveKeyboard("Close keyboard")
             app.screenshot("TC-1.3.3", "android-last-weight-above-keyboard")
         }
     }
