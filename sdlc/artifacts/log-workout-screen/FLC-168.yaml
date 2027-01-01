@@ -1,0 +1,66 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`), outside a Brief's run.
+
+id: FLC-168
+version: 1
+type: maintenance          # the pipeline and the run settings only; no behaviour, criterion, operation, schema or test changes
+title: "Run the screen tests in four parts and don't wait twice for the same tests"
+status: in_review          # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  Tibi's request of 2027-01-01 to make the development of a Brief much faster. Measured in BRF-010: a pull request's pipeline takes 11 to 13 minutes, and
+  all of its jobs but one are done after 3; the job with the ui tests spends 11 minutes on them. After the merge, `sdlc/run` waits for the
+  same pipeline once more on the epic branch (median 12.9 minutes), although 6 of the 7 merges looked at had exactly the files that the
+  pull request had passed with. BRF-004 to BRF-007 lost 2 to 5 hours each to that second wait.
+created: 2027-01-01
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []             # every ui case still runs in every pipeline, in one of four jobs
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []
+
+task:
+  id: FLC-168/TASK-1
+  title: "Run the screen tests in four parts and don't wait twice for the same tests"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "FLC-162, FLC-164"
+    - "sdlc/README.md, autonomy.watch_later"
+  change: >
+    Pipeline: a new job `kotlin-ui` runs the ui level in four parts at once. The Gradle property acceptance.uiPart (2/4) leaves out the test
+    classes of the other parts; they are shared out by their number of tests. The acceptance gate fails when a ui test class has no result
+    in any part, and when a test of the ui harness itself failed (the check of FLC-164, moved there). Without the property all ui tests run,
+    as before: on the Mac and in the release matrix.
+
+    Run settings: `watch_later` also names pr-pipeline. After a merge the run goes on with the next task and looks at the result then. It
+    still waits for it before the tests on dev and before it ends, and a failure is handled as before: one re-run, one fix, then the merge
+    is taken back.
+  definition_of_done:
+    - "The pull request's pipeline passes with the same number of ui tests as before the change"
+    - "The ui parts take about 5 minutes each, or less"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+
+links:
+  reviews: []
+  release: null

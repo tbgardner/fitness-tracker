@@ -100,6 +100,43 @@ fun Test.pickAcceptanceTests() {
     }
 }
 
+// The pull-request pipeline runs the ui level in several jobs at once (FLC-168), because one job took 11 minutes of a 13-minute
+// pipeline. acceptance.uiPart=2/4 runs the second of four parts: whole test classes, shared out by their number of tests. A part
+// leaves out the classes of the other parts, so a class that isn't recognised here runs in every part, never in none.
+// Unset, all ui tests run.
+val uiPart: Pair<Int, Int>? =
+    providers.gradleProperty("acceptance.uiPart").orNull?.let { value ->
+        val (part, parts) =
+            requireNotNull(Regex("([1-9])/([1-9])").matchEntire(value)) { "acceptance.uiPart must look like 2/4" }
+                .destructured.let { (k, n) -> k.toInt() to n.toInt() }
+        require(part <= parts) { "acceptance.uiPart: there is no part $part of $parts" }
+        part to parts
+    }
+
+/** The ui test classes that another part than `uiPart` runs. */
+fun uiClassesOfOtherParts(): List<String> {
+    val (part, parts) = uiPart ?: return emptyList()
+    val packageName = Regex("""(?m)^package ([\w.]+)""")
+    val className = Regex("""(?m)^(?:internal )?class (\w+)""")
+    val testAnnotation = Regex("""(?m)^\s*@Test\b""")
+    val tests =
+        fileTree("src/ui/kotlin") { include("**/*.kt") }.files.mapNotNull { file ->
+            val text = file.readText()
+            val classes = className.findAll(text).map { it.groupValues[1] }.toList()
+            val count = testAnnotation.findAll(text).count()
+            // Exactly one class in the file: then all of its tests are that class's.
+            if (count == 0 || classes.size != 1) null else "${packageName.find(text)!!.groupValues[1]}.${classes.single()}" to count
+        }
+    val loads = IntArray(parts)
+    return tests
+        .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+        .filter { (_, count) ->
+            val lightest = loads.indices.minBy { loads[it] }
+            loads[lightest] += count
+            lightest != part - 1
+        }.map { it.first }
+}
+
 val generateDevStack by tasks.registering {
     description = "Writes the dev stack's configuration (DevStack.kt) for the acceptance tests."
     val outputDir = layout.buildDirectory.dir("generated/devStack/kotlin")
@@ -573,6 +610,7 @@ tasks.named<AbstractTestTask>("wasmJsBrowserTest") {
     reports.junitXml.includeSystemOutLog.set(false)
     reports.junitXml.includeSystemErrLog.set(false)
     reports.html.required.set(false)
+    uiClassesOfOtherParts().forEach { filter.excludeTestsMatching("$it.*") }
     val times = uiTestTimes
     val limit = uiTestSecondsLimit
     val inCi = providers.environmentVariable("CI").map { it == "true" }.orElse(false)
