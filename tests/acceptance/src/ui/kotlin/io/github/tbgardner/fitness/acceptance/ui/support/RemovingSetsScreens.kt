@@ -17,6 +17,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
@@ -81,7 +82,14 @@ private val ON_THE_ROW = SwipeDistance.EDGE + 8.dp
 fun ComposeUiTest.moveFingerOnSet(exercise: String, set: Int, left: Dp, up: Dp = 0.dp, fromRightEdge: Dp = ON_THE_ROW) {
     val window = windowSize()
     val label = WorkoutTexts.reps(exercise, set)
-    val row = drawnBounds(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
+    val reps = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
+    // A set below the keyboard bar is out of the screen, where a finger finds nothing: the user scrolls to it first.
+    try {
+        onNode(reps).performScrollTo()
+    } catch (_: AssertionError) {
+        // nothing to scroll in: the set is in view
+    }
+    val row = drawnBounds(reps)
     onNodeWithTag(TEST_WINDOW_TAG).performTouchInput {
         val y = (row.top + row.bottom - window.top * 2).toPx() / 2
         val startX = (window.width - fromRightEdge).toPx()
