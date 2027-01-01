@@ -134,7 +134,8 @@ class RestOverOnOtherScreensTest {
             // The calendar's bar opens the workout, where the rest row says it too.
             onNode(restOver).performClick()
             waitForIdle()
-            onNodeWithText("Add exercise").performScrollTo().performClick()
+            // The mouse that clicked above may rest on the icon and show its name in a label: the button is the one with a click.
+            onAllNodes(hasText("Add exercise") and hasClickAction()).onFirst().performScrollTo().performClick()
             waitForIdle()
 
             // The picker shows the bar, and choosing it returns to the workout.

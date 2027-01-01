@@ -30,6 +30,9 @@ object ScreenLabels {
     /** The title of the top bar of a saved workout (ARCH-010 §3.2). */
     const val EDIT_WORKOUT = "Edit workout"
     const val ADD_EXERCISE = "Add exercise"
+
+    /** The text of a workout without exercises (ARCH-010 §3.2). */
+    const val NO_EXERCISES_YET = "No exercises yet. Add the first one to start logging."
     const val SEARCH_EXERCISES = "Search exercises"
     const val SAVE_WORKOUT = "Save workout"
     const val DATE_AND_TIME = "Date and time"
