@@ -398,6 +398,12 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         device.waitForIdle()
     }
 
+    /** Waits until the cursor is in the field, without a tap on it; fails when it does not come there (FLC-234). */
+    fun seeCursorIn(label: String) {
+        dropKeptScreen()
+        waitToFindAny(fieldSelectors(label).map { it.focused(true) }, TIMEOUT) ?: failWithScreen("the cursor is not in the field $label")
+    }
+
     /** Waits until the field lies wholly above the phone's keyboard (the keyboard's window, read from the phone). */
     fun seeFieldAboveKeyboard(label: String) =
         PhoneInput.awaitAbove("the field $label") { fieldNow(label)?.visibleBounds }.also { device.waitForIdle() }

@@ -25,8 +25,12 @@ class WorkoutPhoneBlackboxE2eTest {
 
     private fun weight(n: Int) = "$exercise set $n weight (kg)"
 
-    /** Types into the field that has the focus, with the phone's own keyboard input, as the user does with the next icon. */
-    private fun typeIntoFocused(value: String) {
+    /**
+     * Waits until the cursor is in the field [label], without a tap on it, and types there with the phone's own keyboard input, as the
+     * user does with the next icon. Without the wait the keys can come before the cursor and go to the field it leaves (FLC-234).
+     */
+    private fun typeAtCursor(app: BlackboxApp, label: String, value: String) {
+        app.seeCursorIn(label)
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         device.executeShellCommand("input text $value")
         device.waitForIdle()
@@ -152,9 +156,9 @@ class WorkoutPhoneBlackboxE2eTest {
             if (!app.hasField(reps(1))) app.pressInForm("Add set to $exercise")
             app.openKeyboardOn(reps(1))
             sets.forEachIndexed { index, (repsValue, weightValue) ->
-                typeIntoFocused(repsValue)
+                typeAtCursor(app, reps(index + 1), repsValue)
                 app.press("Next field")
-                typeIntoFocused(weightValue)
+                typeAtCursor(app, weight(index + 1), weightValue)
                 app.press("Next field")
                 // The next icon moves on to the reps of the next set, which appears by itself (CP-005/US-2.AC-1)
                 if (index < sets.lastIndex) app.see(reps(index + 2))
