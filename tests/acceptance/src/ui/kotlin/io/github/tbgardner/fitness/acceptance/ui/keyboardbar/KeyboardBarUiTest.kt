@@ -172,7 +172,7 @@ class KeyboardBarUiTest {
         assertNoRestShown()
 
         // When the user chooses the next icon from the weight
-        chooseBarIcon(KeyboardBarIcons.NEXT_FIELD)
+        chooseBarIcon(KeyboardBarIcons.NEXT_FIELD, keyboardStaysOpen = false)
 
         // Then the rest starts, as when the field is left with a tap
         assertEquals("3:00", waitForRestTimeLeft(), "the rest of Back Squat starts")
@@ -192,9 +192,10 @@ class KeyboardBarUiTest {
             assertEquals(3, setCountOf(squat.name), "the sets of Back Squat")
             val latBefore = snapshotOf(lat)
             openKeyboardIn(phone, squat.reps(1))
+            typeWhereTheCursorIs("6")
 
             // When the user chooses the add icon of the keyboard bar
-            chooseBarIcon(KeyboardBarIcons.ADD_SET)
+            chooseBarIcon(KeyboardBarIcons.ADD_SET, keyboardStaysOpen = false)
 
             // Then Back Squat has an empty set 4 with the cursor in its reps, and that field is visible
             assertEquals(4, setCountOf(squat.name), "the sets of Back Squat")
@@ -244,7 +245,7 @@ class KeyboardBarUiTest {
             openKeyboardIn(phone, squat.weight(50))
 
             // When the user chooses the next icon
-            chooseBarIcon(KeyboardBarIcons.NEXT_FIELD)
+            chooseBarIcon(KeyboardBarIcons.NEXT_FIELD, keyboardStaysOpen = false)
 
             // Then Dumbbell Fly opens, Back Squat closes, and the cursor is in the weight of the first set of Dumbbell Fly
             assertExerciseOpen(fly.name)
