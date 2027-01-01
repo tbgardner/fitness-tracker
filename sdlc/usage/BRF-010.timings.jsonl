@@ -312,3 +312,10 @@
 {"at": "2027-01-01T03:27:21Z", "subject": "TASK-19", "phase": "agent", "name": "reviewer", "seconds": 102.1, "brief": "BRF-010", "task": "PLAN-010/TASK-19", "work": "review", "round": 1, "result": "pass"}
 {"at": "2027-01-01T03:38:21Z", "subject": "TASK-19", "phase": "pipeline_wait", "name": "#1251", "seconds": 659.1, "brief": "BRF-010", "task": "PLAN-010/TASK-19", "result": "pass"}
 {"at": "2027-01-01T03:51:37Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 5a8c227", "seconds": 787.3, "brief": "BRF-010", "task": "PLAN-010/TASK-19"}
+{"at": "2027-01-01T03:52:27Z", "subject": "Records: PLAN-010/TASK-19 (#1252)", "phase": "pipeline_wait", "name": "#1252", "seconds": 41.9, "brief": "BRF-010", "task": "PLAN-010/TASK-19", "result": "pass"}
+{"at": "2027-01-01T04:32:13Z", "subject": "PLAN-010/MS-2", "phase": "local_check", "name": "local tests", "seconds": 2374.9, "brief": "BRF-010", "result": "fail"}
+{"at": "2027-01-01T04:53:23Z", "subject": "TASK-15", "phase": "agent", "name": "fastlane", "seconds": 1264.2, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T04:53:38Z", "subject": "FLC-203", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.7, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "result": "pass"}
+{"at": "2027-01-01T04:53:39Z", "subject": "FLC-203", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 1.2, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "result": "pass"}
+{"at": "2027-01-01T04:55:08Z", "subject": "FLC-203", "phase": "agent", "name": "gate-reviewer", "seconds": 82.0, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T05:09:25Z", "subject": "FLC-203/TASK-1: Keep the web page's accessibility tree alive after an icon's name or the menu was shown (#1253)", "phase": "pipeline_wait", "name": "#1253", "seconds": 848.6, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "result": "pass"}

@@ -4,7 +4,7 @@ id: FLC-203
 version: 1
 type: bug                  # on the web, the page's accessibility tree stops changing once an icon's name was shown; the tests are right
 title: "Keep the web page's accessibility tree alive after an icon's name or the menu was shown"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2027-01-01: #1253 merged (13d0a86)
 resolves_questions: [PLAN-010/Q-TASK-15-901]
 origin: >
   PLAN-010/TASK-15's Q-TASK-15-901, found by sdlc/run: in the local tests on epic/BRF-010 at 5212422, the browser row of TC-3.1.2 (TST-010)
