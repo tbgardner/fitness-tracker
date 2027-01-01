@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import kotlin.test.assertTrue
 
 /*
@@ -56,8 +57,15 @@ fun ComposeUiTest.isExerciseClosed(exercise: String): Boolean = onAllNodes(close
 /** Opens [exercise] when it is shown closed; does nothing when it is open or the screen has no closed exercises. */
 fun ComposeUiTest.openExerciseIfClosed(exercise: String) {
     if (!isExerciseClosed(exercise)) return
-    onAllNodes(closedExercise(exercise))[0].performClick()
+    // As a user scrolls to a card that lies below the fold before tapping it: a click outside the window reaches nothing.
+    onAllNodes(closedExercise(exercise))[0].performScrollTo().performClick()
     waitForIdle()
+}
+
+/** Opens the closed exercise whose sets hold the field [label] ("<exercise name> set <n> reps"), when there is one. */
+fun ComposeUiTest.openExerciseOfFieldIfClosed(label: String) {
+    val name = label.substringBefore(" set ", missingDelimiterValue = "")
+    if (name.isNotEmpty()) openExerciseIfClosed(name)
 }
 
 /**
