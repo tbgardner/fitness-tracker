@@ -73,7 +73,7 @@ internal class SetDraft(val bodyweight: Boolean = false) {
     /** The set is finished (ARCH-006 D-2): marked once, when its field was left in a current workout; a set that is added is not. */
     var finished by mutableStateOf(false)
 
-    /** The set time (ARCH-006 D-7): in whole seconds, only for a set finished with the rest timer on; kept when the set is corrected. */
+    /** The set time (ARCH-006 D-7): in whole seconds, only for a set finished in a current workout; kept when the set is corrected. */
     var finishedAt by mutableStateOf<Instant?>(null)
 
     /** A save was tried with this set on screen: from then on an empty field shows its error too. */
@@ -180,15 +180,15 @@ internal class WorkoutDraft(
 
     /**
      * A field of [set] was left (ARCH-006 D-2, CP-006/BR-1): in a current workout, a set that is complete and not yet finished is
-     * marked finished, and with the rest timer on ([timerOn]) it also gets its set time, [now] in whole seconds. A set that is
+     * marked finished and gets its set time, [now] in whole seconds, whether the rest timer is on or off (FLC-169). A set that is
      * finished already, or a workout that is not current, is left as it is. True when the set was marked.
      */
-    fun finishSet(set: SetDraft, now: Instant, timerOn: Boolean): Boolean {
+    fun finishSet(set: SetDraft, now: Instant): Boolean {
         if (set.finished || !set.isComplete) return false
         val at = performedAt() ?: return false
         if (!isCurrent(at.instant, now)) return false
         set.finished = true
-        if (timerOn) set.finishedAt = Instant.fromEpochSeconds(now.epochSeconds)
+        set.finishedAt = Instant.fromEpochSeconds(now.epochSeconds)
         return true
     }
 

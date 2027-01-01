@@ -1,0 +1,91 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) after BRF-006's run had ended.
+
+id: FLC-169
+version: 1
+type: small_change
+title: "Save the time of each finished set with the rest timer off too"
+status: in_review          # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  Request by Tiberiu Gradinariu, 2027-01-01: "yes, save times even with rest timer off". The roadmap item "workout times" (how long a
+  workout and its exercises took) needs the time of each finished set. Until now it is recorded only with the rest timer on, and a workout
+  logged without it can't get its times afterwards. This changes BRF-006/Q-6 and CP-006/US-1.AC-5 in that one point.
+
+  Two consequences. (1) A saved workout logged with the rest timer off shows the time between its sets like any other (CP-006/US-7.AC-1);
+  the app can't tell the two apart, and nothing asks it to. (2) A workout typed in within 12 hours after the training counts as current
+  (CP-006/BR-1), so its set times say when the sets were typed in. That is already so with the timer on, and becomes more frequent.
+created: 2027-01-01
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-006/US-1.AC-5, CP-006/US-7.AC-2]
+  rules: [CP-006/BR-1]
+  nfrs: []
+  test_cases: [TST-006/TC-1.5.1, TST-006/TC-1.5.2, TST-006/TC-1.5.3, TST-006/TC-7.2.1]   # TC-1.5.3 is new
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # one description; `finishedAt` is already an optional property
+  no_data_model_change: true
+  no_new_component_or_decision: true        # ARCH-006 D-2 stays; its set time no longer depends on the timer
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []       # CP-006 is consolidated: see feature_changes
+
+feature_changes:
+  - file: sdlc/features/workout-logging/spec.md
+    change: >
+      CP-006/US-1.AC-5: the two sets finished with the timer off "keep the set times they got when they were finished" instead of "get no
+      set time". CP-006/US-7.AC-2: about a workout whose sets have no set times, no longer one logged with the timer off. CP-006/BR-1: every
+      finished set gets its set time, a rest starts only with the timer on. A Change log row naming FLC-169.
+  - file: sdlc/features/workout-logging/tests.yaml
+    change: >
+      TST-006/TC-1.5.1 and TC-1.5.2: the sets finished with the timer off have their set times. TC-1.5.3 is new: two sets finished with the
+      timer off start no rest and are saved with their set times. TC-7.2.1: the example "logged with the rest timer off" goes.
+  - file: sdlc/features/workout-logging/architecture.md
+    change: "ARCH-006 D-2: a finished set gets its set time whether the timer is on or off"
+  - file: sdlc/features/accounts/architecture.md
+    change: "ARCH-006 §3.2, privacy notice: \"and the time you finished each set\" without \"when you use the rest timer\""
+  - file: sdlc/features/accounts/spec.md
+    change: "A Change log row naming FLC-169"
+  - file: sdlc/features/product/openapi.yaml
+    change: "The description of `finishedAt` no longer says \"with the rest timer on\""
+
+task:
+  id: FLC-169/TASK-1
+  title: "Save the time of each finished set with the rest timer off too"
+  type: mobile
+  executor: agent
+  size: S
+  review: human              # feature_changes need the human gate (Fast lane rule 7)
+  covers: []
+  tests: [TST-006/TC-1.5.1, TST-006/TC-1.5.2, TST-006/TC-1.5.3, TST-006/TC-7.2.1, TST-006/TC-8.1.1]
+  writes_tests: [TST-006/TC-1.5.3]
+  components: [COMP-2, COMP-3, COMP-8, acceptance_tests]
+  context:
+    - "CP-006/US-1, CP-006/US-7, CP-006/BR-1"
+    - "ARCH-006 D-2, D-7, §3.2"
+  change: >
+    WorkoutDraft.finishSet gives every set it marks as finished its set time; its parameter timerOn goes, with the one call in
+    LogWorkoutScreen.kt. Whether a rest starts still depends on the timer there. web/privacy/privacy.html says "and the time you finished
+    each set" and gets the version 2027-01-01, as does PRIVACY_NOTICE_VERSION. Accounts that accepted an earlier version are not asked
+    again (CP-006/US-8.AC-2). ROADMAP.md: the item "workout times" says what is saved now.
+
+    contracts/ARCH-006.openapi.yaml stays: it is the copy of the approved artifact, and only a description would change.
+
+    For BRF-010, when it brings main in: finishSet and its call are the same there, so nothing has to be adapted. Its "Close keyboard"
+    finishes a set through the same call and so records the time too.
+  definition_of_done:
+    - "Cases TST-006/TC-1.5.1, TC-1.5.2 and TC-1.5.3 failed before the change and pass after it"
+    - "All existing tests pass"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # small_change with feature_changes and a new test case
+
+links:
+  reviews: []
+  release: null

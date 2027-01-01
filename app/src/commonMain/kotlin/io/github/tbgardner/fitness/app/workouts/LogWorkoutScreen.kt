@@ -181,7 +181,7 @@ internal fun LogWorkoutScreen(
         if (existing != null) return
         val now = clock.now()
         val timerOn = restKeeper?.timerOn == true
-        if (draft.finishSet(set, now, timerOn) && timerOn && restKeeper != null) {
+        if (draft.finishSet(set, now) && timerOn && restKeeper != null) {
             restKeeper.start(draft.id, entry.exercise.id, entry.exercise.name, entry.sets.indexOf(set) + 1, now)
         }
     }
