@@ -3,14 +3,14 @@ id: CON
 type: constitution
 product: "fitness-tracker"
 version: 4
-status: in_review          # draft | in_review | approved | superseded
+status: approved           # draft | in_review | approved | superseded
 owner: "Tiberiu (tech lead)"
 created: 2026-12-13
 updated: 2027-01-01
 cadence: flow            # flow | pi — how work is scheduled (§7 P-16, conventions: PI)
 planning_wip: 2          # flow only: Briefs between intake and an approved Plan at once (Q-1: kept at 2)
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu (tech lead, PM)"
+approved_at: 2027-01-01
 ---
 
 # fitness-tracker — Constitution
@@ -74,4 +74,4 @@ approved_at: null
 | 1 | 2026-12-13 | AI (constitution agent) | Initial constitution, extracted from the code base, BRF-001, CP-001 v5 and ARCH-001 |
 | 2 | 2026-12-14 | Claude (chat), for the tech lead | FLC-035: P-15: build of the JVM, Android and wasmJs targets; the iOS jobs run when the pipeline is started by hand. Approved by the tech lead (§7). v1 was approved on 2026-12-13 |
 | 3 | 2026-12-24 | Claude (chat), for the tech lead | P-13: two review agents instead of a human for identity and email in a hands-off Brief; a pipeline check for changes that delete stored data. v2 was approved on 2026-12-14, through FLC-035 |
-| 4 | 2027-01-01 | Claude (chat), for the tech lead and PM | P-9: no new behaviour only for screen readers, and one manual screen-reader review per store release instead of one per Brief; what stays is named ([Q-5](#q-5)). v3 was approved on 2026-12-24 |
+| 4 | 2027-01-01 | Claude (chat), for the tech lead and PM | P-9: no new behaviour only for screen readers, and one manual screen-reader review per store release instead of one per Brief; what stays is named ([Q-5](#q-5)). Approved by the tech lead and PM on 2027-01-01. v3 was approved on 2026-12-24 |
