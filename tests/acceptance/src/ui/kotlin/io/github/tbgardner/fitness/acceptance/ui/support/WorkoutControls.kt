@@ -58,7 +58,13 @@ fun ComposeUiTest.isExerciseClosed(exercise: String): Boolean = onAllNodes(close
 fun ComposeUiTest.openExerciseIfClosed(exercise: String) {
     if (!isExerciseClosed(exercise)) return
     // As a user scrolls to a card that lies below the fold before tapping it: a click outside the window reaches nothing.
-    onAllNodes(closedExercise(exercise))[0].performScrollTo().performClick()
+    val card = onAllNodes(closedExercise(exercise))[0]
+    try {
+        card.performScrollTo()
+    } catch (_: AssertionError) {
+        // nothing around it scrolls: it is in view
+    }
+    card.performClick()
     waitForIdle()
 }
 
