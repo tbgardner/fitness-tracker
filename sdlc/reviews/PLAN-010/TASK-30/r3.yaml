@@ -1,0 +1,90 @@
+id: REV-TASK-30-r3
+type: review
+task: PLAN-010/TASK-30
+change_request: "pull request #1293"
+commit: "afee2f705a970fb032dc5b82f2390218fb0ec3fc"
+round: 3
+date: 2027-01-01
+packet: "853c3bb5036f2687aca3ba0e76546cee03ad479b57b752201d000b81217dd107"
+agents:
+  author: "implementation-test@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:130, :143, :156: one test per example row, named tst_010_tc_6_1_1, with the case's data (a new workout with two exercises on a phone; a saved one with unsaved changes on a phone and at 1280 dp)."
+        - "support/IconsAndHintsScreens.kt:121-132: the search takes every node that has a click action and is not a field. It leaves out only the exercise card (by its Collapsed or Expanded state), the navigation bar or rail (by where it is) and the wide picker column (by where it is). It uses no list of words."
+        - "The exercise card, the navigation and the picker are left out as Q-TASK-30-1 option A says, which the recorded answer (2027-01-01) confirms."
+        - "The pipeline job 'Acceptance tests (compile all levels, helper, ui)' passed. The change request says these tests fail as expected because the feature is missing."
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:172: an empty hint store and an unfinished workout with Back Squat and 3 sets. The test asserts the exact DROP text at the link icon of set 2, at once, without waiting for it (IconsAndHintsScreens.kt:62-69)."
+    - id: TC-6.2.2
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:188: no hint and an empty store before set 2 appears. After 5 x 100, the hint is at the link icon of set 2 and the store holds only Hint.Drop."
+    - id: TC-6.2.3
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:221 (the app is closed and opened) and :238 (the user logs out and DraftUsers.SECOND_EMAIL logs in): both assert that the hint isn't shown again."
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:267: a tap on the hint's centre. Then the hint is gone, no set is a drop, no field has the cursor, the fields are unchanged and the workout screen is still shown."
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:289-307: the tap on the reps field of set 1 and showKeyboard() both run inside watchingThatNeverTwoHintsShow, which watches 12 frames with the clock stopped (IconsAndHintsScreens.kt:78-92). Then the drop hint is gone and the cursor is in that field."
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:310 (link icon of set 2 held: 'Drop set' is shown, the set is no drop), :330 ('Add exercise' held: its name is shown, the picker doesn't open), :359 (mouse rests on 'Save workout' at 1280 dp: its name is shown, saveCalls == 0)."
+  architecture_conformance:
+    - id: ARCH-010 §3.2
+      verdict: met
+      evidence:
+        - "support/IconsAndHintsScreens.kt:29-39: the hint texts and 'Drop set' match ARCH-010 §3.2 word for word."
+    - id: D-7
+      verdict: met
+      evidence:
+        - "IconsAndHintsUiTest.kt:103-115: the TC-6.2.x and TC-6.3.x cases use an empty hint store; every other test starts with all hints shown (PhoneHarness.kt:88). TC-6.3.2 reaches the moment of the next-field hint."
+  findings:
+    - id: F-7
+      severity: note
+      about: "support/IconsAndHintsScreens.kt:123,129"
+      text: >-
+        Carried over from round 2. The wide picker is left out by where its search field is. This holds while the picker is a
+        column of its own at the right (LogWorkoutScreen.kt:850).
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "change request, Not done"
+      text: >-
+        No screenshot is saved to build/evidence/<case-id>/. This is not an item of the task's definition of done.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-4]
