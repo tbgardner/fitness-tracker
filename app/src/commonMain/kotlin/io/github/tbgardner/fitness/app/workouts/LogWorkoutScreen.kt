@@ -321,6 +321,30 @@ internal fun LogWorkoutScreen(
         alerting = false
     }
 
+    // The last removal, in memory only (ARCH-010 D-5): it ends after 10 seconds, with the next removal, when "Undo" is used or becomes
+    // impossible, and with this screen.
+    var lastRemoval by remember { mutableStateOf<LastRemoval?>(null) }
+    val undoPossible = lastRemoval?.let { draft.canRestoreSet(it.entry) } == true
+    val (undoSource, undoHeld) = rememberUndoHeld()
+    UndoTimer(lastRemoval, undoPossible, undoHeld) { lastRemoval = null }
+
+    fun undo() {
+        val last = lastRemoval ?: return
+        lastRemoval = null
+        // A workout that is being saved can only be read (UXD-010 §5).
+        if (saving || locked) return
+        if (!draft.canRestoreSet(last.entry)) return
+        changed()
+        last.entry.restoreSet(last.removed)
+        // The same rest, if it still runs, has its row under the set it stood under (ARCH-010 D-5).
+        if (last.restStartedAt != null && last.restNumber != null) {
+            restKeeper?.setRestored(draft.id, last.entry.exercise.id, last.restStartedAt, last.restNumber)
+        }
+    }
+    val undoLine: @Composable () -> Unit = {
+        lastRemoval?.takeIf { undoPossible }?.let { UndoLine(it.text, undoSource, ::undo) }
+    }
+
     fun chooseExercise(exercise: ExerciseDto) {
         // The wide layout's list is always open: a workout that can't be changed takes nothing from it (ARCH-005 Q-1, D-6).
         if (saving || locked) return
@@ -365,6 +389,8 @@ internal fun LogWorkoutScreen(
     }
 
     fun save() {
+        // The line goes when the workout is saved (ARCH-010 D-5); a save that fails doesn't bring it back.
+        lastRemoval = null
         changed()
         draft.exercises.forEach { entry -> entry.sets.forEach { it.saveTried = true } }
         problems = draft.problems(clock.now())
@@ -660,12 +686,21 @@ internal fun LogWorkoutScreen(
             onRemoveSet = { set ->
                 changed()
                 val number = entry.sets.indexOf(set) + 1
-                entry.removeSet(set)
+                val line = removedLineOf(set)
+                val rest = restKeeper?.rest?.takeIf { it.workoutId == draft.id && it.exerciseId == entry.exercise.id }
+                val removed = entry.removeSet(set)
                 // The row of a rest after a set below stays under its set (UXD-006 §5); the rest itself goes on.
                 restKeeper?.setRemoved(draft.id, entry.exercise.id, number)
+                // The last removal is kept for "Undo" (ARCH-010 D-5); the one before it is final. An empty set gets no line.
+                lastRemoval = if (removed != null && line != null) {
+                    LastRemoval(entry, removed, line, rest?.startedAt, rest?.setNumber, clock.now())
+                } else {
+                    null
+                }
             },
             onRemove = {
                 changed()
+                lastRemoval = null
                 draft.exercises.remove(entry)
                 // The open exercise is removed: the others stay closed (CP-010/US-8, edge cases).
                 if (draft.openEntry === entry) draft.openEntry = null
@@ -744,6 +779,12 @@ internal fun LogWorkoutScreen(
                     messages()
                     savedWorkoutButtons()
                 }
+                // The line with "Undo" stands at the bottom right too, above the rest's bar (UXD-010 §3).
+                if (lastRemoval != null && undoPossible) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        Box(Modifier.widthIn(max = WideRestBarWidth)) { undoLine() }
+                    }
+                }
                 // The bar of the rest, 440 dp wide at the bottom right, above the buttons (UXD-006 §3).
                 if (restShown && restKeeper.rest != null && restSight.outOfSight(rowExists())) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -783,7 +824,14 @@ internal fun LogWorkoutScreen(
     messages()
     // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
     // On phones "Save workout" is the check mark of the top bar; only the bar of the rest stands at the bottom.
-    if (barControls != null) BottomStrip { restBar(Modifier) } else BottomBar(above = { restBar(Modifier) }, content = saveButton)
+    // The line with "Undo" stands above the rest's bar, or at the bottom (UXD-010 §3, §5).
+    val bottomAbove: @Composable () -> Unit = {
+        Column {
+            undoLine()
+            restBar(Modifier)
+        }
+    }
+    if (barControls != null) BottomStrip(bottomAbove) else BottomBar(above = bottomAbove, content = saveButton)
     savedWorkoutButtons()
 }
 
