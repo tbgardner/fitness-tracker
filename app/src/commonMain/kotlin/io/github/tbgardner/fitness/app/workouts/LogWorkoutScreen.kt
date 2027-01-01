@@ -932,8 +932,7 @@ private fun ExerciseEntry(
     val name = entry.exercise.name
     val addSet = remember { BringIntoViewRequester() }
     val cursors = remember { SetCursors() }
-    // The removed set's row takes the focus with it as it goes: the cursor moves to the set that took its place on the next frame, so
-    // that the keyboard stays open (ARCH-010 D-6).
+    // The cursor has moved before the set went (ARCH-010 D-6); should the row that went have taken the focus with it, it is put back.
     LaunchedEffect(cursors.pending) {
         if (cursors.pending != null) {
             withFrameNanos {}
@@ -999,7 +998,8 @@ private fun ExerciseEntry(
                     name,
                     enabled = enabled,
                     removingSets = removingSets,
-                    onRemoveSets = onRemoveSet?.let { { removingSets = true } },
+                    // The wide layout draws its bins all the time: it offers "Remove exercise" only.
+                    onRemoveSets = if (wideLayout) null else onRemoveSet?.let { { removingSets = true } },
                     onRemoveExercise = onRemove,
                     onDone = { removingSets = false },
                 )
@@ -1359,6 +1359,9 @@ private fun SetRow(
                 .offset { IntOffset(-offset.roundToInt(), 0) }
                 // Opaque, so that the bin behind the row is not seen until the row moves.
                 .then(if (swipeable) Modifier.background(AppTheme.surface) else Modifier)
+                // A row that isn't swiped takes the touches on its whole area (and does nothing with them): a touch on an empty spot of
+                // it must not reach the bin behind it, which only the screen reader may use until the row is open (ARCH-010 D-6).
+                .then(if (swipeable) Modifier.pointerInput(Unit) {} else Modifier)
                 .drawBehind {
                     // A drop is joined to the set above by a line in the accent colour (UXD-010 §3): from the set above, down the left edge
                     // of the previous-performance column, round a corner to this set's previous performance.
@@ -1522,31 +1525,42 @@ internal class SetCursor {
 private class SetCursors {
     private val of = HashMap<SetDraft, SetCursor>()
 
-    /** The field to put the cursor in once the row of the removed set is gone: the set's cursor, and whether it is the reps field. */
+    /** The field to put the cursor in if the removal took it away again: the set's cursor, and whether it is the reps field. */
     var pending by mutableStateOf<Pair<SetCursor, Boolean>?>(null)
         private set
 
+    /** The set whose removal is under way: leaving its field, which the move of the cursor does, finishes nothing. */
+    private var going: SetDraft? = null
+
     fun of(set: SetDraft): SetCursor = of.getOrPut(set) { SetCursor() }
 
-    /** The set is no longer in [entry]: leaving its field finishes nothing and adds nothing. */
-    fun gone(set: SetDraft, entry: ExerciseDraft): Boolean = set !in entry.sets
+    /** The set is going or no longer in [entry]: leaving its field finishes nothing and adds nothing. */
+    fun gone(set: SetDraft, entry: ExerciseDraft): Boolean = set === going || set !in entry.sets
 
+    /** Moves the cursor first, to the same field of the set that takes its place, then removes [set] (ARCH-010 D-6). */
     fun remove(set: SetDraft, entry: ExerciseDraft, removeIt: (SetDraft) -> Unit) {
         val mine = of(set)
         val at = entry.sets.indexOf(set)
         // The set that takes its place, or the one before it when none does.
         val heir = entry.sets.getOrNull(at + 1) ?: entry.sets.getOrNull(at - 1)
         val hadCursor = mine.inReps || mine.inWeight
+        val inReps = mine.inReps
+        if (hadCursor && heir != null) {
+            going = set
+            of(heir).let { if (inReps) it.reps else it.weight }.requestFocus()
+        }
         removeIt(set)
+        going = null
         of.remove(set)
-        if (hadCursor && heir != null) pending = of(heir) to mine.inReps
+        // The row that went may take the focus with it; the next frame looks, and puts the cursor back if it is gone.
+        if (hadCursor && heir != null) pending = of(heir) to inReps
     }
 
-    /** Puts the cursor where [remove] left it to go; the row of the removed set has gone from the screen by now. */
+    /** Puts the cursor in the field it should be in, when the removal took it away. */
     fun placeCursor() {
         val (cursor, inReps) = pending ?: return
         pending = null
-        (if (inReps) cursor.reps else cursor.weight).requestFocus()
+        if (!(if (inReps) cursor.inReps else cursor.inWeight)) (if (inReps) cursor.reps else cursor.weight).requestFocus()
     }
 }
 
