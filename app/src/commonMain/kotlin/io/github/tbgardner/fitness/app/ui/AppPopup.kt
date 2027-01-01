@@ -62,7 +62,8 @@ fun PopupsInTheScene(content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInWindow().round() }
-            // Escape closes the popup that was opened last, when the key reaches the scene (a field has the focus).
+            // Escape closes the popup that was opened last, when the key reaches the scene (a field has the focus). The menus'
+            // own `closesOnEscape` stays for popups drawn in a layer of their own (no scene), where this handler is not there.
             .onPreviewKeyEvent { event ->
                 val popup = popups.lastOrNull { it.onDismissRequest != null }
                 val escape = popup != null && event.key == Key.Escape

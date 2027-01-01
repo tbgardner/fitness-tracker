@@ -848,14 +848,18 @@ internal fun LogWorkoutScreen(
                 ) {
                     // The menu and the check mark are icons (UXD-010 §3): the menu only with entries, the check mark filled.
                     if (menuEntries.isNotEmpty()) WideMenu(menuEntries, enabled = !saving && !locked)
-                    IconButton(
-                        AppIcon.Check,
-                        ScreenLabels.SAVE_WORKOUT,
-                        ::save,
-                        enabled = !saving && !locked,
-                        tint = AppTheme.workoutScreenIconPrimary,
-                        filled = true,
-                    )
+                    Box(Modifier.width(AppTheme.workoutScreenWideSaveWidth)) {
+                        IconButton(
+                            AppIcon.Check,
+                            ScreenLabels.SAVE_WORKOUT,
+                            ::save,
+                            enabled = !saving && !locked,
+                            tint = AppTheme.workoutScreenIconPrimary,
+                            filled = true,
+                            wide = true,
+                            height = AppTheme.workoutScreenWideHeight,
+                        )
+                    }
                 }
             }
             Column(Modifier.width(WideListWidth).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
@@ -911,8 +915,17 @@ private val WideListWidth = 304.dp
 @Composable
 private fun WideMenu(entries: List<TopBarMenuEntry>, enabled: Boolean) {
     var open by remember { mutableStateOf(false) }
-    Box(Modifier.closesOnEscape(open) { open = false }) {
-        IconButton(AppIcon.More, TOP_BAR_MENU_NAME, { open = true }, enabled = enabled, takesCursor = false, keyboardReachable = true)
+    Box(Modifier.width(AppTheme.workoutScreenWideMenuWidth).closesOnEscape(open) { open = false }) {
+        IconButton(
+            AppIcon.More,
+            TOP_BAR_MENU_NAME,
+            { open = true },
+            enabled = enabled,
+            takesCursor = false,
+            keyboardReachable = true,
+            wide = true,
+            height = AppTheme.workoutScreenWideHeight,
+        )
         ClosesOnBack(BackLevel.Menu, open) { open = false }
         if (open && enabled) BarMenu(entries, above = true) { open = false }
     }
