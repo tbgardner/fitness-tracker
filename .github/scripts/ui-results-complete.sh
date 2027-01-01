@@ -19,7 +19,7 @@ while IFS= read -r source; do
   class="$(sed -nE 's/^(internal )?class ([A-Za-z0-9_]+).*/\2/p' "$source" | head -1)"
   [ -n "$class" ] || continue
   classes=$((classes + 1))
-  if ! grep -rqE "<testcase [^>]*classname=\"([^\"]*\.)?$class[\".]" "$found"; then
+  if ! grep -rqE "<testcase [^>]*classname=\"([^\"]*\.)?${class}[\".]" "$found"; then
     echo "::error::no result of the ui test class $class"; missing=$((missing + 1))
   fi
 done < <(grep -rlE '^[[:space:]]*@Test([^A-Za-z]|$)' "$sources" --include='*.kt' | sort)

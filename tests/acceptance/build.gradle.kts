@@ -101,7 +101,7 @@ fun Test.pickAcceptanceTests() {
 }
 
 // The pull-request pipeline runs the ui level in several jobs at once (FLC-168), because one job took 11 minutes of a 13-minute
-// pipeline. acceptance.uiPart=2/4 runs the second of four parts: whole test classes, shared out by their number of tests. A part
+// pipeline. acceptance.uiPart=2/4 runs the second of four parts: whole test classes, shared out by how long they take. A part
 // leaves out the classes of the other parts, so a class that isn't recognised here runs in every part, never in none.
 // Unset, all ui tests run.
 val uiPart: Pair<Int, Int>? =
@@ -124,15 +124,17 @@ fun uiClassesOfOtherParts(): List<String> {
             val text = file.readText()
             val classes = className.findAll(text).map { it.groupValues[1] }.toList()
             val count = testAnnotation.findAll(text).count()
+            // The tests of a rest move the test clock through it, every frame drawn: about 10 s each, the others under 1 s.
+            val load = if (file.parentFile.name in setOf("rest", "settimes")) count * 10 else count
             // Exactly one class in the file: then all of its tests are that class's.
-            if (count == 0 || classes.size != 1) null else "${packageName.find(text)!!.groupValues[1]}.${classes.single()}" to count
+            if (count == 0 || classes.size != 1) null else "${packageName.find(text)!!.groupValues[1]}.${classes.single()}" to load
         }
     val loads = IntArray(parts)
     return tests
         .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
-        .filter { (_, count) ->
+        .filter { (_, load) ->
             val lightest = loads.indices.minBy { loads[it] }
-            loads[lightest] += count
+            loads[lightest] += load
             lightest != part - 1
         }.map { it.first }
 }

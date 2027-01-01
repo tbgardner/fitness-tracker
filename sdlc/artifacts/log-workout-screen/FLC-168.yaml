@@ -47,7 +47,7 @@ task:
     - "sdlc/README.md, autonomy.watch_later"
   change: >
     Pipeline: a new job `kotlin-ui` runs the ui level in four parts at once. The Gradle property acceptance.uiPart (2/4) leaves out the test
-    classes of the other parts; they are shared out by their number of tests. The acceptance gate fails when a ui test class has no result
+    classes of the other parts; they are shared out by how long they take (roughly). The acceptance gate fails when a ui test class has no result
     in any part, and when a test of the ui harness itself failed (the check of FLC-164, moved there). Without the property all ui tests run,
     as before: on the Mac and in the release matrix.
 
