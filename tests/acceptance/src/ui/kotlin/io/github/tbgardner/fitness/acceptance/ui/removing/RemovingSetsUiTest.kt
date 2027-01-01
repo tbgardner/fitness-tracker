@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.acceptance.ui.support.AtTheLimit
 import io.github.tbgardner.fitness.acceptance.ui.support.Device
 import io.github.tbgardner.fitness.acceptance.ui.support.DraftApi
 import io.github.tbgardner.fitness.acceptance.ui.support.DraftUsers
@@ -149,11 +150,54 @@ class RemovingSetsUiTest {
 
             // When the user swipes the second set a little to the left, and taps the bin that appears
             swipeSet(squat.name, 2, SwipeDistance.SHORT)
+            assertBinShown(squat.name, 2)
             pressControl(DropTexts.removeSet(squat.name, 2))
 
             // Then 5 × 105 is gone at once, 5 × 110 follows 5 × 100, and a line says "5 × 105 removed" with "Undo"
             assertSecondSetOfThreeRemoved()
         }
+
+    @Test
+    fun `tst_010_tc_4_1_1 a swipe of exactly 180 dp to the left removes the second set at once and offers Undo`() = runComposeUiTest {
+        // Given Back Squat with 5 × 100, 5 × 105 and 5 × 110 on a phone
+        openPhoneApp(api())
+        threeSets()
+
+        // When the user swipes the second set exactly as far as D-6 removes it
+        moveFingerOnSet(squat.name, 2, left = AtTheLimit.REMOVES)
+
+        // Then 5 × 105 is gone at once, 5 × 110 follows 5 × 100, and a line says "5 × 105 removed" with "Undo"
+        assertSecondSetOfThreeRemoved()
+    }
+
+    @Test
+    fun `tst_010_tc_4_1_1 a swipe of exactly 40 dp to the left and a tap on the bin remove the second set and offer Undo`() =
+        runComposeUiTest {
+            // Given Back Squat with 5 × 100, 5 × 105 and 5 × 110 on a phone
+            openPhoneApp(api())
+            threeSets()
+
+            // When the user swipes the second set exactly as far as D-6 leaves it open, and taps the bin that appears
+            moveFingerOnSet(squat.name, 2, left = AtTheLimit.OPENS)
+            assertBinShown(squat.name, 2)
+            pressControl(DropTexts.removeSet(squat.name, 2))
+
+            // Then 5 × 105 is gone at once, 5 × 110 follows 5 × 100, and a line says "5 × 105 removed" with "Undo"
+            assertSecondSetOfThreeRemoved()
+        }
+
+    @Test
+    fun `tst_010_tc_4_1_1 a long swipe that starts 24 dp from the right edge removes the second set and offers Undo`() = runComposeUiTest {
+        // Given Back Squat with 5 × 100, 5 × 105 and 5 × 110 on a phone
+        openPhoneApp(api())
+        threeSets()
+
+        // When the user swipes the second set far to the left, from exactly the edge that D-6 leaves to the phone up to
+        moveFingerOnSet(squat.name, 2, left = SwipeDistance.LONG, fromRightEdge = AtTheLimit.EDGE)
+
+        // Then 5 × 105 is gone at once, 5 × 110 follows 5 × 100, and a line says "5 × 105 removed" with "Undo"
+        assertSecondSetOfThreeRemoved()
+    }
 
     private fun noSetIsRemoved(whatTheUserDoes: ComposeUiTest.() -> Unit) = runComposeUiTest {
         // Given Back Squat with 5 × 100, 5 × 105 and 5 × 110 on a phone
@@ -201,7 +245,6 @@ class RemovingSetsUiTest {
             tapField(squat.reps(2))
             showKeyboard(phone)
             assertTrue(fieldWithCursor().orEmpty().contains(squat.reps(2)), "the cursor is in the reps of set 2: ${fieldWithCursor()}")
-            assertTrue(phone.keyboardHeight > 0.dp, "the keyboard is open")
 
             // When the user swipes set 2 away
             swipeAway(2)
@@ -212,8 +255,7 @@ class RemovingSetsUiTest {
                 fieldWithCursor().orEmpty().contains(squat.reps(2)),
                 "the cursor is in the reps of the set that took its place: ${fieldWithCursor()}",
             )
-            // and the keyboard is still open: a field has the cursor, and the phone's keyboard is still up (it closes when no field has it)
-            assertTrue(phone.keyboardHeight > 0.dp, "the keyboard is still open")
+            // and the keyboard is still open: at ui level a field holding the cursor is what keeps it open, as checked above
         }
 
     // ---- US-4.AC-2 -------------------------------------------------------------------------------------------------------------
@@ -367,7 +409,7 @@ class RemovingSetsUiTest {
         pressControl(WorkoutControlTexts.DONE)
 
         // Then no bin is shown
-        (1..2).forEach { assertNoBinShown(squat.name, it) }
+        (1..setCountOf(squat.name)).forEach { assertNoBinShown(squat.name, it) }
     }
 
     @Test

@@ -34,12 +34,19 @@ import kotlin.test.assertTrue
  * edge is left to the phone.
  *
  * Whether a bin is shown is read from the window's pixels: the bin is behind every row in the accessibility tree at all times (D-6), so
- * the tree can't tell; a bin that is drawn has the error colour of the theme (UXD-010: the bin of a swipe is filled with it, the bin of
- * a row in "Remove sets" and in the wide layout is drawn in it), and a bin that is covered by its row has not.
+ * the tree can't tell; a bin that is drawn has the error colour of the theme (UXD-010: the bin of a swipe is on it; ARCH-010 D-6: "Remove
+ * sets" and the wide layout draw the same bin in the row), and a bin that is covered by its row has not.
  */
 object RemovingTexts {
     /** The line after a set was removed: "<reps> × <kg> removed", for example "5 × 105 removed" (ARCH-010 §3.2). */
     fun removed(reps: String, weightKg: String) = "$reps × $weightKg removed"
+}
+
+/** Exactly the distances of D-6: the row stays open from 40 dp, the set is removed from 180 dp, a start 24 dp from the right edge is the app's. */
+object AtTheLimit {
+    val OPENS = 40.dp
+    val REMOVES = 180.dp
+    val EDGE = 24.dp
 }
 
 /** Just below the distances of D-6: a few dp (below 40), and almost far enough to remove the set (below 180). */
