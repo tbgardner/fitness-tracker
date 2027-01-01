@@ -207,7 +207,8 @@ fun ComposeUiTest.moveClock(clock: SetClock, by: Duration) {
     clock.advance(by)
     // The test's frame clock costs a frame per 16 ms, about 0.8 ms each: 3:20 took 10 s (FLC-162). What the app waits for with time
     // (the countdown's wake-up, a flash) reads the app's clock, moved above, when it wakes, so a long move needs no more frames than
-    // the longest wait of the app (10 s for "Undo") to wake everything up.
+    // the longest wait of the app (10 s for "Undo") to wake everything up. A wait that
+    // the cap does not cover is the rest keeper's retry backoff (up to 5 min): a long move lets fewer of its retries fire.
     mainClock.advanceTimeBy(minOf(by.inWholeMilliseconds, MOST_FRAMES_MS))
     waitForIdle()
 }

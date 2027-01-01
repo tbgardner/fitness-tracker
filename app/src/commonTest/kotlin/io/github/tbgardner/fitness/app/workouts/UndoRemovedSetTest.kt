@@ -84,7 +84,7 @@ class UndoRemovedSetTest {
     }
 
     @Test
-    fun `a set entered in the meantime stays, and the removed set returns to its place`() {
+    fun `a set entered in the meantime stays and the removed set returns to its place`() {
         val e = entry(Triple("5", "100", false), Triple("5", "105", false), Triple("5", "110", false))
         val removed = assertNotNull(e.removeSet(e.sets[1]))
         e.sets += SetDraft().apply {
@@ -105,7 +105,7 @@ class UndoRemovedSetTest {
     }
 
     @Test
-    fun `a full exercise can't take its set back, a shorter one can`() {
+    fun `a full exercise can't take its set back but a shorter one can`() {
         val draft = WorkoutDraft(Instant.fromEpochSeconds(0), kotlinx.datetime.TimeZone.UTC)
         val e = draft.addExercise(lat)!!
         repeat(50) { draft.addSet(e) }
