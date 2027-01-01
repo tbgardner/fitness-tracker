@@ -1,0 +1,144 @@
+id: REV-TASK-28-r1
+type: review
+task: PLAN-010/TASK-28
+change_request: "pull request #1281"
+commit: "a3f122555b9610d9c4325e42a1921ffd13d31cc1"
+round: 1
+date: 2027-01-01
+packet: "c86014abd04251dda3d88df0caaddc75adeed9179eeb29c78d9f774883ba783d"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-1.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/KeyboardBar.kt:62-84 (bar of 48 dp, placed under the rest bar in bottomAbove, LogWorkoutScreen.kt:855-862)"
+        - "RoomForSetsUiTest.`tst_010_tc_1_2_1 at least 7 of 8 sets are fully visible between the top bar and the keyboard bar` (pipeline job: acceptance ui, :acceptance:wasmJsBrowserTest)"
+    - id: CP-010/US-1.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:855-863 (bar in the bottom slot, on the keyboard through safeDrawingAndKeyboardPadding, KeyboardInsets.kt:22-26)"
+        - "RoomForSetsUiTest tst_010_tc_1_3_1 (three example rows)"
+        - "Android e2e TC-1.3.3 waits on F-1"
+    - id: CP-010/US-4.AC-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:857-860 (undo line, then rest bar, then the keyboard bar, in one Column)"
+        - "RemovingExerciseUiTest.`tst_010_tc_4_5_1 the line with Undo covers neither the field being entered nor the keyboard bar`"
+    - id: CP-010/US-5.AC-2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:357-367 addSetFromKeyboard; LogWorkoutScreen.kt:1024-1030 cursor to the new reps after one frame"
+        - "KeyboardBarUiTest tst_010_tc_5_2_1, tst_010_tc_5_2_2"
+    - id: CP-010/US-5.AC-4
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:860 onClose = focusManager.clearFocus(), the same call as KeyboardActions(onDone) in ui/Controls.kt:411; the set is finished by leaveWhenFocusLost, LogWorkoutScreen.kt:1329-1336"
+        - "KeyboardBar.kt:80-83 (in Date and time only Close keyboard); KeyboardBar.kt:63-64 (no bar without an on-screen keyboard)"
+        - "KeyboardBarUiTest tst_010_tc_5_4_1 to tst_010_tc_5_4_6"
+  test_cases:
+    - id: TC-1.2.1
+      verdict: proven
+      evidence: ["RoomForSetsUiTest.`tst_010_tc_1_2_1 at least 7 of 8 sets are fully visible between the top bar and the keyboard bar`: 440 × 956 (PhoneScreen.LARGE_*), 8 sets, set 4 being entered, keyboard shown, asserts >= 7 fully visible; level ui. Judged by reading; pipeline pending"]
+    - id: TC-1.3.1
+      verdict: proven
+      evidence: ["RoomForSetsUiTest tst_010_tc_1_3_1 × 3 (top/reps 1, end/weight 8, middle/weight 5): asserts field between top bar and keyboard bar, top bar unmoved (assertSameBox), keyboard bar bottom within 1 dp of the keyboard top; level ui"]
+    - id: TC-1.3.3
+      verdict: not_proven
+      evidence: ["WorkoutPhoneBlackboxE2eTest.tst_010_tc_1_3_3_theWeightOfTheLastOf8SetsAndTheKeyboardBarAreAboveThePhonesKeyboard:88 looks for the bar by the icon \"Next field\", which TASK-29 adds: see F-1 (waits_on). Not run here (device job)"]
+    - id: TC-4.5.1
+      verdict: proven
+      evidence: ["RemovingExerciseUiTest.`tst_010_tc_4_5_1 …`: set removed with the keyboard open, user goes on entering set 2; asserts values, line overlaps neither fields nor keyboard bar, bar still shown; level ui"]
+    - id: TC-5.2.1
+      verdict: proven
+      evidence: ["KeyboardBarUiTest.`tst_010_tc_5_2_1 …`: Back Squat 3 filled sets, set 1 corrected, Lat Pulldown below; asserts 4 sets, set 4 empty, cursor in its reps, field in sight, Lat Pulldown unchanged"]
+    - id: TC-5.2.2
+      verdict: proven
+      evidence: ["KeyboardBarUiTest.`tst_010_tc_5_2_2 …`: 50 sets; asserts still 50 and WorkoutTexts.TOO_MANY_SETS shown"]
+    - id: TC-5.4.1
+      verdict: proven
+      evidence: ["KeyboardBarUiTest.`tst_010_tc_5_4_1 …`: 5 typed into the reps; asserts no cursor, bar gone, reps still 5"]
+    - id: TC-5.4.2
+      verdict: proven
+      evidence: ["KeyboardBarUiTest.`tst_010_tc_5_4_2 …`: cursor in Date and time; asserts Close keyboard present, no Next field, no Add set"]
+    - id: TC-5.4.3
+      verdict: proven
+      evidence: ["KeyboardBarUiTest.`tst_010_tc_5_4_3 …`: 1280 wide window; asserts no bar icon and that Tab goes from reps to weight"]
+    - id: TC-5.4.4
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_4_4 × 2 (weight, reps): rest timer on, 5 × 100; asserts keyboard closed, 3:00 under set 1, set still 5 × 100"]
+    - id: TC-5.4.5
+      verdict: proven
+      evidence: ["KeyboardBarUiTest.`tst_010_tc_5_4_5 …`: Pull-Up, 8 reps, no weight; asserts the rest runs under set 1"]
+    - id: TC-5.4.6
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_4_6 × 3 (timer on without weight; timer off 5 × 100; corrected finished set with set 2's rest at 2:50): asserts keyboard closed, no rest or alert, or the running rest unchanged"]
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "KeyboardBar.kt:62-84: drawn only with LocalKeyboardHeight > 0 and a cursor; Add set at the left (weight 1f), Close keyboard at the right edge; only Close keyboard in Date and time"
+        - "KeyboardBar.kt:88-98: takesCursor = false"
+        - "LogWorkoutScreen.kt:860: Close keyboard = focusManager.clearFocus(), the one path that Done uses (Controls.kt:411); no second way to start a rest"
+        - "LogWorkoutScreen.kt:357-367: Add set at the end of the exercise with the cursor; with 50 sets today's message (same as the plus below the sets, LogWorkoutScreen.kt:751-754)"
+        - "ScreenLabels.kt: names \"Add set\", \"Close keyboard\" as ARCH-010 §3.2"
+        - "Next field is TASK-29"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.3.3, tests/acceptance/src/e2eAndroidBlackbox/.../WorkoutPhoneBlackboxE2eTest.kt:88"
+      text: "The e2e test of TC-1.3.3 proves the keyboard bar by app.seeAboveKeyboard(\"Next field\") (BlackboxApp.kt:415-417 looks for that name). This task draws only \"Add set\" and \"Close keyboard\". \"Next field\" comes with PLAN-010/TASK-29. So TC-1.3.3 fails on the device job after this merge, until TASK-29 is merged. Building \"Next field\" here would be TASK-29's scope, and the test belongs to the test agent, so nothing in this task's paths fixes it. Q-TASK-28-1 (status: open, blocking: yes, needs_change_in: [acceptance_tests]): (a) the test finds the bar by \"Close keyboard\", as the ui helpers do (RoomForSetsScreens.kt:75), with a change at WorkoutPhoneBlackboxE2eTest.kt:88; or (b) changes_artifact: [PLAN-010]: TC-1.3.3 moves from TASK-28's tests to TASK-29's."
+      suggestion: "Answer Q-TASK-28-1. Option (a) is a one-line fast-lane change to the acceptance test."
+      waits_on: Q-TASK-28-1
+    - id: F-2
+      severity: major
+      about: "Definition of done: The iOS tests of the app cover it too"
+      text: "The evidence offered is that KeyboardBarTest is in commonTest and the iOS main source set compiles. But no iOS run ever executes it. The iOS job runs only on workflow_dispatch (.github/workflows/pr-pipeline.yml:272) and only '*IosRestAlertTest' of the app (pr-pipeline.yml:292). The author also reports that the app's iOS test compilation already fails on test names with commas: BackOrderTest, TimeBetweenSetsTest, UndoRemovedExerciseTest and UndoRemovedSetTest, all in app/src/commonTest, all written by earlier tasks. Those files are inside COMP-2's paths, but renaming them would be a drive-by fix of other tasks' tests, and widening the iOS job is outside the task's paths. Q-TASK-28-2 (status: open, blocking: yes): what meets this item? (a) this task renames the four comma-named tests and runs `:app:iosSimulatorArm64Test --tests '*KeyboardBarTest'` on a Mac, with a fast-lane change (needs_change_in: the pipeline's owner) to add the keyboard bar's test to the iOS job's filter; (b) the test in commonTest is enough, and the iOS compile failure goes to a fast-lane change of its own."
+      suggestion: "Answer Q-TASK-28-2. With (a), the author adds the renames and the iOS run as evidence."
+      waits_on: Q-TASK-28-2
+    - id: F-3
+      severity: minor
+      about: "tests/acceptance/src/ui/.../support/RemovingSetsScreens.kt:86-91 (harness fix)"
+      text: "The try/catch around performScrollTo catches every AssertionError, not only \"nothing to scroll in\". A missing node is still reported by drawnBounds on the next line, so no case gets easier to pass. But the swallowed error hides the first cause."
+      suggestion: "Catch only when no scrollable parent exists, or check for ScrollBy first, as scrollToAndClick does."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/ui/.../support/RestHarness.kt:199-213 (harness fix, moveClock)"
+      text: "The frame clock now moves by at most 30 s per moveClock. The app's own waits that read the frame clock are at most ~1 s (RestRow.kt:190, RestEndWatcher.kt:52) and 10 s (UndoLine.kt:124), so current cases keep their meaning. The exception is RestKeeper's retry backoff, which grows to 5 min (RestKeeper.kt:43, 463-468). A long move no longer lets those later retries fire. No ui test relies on retries today (no match for retry in tests/acceptance/src/ui), but a future one would silently see fewer retries."
+      suggestion: "Name the retry backoff in the comment as a wait the cap does not cover."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "tests/acceptance/src/ui/.../support/WorkoutScreens.kt:284-290 (harness fix, scrollToAndClick)"
+      text: "The OnClick fallback is used only when the node's centre lies below the test root. Only setup helpers use it (add set, add exercise, save, rest switch). The keyboard bar's icons are pressed by touch in chooseBarIcon (KeyboardBarScreens.kt:87). It doesn't make any of this task's cases easier. All three harness fixes are in acceptance_support (sdlc/scope.yaml:73-74), whose changes go to human review."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "LogWorkoutScreen.kt:844 (wide layout returns before bottomAbove)"
+      text: "In the wide layout (from 1024 px) no keyboard bar is composed at all. A touch device at that width with an on-screen keyboard (a tablet's browser) gets no bar, while D-3 says \"whenever the on-screen keyboard is open in a set's field, on all three platforms\". No case of this task covers it. TC-5.4.3 is a laptop, where the keyboard height is 0 anyway."
+      suggestion: "For TASK-29 or the Architecture's next version, decide whether the wide layout has the bar too."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
