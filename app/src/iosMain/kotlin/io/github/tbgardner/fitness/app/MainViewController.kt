@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.app
 
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import io.github.tbgardner.fitness.app.rest.RestAlertHost
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
@@ -16,7 +17,7 @@ import platform.UIKit.overrideUserInterfaceStyle
  * status bar icons are light.
  */
 @Suppress("ktlint:standard:function-naming")
-fun MainViewController(): UIViewController = ComposeUIViewController {
+fun MainViewController(): UIViewController = ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) {
     MobileApp(remember { WebAuthenticationSheet() }, RestAlertHost.alert, RestAlertHost.openWorkout)
 }.apply {
     overrideUserInterfaceStyle = UIUserInterfaceStyle.UIUserInterfaceStyleDark
