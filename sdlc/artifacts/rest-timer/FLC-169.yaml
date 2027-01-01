@@ -4,7 +4,7 @@ id: FLC-169
 version: 1
 type: small_change
 title: "Save the time of each finished set with the rest timer off too"
-status: in_review          # draft | in_review | approved | done | rejected
+status: approved           # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   Request by Tiberiu Gradinariu, 2027-01-01: "yes, save times even with rest timer off". The roadmap item "workout times" (how long a
@@ -83,8 +83,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # small_change with feature_changes and a new test case
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2027-01-01 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2027-01-01 }          # small_change with feature_changes and a new test case
 
 links:
   reviews: []
