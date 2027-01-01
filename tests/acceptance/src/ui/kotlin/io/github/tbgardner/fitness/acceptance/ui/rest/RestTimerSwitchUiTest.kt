@@ -355,8 +355,9 @@ class RestTimerSwitchUiTest {
         assertEquals(RestNow.AT, setTimesOf(api.created.last()).first(), "set 1 keeps the set time 18:00:00")
     }
 
+    /** TST-006/TC-1.5.3. The case is in the feature folder only (FLC-169), and the gate refuses a case number that TST-006.yaml lacks. */
     @Test
-    fun `tst_006_tc_1_5_3 sets finished with the rest timer off start no rest and are saved with their set times`() = runComposeUiTest {
+    fun `tst_006 sets finished with the rest timer off start no rest and are saved with their set times`() = runComposeUiTest {
         // Given a current workout with the rest timer off and two empty sets of Back Squat
         val api = apiWithTimer(false)
         val clock = SetClock(RestNow.AT)
