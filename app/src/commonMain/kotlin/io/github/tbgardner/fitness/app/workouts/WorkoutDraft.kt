@@ -112,15 +112,39 @@ internal class ExerciseDraft(val exercise: ExerciseDto) {
     /** The drop marks of [setsToSave], by the shared function: the first set kept has none (ARCH-005 D-2). */
     fun dropsToSave(): List<Boolean> = setsToSave(sets.map(SetDraft::asDraft)).map { it.drop }
 
-    /** Removes [set]; the marks are put right by the shared function, so a set that becomes the first is no drop (CP-005/US-5.AC-5, AC-6). */
-    fun removeSet(set: SetDraft) {
+    /**
+     * Removes [set]; the marks are put right by the shared function, so a set that becomes the first is no drop (CP-005/US-5.AC-5, AC-6).
+     * Returns what "Undo" needs to put exactly that back (ARCH-010 D-5), or null when [set] is not in the exercise.
+     */
+    fun removeSet(set: SetDraft): RemovedSet? {
+        val index = sets.indexOf(set)
+        if (index < 0) return null
+        val heir = sets.getOrNull(index + 1)
+        val removed = RemovedSet(set, index, heir, heir?.drop ?: false)
         sets.remove(set)
-        val first = sets.firstOrNull() ?: return
+        val first = sets.firstOrNull() ?: return removed
         // Only the marks are read: the reps and weight here are placeholders for the shared function's sets.
         val marks = withFirstDropOff(sets.map { WorkoutSet(1, 1.0, it.drop) })
         first.drop = marks.first().drop
+        return removed
+    }
+
+    /**
+     * "Undo" of [removeSet] (ARCH-010 D-5): the set itself, with its times and marks, goes back to its old place, or to the end when the
+     * exercise is shorter now. The mark the set after it lost by becoming the first comes back with it, when it still follows it.
+     */
+    fun restoreSet(removed: RemovedSet) {
+        val at = removed.index.coerceAtMost(sets.size)
+        sets.add(at, removed.set)
+        removed.heir?.takeIf { sets.getOrNull(at + 1) === it }?.drop = removed.heirDrop
     }
 }
+
+/**
+ * A set taken out of an exercise, with what "Undo" needs (ARCH-010 D-5): the set itself (its reps, weight, drop mark and set time), its
+ * place [index], and the set [heir] that followed it with its drop mark as it was, which the removal may have cleared.
+ */
+internal class RemovedSet(val set: SetDraft, val index: Int, val heir: SetDraft?, val heirDrop: Boolean)
 
 /**
  * The moment a new workout starts at (CP-001/US-4.AC-2, CP-002/US-3.AC-2): [now], or, when [day] is a past day of the calendar,
@@ -174,6 +198,15 @@ internal class WorkoutDraft(
     /** A saved workout starts as an overview, open only when it has one exercise (ARCH-010 D-4, CP-010/US-8.AC-3). */
     fun openOnlyExercise() {
         openEntry = exercises.singleOrNull()
+    }
+
+    /**
+     * Whether "Undo" of a set removed from [entry] is still possible (ARCH-010 D-5): the exercise is still in the workout and has
+     * room for a set (50 sets, CP-001/BR-11).
+     */
+    fun canRestoreSet(entry: ExerciseDraft): Boolean {
+        val at = exercises.indexOf(entry)
+        return at >= 0 && addSetViolation(at, entry.sets.size) == null
     }
 
     /** Adds a set to [entry]; false when it is full and nothing was added (SPEC-001/BR-11, US-4.AC-11). */
