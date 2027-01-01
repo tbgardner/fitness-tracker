@@ -74,6 +74,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -307,6 +308,10 @@ internal fun LogWorkoutScreen(
     var toSet by remember { mutableStateOf<ScrollToSet?>(null) }
     // The entry to scroll to; a new value each time, so that the same entry can be asked for again.
     var opened by remember { mutableStateOf<Opened?>(null) }
+    // Where the cursor is, for the keyboard bar (ARCH-010 D-3); the set that the bar's "Add set" made, whose reps get the cursor.
+    val watch = remember { CursorWatch() }
+    var focusIn by remember { mutableStateOf<FocusSet?>(null) }
+    val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     // On the web a text is fetched when first read. Read here, when the screen opens, the first-time line is loaded before
     // the first exercise is added, so that it doesn't grow after the first frame of an entry (FLC-042).
@@ -344,6 +349,20 @@ internal fun LogWorkoutScreen(
         // The same rest, if it still runs, has its row under the set it stood under (ARCH-010 D-5).
         if (last.restStartedAt != null && last.restNumber != null) {
             restKeeper?.setRestored(draft.id, last.entry.exercise.id, last.restStartedAt, last.restNumber)
+        }
+    }
+
+    // "Add set" of the keyboard bar: a set at the end of the exercise with the cursor, and the screen moves to it; with 50 sets today's
+    // message (ARCH-010 D-3). The cursor moves to the new set, so the set it leaves is no longer the last and adds none of its own.
+    fun addSetFromKeyboard(field: SetField) {
+        if (saving || locked) return
+        changed()
+        if (draft.addSet(field.entry)) {
+            val added = field.entry.sets.last()
+            toSet = ScrollToSet(added)
+            focusIn = FocusSet(added)
+        } else {
+            full = Full.Exercise(field.entry)
         }
     }
     val undoLine: @Composable () -> Unit = {
@@ -646,7 +665,7 @@ internal fun LogWorkoutScreen(
                     changed()
                 },
                 KeyboardType.Text,
-                modifier = modifier,
+                modifier = modifier.onFocusChanged { watch.dateEntered(it.isFocused) },
                 enabled = !locked,
                 readable = true,
             )
@@ -675,6 +694,8 @@ internal fun LogWorkoutScreen(
             onOpen = { draft.openEntry = entry },
             opened = opened?.takeIf { it.entry === entry },
             toSet = toSet?.takeIf { request -> entry.sets.any { it === request.set } },
+            focusIn = focusIn?.takeIf { request -> entry.sets.any { it === request.set } },
+            watch = watch,
             full = (full as? Full.Exercise)?.entry === entry,
             // The rest time stands next to the exercise only in a current workout with the rest timer on (CP-006/US-6.AC-9).
             restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
@@ -835,6 +856,8 @@ internal fun LogWorkoutScreen(
         Column {
             undoLine()
             restBar(Modifier)
+            // On the keyboard, under what stands above it (ARCH-010 D-3, UXD-010 §3).
+            KeyboardBar(watch, onAddSet = ::addSetFromKeyboard, onClose = { focusManager.clearFocus() })
         }
     }
     if (barControls != null) BottomStrip(bottomAbove) else BottomBar(above = bottomAbove, content = saveButton)
@@ -914,6 +937,9 @@ private sealed interface Full {
 /** Not a data class: each request to move to a set is a new one. */
 private class ScrollToSet(val set: SetDraft)
 
+/** Not a data class: each request to put the cursor in a set's reps is a new one. */
+private class FocusSet(val set: SetDraft)
+
 /** Not a data class: each request to show an entry is a new one. */
 private class Opened(val entry: ExerciseDraft)
 
@@ -971,6 +997,8 @@ private fun ExerciseEntry(
     onOpen: () -> Unit,
     opened: Opened?,
     toSet: ScrollToSet?,
+    focusIn: FocusSet?,
+    watch: CursorWatch,
     full: Boolean,
     restTime: Int?,
     onRestTime: (Int) -> Unit,
@@ -991,6 +1019,13 @@ private fun ExerciseEntry(
         if (cursors.pending != null) {
             withFrameNanos {}
             cursors.placeCursor()
+        }
+    }
+    // "Add set" of the keyboard bar: after the new row has been laid out, the cursor goes to its reps.
+    LaunchedEffect(focusIn) {
+        if (focusIn != null) {
+            withFrameNanos {}
+            cursors.of(focusIn.set).reps.requestFocus()
         }
     }
     LaunchedEffect(opened) {
@@ -1112,6 +1147,8 @@ private fun ExerciseEntry(
                             cursor = cursors.of(set),
                             nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
                             toSet = toSet?.takeIf { it.set === set },
+                            entry = entry,
+                            watch = watch,
                         )
                     }
                     // The row stands under the set that started the rest (UXD-006 §5); its own scope reads the rest.
@@ -1320,8 +1357,19 @@ private fun SetRow(
     cursor: SetCursor,
     nextIsDrop: Boolean,
     toSet: ScrollToSet?,
+    entry: ExerciseDraft,
+    watch: CursorWatch,
 ) {
     val leave = leaveWhenFocusLost(onLeave)
+    // The keyboard bar follows the cursor; a row that goes takes its cursor with it.
+    val repsAt = SetField(entry, set, reps = true)
+    val weightAt = SetField(entry, set, reps = false)
+    DisposableEffect(set) {
+        onDispose {
+            watch.left(repsAt)
+            watch.left(weightAt)
+        }
+    }
     // A save was refused for this set: the screen moves to it and to its message (CP-010/US-3.AC-2, ARCH-010 D-9).
     val inSight = remember { BringIntoViewRequester() }
     LaunchedEffect(toSet) {
@@ -1463,7 +1511,10 @@ private fun SetRow(
                         onChange()
                     },
                     KeyboardType.Number,
-                    modifier = modifier.then(leave).focusRequester(cursor.reps).onFocusChanged { cursor.inReps = it.isFocused },
+                    modifier = modifier.then(leave).focusRequester(cursor.reps).onFocusChanged {
+                        cursor.inReps = it.isFocused
+                        if (it.isFocused) watch.entered(repsAt) else watch.left(repsAt)
+                    },
                     errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
                     drawCaption = false,
                     enabled = enabled,
@@ -1481,7 +1532,10 @@ private fun SetRow(
                         onChange()
                     },
                     KeyboardType.Decimal,
-                    modifier = modifier.then(leave).focusRequester(cursor.weight).onFocusChanged { cursor.inWeight = it.isFocused },
+                    modifier = modifier.then(leave).focusRequester(cursor.weight).onFocusChanged {
+                        cursor.inWeight = it.isFocused
+                        if (it.isFocused) watch.entered(weightAt) else watch.left(weightAt)
+                    },
                     errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
                     drawCaption = false,
                     enabled = enabled,

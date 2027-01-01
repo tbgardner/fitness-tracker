@@ -35,6 +35,10 @@ object ScreenLabels {
     const val NO_EXERCISES_YET = "No exercises yet. Add the first one to start logging."
     const val SEARCH_EXERCISES = "Search exercises"
     const val SAVE_WORKOUT = "Save workout"
+
+    /** The names of the icons of the keyboard bar (ARCH-010 §3.2). */
+    const val KEYBOARD_ADD_SET = "Add set"
+    const val KEYBOARD_CLOSE = "Close keyboard"
     const val DATE_AND_TIME = "Date and time"
 
     /** The switch of the rest timer on a current workout (ARCH-006 §3.2). */

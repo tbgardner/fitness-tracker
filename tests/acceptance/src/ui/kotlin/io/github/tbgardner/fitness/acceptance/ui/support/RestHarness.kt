@@ -196,13 +196,20 @@ class SetClock(start: Instant = FixedTime.DRAFT_NOW) : Clock {
     }
 }
 
+/** The most that a move of the clock advances the test's frame clock: longer moves only move the app's clock beyond it. */
+private const val MOST_FRAMES_MS = 30_000L
+
 /**
  * Moves [clock] by [by] and the test's own frame clock by as much, so that what the app draws or waits for with time (the rest
  * row's countdown, a flash) goes on, and the app reads the new time when it asks.
  */
 fun ComposeUiTest.moveClock(clock: SetClock, by: Duration) {
     clock.advance(by)
-    mainClock.advanceTimeBy(by.inWholeMilliseconds)
+    // The test's frame clock costs a frame per 16 ms, about 0.8 ms each: 3:20 took 10 s (FLC-162). What the app waits for with time
+    // (the countdown's wake-up, a flash) reads the app's clock, moved above, when it wakes, so a long move needs no more frames than
+    // the longest wait of the app (10 s for "Undo") to wake everything up. A wait that
+    // the cap does not cover is the rest keeper's retry backoff (up to 5 min): a long move lets fewer of its retries fire.
+    mainClock.advanceTimeBy(minOf(by.inWholeMilliseconds, MOST_FRAMES_MS))
     waitForIdle()
 }
 

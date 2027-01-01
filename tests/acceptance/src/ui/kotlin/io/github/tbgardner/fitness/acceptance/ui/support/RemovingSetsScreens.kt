@@ -5,6 +5,7 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
@@ -81,7 +83,18 @@ private val ON_THE_ROW = SwipeDistance.EDGE + 8.dp
 fun ComposeUiTest.moveFingerOnSet(exercise: String, set: Int, left: Dp, up: Dp = 0.dp, fromRightEdge: Dp = ON_THE_ROW) {
     val window = windowSize()
     val label = WorkoutTexts.reps(exercise, set)
-    val row = drawnBounds(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
+    val reps = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
+    // A set below the keyboard bar is out of the screen, where a finger finds nothing: the user scrolls to it first. Only when a
+    // scroller holds it; a set that is not there is reported by drawnBounds below.
+    val node = onNode(reps)
+    var holder = node.fetchSemanticsNode().parent
+    var scrolls = false
+    while (holder != null) {
+        if (SemanticsActions.ScrollBy in holder.config) scrolls = true
+        holder = holder.parent
+    }
+    if (scrolls) node.performScrollTo()
+    val row = drawnBounds(reps)
     onNodeWithTag(TEST_WINDOW_TAG).performTouchInput {
         val y = (row.top + row.bottom - window.top * 2).toPx() / 2
         val startX = (window.width - fromRightEdge).toPx()

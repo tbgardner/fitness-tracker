@@ -15,7 +15,7 @@ class BackOrderTest {
     }
 
     @Test
-    fun `the menu closes first, whatever the order things opened in`() {
+    fun `the menu closes first whatever the order things opened in`() {
         val order = BackOrder()
         val calls = mutableListOf<String>()
         order.register(BackLevel.Picker) { calls += "picker" }
@@ -40,7 +40,7 @@ class BackOrderTest {
     }
 
     @Test
-    fun `all five levels close in the order menu, question, bins, exercise screen, picker, then the workout`() {
+    fun `all five levels close in the order menu then question then bins then exercise screen then picker then the workout`() {
         val order = BackOrder()
         val calls = mutableListOf<String>()
         val unregister = BackLevel.entries.reversed().associateWith { level ->

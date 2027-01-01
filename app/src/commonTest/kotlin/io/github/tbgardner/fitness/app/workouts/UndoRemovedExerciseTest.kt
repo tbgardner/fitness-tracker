@@ -38,7 +38,7 @@ class UndoRemovedExerciseTest {
     }
 
     @Test
-    fun `an exercise comes back between the others with its sets, open as before`() {
+    fun `an exercise comes back between the others with its sets open as before`() {
         val d = draft()
         val lat = d.exercises[1]
         d.openEntry = lat

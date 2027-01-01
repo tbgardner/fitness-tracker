@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -280,7 +281,13 @@ internal fun ComposeUiTest.scrollToAndClick(matcher: SemanticsMatcher) {
         if (SemanticsActions.ScrollBy in parent.config) scrolls = true
         parent = parent.parent
     }
-    (if (scrolls) node.performScrollTo() else node).performClick()
+    val target = if (scrolls) node.performScrollTo() else node
+    // A window higher than the test root (an iPhone's 956 dp in a 768 dp root) has its lower part outside the root, where no touch can
+    // start, and a scroller with nothing left to scroll counts a node there as in view. The button is pressed by its action then.
+    // (With a popup shown there is a second root: the first is the app's.)
+    val rootBottom = onAllNodes(isRoot())[0].fetchSemanticsNode().boundsInRoot.bottom
+    val centre = target.fetchSemanticsNode().boundsInRoot.center.y
+    if (centre >= rootBottom) target.performSemanticsAction(SemanticsActions.OnClick) else target.performClick()
     waitForIdle()
 }
 
