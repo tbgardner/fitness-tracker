@@ -2506,3 +2506,93 @@ entries:
   cost: 0.552281
   unit: usd_estimate
   outcome: done
+- kind: agent
+  at: '2027-01-01T18:56:37Z'
+  phase: fastlane
+  subject: PLAN-010/TASK-26
+  round: null
+  role: fastlane@3
+  runtime: Claude Code 2.1.358
+  packet: a4dd079d25cac989146347efe2f93a8ff206c196ae5473b2f298ced81e05a02b
+  duration_s: 497
+  models:
+    claude-opus-5-6:
+      input: 22
+      output: 6275
+      cache_read: 908367
+      cache_write: 112049
+  cost: 1.2036534000000003
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2027-01-01T19:05:21Z'
+  phase: fastlane
+  subject: PLAN-010/TASK-26
+  round: null
+  role: fastlane@3
+  runtime: Claude Code 2.1.358
+  packet: a4dd079d25cac989146347efe2f93a8ff206c196ae5473b2f298ced81e05a02b
+  duration_s: 521
+  models:
+    claude-opus-5-6:
+      input: 18
+      output: 6997
+      cache_read: 749691
+      cache_write: 73702
+  cost: 0.8795662
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2027-01-01T19:19:51Z'
+  phase: fastlane
+  subject: PLAN-010/TASK-29
+  round: null
+  role: fastlane@3
+  runtime: Claude Code 2.1.358
+  packet: 4b6febfe3318a9c4fb4685ce30dc2fa6298838f4ed7aa67cd6deddd316907434
+  duration_s: 867
+  models:
+    claude-opus-5-6:
+      input: 31
+      output: 14354
+      cache_read: 2051749
+      cache_write: 167703
+  cost: 2.0391778
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2027-01-01T19:21:04Z'
+  phase: fastlane
+  subject: PLAN-010/TASK-29
+  round: null
+  role: gate-reviewer@4
+  runtime: Claude Code 2.1.358
+  packet: bd91bda4711aca5c29a01ba4b1b835b6503c727c29b4ae8f73cca1c6b168d515
+  duration_s: 51
+  models:
+    claude-opus-5-5:
+      input: 18
+      output: 4136
+      cache_read: 338644
+      cache_write: 39689
+  cost: 0.46803279999999997
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2027-01-01T19:21:59Z'
+  phase: fastlane
+  subject: PLAN-010/TASK-29
+  round: null
+  role: gate-reviewer@4
+  runtime: Claude Code 2.1.358
+  packet: c0ead69103646320d980d9675c9601bd80a6be7112873147fde4395d958367f2
+  duration_s: 54
+  models:
+    claude-opus-5-5:
+      input: 19
+      output: 4940
+      cache_read: 381869
+      cache_write: 38597
+  cost: 0.48402580000000006
+  unit: usd_estimate
+  outcome: done
