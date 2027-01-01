@@ -1,0 +1,103 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-010/TASK-22
+change_request: "pull request #1260"
+commit: "b94c2966ad6f08a5ef1aeea4846d6326d2a0ad87"
+round: 1
+date: 2027-01-01
+packet: "59ebd7caea75a44aa38107c25f36741962c224f5f704214d4c4b116b9abcfdb3"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.kt:120 `tst_010_tc_4_3_1 removing Lat Pulldown leaves a line with Undo, and Undo puts it back between the other two, open`"
+        - "Given data: Back Squat, Lat Pulldown 10 × 60 and 10 × 65, Dumbbell Fly, Lat Pulldown open (RemovingExerciseUiTest.kt:91-104)"
+        - "Then: assertExerciseGone, line 'Lat Pulldown removed' and Undo button; after Undo assertExerciseOpen, assertExercisesInOrder(squat, lat, fly), assertSetsAre both sets (RemovingExerciseUiTest.kt:129-142)"
+        - "Menu path goes through pressRemoveExercise → 'Remove exercise' (WorkoutControls.kt:109); level ui (runComposeUiTest); judged by reading; the pipeline's ui job runs it"
+    - id: TC-4.3.2
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.kt:146 `tst_010_tc_4_3_2 after adding Lat Pulldown again from the picker Undo is no longer offered`"
+        - "Removes Lat Pulldown, adds it again with addExerciseByAction, asserts no Undo button (RemovingExerciseUiTest.kt:150-157); see F-1"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.kt:163 `tst_010_tc_4_5_1 the line with Undo covers neither the field being entered nor the keyboard bar`"
+        - "Keyboard opened with showKeyboard(phone) before the swipe; the user then enters set 2 and the values are asserted; no overlap of undoLineBox with requireKeyboardBar() or with the reps and weight fields of set 2 (RemovingExerciseUiTest.kt:166-191; RemovingExerciseScreens.kt:57-71)"
+    - id: TC-4.5.2
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.kt:194 `tst_010_tc_4_5_2 the line with Undo is still shown 9 seconds after the removal and gone after 11`"
+        - "SetClock(RestNow.AT) = 2026-12-28 18:00 UTC+2 (RestScreens.kt:36); the clock moves only through moveClock (RestHarness.kt:185-207), so the removal is at 18:00:00; passSeconds 9, then 2 more (RemovingExerciseUiTest.kt:205-214); no real-time waits, no dependence on the current day or time zone; see F-2"
+    - id: TC-4.5.3
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.kt:218 `tst_010_tc_4_5_3 Undo after two removals puts back only the set removed second, and is then gone`"
+        - "Removes set 1, moves 2 s on the test clock, removes set 3, chooses Undo; asserts 105, 110, 115 with 100 still gone, and no Undo (RemovingExerciseUiTest.kt:221-235); see N-1"
+    - id: TC-4.5.4
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.kt:238 `tst_010_tc_4_5_4 going back to Calendar and continuing the workout leaves the set removed and no Undo`"
+        - "Back icon → Calendar's 'Continue workout' → the workout; asserts sets 100 and 110 and no Undo (RemovingExerciseUiTest.kt:248-256)"
+    - id: TC-4.5.5
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.kt:260 `tst_010_tc_4_5_5 with a screen reader on, Undo is still offered 30 seconds after the removal`"
+        - "Phone(screenReaderOn = true) makes the platform's recommended message time 4 times longer (PhoneHarness.kt:116, 130), as the TST-010 strategy says; passSeconds 30, then Undo is asserted (RemovingExerciseUiTest.kt:270-273)"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: minor
+      about: TC-4.3.2
+      text: "RemovingExerciseUiTest.kt:156 also asserts that the Lat Pulldown added again is open. TC-4.3.2 doesn't state this. CP-010/US-8 does (the exercise added last is open), so the assertion is correct, but it checks more than the case."
+      suggestion: "Keep it as a check that the exercise was added again and say so in a comment, or use a check that only shows the exercise is back (no closed-state expectation)."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: TC-4.5.2
+      text: "At 18:00:11 the test checks only that the Undo button is gone (RemovingExerciseUiTest.kt:214). The case says 'the line with Undo ... gone'. A line whose text stayed after its button went would still pass."
+      suggestion: "At 18:00:11 also assert that the text '5 × 105 removed' is no longer shown."
+      waits_on: null
+    - id: N-1
+      severity: note
+      about: TC-4.5.3
+      text: "'Set 1 and then set 3' is read as the third set on screen after set 1 is gone, so the test uses four sets. Another reading is three sets, removing the original set 3 (then shown as set 2). Both test the same behaviour (BR-1: Undo is for the last removal only) with data the case leaves open. This is an acceptable SA-7 choice."
+      suggestion: ""
+      waits_on: null
+    - id: N-2
+      severity: note
+      about: TC-4.3.1
+      text: "assertExerciseClosed for Back Squat and Dumbbell Fly (RemovingExerciseUiTest.kt:141-142) goes beyond the case's 'then', but CP-010/US-8's edge case 'The open exercise is removed: the others stay closed, and Undo brings it back open' supports it. It matches 'open as before'."
+      suggestion: ""
+      waits_on: null
+    - id: N-3
+      severity: note
+      about: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/removing/RemovingSetsUiTest.kt
+      text: "The author's 'noticed' item, that swipeSet uses onRoot() and fails when a tooltip is a second root, is outside this task. This change leaves that test alone. The orchestrator should look at it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
