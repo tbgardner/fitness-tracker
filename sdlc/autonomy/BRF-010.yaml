@@ -243,3 +243,32 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1245
   status: to_confirm
   risk: unsettled question
+- id: D-21
+  at: '2027-01-01T02:00:20Z'
+  kind: gate_approval
+  subject: FLC-202 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second review, done on my own. I checked the record against
+    the Fast lane rules, the fastlane@3 card and the template, and I read the diff (the record, then three files in tests/acceptance/src/ui/**)
+    line by line against `change`. The type is maintenance, no artifact changes, and `pm` is left out. Eligibility holds.
+    I compared each changed test with its approved case (TST-006 TC-7.3.1, 7.3.2, 7.5.1, 7.6.1; TST-005 TC-2.9.1) and with
+    what it checked before. None checks less: each still accepts the case''s exact old text, and the only other text it accepts
+    is the one approved CP-010/US-9.AC-3 requires. The human chose this in the answer to Q-TASK-18-1. The button check keeps
+    its role, shape, colour-distance and 8-pixel checks. No security, data, cost or account impact. I ran :acceptance:ktlintCheck
+    and the whole :acceptance:uiTest at HEAD 28c750ca. ktlint passes. The five tests pass. TST-010 TC-9.3.1 still fails, only
+    on the old words. Approve.'
+  link: sdlc/reviews/gates/FLC-202-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-18
+- id: D-22
+  at: '2027-01-01T02:15:17Z'
+  kind: flc_done
+  subject: FLC-202
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The five tests pass in :acceptance:uiTest
+    without TASK-18''s work; With TASK-18''s work, the five failed before the change and pass after it; With TASK-18''s work,
+    tc_2_9_1 fails when the icon of "Add set" or of "Add exercise" isn''t drawn; TST-010 TC-9.3.1 still accepts only "<m:ss>
+    since the last set"; ktlintCheck and the existing tests pass; sdlc validators pass; On PLAN-010/TASK-18''s branch, with
+    this change merged in, its agent re-runs the pipeline and the five tests pass; Q-TASK-18-1 is closed on PLAN-010/TASK-18''s
+    change request as resolved by FLC-202'
+  link: '#1248 merged (f05a116)'
+  status: to_confirm

@@ -1,0 +1,109 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-010/TASK-18's Q-TASK-18-1.
+
+id: FLC-202
+version: 1
+type: maintenance          # five acceptance tests adapted to the approved CP-010 and ARCH-010; no product, artifact or case changes
+title: "Adapt five ui tests to \"since the last set\" and to add buttons without words"
+status: done                               # draft | in_review | approved | done | rejected — done 2027-01-01: #1248 merged (f05a116)
+resolves_questions: [PLAN-010/Q-TASK-18-1]
+origin: >
+  PLAN-010/TASK-18's Q-TASK-18-1 (needs_change_in acceptance_tests): TASK-18 shows "<m:ss> since the last set" in place of "<m:ss> since
+  set <n>" and draws the add buttons as icons. Five approved ui tests require the old screen and fail with it: SetTimesUiTest
+  tst_006_tc_7_3_1, 7_3_2, 7_5_1 (the example at 60:00) and 7_6_1, and SetRowsUiTest tst_005_tc_2_9_1.
+
+  The human's answer: the time checks use the new words, in the code, the test names and the comments; for a button with no words the
+  helper of tst_005_tc_2_9_1 counts the 8 pixels of the icon inside the button's box, less the 6 px inset, instead of beside the words,
+  and keeps the check of the button's shape. No assertion gets weaker, no case data or step changes, and TASK-18's code stays as it is.
+
+  The approved artifacts the tests are adapted to: CP-010/US-9.AC-3 (the words; it supersedes CP-006/US-7.AC-1), CP-010/US-5.AC-5 ("Add
+  set" is a plus icon), CP-010/BR-2 (buttons are icons), ARCH-010 §3.2 and UXD-010 §3.
+
+  Three points where the change differs from the answer's letter, for the reviewer:
+
+  (1) Both forms of the time are accepted. This change merges before TASK-18, and the app shows "since set <n>" until then, so the new
+  words alone would break the four tests on the protected branch. A new helper, assertTimeSinceTheLastSet, accepts exactly two texts: the
+  new words, or the old ones with the number of the set before. sinceSet therefore stays, for that helper only. That the app shows the new
+  words is required by TST-010 TC-9.3.1, which accepts nothing else. Once TASK-18 is merged, the old form can go.
+
+  (2) "Add exercise" has no drawn words either. The answer says that it still has words and keeps the check beside them. In TASK-18
+  (f81ba9d7) it is a dumbbell with a plus in a dashed outline, as UXD-010 §3 asks, and "Add exercise" is only its accessibility name.
+  The answer's rule for a button with no words is therefore applied to whichever button draws none. A button that draws words, as both do
+  today, keeps the check beside its words.
+
+  (3) In a button with no words, the rounded ends (half the button's height at each side) are left out too, which is stricter than the 6
+  px inset alone: the dashed outline of "Add exercise" has a radius of 20 and comes further in than 6 px at the corners.
+
+  Measured on 2027-01-01 in :acceptance:uiTest at epic/BRF-010 c5b4b2bf, with and without the app folder of TASK-18's commit f81ba9d7 (a
+  local copy, not committed). With TASK-18, tests unchanged: the five tests fail, four with "Expected <3:20 since set 1>, actual <3:20
+  since the last set>" (or 60:00 and set 2) and tc_2_9_1 with "only 0 pixels there differ". With this change all five pass, without
+  TASK-18 and with it. With TASK-18 and one icon made invisible, tc_2_9_1 fails for "Add set" and for "Add
+  exercise" alike ("only 0 pixels there differ"); with the 6 px inset alone at the sides it passes although the icon of "Add exercise" is
+  missing, because the corners of its outline are counted, hence point (3).
+created: 2027-01-01
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-9.AC-3, CP-010/US-5.AC-5]   # what the tests now agree with; they don't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-006/TC-7.3.1, TST-006/TC-7.3.2, TST-006/TC-7.5.1, TST-006/TC-7.6.1, TST-005/TC-2.9.1]   # given, when, then stay
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the words and the icons are CP-010 and ARCH-010 §3.2, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test class and two helper files
+
+artifact_changes: []
+
+task:
+  id: FLC-202/TASK-1
+  title: "Adapt five ui tests to \"since the last set\" and to add buttons without words"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-006/TC-7.3.1, TST-006/TC-7.3.2, TST-006/TC-7.5.1, TST-006/TC-7.6.1, TST-005/TC-2.9.1]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-010/US-5"
+    - "CP-010/US-9"
+    - "ARCH-010 §3.2"
+    - "UXD-010 §3"
+    - "PLAN-010/TASK-18"
+  change: >
+    Three files under tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/.
+    1. support/SetTimeScreens.kt: a new helper assertTimeSinceTheLastSet(lift, set, time) requires that the time shown at the set is
+    sinceTheLastSet(time) or sinceSet(time, set - 1). sinceSet gets a KDoc that says until when it is needed. The file's opening comment
+    and the KDoc of timeBetweenSetsOf quote the words of ARCH-010 §3.2.
+    2. settimes/SetTimesUiTest.kt: the five checks with sinceSet call assertTimeSinceTheLastSet with the same lift, set and time (in
+    assertSquatTimesOfTc711, tc_7_3_1, tc_7_3_2 and tc_7_5_1). dropAndSet3At takes the time ("60:00" or null) in place of the whole text.
+    The names of tc_7_3_1 and of the 60:00 example of tc_7_5_1, the class's KDoc and three comments say "since the last set"; the case ids
+    stay. The check with sinceLastSetOf stays as it is. One import is new.
+    3. support/SetRowScreens.kt, assertButtonWithPlus: the texts drawn inside the button are found by their text layout, which an
+    accessibility name doesn't have. With the button's word among them, the icon is looked for beside it, as before. With no drawn text at
+    all, it is looked for inside the button's box, less 6 px at the top and bottom and half the button's height at each side. With other
+    drawn text only, the check fails, as before. The role, the shape check, the colour distance and the 8 pixels stay. The failure message
+    says "beside its words" only when there are words. The KDoc says so, and one import is new.
+    Every other line stays: the tests' data, steps and other assertions.
+  definition_of_done:
+    - "The five tests pass in :acceptance:uiTest without TASK-18's work"
+    - "With TASK-18's work, the five failed before the change and pass after it"
+    - "With TASK-18's work, tc_2_9_1 fails when the icon of \"Add set\" or of \"Add exercise\" isn't drawn"
+    - "TST-010 TC-9.3.1 still accepts only \"<m:ss> since the last set\""
+    - "ktlintCheck and the existing tests pass; sdlc validators pass"
+    - "On PLAN-010/TASK-18's branch, with this change merged in, its agent re-runs the pipeline and the five tests pass"
+    - "Q-TASK-18-1 is closed on PLAN-010/TASK-18's change request as resolved by FLC-202"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-01 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

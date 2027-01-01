@@ -1,0 +1,80 @@
+id: GATE-FLC-202-v1-r2
+type: gate
+artifact: FLC-202
+version: 1
+part: null
+round: 2
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5), second reviewer
+author: fastlane@3
+outcome: approve
+summary: 'Second review, done on my own. I checked the record against the Fast lane rules, the fastlane@3 card and the template,
+  and I read the diff (the record, then three files in tests/acceptance/src/ui/**) line by line against `change`. The type
+  is maintenance, no artifact changes, and `pm` is left out. Eligibility holds. I compared each changed test with its approved
+  case (TST-006 TC-7.3.1, 7.3.2, 7.5.1, 7.6.1; TST-005 TC-2.9.1) and with what it checked before. None checks less: each still
+  accepts the case''s exact old text, and the only other text it accepts is the one approved CP-010/US-9.AC-3 requires. The
+  human chose this in the answer to Q-TASK-18-1. The button check keeps its role, shape, colour-distance and 8-pixel checks.
+  No security, data, cost or account impact. I ran :acceptance:ktlintCheck and the whole :acceptance:uiTest at HEAD 28c750ca.
+  ktlint passes. The five tests pass. TST-010 TC-9.3.1 still fails, only on the old words. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: SetTimeScreens.kt assertTimeSinceTheLastSet; SetTimesUiTest.kt tc_7_3_1, tc_7_3_2, tc_7_5_1, tc_7_6_1
+  text: 'Compared with the approved cases: TST-006 TC-7.3.1/7.3.2 say "3:20 since set 1", and TC-7.5.1''s third example says
+    "60:00 since set 2". Before, the tests required exactly that text. Now they accept that same text (sinceSet(time, set
+    - 1) gives "since set 1" at set 2 and "since set 2" at set 3 of Lat Pulldown, the right numbers) or "<m:ss> since the
+    last set". The time, the set it stands at, and the no-time checks of the other examples and of set 4 of TC-7.6.1 are all
+    unchanged. The second text is required by approved CP-010/US-9.AC-3, which supersedes CP-006/US-7.AC-1, and the human
+    chose it in Q-TASK-18-1. So the tests don''t check less than their cases. TST-010 TC-9.3.1 (SetsWithoutNumbersUiTest.kt:306-307)
+    still uses assertTimeBetweenSets with only the new words. In my run it fails with "Expected <3:20 since the last set>,
+    actual <3:20 since set 1>", as it should until TASK-18 merges.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: SetRowScreens.kt assertButtonWithPlus
+  text: 'Judged for a weaker check. What counts as drawn text is now a node with GetTextLayoutResult, not a node that only
+    has the word in its semantics. (a) If the word is drawn, the strips beside it are the same as before. (b) If other text
+    is drawn but not the word, words = box and both strips are empty, so the check fails, as before. (c) If nothing is drawn,
+    the icon search runs only inside the box, 6 px in from top and bottom and half the height in from each side. That leaves
+    out the outline''s edges and rounded corners. The 8-pixel bar, the >60 distance from the strip''s most common colour,
+    the Role.Button check and the shape check are unchanged. The button matchers (addSetButton, addExerciseButton) are unchanged.
+    Before, case (c) always failed, because the strips were empty. That failure is the one Q-TASK-18-1 reports against approved
+    CP-010/BR-2 and UXD-010 §3. The record measured that (c) fails for both buttons when the icon is hidden. The helper is
+    private, and SetRowsUiTest tc_2_9_1 is its only user, so no other test''s check changes. TC-2.9.1''s `then` (a plus icon
+    and the shape of a button) is still checked.
+
+    '
+  fix: None needed.
+- id: G-3
+  severity: note
+  where: TST-006 TC-7.3.1, TC-7.3.2, TC-7.5.1 `then`
+  text: 'The approved case texts still quote the ARCH-006 words ("since set 1", "since set 2"). Once TASK-18 is in, the tests
+    check CP-010''s words and the case texts are out of date. The human''s answer keeps the case data as it is, and CP-010/US-9.AC-3
+    and TST-010 TC-9.3.1 cover the new words, so this change needs no fix. A later Test design revision could point the cases
+    at CP-010, and a later change could drop the old text (the KDoc of sinceSet already says so).
+
+    '
+  fix: None in this record; for the orchestrator's follow-up list.
+- id: G-4
+  severity: note
+  where: :acceptance:uiTest at 28c750ca
+  text: '350 tests, 15 failed. The 15 are all TST-010 ui tests (SetsWithoutNumbersUiTest, RoomForSetsUiTest, GoingBackUiTest).
+    They wait for unmerged PLAN-010 tasks, and none uses the changed helpers except TC-9.3.1, which uses the unchanged assertTimeBetweenSets.
+    The five tests of this record pass, and so does every other SetTimesUiTest and SetRowsUiTest test.
+
+    '
+  fix: None needed.
+earlier_findings:
+- id: GATE-FLC-202-v1-r1/G-1
+  resolved: true
+  evidence: A note with no fix asked. I agree, and G-1 above checks it again with the set numbers of each example.
+- id: GATE-FLC-202-v1-r1/G-2
+  resolved: true
+  evidence: A note with no fix asked. I agree, and G-2 above checks each branch of the helper for a weaker check.
+needs_human: null
