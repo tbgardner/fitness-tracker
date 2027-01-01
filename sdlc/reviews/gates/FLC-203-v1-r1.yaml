@@ -1,0 +1,47 @@
+id: GATE-FLC-203-v1-r1
+type: gate
+artifact: FLC-203
+version: 1
+part: null
+round: 1
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I checked the record against the Fast lane rules 1–6, the fastlane card''s Musts and the template. I checked the
+  diff (origin/epic/BRF-010...HEAD) against the record''s `change`, line by line, and judged it as the reviewer would (What
+  to check 4–7). It is a `bug` with a failing case (TST-010/TC-3.1.2 browser row) and names the AC and NFRs it breaks (CP-010/US-3.AC-1,
+  CP-010/NFR-2, CP-001/NFR-7). The eligibility checks hold. The diff stays in COMP-2 and COMP-3, neither of which has `review:
+  human`. It changes no test, case or artifact, does what the five points of `change` say and nothing more, and keeps Compose''s
+  Popup on Android and iOS. The change adds no cost, account, secret, identity, permission or data change. I could not run
+  AppPopupTest here because this worktree has no Android SDK. I judged it by reading, and the task''s two AI reviews and the
+  pipeline run it. Approved. Two minor notes below do not block.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: origin (Not in this change) / app/ui/AppAlert.kt
+  text: 'The record says that by the same cause, closing the drawn alert (ARCH-010 D-9, a Compose Dialog) ends the web''s
+    accessibility tree too. It leaves that out of scope, which is correct, because no case of TASK-15 reaches it. But CP-010/NFR-2
+    would still break on the web after the alert is closed, and nothing in the record makes sure it is followed up.
+
+    '
+  fix: 'No edit to this record. The orchestrator should log it as its own issue or fast-lane record, with a case that closes
+    the alert and then reads the tree on the web.
+
+    '
+- id: G-2
+  severity: note
+  where: app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/AppPopup.kt:60-70
+  text: 'On the web, a press beside an open menu closes it and then still reaches the control under it (AppPopupTest covers
+    this). A press on "More" while the menu is open therefore closes the menu and opens it again at once. As far as I can
+    tell, Compose''s non-focusable Popup does the same, so this is no regression. The task''s reviewers can confirm it in
+    the browser run.
+
+    '
+  fix: None needed for this record.
+earlier_findings: []
+needs_human: null
