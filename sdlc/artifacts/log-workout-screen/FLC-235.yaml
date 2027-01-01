@@ -1,0 +1,89 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-010/TASK-33's Q-TASK-33-1.
+
+id: FLC-235
+version: 1
+type: maintenance          # one acceptance test takes a step the approved app asks for; no product, artifact or case changes
+title: "Confirm the logout question in tc_6_2_3"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-010/Q-TASK-33-1]
+origin: >
+  PLAN-010/TASK-33's Q-TASK-33-1: the logout example of TST-010 TC-6.2.3 (IconsAndHintsUiTest.kt:245-246) can't pass, because an
+  unfinished workout makes "Log out" ask "Log out and discard your workout?" (CP-005). The human's answer is option (a), correct the
+  test only: replace signOut() with chooseLogOut(), assertShownText(UnsavedTexts.LOG_OUT_HEADING) and
+  pressDialogButton(UnsavedTexts.LOG_OUT_AND_DISCARD), with a one-line comment that cites CP-005, and keep everything else.
+
+  The test is wrong, the app is right. The Given leaves an unfinished workout with 3 sets on the device. The test then pressed "Log out"
+  and waited for "Log in" without answering the question, so the user was never logged out.
+
+  Measured with all ui tests (:acceptance:uiTest) on 2027-01-02. On TASK-33's commit b6034076 without this change, the test fails with
+  "Condition ("Log in" is shown) still not satisfied after 5000 ms"; with this change, it passes. The other 5 failures are the same in
+  both runs: TC-6.3.3, TC-6.6.1 and TC-6.7.1 to TC-6.7.3, the other hints, which TASK-33 doesn't build. On epic/BRF-010 at 2b6edc2c
+  with this change, the test still fails one step earlier, in its Given, because the hint about drop sets doesn't exist before TASK-33.
+  The case is pending there, as before this change, and pending cases don't fail the pipeline.
+
+  The approved artifacts the test is adapted to: CP-005/US-1.AC-6 (a user with an unfinished workout who chooses "Log out" is asked to
+  confirm that it will be discarded; confirming logs them out), ARCH-005 §3.2 (the words of the question) and TST-010 TC-6.2.3. The case
+  stays: its given, when and then, its data and both assertions. The test now also checks that the question is shown.
+created: 2027-01-02
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-6.AC-2]   # what the case verifies; it doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-010/TC-6.2.3]   # given, when, then stay
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one step of one test
+
+artifact_changes: []
+
+task:
+  id: FLC-235/TASK-1
+  title: "Confirm the logout question in tc_6_2_3"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes an acceptance test, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-010/TC-6.2.3]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-005/US-1.AC-6"
+    - "ARCH-005 §3.2"
+    - "CP-010/US-6.AC-2"
+    - "TST-010 TC-6.2.3"
+    - "PLAN-010/TASK-33"
+  change: >
+    One file: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/icons/IconsAndHintsUiTest.kt.
+
+    In `tst_010_tc_6_2_3 the hint about drop sets is not shown again after the user logs out and another one logs in`, the line signOut()
+    becomes, in this order: a one-line comment that logging out with an unfinished workout asks this question first
+    (CP-005/US-1.AC-6), chooseLogOut(), assertShownText(UnsavedTexts.LOG_OUT_HEADING) and
+    pressDialogButton(UnsavedTexts.LOG_OUT_AND_DISCARD).
+
+    Imports: UnsavedTexts, assertShownText, chooseLogOut and pressDialogButton are added; signOut, no longer used in the file, is removed.
+    Every other line stays: shownAndClosedOnce(DraftApi()), pressBackIcon(), waitForText(AuthTexts.LOG_IN), the login of the second user,
+    startWorkoutWith(squat, 3), both assertions and all other tests. The helpers themselves don't change.
+  definition_of_done:
+    - "The diff is what `change` says; no check, case or data is removed"
+    - "On TASK-33's commit b6034076 the logout test of TC-6.2.3 fails before the change (\"Log in\" is not shown) and passes after it"
+    - "Without TASK-33's work, no ui test fails except those of cases that are pending until TASK-33 and later tasks are merged"
+    - "ktlintCheck and the existing unit tests pass; sdlc validators pass"
+    - "On PLAN-010/TASK-33, after this change is merged, both tests of TC-6.2.3 pass"
+    - "Q-TASK-33-1 is closed on PLAN-010/TASK-33's change request as resolved by FLC-235"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-02 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

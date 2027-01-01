@@ -22,6 +22,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.Phone
 import io.github.tbgardner.fitness.acceptance.ui.support.PhoneScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.RestartableApp
 import io.github.tbgardner.fitness.acceptance.ui.support.UnfinishedTexts
+import io.github.tbgardner.fitness.acceptance.ui.support.UnsavedTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.WindowHeight
 import io.github.tbgardner.fitness.acceptance.ui.support.WindowWidth
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
@@ -34,6 +35,8 @@ import io.github.tbgardner.fitness.acceptance.ui.support.assertHintAtIcon
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoCursor
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoHint
 import io.github.tbgardner.fitness.acceptance.ui.support.assertOnWorkoutScreen
+import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
+import io.github.tbgardner.fitness.acceptance.ui.support.chooseLogOut
 import io.github.tbgardner.fitness.acceptance.ui.support.closeHintIfShown
 import io.github.tbgardner.fitness.acceptance.ui.support.fill
 import io.github.tbgardner.fitness.acceptance.ui.support.hasButtonNamed
@@ -50,10 +53,10 @@ import io.github.tbgardner.fitness.acceptance.ui.support.openSavedWorkoutOf
 import io.github.tbgardner.fitness.acceptance.ui.support.openWorkoutInDayPanelByAction
 import io.github.tbgardner.fitness.acceptance.ui.support.pressAndKeepHoldingIcon
 import io.github.tbgardner.fitness.acceptance.ui.support.pressBackIcon
+import io.github.tbgardner.fitness.acceptance.ui.support.pressDialogButton
 import io.github.tbgardner.fitness.acceptance.ui.support.pressStart
 import io.github.tbgardner.fitness.acceptance.ui.support.savedBackSquat
 import io.github.tbgardner.fitness.acceptance.ui.support.selectDay
-import io.github.tbgardner.fitness.acceptance.ui.support.signOut
 import io.github.tbgardner.fitness.acceptance.ui.support.startNewWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.startWorkoutWith
 import io.github.tbgardner.fitness.acceptance.ui.support.startWorkoutWithAnyLayout
@@ -242,7 +245,10 @@ class IconsAndHintsUiTest {
 
             // When the user logs out and another one logs in, and opens a workout with 3 sets
             pressBackIcon()
-            signOut()
+            // Logging out with an unfinished workout asks this question first (CP-005/US-1.AC-6)
+            chooseLogOut()
+            assertShownText(UnsavedTexts.LOG_OUT_HEADING)
+            pressDialogButton(UnsavedTexts.LOG_OUT_AND_DISCARD)
             waitForText(AuthTexts.LOG_IN)
             logInAs(DraftUsers.SECOND_EMAIL, DraftUsers.PASSWORD)
             startWorkoutWith(squat, 3)
