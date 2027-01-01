@@ -1,0 +1,150 @@
+id: REV-TASK-18-r1
+type: review
+task: PLAN-010/TASK-18
+change_request: "pull request #1247"
+commit: "60dae2adfdfc28c2672b2176c23d10f633202793"
+round: 1
+date: 2027-01-01
+packet: "3ad4677d2efc9a599428bb6944886d32170af0872a476751342f496ac6db611b"
+agents:
+  author: "coder@8 (as recorded on the change request)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending            # read by hand: the diff touches only app/src/commonMain/** and app/src/commonTest/** (COMP-2, COMP-3), with no acceptance tests
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-1.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:415 (the text stands in the middle of the field when there is no caption)"
+        - "LogWorkoutScreen.kt SetLook (narrow field_padding 6, column_gap 6, previous 1.25 below 400 dp)"
+        - "RoomForSetsUiTest tst_010_tc_1_4_1 (pipeline ui job)"
+    - id: CP-010/US-1.AC-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt ExerciseEntry: the space kept is one line of PLACE_OF_A_DATE, no longer the first-time line"
+        - "RoomForSetsUiTest tst_010_tc_1_5_1, tst_010_tc_1_5_2"
+    - id: CP-010/US-1.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:314 (PhoneWorkoutColumn 600 dp)"
+        - "Controls.kt:129 (horizontal padding AppTheme.workoutScreenMargin)"
+        - "RoomForSetsUiTest tst_010_tc_1_6_1 x3 (440, 412, 360 dp)"
+    - id: CP-010/US-5.AC-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt ExerciseEntry: IconButton(AppIcon.Plus, ScreenLabels.addSet(name), wide = true) below the sets"
+        - "SetsWithoutNumbersUiTest tst_010_tc_5_5_1"
+    - id: CP-010/US-6.AC-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt SetRow dropIcon: IconButton(AppIcon.Link, ScreenLabels.dropOf(...), state = set.drop)"
+        - "IconButton.kt: role = Role.Button; toggleableState from state"
+        - "SetsWithoutNumbersUiTest tst_010_tc_6_5_1"
+    - id: CP-010/US-9.AC-1
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt: SetNumber and NUMBER_WIDTH removed; fields keep ScreenLabels.reps(exerciseName, number)"
+        - "SetsWithoutNumbersUiTest tst_010_tc_9_1_1"
+    - id: CP-010/US-9.AC-2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt SetRow previousCell: Spacer(look.indent) only in the previous cell when set.drop; drawBehind draws the L-shaped line in workoutScreenDropLineColor"
+        - "IconButton.kt frame border (workout_screen.drop.frame) when on"
+        - "SetsWithoutNumbersUiTest tst_010_tc_9_2_1 x2 (440, 360 dp), tst_010_tc_9_2_2"
+    - id: CP-010/US-9.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/TimeBetweenSets.kt:26 (\"$time since the last set\"; the text for another exercise is kept)"
+        - "TimeBetweenSetsTest; SetsWithoutNumbersUiTest tst_010_tc_9_3_1, tst_010_tc_9_3_2"
+  test_cases:
+    - id: TC-1.4.1
+      verdict: proven
+      evidence: ["RoomForSetsUiTest `tst_010_tc_1_4_1 at 360 dp 10, 102 point 5 and the previous performance are drawn in full, numbers in the middle`: 360 dp, 10 / 102.5, previous 10 × 102.5; checks full drawing, ink centred within 3 dp, no sideways scroll (assertColumnsFullyVisible)"]
+    - id: TC-1.5.1
+      verdict: proven
+      evidence: ["RoomForSetsUiTest `tst_010_tc_1_5_1 at 360 dp 24 December stands on one line and the sets follow without an empty line`: maxLines = 1, and the gap to set 1 is less than one line"]
+    - id: TC-1.5.2
+      verdict: proven
+      evidence: ["RoomForSetsUiTest `tst_010_tc_1_5_2 at 360 dp First time logging this exercise is shown in full`"]
+    - id: TC-1.6.1
+      verdict: proven
+      evidence: ["RoomForSetsUiTest `tst_010_tc_1_6_1` at 440, 412 and 360 dp, one test per example, margins measured from pixels, at most 16 dp"]
+    - id: TC-5.5.1
+      verdict: proven
+      evidence: ["SetsWithoutNumbersUiTest `tst_010_tc_5_5_1 the plus below the sets is named Add set to Back Squat and adds a third, empty set`"]
+    - id: TC-6.5.1
+      verdict: proven
+      evidence: ["SetsWithoutNumbersUiTest `tst_010_tc_6_5_1 a screen reader reads the link icon of set 2 as a button, first off, then on`: exact name asserted, button, off then on"]
+    - id: TC-9.1.1
+      verdict: proven
+      evidence: ["SetsWithoutNumbersUiTest `tst_010_tc_9_1_1 ...`: 5 × 100/105/110, saved and reopened, order by field tops, assertNoNumberAtSet, \"Back Squat set 2 reps\""]
+    - id: TC-9.2.1
+      verdict: proven
+      evidence: ["SetsWithoutNumbersUiTest `tst_010_tc_9_2_1` at 440 and 360 dp: 8 × 60, 6 × 40; indent, lime pixels in the gap, on state, field boxes unchanged, then all restored after the second tap"]
+    - id: TC-9.2.2
+      verdict: proven
+      evidence: ["SetsWithoutNumbersUiTest `tst_010_tc_9_2_2 the first set of an exercise with one set has no link icon`"]
+    - id: TC-9.3.1
+      verdict: proven
+      evidence: ["SetsWithoutNumbersUiTest `tst_010_tc_9_3_1 ...`: set clock moved 200 s and 210 s, saved, reopened; 3:20 and 3:30 since the last set, nothing at set 1. The clock is fixed, so the result doesn't depend on the hour or the zone"]
+    - id: TC-9.3.2
+      verdict: proven
+      evidence: ["SetsWithoutNumbersUiTest `tst_010_tc_9_3_2 the first set of Dumbbell Fly shows 3 10 since the last set of Back Squat`: set times 18:06:50 and 18:10:00"]
+  architecture_conformance:
+    - id: D-10
+      verdict: met
+      evidence:
+        - "The link icon, the plus and Add exercise use the shared IconButton in app/ui (IconButton.kt), with vector AppIcon images and no icon library"
+        - "SignedInShell.kt:314 sets 600 dp for the workout below the wide layout; other screens keep PhoneColumn 400 dp"
+        - "SetLook takes the sizes from AppTheme.workoutScreen*, with the narrow values below workoutScreenNarrowBelow, measured on the card's own width (BoxWithConstraints)"
+        - "A few sizes are still fixed in the code: see F-1"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "D-10, LogWorkoutScreen.kt"
+      text: "Some sizes are fixed in the code instead of coming from the theme: LINE_TO_TEXT 3 dp, LINE_CLEARANCE 12 dp, the 10/6 dp dash of Add exercise, and spacedBy(8.dp) in AddExercise. The theme has no values for most of these, so the behaviour is right. But D-10 says all other sizes come from `workout_screen`."
+      suggestion: "Use AppTheme.workoutScreenCardGap for the 8 dp. List the others under Other choices (SA-7) so the next theme version can take them in."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "Controls.kt Card and ScreenFrame"
+      text: "Card's vertical gap and ScreenFrame's side padding now read AppTheme.workoutScreenCardGap and workoutScreenMargin for every screen, not only the workout. The values are the same as before (8 dp), so nothing changes on screen. But a later change to the workout_screen block would also move the calendar, PRs and Profile, which D-10 says keep their column."
+      suggestion: "Pass the workout values in from the workout screen, or keep the general defaults for the other screens."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "SA-7 choices on the change request"
+      text: "The four SA-7 choices match SA-7, since no one outside the task sees them. The weaker PlaceKeepingTest check (assertEquals changed to assertOnlyMovedDown) follows the CP-010/US-1 edge case (\"an exercise with a date doesn't reserve that space\"). It is not a loosened check of behaviour that still holds. Adding `semantics { text }` to the plus and to Add exercise gives those nodes both a content description and a text with the same words. TalkBack reads the content description, but a screen reader could say the name twice. Worth checking on a device."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ARCH-010 §3.2, the link icon"
+      text: "When the link icon is held, IconButton shows its full name (\"Back Squat set 2 is a drop of set 1\"). §3.2 says the word shown should be \"Drop set\". That belongs to US-6.AC-4 (PLAN-010/TASK-32), not to this task, so it is a note for that task."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "SetLook narrow"
+      text: "On a 412 dp phone the card is 396 dp wide, which is below 400 dp, so it uses the narrow values. That follows the theme's rule as written (\"a card narrower than this\")."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

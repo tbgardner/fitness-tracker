@@ -286,3 +286,12 @@
 {"at": "2027-01-01T01:58:27Z", "subject": "FLC-202", "phase": "agent", "name": "gate-reviewer", "seconds": 72.7, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "work": "fastlane", "result": "pass"}
 {"at": "2027-01-01T02:00:20Z", "subject": "FLC-202", "phase": "agent", "name": "gate-reviewer", "seconds": 112.1, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "work": "fastlane", "result": "pass"}
 {"at": "2027-01-01T02:15:07Z", "subject": "FLC-202/TASK-1: Adapt five ui tests to \"since the last set\" and to add buttons without words (#1248)", "phase": "pipeline_wait", "name": "#1248", "seconds": 879.0, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "result": "pass"}
+{"at": "2027-01-01T02:16:13Z", "subject": "Mark FLC-202 done (#1249)", "phase": "pipeline_wait", "name": "#1249", "seconds": 53.3, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "result": "pass"}
+{"at": "2027-01-01T02:17:40Z", "subject": "TASK-18", "phase": "agent", "name": "coder", "seconds": 80.9, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "work": "answers", "result": "pass"}
+{"at": "2027-01-01T02:17:42Z", "subject": "TASK-18", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "result": "pass"}
+{"at": "2027-01-01T02:17:49Z", "subject": "TASK-18", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.7, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "result": "pass"}
+{"at": "2027-01-01T02:17:50Z", "subject": "TASK-18", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.6, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "result": "pass"}
+{"at": "2027-01-01T02:17:52Z", "subject": "TASK-18", "phase": "push", "name": "git push", "seconds": 2.1, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "result": "pass"}
+{"at": "2027-01-01T02:19:42Z", "subject": "TASK-18", "phase": "agent", "name": "reviewer", "seconds": 106.0, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "work": "review", "round": 1, "result": "pass"}
+{"at": "2027-01-01T02:30:21Z", "subject": "TASK-18", "phase": "pipeline_wait", "name": "#1247", "seconds": 638.3, "brief": "BRF-010", "task": "PLAN-010/TASK-18", "result": "pass"}
+{"at": "2027-01-01T02:46:27Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 52a60bd", "seconds": 957.3, "brief": "BRF-010", "task": "PLAN-010/TASK-18"}

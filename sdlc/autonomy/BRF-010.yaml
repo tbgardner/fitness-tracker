@@ -272,3 +272,64 @@ entries:
     change request as resolved by FLC-202'
   link: '#1248 merged (f05a116)'
   status: to_confirm
+- id: D-23
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: '(standing answer) SA-7: two-line layout from font scale 1.3 (previous performance above, fields and link icon below;
+    no column headings in that layout).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: to_confirm
+- id: D-24
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: '(standing answer) SA-7: plus and "Add exercise" also carry their name as text; needed by older tests that find "Add
+    exercise" by text.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: to_confirm
+- id: D-25
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: '(standing answer) SA-7: the date and first-time line stay in the previous column; the first-time line may wrap, so
+    buttons below may move down (CP-010/US-1.AC-5).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: to_confirm
+- id: D-26
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: '(standing answer) SA-7: the drop line is an L-shape with a rounded corner.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: to_confirm
+- id: D-27
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: 'Q-TASK-18-1: - **Q-TASK-18-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests], changes_artifact:
+    [PLAN-010]): CP-010/US-9.AC-3 and US-5.AC-5 change the words, so five approved acceptance tests fail and PLAN-010 retires
+    none of them: SetTimesUiTest tst_006_tc_7_3_1, 7_3_2, 7_5_1, 7_6_1 (expect "<m:ss> since set <n>") and SetRowsUiTest tst_005_tc_2_9_1
+    (expects the word "Add set" beside the plus). Evidence: they fail here and in the pipeline with "Expected <3:20 since
+    set 1>, actual <3:20 since the last set>" and "only 0 pixels there differ". Options: (a) a test task rewrites them with
+    the — decided: A fast-lane maintenance change (like FLC-200/FLC-201) adapts the five acceptance tests to the approved
+    CP-010/US-9.AC-3, US-5.AC-5 and ARCH-010 §3.2. No assertion gets weaker, and no case data or step changes. (1) tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/settimes/SetTimesUiTest.kt:
+    replace every SetTimeTexts.sinceSet(time, n) with SetTimeTexts.sinceTheLastSet(time), at lines 104, 105, 216, 239 and
+    302 and any other use in tst_006_tc_7_3_1, 7_3_2, 7_5_1 and 7_6_1. Leave sinceLastSetOf (line 262) as it is; ARCH-010
+    §3.2 keeps it. Update the comments and test names that quote "since set <n>" (lines 65, 196, 214, 238, 301, 323) to the
+    new words, with the case IDs unchanged. In SetTimeScreens.kt, update the KDoc at lines 32 and 116 to ARCH-010 §3.2 and
+    delete sinceSet once nothing uses it. (2) tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetRowScreens.kt,
+    the helper used by tst_005_tc_2_9_1: keep the button-shape check and the rule of at least 8 pixels that differ from the
+    button''s colour. For a button with no words (the "Add set" icon, whose accessible name is "Add set to <exercise name>"),
+    count those pixels inside the button''s box, less the 6 px inset, instead of in the strips beside the words. "Add exercise",
+    which still has words, keeps the beside-the-words check. The test still checks that an empty set 2 appears after "Add
+    set" is chosen. TASK-18''s code stays as it is. After the change merges, TASK-18 merges the protected branch and re-runs
+    the pipeline.. Why: CP-010/US-9.AC-3 replaces the wording of CP-006/US-7.AC-1, and ARCH-010 §3.2 says the new words replace
+    "since set <n>". What the five cases check (set times are kept; "Add set" has a plus icon and the shape of a button) still
+    holds, so only their words and the way the icon is found change. FLC-200 and FLC-201 set the precedent, and this needs
+    no new Plan version. Rejected: (a) A new test task and (b) adding the cases to an existing task''s retires_tests both
+    need a new PLAN-010 version and keep the pipeline red longer. TASK-12 has already run, and none of the later test tasks
+    (TASK-20 to 23, 30, 31) covers these cases. Retiring them would also drop case IDs whose checks still hold.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: to_confirm
+  risk: unsettled question
