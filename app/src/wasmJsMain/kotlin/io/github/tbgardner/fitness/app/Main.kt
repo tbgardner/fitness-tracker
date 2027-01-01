@@ -5,6 +5,7 @@ import androidx.compose.ui.window.ComposeViewport
 import io.github.tbgardner.fitness.app.auth.WebProviderSignIn
 import io.github.tbgardner.fitness.app.auth.reloadPage
 import io.github.tbgardner.fitness.app.auth.storageChanges
+import io.github.tbgardner.fitness.app.ui.rememberBrowserKeyboardHeight
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
@@ -12,6 +13,7 @@ fun main() {
     val storageChanges = storageChanges()
     ComposeViewport {
         App(
+            keyboardHeight = rememberBrowserKeyboardHeight(),
             cognitoClient = web.cognito,
             allowWide = true,
             providerSignIn = web.launcher,

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -114,7 +113,9 @@ fun ScreenFrame(
     val bottomStrip = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     CompositionLocalProvider(LocalBottomBar provides bottomBar, LocalBottomStrip provides bottomStrip) {
         Column(
-            modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier),
+            modifier = Modifier.fillMaxSize().background(
+                AppTheme.background,
+            ).then(if (insets) Modifier.safeDrawingAndKeyboardPadding() else Modifier),
         ) {
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 // The height the content can use without scrolling, less the frame's own padding (ARCH-005 D-9).

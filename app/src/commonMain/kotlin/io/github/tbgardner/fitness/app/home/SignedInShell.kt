@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import io.github.tbgardner.fitness.app.ui.SlideIn
 import io.github.tbgardner.fitness.app.ui.StartButton
 import io.github.tbgardner.fitness.app.ui.TopBarControls
 import io.github.tbgardner.fitness.app.ui.TopBarSpec
+import io.github.tbgardner.fitness.app.ui.safeDrawingAndKeyboardPadding
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.workouts.LogOutConfirmation
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
@@ -149,7 +149,7 @@ internal fun SignedInShell(
         }
         return
     }
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(AppTheme.background).safeDrawingPadding()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(AppTheme.background).safeDrawingAndKeyboardPadding()) {
         val mode = layoutModeFor(allowWide, maxWidth)
         val navigation: @Composable () -> Unit = {
             Navigation(mode, shown) { screen ->
