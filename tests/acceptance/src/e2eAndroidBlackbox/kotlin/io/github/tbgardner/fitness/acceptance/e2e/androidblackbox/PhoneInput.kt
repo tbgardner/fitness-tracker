@@ -1,10 +1,12 @@
 package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
 
 import android.graphics.Rect
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import kotlin.test.fail
 
 /**
@@ -19,7 +21,10 @@ internal object PhoneInput {
     /** The swipe's speed in pixels per second: a finger's, not a fling's. */
     private const val SWIPE_SPEED = 1_500
 
-    /** How far a short swipe goes (the set shows its bin), and a far one (the set is gone), as part of the row's width. */
+    /** The pause between two moves of the finger, in milliseconds. */
+    private const val MOVE_PAUSE = 8L
+
+    /** How far a short swipe goes (the set shows its bin), and a far one (the set is gone), as part of the screen's width. */
     const val SHORT_SWIPE = 0.3f
     const val FAR_SWIPE = 0.85f
 
@@ -66,21 +71,41 @@ internal object PhoneInput {
         }
     }
 
-    /**
-     * Swipes [element] to the left with one finger: from near its right edge across [part] of its width (§ short or far), at a
-     * finger's speed. A short swipe stays inside the element's own width.
-     */
-    fun swipeLeft(element: UiObject2, part: Float) = swipeLeft(element.visibleBounds, part)
+    /** How far from the right edge of the screen a swipe starts: nearer to it, Android can take it for its own back gesture. */
+    private const val EDGE_DP = 40
 
-    /** [swipeLeft] over the area [box] of the screen. */
-    fun swipeLeft(box: Rect, part: Float) {
-        val y = box.centerY()
-        val startX = box.right - (box.width() * 0.05f).toInt()
-        val endX = (startX - box.width() * part).toInt().coerceAtLeast(1)
-        // A finger's swipe lasts as long as its way takes at this speed: the device wants the number of 5 ms steps.
-        val steps = ((startX - endX) * 1000 / SWIPE_SPEED / 5).coerceAtLeast(10)
-        device().swipe(startX, y, endX, y, steps)
+    /**
+     * Swipes the row that holds [element] to the left with one finger, at the height of the element: from near the right edge of the
+     * screen across [part] of the screen's width ([SHORT_SWIPE] or [FAR_SWIPE]), at a finger's speed. A row is as
+     * wide as the screen; the element can be a short text in it, so its own width says nothing about the way (FLC-231).
+     */
+    fun swipeRowLeft(element: Rect, part: Float) {
+        val width = device().displayWidth
+        val y = element.centerY()
+        val density = InstrumentationRegistry.getInstrumentation().context.resources.displayMetrics.density
+        val startX = width - (EDGE_DP * density).toInt()
+        val endX = (startX - width * part).toInt().coerceAtLeast(1)
+        // By the clock, not with UiDevice.swipe: that one takes a fixed number of steps, each as long as the phone needs for it. On the
+        // emulators of the pipeline a swipe of half a second took four, too slow for a finger (FLC-231).
+        val duration = (startX - endX) * 1000L / SWIPE_SPEED
+        val down = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, down, down, startX.toFloat(), y.toFloat())
+        while (true) {
+            val now = SystemClock.uptimeMillis()
+            val way = ((now - down).toFloat() / duration).coerceAtMost(1f)
+            touch(MotionEvent.ACTION_MOVE, down, now, startX + (endX - startX) * way, y.toFloat())
+            if (way == 1f) break
+            Thread.sleep(MOVE_PAUSE)
+        }
+        touch(MotionEvent.ACTION_UP, down, SystemClock.uptimeMillis(), endX.toFloat(), y.toFloat())
         device().waitForIdle()
+    }
+
+    private fun touch(action: Int, down: Long, at: Long, x: Float, y: Float) {
+        val event = MotionEvent.obtain(down, at, action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+        val taken = InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true)
+        event.recycle()
+        if (!taken) fail("the phone did not take the swipe")
     }
 
     /** The phone's back button; waits for the screen to settle. */

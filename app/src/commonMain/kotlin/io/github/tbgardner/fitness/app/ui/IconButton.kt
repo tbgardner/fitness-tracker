@@ -134,8 +134,12 @@ fun IconButton(
                 onClick = onClick,
             )
             .semantics {
-                contentDescription = name
-                if (state != null) toggleableState = if (state) ToggleableState.On else ToggleableState.Off
+                if (state == null) {
+                    contentDescription = name
+                } else {
+                    switchLabel(name, state) // the web page says on or off in the name
+                    toggleableState = if (state) ToggleableState.On else ToggleableState.Off
+                }
             },
         contentAlignment = Alignment.Center,
     ) {

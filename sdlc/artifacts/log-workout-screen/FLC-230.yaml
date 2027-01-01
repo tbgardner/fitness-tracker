@@ -1,0 +1,72 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) while BRF-010's run goes on: its number is
+# far from the run's next one, so that the two can't take the same.
+
+id: FLC-230
+version: 1
+type: bug                  # the web no longer says whether a set is a drop; the tests are right
+title: "Say again on the web whether a set is a drop"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  The dev run of BRF-010's second milestone (53096038948, 2027-01-01): both browser rows of TST-005 TC-5.2.1 fail. FLC-203 had seen the same
+  two fail against the local stand-in and left them, because they are not a case of its task.
+
+  The code is wrong, the test is right. Compose Multiplatform 1.10.3 passes no on/off state on to a web page, so the app says it in the
+  name there: "..., on" or "..., off" (ui/SwitchLabel.kt). The drop button did that. The link icon that replaced it (PLAN-010/TASK-18)
+  uses IconButton, which puts only the plain name there. A screen reader on the web can't tell a drop from any other set. ARCH-010
+  §3.2 keeps the on/off state "as today". Android and the iPhone are right: there the system says the state.
+
+  The run itself doesn't repair this: after a milestone it looks only at the cases of PLAN-010.
+created: 2027-01-01
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-6.AC-5]
+  rules: []
+  nfrs: [CP-010/NFR-2, CP-001/NFR-7]
+  test_cases: [TST-005/TC-5.2.1]            # its browser rows fail before the fix, so no case is missing
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # switchLabel exists; the icon uses it again
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one place in one file, and a test
+
+artifact_changes: []
+
+task:
+  id: FLC-230/TASK-1
+  title: "Say again on the web whether a set is a drop"
+  type: mobile
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: [CP-010/US-6.AC-5, CP-010/NFR-2]
+  tests: [TST-005/TC-5.2.1]
+  writes_tests: []
+  components: [COMP-2, COMP-3]              # the icon button is in commonMain, which both apps share
+  context:
+    - "TST-005 TC-5.2.1"
+    - "ARCH-010 §3.2, §4 D-10"
+    - "CP-010/NFR-2"
+  change: >
+    app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/IconButton.kt: an icon with a state gets its name through switchLabel, as the
+    drop button did. An icon without a state, and every icon on Android and the iPhone, keeps the name it has.
+
+    app/src/wasmJsTest/kotlin/io/github/tbgardner/fitness/app/IconButtonWebNameTest.kt, new: on the web the name ends with on or off, and an
+    icon without a state has only its name. No file under tests/ changes.
+  definition_of_done:
+    - "The browser rows of TST-005 TC-5.2.1 failed before the change and pass after it, with the test unchanged"
+    - "IconButtonWebNameTest passes, and no existing test fails that passed before"
+    - "The pull request's pipeline passes"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2027-01-01 }   # always
+  # pm: not needed: a bug with a case that already fails
+
+links:
+  reviews: []
+  release: null

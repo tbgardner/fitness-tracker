@@ -38,10 +38,14 @@ private const val FOCUSED_FIELD = """([x, y, width, height, text]) => {
 /** The height that the bar of "Save workout" covers at the bottom of the window, with some margin. */
 private const val BOTTOM_BAR_PX = 100.0
 
+/** Lower than this, a box can be only the visible strip of a control (48 dp high), cut off by the window or by a bar. */
+private const val CONTROL_PX = 44.0
+
 /**
  * Clicks this element with the mouse at the centre of its box: waits until the element is attached and its box is
  * non-empty and the same in two polls in a row (just after a screen change, Compose reports a 0×0 box), and scrolls the
- * canvas with the mouse wheel while the centre is outside the window.
+ * canvas with the mouse wheel while the centre is outside the window. Compose cuts the box at the edge of what is visible, so
+ * the centre of a control of which one line shows is inside the window too, and such a control is scrolled further first (FLC-231).
  */
 fun Locator.clickByMouse() {
     val element = first()
@@ -66,6 +70,15 @@ fun Locator.clickByMouse() {
         }
         val cx = box.x + box.width / 2
         val cy = box.y + box.height / 2
+        if (scrolls < MAX_SCROLLS && viewport != null && mayBeCutOff(box, height)) {
+            page.mouse().move(viewport.width / 2.0, height / 2)
+            page.mouse().wheel(0.0, cy - height / 2)
+            page.waitForTimeout(POLL_MS * 2)
+            scrolls++
+            val moved = settledBox(element, SETTLE_MS)
+            // It moved: look again. It didn't: it is as low as that, or at the end of the list, and is clicked where it is.
+            if (moved == null || !moved.sameAs(box)) continue
+        }
         if (cy in 0.0..height || scrolls >= MAX_SCROLLS) {
             page.mouse().click(cx, cy)
             return
@@ -76,6 +89,9 @@ fun Locator.clickByMouse() {
         scrolls++
     }
 }
+
+/** Whether [box] can be only a part of its control: it ends at the window's edge, or is lower than a control is. */
+private fun mayBeCutOff(box: BoundingBox, height: Double) = box.y <= 1 || box.y + box.height >= height - 1 || box.height < CONTROL_PX
 
 /**
  * Waits until nothing matches this locator; fails after [SETTLE_MS]. For "is not shown" right after a screen change: the accessibility
