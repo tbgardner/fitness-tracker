@@ -4,7 +4,7 @@ id: FLC-234
 version: 1
 type: maintenance          # one acceptance test waits for what the approved case says; no product, artifact or case changes
 title: "Wait for the cursor before typing in tc_5_1_3"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2027-01-01: #1290 merged (df087a5)
 resolves_questions: [PLAN-010/Q-TASK-29-901]
 origin: >
   PLAN-010/TASK-29's Q-TASK-29-901, found by sdlc/run: TST-010 TC-5.1.3 fails in the local end-to-end tests on epic/BRF-010 at af2d251.

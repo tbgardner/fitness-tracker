@@ -560,3 +560,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-29
+- id: D-44
+  at: '2027-01-01T19:30:45Z'
+  kind: flc_done
+  subject: FLC-234
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no check,
+    case or data is removed; TC-5.1.3 failed on an Android emulator against the local stand-in before the change (af2d251
+    and b2baf96) and passes after it, in repeated runs, with the app unchanged; The other three tests of WorkoutPhoneBlackboxE2eTest
+    still pass there; ktlintCheck and the existing unit tests pass; sdlc validators pass; Q-TASK-29-901 is closed on PLAN-010/TASK-29''s
+    change request (#1286) as resolved by FLC-234'
+  link: '#1290 merged (df087a5)'
+  status: to_confirm
