@@ -4,7 +4,7 @@ id: FLC-165
 version: 1
 type: maintenance          # tests, their setup and one workflow; no product, artifact or case changes
 title: "Repair what the second run of the release matrix found"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-31: #1221 merged (153533c)
 resolves_questions: []
 origin: >
   The second run of release-matrix.yml (52933454665, 2026-12-31), which FLC-163 asks for. One fault found in the app (below). FLC-163 cured the

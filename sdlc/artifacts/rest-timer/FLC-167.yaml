@@ -1,0 +1,66 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) after BRF-006's run had ended.
+
+id: FLC-167
+version: 1
+type: bug
+title: "Start the rest when the keyboard is closed on Android 8 to 10"
+status: approved           # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  The release matrix's Android 8 leg (run 52933454665, 2026-12-31): TST-006/TC-3.6.2 failed with "the rest row shows no time left". Closing the
+  keyboard after typing a set is leaving the field (CP-006 §2, "Leaving a field"), so the rest has to start (CP-006/US-2.AC-1). It didn't: the
+  app learns from the keyboard's height that it was closed, and before Android 11 the system gives an app that height only when its activity
+  asks for `adjustResize`, which MainActivity didn't. The rest started only when the user went to another field or left the app. Supported
+  are Android 8.0 and later (CP-001/NFR-6). Seen on Android 8; that 9 and 10 are affected too follows from the code and was not tried.
+created: 2026-12-31
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-006/US-2.AC-1, CP-006/US-3.AC-6]
+  rules: []
+  nfrs: [CP-001/NFR-6]
+  test_cases: [TST-006/TC-3.6.2]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one attribute of the Android manifest
+
+artifact_changes: []
+
+task:
+  id: FLC-167/TASK-1
+  title: "Start the rest when the keyboard is closed on Android 8 to 10"
+  type: mobile
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: [TST-006/TC-3.6.2]  # fails on Android 8 before the change
+  writes_tests: []
+  components: [COMP-2]
+  context:
+    - "CP-006 §2, CP-006/US-2.AC-1"
+    - "ARCH-006 D-2"
+  change: >
+    app/src/androidMain/AndroidManifest.xml: MainActivity gets android:windowSoftInputMode="stateHidden|adjustResize". `adjustResize` alone made
+    Android 8 open the keyboard by itself on the login screen, over "Sign up"; `stateHidden` keeps it closed until a field is tapped.
+
+    For BRF-010, when it brings main in: keep this attribute. Its keyboard bar and its room for the keyboard read the same height, so on Android 8
+    to 10 they depend on it. And closing the keyboard with Android's back key stays "leaving the field", beside its own "Close keyboard" button.
+  definition_of_done:
+    - "Case TST-006/TC-3.6.2 failed on Android 8 before the change and passes after it"
+    - "On Android 8 and 14, the field with the cursor is visible above the keyboard, with no gap, near the end of a long workout and in the last field of the sign-up form"
+    - "All existing tests pass"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2027-01-01 }   # always
+
+links:
+  reviews: []
+  release: null
