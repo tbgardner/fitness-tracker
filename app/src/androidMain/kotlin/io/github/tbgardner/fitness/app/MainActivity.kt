@@ -14,6 +14,7 @@ import io.github.tbgardner.fitness.app.rest.NotificationAsker
 import io.github.tbgardner.fitness.app.rest.OPEN_WORKOUT_ACTION
 import io.github.tbgardner.fitness.app.rest.OpenWorkoutRequest
 import io.github.tbgardner.fitness.app.rest.SystemAlertPlatform
+import io.github.tbgardner.fitness.app.ui.KeepKeyboardClosed
 import io.github.tbgardner.fitness.shared.rest.DeviceTimerStore
 import kotlinx.coroutines.CompletableDeferred
 
@@ -48,7 +49,10 @@ class MainActivity : ComponentActivity() {
         )
         // A new activity only: a recreated one still has the intent of the first start.
         if (savedInstanceState == null && intent?.action == OPEN_WORKOUT_ACTION) openWorkout.request()
-        setContent { MobileApp(sheet, restAlert, openWorkout) }
+        setContent {
+            KeepKeyboardClosed()
+            MobileApp(sheet, restAlert, openWorkout)
+        }
     }
 
     // The activity is singleTask: the callback fiare://auth/callback of the Custom Tab arrives here.
