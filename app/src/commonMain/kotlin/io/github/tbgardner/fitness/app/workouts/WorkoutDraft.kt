@@ -146,6 +146,9 @@ internal class ExerciseDraft(val exercise: ExerciseDto) {
  */
 internal class RemovedSet(val set: SetDraft, val index: Int, val heir: SetDraft?, val heirDrop: Boolean)
 
+/** An exercise taken out of a workout, with what "Undo" needs (ARCH-010 D-5): the exercise with its sets, its place and whether it was open. */
+internal class RemovedExercise(val entry: ExerciseDraft, val index: Int, val wasOpen: Boolean)
+
 /**
  * The moment a new workout starts at (CP-001/US-4.AC-2, CP-002/US-3.AC-2): [now], or, when [day] is a past day of the calendar,
  * that day at the time of now, with the offset the zone had then. A workout can't be dated in the future (CP-001/BR-10), so a
@@ -207,6 +210,37 @@ internal class WorkoutDraft(
     fun canRestoreSet(entry: ExerciseDraft): Boolean {
         val at = exercises.indexOf(entry)
         return at >= 0 && addSetViolation(at, entry.sets.size) == null
+    }
+
+    /**
+     * Removes [entry] from the workout (ARCH-010 D-5). Returns what "Undo" needs to put it back: the exercise itself with its sets, its
+     * place and whether it was the open one; null when it is not in the workout.
+     */
+    fun removeExercise(entry: ExerciseDraft): RemovedExercise? {
+        val index = exercises.indexOf(entry)
+        if (index < 0) return null
+        val wasOpen = openEntry === entry
+        exercises.removeAt(index)
+        // The open exercise is removed: the others stay closed (CP-010/US-8, edge cases).
+        if (wasOpen) openEntry = null
+        return RemovedExercise(entry, index, wasOpen)
+    }
+
+    /**
+     * Whether "Undo" of a removed exercise is still possible (ARCH-010 D-5): it was not added again, and the workout has room for it
+     * (40 exercises, CP-001/BR-8, BR-11).
+     */
+    fun canRestoreExercise(removed: RemovedExercise): Boolean =
+        exercises.none { it === removed.entry || it.exercise.id == removed.entry.exercise.id } &&
+            addExerciseViolation(exercises.size) == null
+
+    /**
+     * "Undo" of [removeExercise]: the exercise goes back to its old place, or to the end when the workout is shorter now, with its
+     * sets, and open if it was open.
+     */
+    fun restoreExercise(removed: RemovedExercise) {
+        exercises.add(removed.index.coerceAtMost(exercises.size), removed.entry)
+        if (removed.wasOpen) openEntry = removed.entry
     }
 
     /** Adds a set to [entry]; false when it is full and nothing was added (SPEC-001/BR-11, US-4.AC-11). */
