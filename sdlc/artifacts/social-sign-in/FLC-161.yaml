@@ -1,0 +1,63 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`), outside a Brief's run.
+
+id: FLC-161
+version: 1
+type: maintenance          # monitoring of dev only: no product, artifact or case changes
+title: "Remove the 5xx and latency alarms from dev to stay within the free CloudWatch alarms"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-31: #1161 merged (44e240c) and deployed to dev (run 52914180665), which deleted both alarms
+resolves_questions: []
+origin: >
+  AWS warned on 2026-12-30 that the account had used 8.52 of its 10 free CloudWatch alarms in December. AWS bills an alarm per metric it
+  reads (https://aws.amazon.com/cloudwatch/pricing/). The account has 10 alarms, and the 5xx and latency alarms of dev and prod read two
+  metrics each, which makes 14: about $0.40 a month before tax from January, the first month in which all of them run in full. The tech
+  lead chose on 2026-12-30 to remove these two alarms from dev and to keep every prod alarm: 7 in prod and 3 in dev, exactly 10.
+created: 2026-12-30
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: [CP-001/NFR-1, CP-001/NFR-5]   # their alarms in prod, the targets and the dashboards don't change
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []
+
+task:
+  id: FLC-161/TASK-1
+  title: "Remove the 5xx and latency alarms from dev to stay within the free CloudWatch alarms"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-10]
+  context:
+    - "ARCH-001 §8 (CP-001/NFR-5) and COMP-10"
+    - "infra/lib/observability/README.md"
+  change: >
+    fitness-observability.ts creates fitness-<env>-api-5xx-rate and fitness-<env>-api-latency in prod only. The dashboard, the other
+    alarms and the switch that forces 5xx answers in dev stay. The CDK test lists the alarms of each environment and counts the metrics
+    they read: 7 in prod, 3 in dev. The README says so, and its dev alarm test uses the alarms dev still has.
+  definition_of_done:
+    - "The pull request's pipeline passes"
+    - "`cdk diff` removes the two alarms from fitness-dev and changes nothing in fitness-prod"
+    - "BRF-006 has landed on main before this change merges"
+    - "After the deployment to dev: the account has 8 alarms, which read 10 metrics"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-30 }   # always
+
+links:
+  reviews: []
+  release: null

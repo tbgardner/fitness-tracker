@@ -48,6 +48,11 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         return if (response.hasItem()) workoutOf(response.item()) else null
     }
 
+    override fun findTimed(userId: String, workoutId: String): TimedWorkout? {
+        val response = client.getItem { it.tableName(tableName).key(keyOf(userId, WORKOUT_PREFIX + workoutId)).consistentRead(true) }
+        return if (response.hasItem()) timedWorkoutOf(response.item()) else null
+    }
+
     override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate): List<Workout> {
         // `~` sorts after `#`, so every key of a workout on [to] is within the upper bound (DES-001 AP-1).
         val bounds = mapOf(":pk" to string("USER#$userId"), ":from" to string(from.toString()), ":to" to string("$to~"))
@@ -69,9 +74,12 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         return found
     }
 
-    override fun create(userId: String, workout: Workout): Boolean = createOnce(userId, workout) == WorkoutCreateResult.DONE
+    override fun create(userId: String, workout: Workout): Boolean = createTimed(userId, workout, emptyList())
 
-    override fun createOnce(userId: String, workout: Workout): WorkoutCreateResult {
+    override fun createTimed(userId: String, workout: Workout, setTimes: SetTimes): Boolean =
+        createOnceTimed(userId, workout, setTimes) == WorkoutCreateResult.DONE
+
+    override fun createOnceTimed(userId: String, workout: Workout, setTimes: SetTimes): WorkoutCreateResult {
         val profileExists =
             TransactWriteItem.builder()
                 .conditionCheck { it.tableName(tableName).key(profileKey(userId)).conditionExpression("attribute_exists(PK)") }
@@ -80,7 +88,7 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
             workout.exercises.map { PerformanceItem(it.exerciseId, workout.id, workout.performedAt, it.sets) }
         val workoutPut =
             TransactWriteItem.builder()
-                .put { it.tableName(tableName).item(itemOf(userId, workout)).conditionExpression("attribute_not_exists(PK)") }
+                .put { it.tableName(tableName).item(itemOf(userId, workout, setTimes)).conditionExpression("attribute_not_exists(PK)") }
                 .build()
         val items =
             listOf(profileExists, workoutPut) +
@@ -98,12 +106,15 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         }
     }
 
-    override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult {
+    override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult =
+        updateTimed(userId, previous, updated, emptyList())
+
+    override fun updateTimed(userId: String, previous: Workout, updated: Workout, setTimes: SetTimes): ChangeResult {
         val profileExists =
             TransactWriteItem.builder()
                 .conditionCheck { it.tableName(tableName).key(profileKey(userId)).conditionExpression("attribute_exists(PK)") }
                 .build()
-        val workoutPut = itemOf(userId, updated)
+        val workoutPut = itemOf(userId, updated, setTimes)
         val performances = updated.exercises.map {
             itemOf(userId, PerformanceItem(it.exerciseId, updated.id, updated.performedAt, it.sets))
         }
@@ -206,7 +217,7 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
 
     private fun keyOf(userId: String, sortKey: String) = mapOf("PK" to string("USER#$userId"), "SK" to string(sortKey))
 
-    private fun itemOf(userId: String, workout: Workout): Map<String, AttributeValue> {
+    private fun itemOf(userId: String, workout: Workout, setTimes: SetTimes): Map<String, AttributeValue> {
         val instant = sortableInstant(workout.performedAt.instant)
         return keyOf(userId, WORKOUT_PREFIX + workout.id) +
             mapOf(
@@ -215,7 +226,11 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
                 "id" to string(workout.id),
                 "performedAt" to string(workout.performedAt.toString()),
                 "localDate" to string(workout.localDate.toString()),
-                "exercises" to list(workout.exercises.map { map("exerciseId" to string(it.exerciseId), "sets" to setsOf(it.sets)) }),
+                "exercises" to list(
+                    workout.exercises.mapIndexed { e, it ->
+                        map("exerciseId" to string(it.exerciseId), "sets" to setsOf(it.sets) { s -> setTimes.timeOf(e, s) })
+                    },
+                ),
                 "mainMuscleGroups" to list(workout.mainMuscleGroups.map { string(it.storedName) }),
                 "createdAt" to string(workout.createdAt.toString()),
                 "updatedAt" to string(workout.updatedAt.toString()),
@@ -235,16 +250,27 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
             )
 
     /** The sets as a list, whose order is the set number (SPEC-001/BR-4). */
-    private fun setsOf(sets: List<WorkoutSet>) = list(
-        sets.map { set ->
+    private fun setsOf(sets: List<WorkoutSet>, timeOf: (Int) -> Instant? = { null }) = list(
+        sets.mapIndexed { index, set ->
             // `drop` is written only when true (ARCH-005 §5.2).
             val attributes = mutableMapOf("reps" to number(set.reps), "weightKg" to number(set.weightKg))
             if (set.drop) attributes["drop"] = AttributeValue.builder().bool(true).build()
+            // `finishedAt` only when the set has one (ARCH-006 §5.2); the performance items never get it.
+            timeOf(index)?.let { attributes["finishedAt"] = string(it.toString()) }
             map(attributes)
         },
     )
 
-    private fun workoutOf(item: Map<String, AttributeValue>) = Workout(
+    private fun workoutOf(item: Map<String, AttributeValue>) = timedWorkoutOf(item).workout
+
+    private fun timedWorkoutOf(item: Map<String, AttributeValue>) = TimedWorkout(workoutWithoutTimesOf(item), setTimesOf(item))
+
+    /** The set times of a stored workout item; an item of before ARCH-006 has none. */
+    private fun setTimesOf(item: Map<String, AttributeValue>): SetTimes = item.getValue("exercises").l().map { exercise ->
+        exercise.m().getValue("sets").l().map { set -> set.m()["finishedAt"]?.s()?.let { Instant.parse(it) } }
+    }
+
+    private fun workoutWithoutTimesOf(item: Map<String, AttributeValue>) = Workout(
         id = item.getValue("id").s(),
         performedAt = PerformedAt.parse(item.getValue("performedAt").s()),
         exercises = item.getValue("exercises").l().map { exercise ->

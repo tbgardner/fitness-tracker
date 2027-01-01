@@ -58,7 +58,7 @@ private fun storageSet(key: String, value: String): Unit = js("globalThis.localS
 
 private fun storageRemove(key: String): Unit = js("globalThis.localStorage.removeItem(key)")
 
-private object BrowserLocalStorage : LocalStore {
+internal object BrowserLocalStorage : LocalStore {
     override fun get(key: String): String? = storageGet(key)
 
     override fun set(key: String, value: String) = storageSet(key, value)

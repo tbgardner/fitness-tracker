@@ -360,4 +360,32 @@ class DynamoDbWorkoutStoreTest {
         assertEquals("PERF#", request.expressionAttributeValues().getValue(":prefix").s())
         assertEquals(true, request.consistentRead())
     }
+
+    @Test
+    fun aSetTimeIsWrittenInTheWorkoutItemOnlyAndReadBackAndOldItemsReadWithoutOne() {
+        val table = FakeTable()
+        val store = DynamoDbWorkoutStore(table, "fitness-dev")
+        val time = kotlin.time.Instant.parse("2026-11-19T00:03:20Z")
+        val times = listOf(listOf(time, null), listOf(null))
+        store.createTimed(USER_ID, workout, times)
+
+        val written = table.writes.single().transactItems().mapNotNull { it.put()?.item() }
+        val stored = written.single { it["SK"]?.s()?.startsWith("WORKOUT#") == true }
+            .getValue("exercises").l().first().m().getValue("sets").l().map { it.m() }
+        assertEquals("2026-11-19T00:03:20Z", stored[0].getValue("finishedAt").s())
+        assertEquals(false, "finishedAt" in stored[1])
+        written.filter { it["SK"]?.s()?.startsWith("PERF#") == true }.forEach { item ->
+            assertEquals(false, item.getValue("sets").l().any { "finishedAt" in it.m() })
+        }
+        assertEquals(TimedWorkout(workout, listOf(listOf(time, null), listOf(null))), store.findTimed(USER_ID, "w-1"))
+        assertEquals(workout, store.find(USER_ID, "w-1"))
+        assertEquals(workout.exercises.flatMap { it.sets }, store.performanceItems(USER_ID).flatMap { it.sets })
+
+        val old = FakeTable()
+        DynamoDbWorkoutStore(old, "fitness-dev").create(USER_ID, workout)
+        assertEquals(
+            listOf(listOf(null, null), listOf(null)),
+            DynamoDbWorkoutStore(old, "fitness-dev").findTimed(USER_ID, "w-1")!!.setTimes,
+        )
+    }
 }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
@@ -37,6 +38,8 @@ internal fun DeleteWorkoutConfirmation(apiClient: FitnessApiClient, workout: Wor
     val date = workout.performedAt.dateTime.date
     val dateText = "${date.day} ${MONTH_NAMES[date.month.ordinal]} ${date.year}"
 
+    val noticeRequired = rememberNoticeReport()
+
     fun delete() {
         failure = null
         deleting = true
@@ -47,6 +50,7 @@ internal fun DeleteWorkoutConfirmation(apiClient: FitnessApiClient, workout: Wor
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
+                noticeRequired(e)
                 // SA-2: DES-001 maps no message to this failure, so its catch-all.
                 failure = Res.string.auth_error_unexpected
                 deleting = false

@@ -30,6 +30,7 @@ components:
             'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/loadtest/**',
             'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/presignup/**',
             'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/profile/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/rest/**',   # ARCH-006 §3
             'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/workout/**',
             'infra/lib/service/**', 'infra/test/service/**']
   COMP-7:                    # Database (DynamoDB)

@@ -20,6 +20,13 @@ object HelperProtocol {
     const val OP_LOG_WORKOUT = "logWorkout"
 
     /**
+     * Sets the rest settings of a test user through the API, as the user (PLAN-006/TASK-8, ARCH-006 §6): the rest timer on or off
+     * (`setRestTimer`) and/or the user's own rest time of one exercise (`setRestTime`, for example 15 seconds). Works against dev and
+     * in the local stand-in alike: the helper signs in with the user's password and calls the API with the user's token.
+     */
+    const val OP_SET_REST_SETTINGS = "setRestSettings"
+
+    /**
      * Removes all of a fixed test account's data except its profile (FLC-046, TST-001 test_data), so a test that reuses the
      * account starts with no data. Only for fixed accounts: test users whose email's local part holds [FIXED_ACCOUNT_TAG].
      */
@@ -88,10 +95,28 @@ data class HelperRequest(
     val provider: String? = null,
     /** The account id typed on the stand-in's page (the two provider resets, providerUserExists). */
     val accountId: String? = null,
+    /** The rest settings to set (setRestSettings only). */
+    val restSettings: HelperRestSettings? = null,
 ) {
     override fun toString(): String = "HelperRequest(op=$op, kind=$kind, email=${if (email == null) null else "***"}, " +
-        "password=${if (password == null) null else "***"}, workout=$workout, provider=$provider, accountId=$accountId)"
+        "password=${if (password == null) null else "***"}, workout=$workout, provider=$provider, accountId=$accountId, " +
+        "restSettings=$restSettings)"
 }
+
+/**
+ * What [HelperProtocol.OP_SET_REST_SETTINGS] sets: [timerOn] when it is not null (`setRestTimer`), and [seconds] as the user's own rest
+ * time of [exerciseId] when both are not null (`setRestTime`; 15 to 600, in steps of 15). The change counts as made at the moment of
+ * the request.
+ */
+@Serializable
+data class HelperRestSettings(val timerOn: Boolean? = null, val exerciseId: String? = null, val seconds: Int? = null)
+
+/**
+ * The rest settings as the API kept them after [HelperProtocol.OP_SET_REST_SETTINGS] (the answer of its last call): whether the timer is on,
+ * and the user's own rest time in seconds of the exercise that was set, or null when none was set or none is kept.
+ */
+@Serializable
+data class HelperRestKept(val timerOn: Boolean, val ownSeconds: Int? = null)
 
 /**
  * A workout as createWorkout takes it (DES-001.openapi.yaml, D-8): the local date-time (`2026-03-01T10:00`) and its UTC offset
@@ -123,6 +148,8 @@ data class HelperResponse(
     val created: Boolean? = null,
     /** The month's sign-up count (signUpsThisMonth only). */
     val count: Int? = null,
+    /** The rest settings as kept (setRestSettings only). */
+    val restKept: HelperRestKept? = null,
     /** Whether the provider account has a user (providerUserExists only). */
     val exists: Boolean? = null,
 )

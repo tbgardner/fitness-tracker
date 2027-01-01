@@ -1,0 +1,70 @@
+id: REV-TASK-5-r2
+type: review
+task: PLAN-007/TASK-5
+change_request: "pull request #981"
+commit: "b7ddab317ee8c10f7dc4ac414daa294f07e53d7f"
+round: 2
+date: 2026-12-28
+packet: "814a6eb98e64338972812f7fdcf502f02224a3a92d7ddcaa70242a18854b218e"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance: []
+  findings:
+    - id: F-6
+      severity: note
+      about: "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/support/ProdBrowser.kt:90-91"
+      text: >-
+        This compares each edited acceptance test with what it checked before. Before, isWebApp in ProdAddressesE2eProdTest
+        and the http check in ProdSmokeE2eProdTest flagged any body that held "Log in" or "<script". Now servesWebApp flags
+        a body with a `<button>Log in</button>` or a `<script ... src="...app.js">`. The new check is narrower in text, but
+        it still recognises every page of the web app that exists. The real app/src/wasmJsMain/resources/index.html holds
+        `<script type="application/javascript" src="app.js">`, and the regex matches it (the new smoke test asserts this at
+        ProdHomeLayoutSmokeE2eProdTest.kt:31-32). After the move, /app/index.html keeps the same relative src, so it still
+        matches. The stand-in's login.html still matches by its button. CloudFront's redirect body (ProdStandIn.kt:98-101)
+        matches neither, before or after. Every one of these assertions is also guarded by isRedirect. So TST-003 TC-1.2.1,
+        TC-1.4.1 and TC-1.5.1 accept nothing their cases don't. Only the false match on the home page's inline script and
+        its "Log in" link is gone, as ARCH-007 §13 asks. Not a weakening.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/support/ProdBrowser.kt:91"
+      text: >-
+        The entry-script regex expects a double-quoted src. If a later build wrote `src='app.js'` or an unquoted src, the
+        page would no longer be recognised. Today's index.html uses double quotes, and the smoke test would fail on such a
+        change, because it reads the real file. So this can't go wrong without a test noticing. Information only.
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Q-TASK-5-1"
+      text: >-
+        Repeats r1 F-4. Option A keeps root-app as the default, with the layout switch now passed through Gradle
+        (build.gradle.kts:439-440). It fits ARCH-007 D-7 and §13, keeps TST-003 TC-1.1.1 unchanged, and stays inside COMP-11.
+        In the hands-off mode, the deciding agent confirms it.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

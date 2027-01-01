@@ -5,6 +5,8 @@ import io.github.tbgardner.fitness.acceptance.helper.CodeKind
 import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestKept
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestSettings
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
@@ -30,6 +32,11 @@ interface UserPoolAdmin {
 /** Logs a workout through the HTTP API as the test user (FLC-004). Returns the new workout's id. */
 fun interface WorkoutLogger {
     fun log(email: String, password: String, workout: HelperWorkout): String
+}
+
+/** Sets the rest settings of a test user through the HTTP API, as that user (PLAN-006/TASK-8, ARCH-006 §6). Answers what was kept. */
+fun interface RestSettingsSetter {
+    fun set(email: String, password: String, settings: HelperRestSettings): HelperRestKept
 }
 
 /**
@@ -85,6 +92,8 @@ class HelperService(
     /** The access code of the stand-in provider's page (ARCH-004 D-8); null where there is none. */
     private val providerAccessCode: (() -> String)? = null,
     private val providerNotice: ProviderNoticeReset? = null,
+    private val restSettings: RestSettingsSetter? = null,
+    private val clock: java.time.Clock = java.time.Clock.systemUTC(),
 ) {
     fun handle(request: HelperRequest): HelperResponse = when (request.op) {
         HelperProtocol.OP_PING -> HelperResponse(ok = true)
@@ -108,7 +117,25 @@ class HelperService(
             val password = request.password
             if (password.isNullOrEmpty()) return@withTestUser HelperResponse(ok = false, error = "password is missing")
             val workout = request.workout ?: return@withTestUser HelperResponse(ok = false, error = "workout is missing")
+            if (isAtAnHourOfToday(workout, clock.instant())) {
+                return@withTestUser HelperResponse(ok = false, error = HOUR_OF_TODAY)
+            }
             HelperResponse(ok = true, workoutId = logger.log(email, password, workout))
+        }
+        HelperProtocol.OP_SET_REST_SETTINGS -> withTestUser(request) { email ->
+            val setter = restSettings
+                ?: return@withTestUser HelperResponse(
+                    ok = false,
+                    error = "setRestSettings is not configured (ACCEPTANCE_APP_CLIENT_ID, ACCEPTANCE_API_URL)",
+                )
+            val password = request.password
+            if (password.isNullOrEmpty()) return@withTestUser HelperResponse(ok = false, error = "password is missing")
+            val settings = request.restSettings ?: return@withTestUser HelperResponse(ok = false, error = "restSettings is missing")
+            val hasTime = settings.exerciseId != null && settings.seconds != null
+            if ((settings.exerciseId == null) != (settings.seconds == null) || (settings.timerOn == null && !hasTime)) {
+                return@withTestUser HelperResponse(ok = false, error = "restSettings needs timerOn, or exerciseId with seconds")
+            }
+            HelperResponse(ok = true, restKept = setter.set(email, password, settings))
         }
         HelperProtocol.OP_RESET_USER_DATA -> withTestUser(request) { email ->
             if (!isFixedAccount(email)) {
@@ -186,6 +213,22 @@ class HelperService(
     }
 
     companion object {
+        private const val HOUR_OF_TODAY =
+            "the workout is dated today at a fixed hour, which fails in every run before that hour: date it today at 00:00, or earlier"
+
+        /**
+         * Whether [workout] is dated today, in its own UTC offset, at any time but 00:00. Refused at every hour, also when the time has
+         * passed, so that such a test fails in its first run and not only in a run that starts earlier in the day (FLC-157). A date-time
+         * that can't be read is left to the API.
+         */
+        internal fun isAtAnHourOfToday(workout: HelperWorkout, now: java.time.Instant): Boolean = try {
+            val at = java.time.LocalDateTime.parse(workout.dateTime)
+            val today = now.atOffset(java.time.ZoneOffset.of(workout.offset)).toLocalDate()
+            at.toLocalDate() == today && at.toLocalTime() != java.time.LocalTime.MIDNIGHT
+        } catch (e: java.time.DateTimeException) {
+            false
+        }
+
         /** DES-001 §10: a test user's email ends in `@example.com`, letter case ignored. */
         fun isTestUser(email: String): Boolean = email.lowercase().endsWith("@example.com")
 

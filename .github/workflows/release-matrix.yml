@@ -9,7 +9,8 @@
 # The browser and the time zone reach the tests through the Gradle properties acceptance.browser and acceptance.timeZone, the
 # simulator through acceptance.iosDevice (tests/acceptance/build.gradle.kts). Etc/GMT-2 is UTC+2, Etc/GMT+5 is UTC−5 (POSIX signs).
 # The e2e jobs work like the nightly iOS run (nightly-ios-e2e.yml): the GitHub environment dev, the test role, the newest dev
-# deployment's configuration, the acceptance helper on the runner. Each job gates its results with check_cases.py.
+# deployment's configuration, the acceptance helper on the runner. The ui and e2e-prod jobs gate their results with
+# check_cases.py, the e2e jobs with ran-cases-pass.py: every test that ran must pass (FLC-165).
 # FLC-078 (TST-004 test_data): the legs of e2e-browser, then those of e2e-android, run one after another, and each first waits for an
 # earlier manual deploy run whose acceptance tests still use the shared provider accounts (wait-for-dev-accounts.sh).
 # Public repository (DES-001 D-12, §9): never use pull_request_target, never print codes, tokens, account ids or email addresses.
@@ -99,10 +100,18 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       - uses: gradle/actions/setup-gradle@v5
+      # FLC-165: the web app draws with WebGL, and headless Firefox gives none on these machines: it gets a virtual screen and Mesa's drivers.
+      - name: A virtual screen for Firefox
+        if: matrix.browser == 'firefox'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX > /dev/null 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
       - name: e2e-prod level
         run: >-
           ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest -Pacceptance.prodTarget=live
-          -Pacceptance.browser="$BROWSER"
+          -Pacceptance.browser="$BROWSER" -Pacceptance.headed=${{ matrix.browser == 'firefox' }}
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
@@ -191,12 +200,20 @@ jobs:
           role-duration-seconds: 3600
       - name: Start the acceptance helper
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
+      # FLC-165: the web app draws with WebGL, and headless Firefox gives none on these machines: it gets a virtual screen and Mesa's drivers.
+      - name: A virtual screen for Firefox
+        if: matrix.browser == 'firefox'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX > /dev/null 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
       - name: e2e level in a browser
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
           # FLC-046: each leg has its own fixed password accounts. The provider accounts are shared by all legs (FLC-078).
           ./gradlew :acceptance:e2eBrowserTest \
-            -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE" \
+            -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE" -Pacceptance.headed=${{ matrix.browser == 'firefox' }} \
             -Pacceptance.accountSlot="rm-$BROWSER-${{ matrix.zone.name == 'utc+2' && 'east' || 'west' }}" $DEV_STACK_PROPERTIES
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
@@ -213,9 +230,11 @@ jobs:
           python-version: '3.12'
       - if: ${{ !cancelled() }}
         run: pip install pyyaml==6.0.3
-      - name: check_cases.py (e2e)
+      # FLC-165: a leg runs one client of the e2e level, so the cases of the others would count as missing. deploy.yml requires every
+      # case; here every test that ran must pass.
+      - name: The e2e tests that ran passed
         if: ${{ !cancelled() }}
-        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e
+        run: python3 .github/scripts/ran-cases-pass.py tests/acceptance/build/test-results --new-user-cases-may-skip
 
   e2e-android:
     name: e2e on the Android emulator, API ${{ matrix.api-level }}, against dev
@@ -270,6 +289,19 @@ jobs:
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
           ./gradlew :acceptance-helper-server:installDist :acceptance-android:assembleDebug \
             :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
+      # FLC-163: the earlier app of TC-5.3.1 and TC-5.3.2, as in deploy.yml, which keeps it in the cache under the same key.
+      - name: Earlier Android app cache key
+        id: earlier-app-key
+        run: echo "key=earlier-app-$(.github/scripts/earlier-app.sh commit)-$(printf '%s' "$DEV_STACK_PROPERTIES" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Earlier Android app cache
+        uses: actions/cache/restore@v5
+        with:
+          path: tests/acceptance-android-blackbox/build/earlier-app
+          key: ${{ steps.earlier-app-key.outputs.key }}
+      - name: Build the earlier Android app (when not cached)
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          .github/scripts/earlier-app.sh build tests/acceptance-android-blackbox/build/earlier-app $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -291,10 +323,13 @@ jobs:
       - name: e2e level on the Android emulator
         # Pinned to a commit (v2.38.0), as in deploy.yml: this job holds the test role's credentials (REV-TASK-12-r1 F-4).
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          EARLIER_APP_APK: tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk
         with:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
+          profile: pixel_2   # the dev tests' phone (deploy.yml); without a profile the screen is 320 x 640 (FLC-163)
           disable-animations: true
           # FLC-046: each API level has its own fixed password accounts. The provider accounts are shared by all legs (FLC-078).
           script: .github/scripts/run-android-e2e.sh $DEV_STACK_PROPERTIES -Pandroid.testInstrumentationRunnerArguments.accountSlot=rm-api-${{ matrix.api-level == '37.0' && '37' || matrix.api-level }}
@@ -322,9 +357,11 @@ jobs:
           python-version: '3.12'
       - if: ${{ !cancelled() }}
         run: pip install pyyaml==6.0.3
-      - name: check_cases.py (e2e)
+      # FLC-165: a leg runs one client of the e2e level, so the cases of the others would count as missing. deploy.yml requires every
+      # case; here every test that ran must pass.
+      - name: The e2e tests that ran passed
         if: ${{ !cancelled() }}
-        run: .github/scripts/acceptance-gate.sh acceptance-results e2e
+        run: python3 .github/scripts/ran-cases-pass.py acceptance-results
 
   e2e-ios:
     name: e2e on the iOS simulator, iOS ${{ matrix.ios }}, against dev
@@ -436,6 +473,8 @@ jobs:
           python-version: '3.12'
       - if: ${{ !cancelled() }}
         run: pip install pyyaml==6.0.3
-      - name: check_cases.py (e2e)
+      # FLC-165: a leg runs one client of the e2e level, so the cases of the others would count as missing. deploy.yml requires every
+      # case; here every test that ran must pass.
+      - name: The e2e tests that ran passed
         if: ${{ !cancelled() }}
-        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e
+        run: python3 .github/scripts/ran-cases-pass.py tests/acceptance/build/test-results

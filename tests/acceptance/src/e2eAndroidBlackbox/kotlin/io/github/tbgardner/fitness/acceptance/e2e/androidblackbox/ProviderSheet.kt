@@ -56,9 +56,11 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         // The keyboard covers the page's lower part: on Apple's page, one checkbox longer than Google's, a tap on "Sign in" did not
         // reach the button (FLC-086).
         device.closeKeyboard()
-        setChecked(Text.EMAIL_IS_VERIFIED, form.emailVerified)
+        setChecked(Text.EMAIL_IS_VERIFIED, form.emailVerified, atFirst = true)
         // Google's page has no such checkbox, so only a form that needs it waits for it.
-        if (form.hideEmail || checkbox(Text.HIDE_MY_EMAIL, wait = false) != null) setChecked(Text.HIDE_MY_EMAIL, form.hideEmail)
+        if (form.hideEmail || checkbox(Text.HIDE_MY_EMAIL, wait = false) != null) {
+            setChecked(Text.HIDE_MY_EMAIL, form.hideEmail, atFirst = false)
+        }
         press(Text.SIGN_IN)
     }
 
@@ -76,6 +78,8 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
     }
 
     private fun type(label: String, value: String) {
+        // Chrome 145 shows a bar of its own above the keyboard, which covers the page's last field (FLC-165).
+        device.closeKeyboard()
         fieldBelow(label).setTextQuietly(value)
         device.waitForIdle()
     }
@@ -95,6 +99,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
             By.checkable(true).desc(label),
             By.checkable(true).textContains(label),
             By.checkable(true).descContains(label),
+            By.clazz("android.widget.CheckBox").textContains(label), // Chrome 145 calls no checkbox checkable (FLC-165)
         )
         repeat(if (wait) 2 else 1) {
             selectors.forEach { selector -> device.findObject(selector)?.let { return it } }
@@ -103,9 +108,18 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         return null
     }
 
-    /** Sets the checkbox, and returns once the page shows it so: "Sign in" pressed earlier would send the old value. */
-    private fun setChecked(label: String, wanted: Boolean) {
+    /**
+     * Sets the checkbox, and returns once the page shows it so: "Sign in" pressed earlier would send the old value. Chrome 145 doesn't
+     * tell whether a checkbox is ticked: then the page's own state when it opens ([atFirst]) is what the click changes (FLC-165).
+     */
+    private fun setChecked(label: String, wanted: Boolean, atFirst: Boolean) {
         val box = checkbox(label) ?: fail("no checkbox \"$label\"")
+        if (!box.isCheckable) {
+            if (wanted != atFirst) box.click()
+            device.waitForIdle()
+            Thread.sleep(SETTLE)
+            return
+        }
         if (box.isChecked == wanted) return
         box.click()
         val deadline = System.currentTimeMillis() + CHECK_TIMEOUT
@@ -134,7 +148,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
 
     /** Chrome's first-run screens that can come before the page when the emulator's browser was never opened. */
     private fun dismissFirstRun() {
-        listOf("Use without an account", "No thanks", "No, thanks", "Accept & continue", "Got it").forEach { name ->
+        listOf("Use without an account", "Stay signed out", "No thanks", "No, thanks", "Accept & continue", "Got it").forEach { name ->
             device.findObject(By.text(name))?.click()
         }
     }
@@ -144,6 +158,7 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         const val POLL = 2_000L
         const val CONTENT_TIMEOUT = 6_000L
         const val CHECK_TIMEOUT = 5_000L
+        const val SETTLE = 500L
         const val SCROLLS = 4
         const val SCROLL_PERCENT = 0.8f
         const val TOLERANCE = 4

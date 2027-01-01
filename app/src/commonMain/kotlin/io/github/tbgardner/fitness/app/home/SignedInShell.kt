@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,9 @@ import io.github.tbgardner.fitness.app.calendar.SaveView
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.delete_account_warning
+import io.github.tbgardner.fitness.app.rest.LocalOpenWorkoutRequest
+import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
+import io.github.tbgardner.fitness.app.rest.RestOverBar
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.StartButton
@@ -56,6 +60,7 @@ internal fun SignedInShell(
     keeper: WorkoutKeeper,
     onAccountDeleted: (appleAccessRemoved: Boolean) -> Unit = { onSignOut() },
 ) {
+    val restKeeper = LocalRestKeeper.current
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
     // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
@@ -110,6 +115,7 @@ internal fun SignedInShell(
                 // ends (CP-005/US-1.AC-8). A failed deletion keeps them.
                 onDeleted = { appleAccessRemoved ->
                     keeper.clearAll()
+                    restKeeper?.clearAll()
                     onAccountDeleted(appleAccessRemoved)
                 },
                 onCancel = { emailToDelete = null },
@@ -122,6 +128,7 @@ internal fun SignedInShell(
             LogOutConfirmation(
                 onLogOut = {
                     keeper.clearAll()
+                    restKeeper?.clearAll()
                     onSignOut()
                 },
                 onCancel = { confirmingLogOut = false },
@@ -139,6 +146,23 @@ internal fun SignedInShell(
                 loggingWorkout = false
                 openedWorkout = null
                 coversNavigation = false
+            }
+        }
+        // "Rest over" opens the workout as "Continue workout" does (UXD-006 §4).
+        val openWorkout = {
+            shown = HomeScreen.Calendar
+            returnedTo = null
+            recoveredUsed = true
+            openedWorkout = null
+            coversNavigation = false
+            loggingWorkout = true
+        }
+        // The tap on a rest alert opens the unfinished workout; with none left (it was saved or discarded) it opens nothing.
+        val request = LocalOpenWorkoutRequest.current
+        LaunchedEffect(request?.pending) {
+            if (request?.pending == true) {
+                request.consume()
+                if (keeper.hasUnfinished) openWorkout()
             }
         }
         val screen: @Composable (Modifier) -> Unit = { modifier ->
@@ -226,9 +250,20 @@ internal fun SignedInShell(
                             ProfileScreen(
                                 apiClient,
                                 // With an unfinished workout or unsaved changes the user is asked first (CP-005/US-1.AC-6).
-                                onLogOut = { if (keeper.hasDrafts) confirmingLogOut = true else onSignOut() },
+                                // Without drafts nothing else is cleared, but the rest settings, pending changes and rest go (CP-006/US-8.AC-3).
+                                onLogOut = {
+                                    if (keeper.hasDrafts) {
+                                        confirmingLogOut = true
+                                    } else {
+                                        restKeeper?.clearAll()
+                                        onSignOut()
+                                    }
+                                },
                                 onDeleteAccount = { emailToDelete = it },
-                                onAccountGone = onSignOut,
+                                onAccountGone = {
+                                    restKeeper?.clearAll()
+                                    onSignOut()
+                                },
                             )
                     }
                 }
@@ -247,6 +282,22 @@ internal fun SignedInShell(
                         },
                         alignStart = wideWorkout,
                     ) { content() }
+                }
+                // Only on Calendar, PRs and Profile: not in the workout, nor in a saved workout opened from the calendar (UXD-006 §3).
+                val restOverShown = restKeeper != null && !loggingWorkout && openedWorkout == null
+                // "Rest over" of the current workout, at the bottom right of a wide window, above "Continue workout" on the calendar
+                // (UXD-006 §3). Phones show it above the navigation bar, below.
+                if (mode == LayoutMode.Wide && restKeeper != null && restOverShown) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                        RestOverBar(
+                            restKeeper,
+                            Modifier.padding(
+                                end = 16.dp,
+                                bottom = if (onCalendar) AboveStartButton else 16.dp,
+                            ).width(AppTheme.restTimerRowWideBarWidth),
+                            onOpen = openWorkout,
+                        )
+                    }
                 }
                 // "Log workout" floats bottom right, outside the scrolling area, above the navigation bar (UXD-002 §3).
                 if (onCalendar && !wideCalendar) {
@@ -275,11 +326,17 @@ internal fun SignedInShell(
         } else {
             Column(Modifier.fillMaxSize()) {
                 screen(Modifier.weight(1f).fillMaxWidth())
+                if (restKeeper != null && !loggingWorkout && openedWorkout == null && !coversNavigation) {
+                    RestOverBar(restKeeper, onOpen = openWorkout)
+                }
                 if (!coversNavigation) navigation()
             }
         }
     }
 }
+
+/** The space under a bar that stands above "Continue workout": the 24 dp of the screen frame and its 16 dp margin under the button, its 48 dp height and 12 dp between the two. */
+private val AboveStartButton = 100.dp
 
 private val PhoneColumn = 400.dp
 private val WideColumn = 560.dp

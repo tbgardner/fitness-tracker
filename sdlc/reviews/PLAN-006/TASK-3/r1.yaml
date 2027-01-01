@@ -1,0 +1,91 @@
+id: REV-TASK-3-r1
+type: review
+task: PLAN-006/TASK-3
+change_request: "pull request #992"
+commit: "9ca59b43db44eb9fe0edf58c1171fe5798afa6c6"
+round: 1
+date: 2026-12-28
+packet: "abd80ad5cbdafa788461f07a8604d37a2cd7cbbf24a1939e933561438feecd87"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/api/ApiModels.kt:82-88: SetDto.finishedAt: Instant? = null with InstantIso8601Serializer; with ApiJson defaults (encodeDefaults=false) it is left out, not written as null"
+        - "ApiModelsTest.aSetWithoutASetTimeIsWrittenWithoutFinishedAt, ApiModelsTest.aSetTimeIsWrittenInUtcAndWholeSeconds, FitnessApiClientTest.aSetWithoutASetTimeIsSentWithoutFinishedAt"
+        - "Not in the performance items: shared domain WorkoutSet/PerformanceItem untouched; backend GetPreviousPerformance.kt:27 builds SetDto(reps, weightKg) without finishedAt"
+        - "ContractTest (merged ARCH-006 via mergedOpenApiDocumentWithArch006, ContractTest.kt:23) with Set samples ApiSamples.setsWithTimes"
+        - "The keep/drop rule (CP-006/BR-1) is PLAN-006/TASK-4, and storing it is PLAN-006/TASK-12; neither is in this task's scope"
+    - id: D-8
+      verdict: unclear
+      evidence:
+        - "Client part met: ApiModels.kt:34 ApiClientJson = Json(from = ApiJson) { ignoreUnknownKeys = true }; FitnessApiClient.kt:54 installs it; FitnessApiClientTest.readsAnAnswerWithAnUnknownProperty; ApiModelsTest.theClientJsonSkipsUnknownPropertiesAndTheStrictOneRefusesThem"
+        - "Contract tests stay strict: ApiJson unchanged (ApiModels.kt:28); ContractTest compares the properties exactly"
+        - "Backend part: see F-1 (waits on Q-TASK-3-1)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-8; DoD item 'the backend still refuses a request with one'"
+      text: >-
+        D-8 says the backend goes on refusing unknown properties in requests, and the DoD asks for a unit test showing that it
+        still does. But every backend request reader is lenient today. Each one is built as Json(from = ApiJson) { ignoreUnknownKeys = true }:
+        CreateWorkout.kt:26 (createWorkout, updateWorkout), CreateExercise.kt:29, AcceptPrivacyNotice.kt:18 and RequestAccountDeletion.kt:27.
+        The comment at CreateWorkout.kt:25 cites DES-001.openapi.yaml as allowing other properties. The test the coder added
+        (ApiModelsTest.theClientJsonSkipsUnknownPropertiesAndTheStrictOneRefusesThem) shows only that the shared ApiJson
+        configuration is strict. It doesn't show that the backend refuses anything, and no backend test could show that today.
+        The coder put this under 'noticed' instead of raising an open question (_shared.md §2). The approved artifact and the
+        code disagree, and the backend is outside COMP-1, so nothing in this task's paths can settle it.
+      suggestion: >-
+        Q-TASK-3-1 (status: open, blocking: yes, changes_artifact: [ARCH-006, PLAN-006]): what does 'the backend still refuses
+        a request with an unknown property' mean? Option A: it means the strict shared ApiJson that the backend builds on, plus the
+        strict contract tests. This task's DoD item then counts as met by ApiModelsTest.theClientJsonSkipsUnknownPropertiesAndTheStrictOneRefusesThem.
+        The next ARCH-006 version rewords D-8 to 'the backend's request readers keep their current tolerance; ApiJson and the
+        contract tests stay strict', and the next PLAN-006 version rewords TASK-3's DoD item to match. Option B: the backend
+        must refuse unknown properties. That needs a backend change (needs_change_in: the backend component) to replace
+        ignoreUnknownKeys = true in CreateWorkout.kt:26, CreateExercise.kt:29, AcceptPrivacyNotice.kt:18 and
+        RequestAccountDeletion.kt:27 with ApiJson, plus a backend unit test, in a new or existing backend task such as
+        PLAN-006/TASK-12. It also needs a check that DES-001's 'allows other properties' no longer applies. Recommendation: A.
+        The backend has never been strict, and D-8's reason (installed apps reading answers) concerns only the client.
+      waits_on: Q-TASK-3-1
+    - id: F-2
+      severity: note
+      about: "ApiModels.kt:79, SetDto.finishedAt 'whole seconds'"
+      text: >-
+        InstantIso8601Serializer (model/Time.kt:66) writes Instant.toString(), so an Instant with a fraction of a second is
+        sent with that fraction. 'Whole seconds' (D-7) therefore depends on whoever makes the set time truncating it. That
+        belongs to the set-time rule in PLAN-006/TASK-4 and the app tasks, not here. The KDoc reads as if the model guaranteed it.
+      suggestion: "TASK-4 should truncate the set time to whole seconds when it records it, and test that."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "ApiModels.kt:24-26, ApiJson KDoc"
+      text: >-
+        'The backend and the contract tests use it' is only half true. The backend's request readers use a lenient copy of
+        ApiJson (see F-1), not ApiJson itself.
+      suggestion: "Reword it once Q-TASK-3-1 is answered."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

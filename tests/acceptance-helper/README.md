@@ -15,7 +15,7 @@ tests/acceptance-helper/run-e2e-local.sh --web /tmp/results   # one level (--web
 ```
 
 Run it before a round of the acceptance tests against dev. It prints `FAILED <class> > <test>` for each failed test and the totals. Exit
-code: 0 every test passed, 1 a test failed, 2 a level could not run (which says nothing about the app). It leaves nothing running, also
+code: 0 every test passed, 1 both levels ran and a test failed, 2 a level could not run (which says nothing about the app). It leaves nothing running, also
 when it is stopped. The cases in `dev-only-cases.txt` need the real dev and are left out; add a case there only for that reason, never
 because it fails. No local run can reach dev or prod.
 
@@ -27,7 +27,8 @@ tests/acceptance-helper/run-android-e2e-local.sh -Pandroid.testInstrumentationRu
 ```
 
 It builds the debug app with the stand-in's addresses, starts the stand-in and an emulator of its own (`fiare-local-e2e-api34`, without a
-window), and runs `.github/scripts/run-android-e2e.sh`, the script of the post-deployment job. `LOCAL_E2E_KEEP_EMULATOR=1` leaves the
+window), and runs `.github/scripts/run-android-e2e.sh`, the script of the post-deployment job. It also builds the earlier app of
+TST-007/TC-5.3.1 and TC-5.3.2 (`.github/scripts/earlier-app.sh`), once per commit and addresses, and puts it on the emulator. `LOCAL_E2E_KEEP_EMULATOR=1` leaves the
 emulator on for the next run. Results: `tests/acceptance-android*/build/outputs/androidTest-results/connected/`, screens in
 `build/e2e-screens/`.
 
@@ -50,8 +51,17 @@ The script builds the web app from the current checkout (`:app:wasmJsBrowserDist
 fail the build (see `tests/acceptance/build.gradle.kts`): read the JUnit results.
 
 Needs JDK 21 and Playwright's Chromium (the script installs it with `:acceptance:installPlaywrightBrowsers`). Ports 47620 (web
-app and API), 47621 (Cognito) and 47613 (helper) must be free; `STANDIN_WEB_PORT` and `STANDIN_COGNITO_PORT` change the first two.
+app and API), 47621 (Cognito), 47622 (`www.fiare.app`) and 47613 (helper) must be free; `STANDIN_WEB_PORT`, `STANDIN_COGNITO_PORT` and
+`STANDIN_WWW_PORT` change the first three.
 Headless Chromium only: the release matrix's other browsers are not supported.
+
+### The `www` address: `STANDIN_WWW_REDIRECTS` (FLC-151)
+
+The script starts the stand-in with `STANDIN_WWW_REDIRECTS=own-origin`: a `www.` host then answers 301 to the stand-in's own web address
+(`http://127.0.0.1:47620`) with the same path and query, instead of to `https://fiare.app`. The stand-in opens one more port for it, which
+takes http and https (`standin/WwwPort.kt`), and the script leads the browser's `www.fiare.app` there. It also sets
+`ACCEPTANCE_WWW_ADDRESSES=true`, which turns on the rows of a case that open `www.fiare.app` (TST-007 TC-4.1.2); dev has no such address, so
+no pipeline sets it. `fiare.app` and every other `*.fiare.app` host still lead nowhere. Not set: no port, and the redirect as deployed.
 
 ### Holding answers back: `STANDIN_DELAY_MS`
 
@@ -105,19 +115,40 @@ process with an in-memory secret and usage count, so the page, its words and its
 - The page's content security policy gets `http://127.0.0.1:*` as a form target, since the stand-in's web app is served over http.
 - Cognito's own error pages do not exist: a bad authorize request answers 400 as plain text.
 
+## Rest timer: notifications, the lock screen, rests of 15 seconds (PLAN-006/TASK-8)
+
+Smoke tests of the harness (no case id; they use something of the test's own, never Fiare's rest alert):
+
+- **Android** (`src/e2eAndroidBlackbox`): `PhoneControl` gives the two permissions through the shell (`pm grant` for notifications,
+  `appops` for "Alarms & reminders"; a permission the app does not declare is no error, just not given), locks and unlocks the phone,
+  opens another app, and turns airplane mode on and off. `BlackboxApp(permissions = ...)` gives them right after `pm clear`, before the
+  app starts. `PhoneState` is a JUnit rule that puts the phone back after each test, also a failed one (airplane mode off, unlocked,
+  and the lock screen off again where the image had it off). `Notifications` counts, finds and taps notifications; `OwnNotification`
+  posts the test's own. "Closes Fiare" is `BlackboxApp.sendToBackgroundAndEndProcess` (never `am force-stop`, which cancels alarms).
+  Airplane mode cuts the test's way to the helper: make the helper calls first. Run: `run-android-e2e-local.sh -Pandroid.testInstrumentationRunnerArguments.class=...PhoneHarnessSmokeBlackboxE2eTest`.
+- **Browser** (`src/e2eBrowser`, `support/BrowserNotifications.kt`): `Visitor.recordNotifications()` records requests for the
+  notification permission and notifications shown; `allowNotifications()`, `stayInOtherTab(ms)`. `Notification.permission` is read
+  through the permissions API: headless Chromium keeps the former at `denied`. The app's address is `DevStack.WEB_APP_URL` only.
+- **Rest settings** (`AcceptanceHelper.setRestTime`, `setRestTimer`, op `setRestSettings`): the helper signs in as the test user and
+  calls `setRestTimer` / `setRestTime` with the user's token, in dev and in the local stand-in alike (the stand-in's gateway routes the
+  three operations of ARCH-006 §6 to COMP-6's router). `setRestTime(email, password, "back-squat", 15)` makes a rest of 0:15. They work
+  once the backend has the operations.
+
 ## What the stand-in is
 
 One JVM process, bound to `127.0.0.1` only, holding everything in memory, with no real credentials and no AWS call:
 
 | Part | What it does |
 |---|---|
-| Web app | serves the web app's local build (`app/build/dist/wasmJs/productionExecutable`) |
+| Web app and pages | serves the web app's local build (`app/build/dist/wasmJs/productionExecutable`) and the pages of `web/` (`STANDIN_PAGES_DIR`) the way CloudFront does (`standin/Site.kt`, ARCH-007 §3.1). `STANDIN_LAYOUT` chooses the layout: `home-page` (default: the home page at `/` and `/about`, the app in `/app/`, `/app` answering 301 to `/app/` with its query, `www.fiare.app` as the `Host` answering 301 to `https://fiare.app/<path>`, anything else 404) or `root-app` (the earlier layout: the app at `/`) |
+| Security headers | sends the headers of ARCH-007 D-8 with every file of the web port (`standin/SecurityHeaders.kt`): the content security policy, `nosniff`, `no-referrer` and HSTS. The hashes of the two inline scripts are computed from the pages in `STANDIN_PAGES_DIR` at start-up; without pages there are no headers. Keep it in step with `infra/lib/web-hosting/security-headers.ts` |
 | API | runs COMP-6's own router (`apiRouter`, DES-001.openapi.yaml) in-process, against in-memory stores in place of the table and the user pool. An API-Gateway-like layer answers 401/403 for a missing or invalid token or a token without the scope (DES-001 §6) |
 | Cognito | the JSON API actions the COMP-1 client makes: SignUp, ConfirmSignUp, ResendConfirmationCode, InitiateAuth (SRP and refresh), RespondToAuthChallenge, RevokeToken, ForgotPassword, ConfirmForgotPassword. SRP is checked on the server, so a wrong password fails. Codes are stored instead of emailed |
 | Helper | the helper's protocol on port 47613, backed by the same state: `newestCode`, `accountStatus`, `deleteUser`, `logWorkout`, `resetProviderNotice`, `providerUserExists` and the others of `HelperProtocol` |
 
 The app calls `https://cognito-idp.<region>.amazonaws.com/` and has no setting for another address. The script therefore starts
-Playwright's headless Chromium through a wrapper that adds two flags, `--host-resolver-rules` (that host goes to the stand-in) and
+Playwright's headless Chromium through a wrapper that adds two flags, `--host-resolver-rules` (that host and `www.fiare.app` go to the
+stand-in) and
 `--ignore-certificate-errors` (the stand-in's certificate is self-signed, made at start-up). Neither the tests nor the app change.
 
 ## What it does not cover

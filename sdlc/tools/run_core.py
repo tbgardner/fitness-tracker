@@ -2,7 +2,8 @@
 and the helpers the steps share: git, the platform and agent adapters, task state, reports, timings, bookkeeping
 change requests, usage entries, and the autonomous run mode's settings and digest file."""
 import contextlib, datetime, glob, importlib.util, json, os, re, subprocess, sys, tempfile, threading, time, yaml
-from sdlc_lib import REVERT_RE, brief_of, find_root, map_task_id, renumbering_commits, renumberings, task_from_title
+from sdlc_lib import (REVERT_RE, brief_of, case_owners, case_ref_in_name, find_root, first_design, map_task_id, renumbering_commits,
+    renumberings, resolve_case, retired_cases, task_from_title)
 
 
 # sdlc/tools/run.py, for the steps that start another sdlc/run command (absolute: os.chdir below)
@@ -140,9 +141,10 @@ def sh(cmd, cwd=ROOT, check=True, capture=True):
     return p
 
 
-def report(done, found=None, nxt=None, waiting=None, ok=True, code=None):
+def report(done, found=None, nxt=None, waiting=None, ok=True, code=None, plan=True):
+    """The last words of a command. `plan=False`: it isn't about this checkout's Plan, so that isn't named."""
     print('\n' + '=' * 72)
-    if PLAN_REL != CFG['plan']:   # not run.yaml's Plan: say so, since the same TASK-n exists in every Plan
+    if plan and PLAN_REL != CFG['plan']:   # not run.yaml's Plan: say so, since the same TASK-n exists in every Plan
         print(f"Plan:        {PLAN_ID} ({PLAN_REL}, from {PLAN_SOURCE})")
     print(f"Done:        {done}")
     for f in (found or []):
@@ -316,6 +318,47 @@ def platform():
     return mod
 
 
+def test_order(task=None):
+    """order(test name) for the failing tests of a pipeline: 0 a case of `task`, 1 any other test that has to pass now, 2 a case of
+    a task that isn't merged yet, or a retired one. Those may fail (test-first) and are often the most (L-099)."""
+    tst = next((str(p['id']) for p in PLAN.get('parents') or [] if str(p.get('id')).startswith('TST-')), None)
+    impl, done, first, retired = case_owners(PLAN)[0], merged_tasks() | {task}, first_design(ROOT), retired_cases(ROOT)
+
+    def order(name):
+        ref = case_ref_in_name(name)
+        design, case = resolve_case(ref, first) if ref else (None, None)
+        if not design:   # no case, or one that no Test design has
+            return 1
+        if f'{design}/{case}' in retired or (design == tst and impl.get(case) not in done):
+            return 2
+        return 0 if design == tst and task and impl.get(case) == task else 1
+    return order
+
+
+def failure_logs(plat, number, task=None):
+    """The failed pipeline of a change request for an agent, with the tests that matter to it first."""
+    return plat.failed_check_logs(number, order=test_order(task))
+
+
+def note_failure(plat, st, task, sha):
+    """Keep which tests that have to pass failed in this pipeline, and why, in the task's state: the next failure is compared
+    with it (repeated_failures). Never stops the step."""
+    from failing_cases import reason, title
+    try:
+        order = test_order(task)
+        tests = {title(t): reason(t, 300) for t in plat.failed_tests(st['change_request']['number']) if order(t.get('name') or '') < 2}
+    except Exception as e:
+        print(f'(the failed tests could not be read: {e})', flush=True)
+        tests = {}
+    st.setdefault('failures', []).append({'sha': sha, 'tests': tests})
+
+
+def repeated_failures(st):
+    """The tests of the newest failed pipeline that failed in an earlier one too, since the last that passed."""
+    *earlier, last = st.get('failures') or [{}]
+    return [t for t in last.get('tests') or {} if any(t in f['tests'] for f in earlier)]
+
+
 def changed_paths(worktree):
     sh(['git', 'fetch', '--quiet', REMOTE, BASE], cwd=worktree)
     # a moved file at both its paths; -z: a path with accents as it is, not quoted
@@ -392,6 +435,40 @@ def machine_lock(name, what):
             with still_running(f'waiting for {what} of another checkout'):
                 fcntl.flock(f, fcntl.LOCK_EX)
         yield
+
+
+def lock_holder(path):
+    """What the lock file `path` says of the `sdlc/run` process that holds it, or None when no such process runs: one that was
+    killed leaves its file behind (L-097)."""
+    try:
+        text = open(path, encoding='utf-8').read().strip()
+    except FileNotFoundError:
+        return None
+    m = re.match(r'pid (\d+)\b', text)
+    cmd = subprocess.run(['ps', '-ww', '-o', 'command=', '-p', m.group(1)], capture_output=True, text=True).stdout if m else ''
+    return text if int(m.group(1) if m else 0) == os.getpid() or os.path.basename(RUN_PY) in cmd else None
+
+
+def take_lock(path, what):
+    """Make this process the holder of the lock file `path`. Returns None, or what the file says when another running process
+    holds it."""
+    import fcntl
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    folder = os.open(os.path.dirname(path), os.O_RDONLY)
+    try:
+        fcntl.flock(folder, fcntl.LOCK_EX)   # two that find the same dead holder: one of them takes over
+        holder = lock_holder(path)
+        if holder and not holder.startswith(f'pid {os.getpid()},'):
+            return holder
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(f'pid {os.getpid()}, {what}, since {datetime.datetime.now():%H:%M}\n')
+    finally:
+        os.close(folder)
+
+
+def drop_lock(path):
+    if os.path.isfile(path) and open(path, encoding='utf-8').read().startswith(f'pid {os.getpid()},'):
+        os.unlink(path)
 
 
 def _local_check(subject, name, cmd, cwd):

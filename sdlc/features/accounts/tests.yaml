@@ -1,7 +1,13 @@
-# Built by sdlc/tools/build_feature.py from the Test designs of CP-001: do not edit the cases.
+# The current test cases of this feature (conventions: Feature). Each was copied from its Test design when its
+# Change proposal was consolidated (build_feature.py --consolidating); from then on this file is their source
+# of truth, changed only by a consolidation or a fast-lane change (L-063).
 feature: accounts
 change_proposals:
 - CP-001
+- CP-003
+- CP-004
+- CP-007
+- CP-006
 cases:
 - id: TST-001/TC-1.1.1
   verifies:
@@ -53,15 +59,6 @@ cases:
     expected: blocked (no digit)
   - password: '12345678'
     expected: blocked (no letter)
-- id: TST-001/TC-1.5.1
-  verifies:
-  - CP-001/US-1.AC-5
-  kind: negative
-  level: e2e
-  given: an account already exists for taken@example.com
-  when: a visitor signs up with taken@example.com
-  then: no second account is created, and the text and accessibility label of auth_error_account_exists are shown with the
-    offers "Log in" and "Forgot password"
 - id: TST-001/TC-1.6.1
   verifies:
   - CP-001/US-1.AC-6
@@ -471,22 +468,6 @@ cases:
   given: a user who confirmed account deletion and still holds the access token they had before (valid for up to 60 minutes)
   when: they request their profile and then create the custom exercise "Sled Push" (main muscle group Legs) with that token
   then: both requests are refused as not found (404), and the exercise can't be retrieved afterwards
-- id: TST-001/TC-3.2.1
-  verifies:
-  - CP-001/US-3.AC-2
-  kind: negative
-  level: ui
-  given: the account-deletion confirmation for user@example.com
-  when: the user types other@example.com
-  then: deletion does not proceed
-- id: TST-001/TC-3.2.2
-  verifies:
-  - CP-001/US-3.AC-2
-  kind: positive
-  level: ui
-  given: the account-deletion confirmation for user@example.com
-  when: the user types user@example.com
-  then: deletion proceeds
 - id: TST-001/TC-3.3.1
   verifies:
   - CP-001/US-3.AC-3
@@ -495,3 +476,877 @@ cases:
   given: the deployed configuration
   when: backup and log retention settings are inspected
   then: no store keeps user data for more than 30 days after deletion
+- id: TST-003/TC-2.1.1
+  verifies:
+  - CP-003/US-2.AC-1
+  - CP-003/NFR-1
+  kind: positive
+  level: e2e-prod
+  given: the prod deployment, and a visitor who is not logged in
+  when: they open https://fiare.app/privacy
+  then: the privacy notice is shown over HTTPS, and the browser reports a valid certificate, with no certificate error
+- id: TST-003/TC-2.1.2
+  verifies:
+  - CP-003/US-2.AC-1
+  - CP-003/NFR-1
+  kind: negative
+  level: e2e-prod
+  given: the prod deployment
+  when: a visitor opens http://fiare.app/privacy
+  then: the text of the privacy notice is not served in an HTTP response
+- id: TST-003/TC-2.2.1
+  verifies:
+  - CP-003/US-2.AC-2
+  kind: positive
+  level: ui
+  given: a prod build of the app (the examples), on the sign-up screen
+  when: the user opens the privacy-notice link
+  then: the browser opens https://fiare.app/privacy
+  examples:
+  - app: Android
+  - app: iOS
+  - app: web
+- id: TST-003/TC-2.3.1
+  verifies:
+  - CP-003/US-2.AC-3
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the app's records in the Google Play Console and in App Store Connect, after the PM set the privacy-policy URL as
+    a human task of this Brief and saved it without submitting anything
+  when: the PM reads the privacy-policy URL of each
+  then: it is https://fiare.app/privacy in both
+- id: TST-003/TC-3.1.1
+  verifies:
+  - CP-003/US-3.AC-1
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the contact address, and a mailbox outside fiare.app that is not the PM's
+  when: that mailbox sends an email to the contact address with the subject "Contact test 2026-12-21"
+  then: the email arrives in the PM's mailbox with that subject
+- id: TST-003/TC-3.1.2
+  verifies:
+  - CP-003/US-3.AC-1
+  - CP-003/NFR-5
+  kind: positive
+  level: infra
+  given: the resources that receive and forward mail sent to the contact address
+  when: they are reviewed
+  then: each is in AWS eu-central-1, and the only mail-handling step outside it is the PM's mailbox
+- id: TST-003/TC-3.2.1
+  verifies:
+  - CP-003/US-3.AC-2
+  kind: positive
+  level: infra
+  given: the prod privacy notice
+  when: a visitor reads it
+  then: the contact for data questions and requests is the contact address, shown as text and as a mail link to the same address,
+    and the personal email address used before appears nowhere on the page, neither as text nor as a link
+- id: TST-003/TC-3.3.1
+  verifies:
+  - CP-003/US-3.AC-3
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the app's records in the Google Play Console and in App Store Connect, after the PM set the contact email fields
+    as a human task of this Brief and saved them without submitting anything
+  when: the PM reads each contact email field that users can see
+  then: each is the contact address
+- id: TST-003/TC-3.4.1
+  verifies:
+  - CP-003/US-3.AC-4
+  kind: positive
+  level: ui
+  given: the prod privacy notice with the contact address, and the version date the notice had before the contact change
+  when: a visitor opens the privacy notice from the sign-up screen of the app (the examples), accepts it and signs up with
+    a new account
+  then: the privacy-notice page shows a version date later than the one before the contact change, and the new account stores
+    that same date
+  examples:
+  - app: Android
+  - app: iOS
+  - app: web
+- id: TST-003/TC-3.5.1
+  verifies:
+  - CP-003/US-3.AC-5
+  kind: negative
+  level: ui
+  given: a verified account that accepted the privacy notice before the contact change
+  when: its user logs in after the change
+  then: the Calendar is shown without any request to accept the privacy notice, and the account keeps the version date it
+    accepted
+- id: TST-004/TC-1.1.1
+  verifies:
+  - CP-004/US-1.AC-1
+  kind: positive
+  level: e2e
+  given: A visitor with no Fiare account, on the sign-up screen. The Google account is new.provider1@example.com, which has
+    no Fiare account.
+  when: They choose Google and finish Google's page with that account.
+  then: They are back in Fiare on the notice step, and at no point were they asked for a password or a code.
+  examples:
+  - input: Android app
+    expected: notice step, no password or code asked
+  - input: iOS app
+    expected: notice step, no password or code asked
+  - input: web app
+    expected: notice step, no password or code asked
+- id: TST-004/TC-1.2.1
+  verifies:
+  - CP-004/US-1.AC-2
+  kind: positive
+  level: e2e
+  given: A visitor with no Fiare account, on the sign-up screen. The Apple account is new.provider2@example.com, which has
+    no Fiare account.
+  when: They choose Apple and finish Apple's page with that account.
+  then: They are back in Fiare on the notice step, and at no point were they asked for a password or a code.
+  examples:
+  - input: Android app
+    expected: notice step, no password or code asked
+  - input: iOS app
+    expected: notice step, no password or code asked
+  - input: web app
+    expected: notice step, no password or code asked
+- id: TST-004/TC-1.3.1
+  verifies:
+  - CP-004/US-1.AC-3
+  kind: positive
+  level: e2e
+  given: A new user on the notice step after a Google sign-in with new.provider1@example.com.
+  when: They check the privacy-notice box and continue.
+  then: The calendar is shown and the account is usable (they can log a workout). From the sign-up screen on, the user typed
+    no password and no code.
+- id: TST-004/TC-1.3.2
+  verifies:
+  - CP-004/US-1.AC-3
+  - CP-004/NFR-6
+  kind: boundary
+  level: manual
+  manual_reason: physical_device_or_service
+  given: A phone already signed in to the provider, and a visitor with no Fiare account on the sign-up screen. The test is
+    done once with Apple and once with Google.
+  when: They go from the sign-up screen, through the provider's page and the notice step, to the calendar, timed.
+  then: The calendar is shown in 30 seconds or less, for Apple and for Google.
+  examples:
+  - input: Apple
+    expected: calendar shown in ≤ 30 s
+  - input: Google
+    expected: calendar shown in ≤ 30 s
+- id: TST-004/TC-1.4.1
+  verifies:
+  - CP-004/US-1.AC-4
+  kind: negative
+  level: integration
+  given: A provider account made with Google for new.provider1@example.com. It has no password.
+  when: Someone logs in with the email new.provider1@example.com and the password 'Correct-Horse-9' on the login form.
+  then: Login fails with the generic error of CP-001/US-2.AC-2, the same as for a wrong password, and nobody is logged in.
+- id: TST-004/TC-1.5.1
+  verifies:
+  - CP-004/US-1.AC-5
+  - CP-004/NFR-4
+  kind: positive
+  level: integration
+  given: A new user whose Google account has the name 'Test Provider' and a profile photo, and the email new.provider1@example.com.
+  when: They finish the sign-in and accept the notice step, so the account is created.
+  then: 'The only things stored about the user from the provider are the email address and the provider''s id for the user:
+    the name and the photo are not stored anywhere in the account''s records.'
+- id: TST-004/TC-1.5.2
+  verifies:
+  - CP-004/US-1.AC-5
+  - CP-004/NFR-4
+  kind: positive
+  level: integration
+  given: A new user who signs in with Apple and shares the email new.apple@example.com.
+  when: They accept the notice step, so the account is created.
+  then: The only things stored about the user from Apple are the email address, Apple's id for the user and Apple's refresh
+    token.
+- id: TST-004/TC-2.1.1
+  verifies:
+  - CP-004/US-2.AC-1
+  kind: positive
+  level: e2e
+  given: A Google provider account (returning.google@example.com) that accepted the notice and logged one workout, Bench Press
+    3 sets of 5 at 60 kg. A client where nobody is logged in.
+  when: The user chooses Google on the login screen and finishes Google's page with the same Google account.
+  then: They are logged in and see the same workout, calendar and PR.
+  examples:
+  - input: Android app
+    expected: same workouts, calendar and PRs
+  - input: iOS app
+    expected: same workouts, calendar and PRs
+  - input: web app
+    expected: same workouts, calendar and PRs
+- id: TST-004/TC-2.2.1
+  verifies:
+  - CP-004/US-2.AC-2
+  kind: positive
+  level: e2e
+  given: An Apple provider account (returning.apple@example.com) that accepted the notice and logged one workout, Squat 3
+    sets of 5 at 80 kg. A client where nobody is logged in.
+  when: The user chooses Apple on the login screen and finishes Apple's page with the same Apple account.
+  then: They are logged in and see the same workout, calendar and PR.
+  examples:
+  - input: Android app
+    expected: same workouts, calendar and PRs
+  - input: iOS app
+    expected: same workouts, calendar and PRs
+  - input: web app
+    expected: same workouts, calendar and PRs
+- id: TST-004/TC-2.3.1
+  verifies:
+  - CP-004/US-2.AC-3
+  kind: positive
+  level: ui
+  given: The Google provider account returning.google@example.com, which accepted the privacy notice.
+  when: The user logs in with Google again.
+  then: The calendar is shown and the notice step is not shown.
+- id: TST-004/TC-2.4.1
+  verifies:
+  - CP-004/US-2.AC-4
+  kind: positive
+  level: e2e
+  given: A user who logged in with Google and then logged out.
+  when: They open a screen with user data, such as the calendar.
+  then: Login is required again.
+- id: TST-004/TC-2.4.2
+  verifies:
+  - CP-004/US-2.AC-4
+  kind: negative
+  level: integration
+  given: Two provider accounts, returning.google@example.com (one logged workout) and returning.apple@example.com (no workouts),
+    and the second one logged in.
+  when: The second user reads the workouts, calendar and PRs.
+  then: None of the first user's data is shown or returned (CP-001/US-2.AC-4 holds for provider accounts).
+- id: TST-004/TC-3.1.1
+  verifies:
+  - CP-004/US-3.AC-1
+  - CP-004/NFR-3
+  kind: positive
+  level: integration
+  given: A password account joined@example.com with a verified email and one logged workout (Deadlift 1 set of 5 at 100 kg).
+    A Google account with the verified email joined@example.com.
+  when: The user signs in with Google.
+  then: They are logged in to that password account and see the Deadlift workout, no second account exists for joined@example.com,
+    and no notice step is shown.
+- id: TST-004/TC-3.2.1
+  verifies:
+  - CP-004/US-3.AC-2
+  kind: positive
+  level: integration
+  given: A password account joined@example.com with a verified email and one logged workout. An Apple account whose email
+    is joined@example.com, not hidden.
+  when: The user signs in with Apple.
+  then: They are logged in to that password account and see its workout, and no second account exists for joined@example.com.
+- id: TST-004/TC-3.3.1
+  verifies:
+  - CP-004/US-3.AC-3
+  kind: positive
+  level: integration
+  given: The password account joined@example.com after it was joined by a Google sign-in.
+  when: The user logs in with joined@example.com and their password.
+  then: They are logged in to the same account, with the same workout.
+- id: TST-004/TC-3.4.1
+  verifies:
+  - CP-004/US-3.AC-4
+  - CP-004/NFR-3
+  kind: negative
+  level: integration
+  given: Someone signed up with the password 'Attacker-Pass-1' and the email victim@example.com but never entered the 6-digit
+    code, so that email is unverified. The real owner has a Google account with the verified email victim@example.com.
+  when: The owner signs in with Google.
+  then: The unverified sign-up is dropped, the Google sign-in does not get into it, and the owner is taken to the notice step
+    of a new account.
+- id: TST-004/TC-3.4.2
+  verifies:
+  - CP-004/US-3.AC-4
+  - CP-004/NFR-3
+  kind: negative
+  level: integration
+  given: 'The state after TC-3.4.1: the unverified sign-up of victim@example.com was dropped.'
+  when: Someone logs in with victim@example.com and 'Attacker-Pass-1', or enters the 6-digit code that the dropped sign-up
+    was sent.
+  then: Neither lets anyone in, to the new account or to any other.
+- id: TST-004/TC-3.5.1
+  verifies:
+  - CP-004/US-3.AC-5
+  kind: positive
+  level: integration
+  given: A provider account made with Google for both@example.com (verified), with one logged workout. An Apple account with
+    the same verified address both@example.com, not hidden.
+  when: The user signs in with Apple.
+  then: They are logged in to the same account, with the same workout, and no second account exists.
+- id: TST-004/TC-4.1.1
+  verifies:
+  - CP-004/US-4.AC-1
+  - CP-004/NFR-5
+  kind: positive
+  level: ui
+  given: The login screen.
+  when: It is shown, and then a user with a password account logs in with the email and password.
+  then: A button for Apple and a button for Google are above the email and password form, and login with the email and password
+    works as before.
+  examples:
+  - input: Android app
+    expected: buttons above the form; email login works
+  - input: iOS app
+    expected: buttons above the form; email login works
+  - input: web app
+    expected: buttons above the form; email login works
+- id: TST-004/TC-4.2.1
+  verifies:
+  - CP-004/US-4.AC-2
+  - CP-004/NFR-5
+  kind: positive
+  level: ui
+  given: The sign-up screen.
+  when: It is shown, and then a visitor signs up with the email and password and enters the 6-digit code (CP-001/US-1.AC-1).
+  then: A button for Apple and a button for Google are above the email and password form, and signing up with an email and
+    a password works as before.
+  examples:
+  - input: Android app
+    expected: buttons above the form; email sign-up works
+  - input: iOS app
+    expected: buttons above the form; email sign-up works
+  - input: web app
+    expected: buttons above the form; email sign-up works
+- id: TST-004/TC-4.3.1
+  verifies:
+  - CP-004/US-4.AC-3
+  kind: negative
+  level: e2e
+  given: A visitor on the login screen who chose Google (the same for Apple, and from the sign-up screen).
+  when: They cancel in the provider's page.
+  then: They are back on the screen they started from, a message says the sign-in was cancelled, no account is created and
+    nobody is logged in.
+  examples:
+  - input: Google, from login
+    expected: back on login, cancelled message, no account
+  - input: Apple, from login
+    expected: back on login, cancelled message, no account
+  - input: Google, from sign-up
+    expected: back on sign-up, cancelled message, no account
+  - input: Apple, from sign-up
+    expected: back on sign-up, cancelled message, no account
+- id: TST-004/TC-4.4.1
+  verifies:
+  - CP-004/US-4.AC-4
+  kind: negative
+  level: e2e
+  given: A visitor on the login screen who chose Google.
+  when: The provider's page finishes with an error.
+  then: They are back on the login screen, a message says the sign-in failed and to try again or to use email and password,
+    no account is created and nobody is logged in.
+- id: TST-004/TC-4.4.2
+  verifies:
+  - CP-004/US-4.AC-4
+  kind: negative
+  level: ui
+  given: A visitor on the sign-up screen with no network connection.
+  when: They choose Apple, so the provider's page cannot be opened.
+  then: They are back on the sign-up screen, a message says the sign-in failed and to try again or to use email and password,
+    no account is created and nobody is logged in.
+- id: TST-004/TC-4.5.1
+  verifies:
+  - CP-004/US-4.AC-5
+  kind: negative
+  level: integration
+  given: A Google account whose email, unverified@example.com, Google does not report as verified.
+  when: The visitor signs in with Google.
+  then: The sign-in is refused with the sign-in-failed message of US-4.AC-4, no account is created, and nobody is logged in.
+- id: TST-004/TC-4.6.1
+  verifies:
+  - CP-004/US-4.AC-6
+  kind: negative
+  level: ui
+  given: A password account joined@example.com.
+  when: A visitor tries to sign up with joined@example.com and the password 'Another-Pass-2'.
+  then: No second account is created, and the visitor is offered "Log in" and "Forgot password" and is told that they can
+    use the Apple and Google buttons.
+- id: TST-004/TC-4.6.2
+  verifies:
+  - CP-004/US-4.AC-6
+  kind: negative
+  level: integration
+  given: A provider account made with Google for new.provider1@example.com.
+  when: A visitor tries to sign up with new.provider1@example.com and the password 'Another-Pass-2'.
+  then: No second account is created and no password is added to the account, and the visitor is offered "Log in" and "Forgot
+    password" and is told that they can use the Apple and Google buttons.
+- id: TST-004/TC-4.7.1
+  verifies:
+  - CP-004/US-4.AC-7
+  kind: negative
+  level: integration
+  given: A provider account made with Google for new.provider1@example.com, and a password account joined@example.com.
+  when: A visitor asks to reset the password for new.provider1@example.com, and then for joined@example.com.
+  then: The same confirmation is shown for both, no email is sent for new.provider1@example.com, and the account stays without
+    a password (a login with any password still fails).
+- id: TST-004/TC-5.1.1
+  verifies:
+  - CP-004/US-5.AC-1
+  kind: positive
+  level: ui
+  given: A new user after a first Google sign-in.
+  when: The notice step is shown.
+  then: It has the privacy-notice checkbox with the same text and link as the sign-up form (CP-001/US-1.AC-2), and a way to
+    continue.
+- id: TST-004/TC-5.2.1
+  verifies:
+  - CP-004/US-5.AC-2
+  kind: negative
+  level: ui
+  given: The notice step of a new provider account, with the box unchecked.
+  when: The user continues.
+  then: They do not continue, the checkbox is highlighted, and the account cannot be used.
+- id: TST-004/TC-5.3.1
+  verifies:
+  - CP-004/US-5.AC-3
+  kind: positive
+  level: integration
+  given: The notice step of a new Google provider account, showing privacy-notice version V.
+  when: The user checks the box and continues.
+  then: The account can be used, and version V is recorded for it, the same as for a password account.
+- id: TST-004/TC-5.4.1
+  verifies:
+  - CP-004/US-5.AC-4
+  kind: negative
+  level: integration
+  given: A new user who signed in with Google and is on the notice step.
+  when: They close the app (or the page) without accepting, then sign in again with the same Google account, and, before accepting,
+    a request is made to read or write a workout.
+  then: 'The notice step is shown again, and the request to read or write data is refused: no workout or other data of theirs
+    can be read or written until they accept.'
+  examples:
+  - input: close the app, sign in again
+    expected: notice step shown again; data requests refused
+  - input: choose to go back, sign in again
+    expected: notice step shown again; data requests refused
+- id: TST-004/TC-5.5.1
+  verifies:
+  - CP-004/US-5.AC-5
+  kind: positive
+  level: e2e
+  given: The notice step.
+  when: It is shown, and the user chooses to log in with their email.
+  then: It says "Already have an account? Log in with your email", and choosing that leaves the step, creates nothing and
+    shows the login screen.
+- id: TST-004/TC-5.6.1
+  verifies:
+  - CP-004/US-5.AC-6
+  kind: positive
+  level: infra
+  given: The privacy notice at its address.
+  when: A user opens it.
+  then: 'It is a new version with a new date, and it names Apple and Google and says what they are used for: signing in, and
+    that Fiare takes only the email address and the provider''s id from them, and from Apple also a token that it keeps only
+    to end its access to the user''s Apple account when they delete their Fiare account.'
+- id: TST-004/TC-6.1.1
+  verifies:
+  - CP-004/US-6.AC-1
+  kind: positive
+  level: unit
+  given: A logged-in user who started account deletion, and the confirmation dialog is shown.
+  when: They type the confirmation word.
+  then: Deletion proceeds, in any capitalisation of the word.
+  examples:
+  - input: password account, typed 'DELETE'
+    expected: deletion proceeds
+  - input: password account, typed 'delete'
+    expected: deletion proceeds
+  - input: Google account, typed 'Delete'
+    expected: deletion proceeds
+  - input: Apple account, typed 'DELETE'
+    expected: deletion proceeds
+- id: TST-004/TC-6.2.1
+  verifies:
+  - CP-004/US-6.AC-2
+  kind: negative
+  level: integration
+  given: A logged-in password account joined@example.com, with the confirmation dialog shown.
+  when: The user types something other than the confirmation word.
+  then: Deletion does not proceed and the account stays.
+  examples:
+  - input: DELET
+    expected: not deleted
+  - input: joined@example.com
+    expected: not deleted
+  - input: (empty)
+    expected: not deleted
+- id: TST-004/TC-6.3.1
+  verifies:
+  - CP-004/US-6.AC-3
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: A logged-in user with an Apple account (returning.apple@example.com, one logged workout) who typed DELETE.
+  when: The deletion completes.
+  then: The user is logged out and can no longer log in to that account. Their account, workout and custom exercises are no
+    longer retrievable by anyone, and Fiare no longer appears in the apps the user has signed in to with Apple.
+- id: TST-004/TC-6.3.2
+  verifies:
+  - CP-004/US-6.AC-3
+  - CP-004/NFR-4
+  kind: positive
+  level: integration
+  given: A logged-in user with an Apple account (returning.apple@example.com), whose Apple refresh token Fiare stores, who
+    typed DELETE.
+  when: The deletion completes.
+  then: Fiare no longer stores a refresh token for that Apple account.
+- id: TST-004/TC-6.4.1
+  verifies:
+  - CP-004/US-6.AC-4
+  kind: positive
+  level: e2e
+  given: A logged-in user with a Google account (returning.google@example.com, one logged workout) who typed DELETE.
+  when: The deletion completes, and then they sign in with the same Google account again.
+  then: They were logged out by the deletion, their account, workout and custom exercises are no longer retrievable by anyone,
+    and the new sign-in makes a new account with no workouts, which starts on the notice step.
+- id: TST-004/TC-6.5.1
+  verifies:
+  - CP-004/US-6.AC-5
+  kind: negative
+  level: integration
+  given: A logged-in Apple user who typed DELETE, and Apple does not accept the end of Fiare's access (Apple is down, or it
+    refuses the request).
+  when: The deletion runs.
+  then: The account and its data are deleted anyway, and the app says that the user can remove Fiare in their Apple account
+    settings.
+- id: TST-004/TC-7.1.1
+  verifies:
+  - CP-004/US-7.AC-1
+  kind: positive
+  level: e2e
+  given: A visitor with no Fiare account who signs in with Apple and chooses to hide their email address, so Fiare gets a
+    hidden address (such as abc123@privaterelay.appleid.com).
+  when: They accept the notice step, log a workout (Overhead Press 3 sets of 5 at 40 kg), then log out and log in again with
+    Apple.
+  then: An account is created with the hidden email. The workout shows on the calendar and its PR is shown, and the second
+    login with Apple is to the same account.
+- id: TST-004/TC-7.2.1
+  verifies:
+  - CP-004/US-7.AC-2
+  kind: positive
+  level: integration
+  given: A logged-in user whose account has a hidden email, which they do not know.
+  when: They delete their account and type only DELETE.
+  then: 'Deletion completes as in US-6.AC-3: logged out, no login to that account, data no longer retrievable, and Fiare removed
+    from their Apple apps.'
+- id: TST-004/TC-7.3.1
+  verifies:
+  - CP-004/US-7.AC-3
+  kind: positive
+  level: integration
+  given: A password account joined@example.com with one logged workout. The same person signs in with Apple and hides their
+    email.
+  when: They accept the notice step.
+  then: A second account with no workouts is created, and the password account joined@example.com stays as it was, with its
+    workout.
+- id: TST-007/TC-3.2.2
+  verifies:
+  - CP-007/US-3.AC-2
+  - CP-007/US-5.AC-1
+  - CP-007/NFR-4
+  kind: negative
+  level: e2e
+  given: A user on the login screen at https://fiare.app/app, while every page address of the browser and every request is
+    recorded
+  when: They log in with <method>, reload the page, open a workout and log out
+  then: No page address and no line of the application logs holds a token of the login. The login is sent only to the sign-in
+    service and the API, and only over HTTPS
+  examples:
+  - method: an email and a password
+  - method: Apple
+  - method: Google
+- id: TST-007/TC-4.1.1
+  verifies:
+  - CP-007/US-4.AC-1
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: A user with a workout on 2027-01-04 logged in with <method> on 2027-01-06 and did not log out
+  when: They close <closed> and open https://fiare.app in a new tab on 2027-01-07
+  then: The calendar with their workout of 2027-01-04 is shown at the app address, without a tap or a typed field
+  examples:
+  - method: an email and a password
+    closed: the tab
+  - method: an email and a password
+    closed: the whole browser
+  - method: Apple
+    closed: the tab
+  - method: Apple
+    closed: the whole browser
+  - method: Google
+    closed: the tab
+  - method: Google
+    closed: the whole browser
+- id: TST-007/TC-4.1.2
+  verifies:
+  - CP-007/US-4.AC-1
+  kind: positive
+  level: e2e
+  given: A browser that remembers Ana's login of the day before
+  when: She opens <address> in a new tab
+  then: The calendar with her workouts is shown at the app address, without a tap or a typed field, and with no certificate
+    error
+  examples:
+  - address: http://fiare.app
+  - address: https://www.fiare.app
+  - address: http://www.fiare.app
+- id: TST-007/TC-4.1.3
+  verifies:
+  - CP-007/US-4.AC-1
+  - CP-007/US-4.AC-2
+  kind: boundary
+  level: e2e
+  given: Ana logged in on 2027-01-04 at 08:00, has used the app every day since and did not log out
+  when: She opens https://fiare.app in a new tab on 2027-02-03 at 07:55, 5 minutes before the 30 days are over
+  then: The calendar with her workouts is shown at the app address, and she is not asked to log in
+- id: TST-007/TC-4.1.4
+  verifies:
+  - CP-007/US-4.AC-1
+  kind: boundary
+  level: e2e
+  given: Ana logged in on 2027-01-04 at 08:00, logged out on 2027-01-10, and logged in again on the same browser on 2027-01-10
+    at 09:00
+  when: She opens https://fiare.app on 2027-02-03 at 08:05, more than 30 days after the first login and less than 30 days
+    after the second
+  then: The calendar with her workouts is shown at the app address, and she is not asked to log in
+- id: TST-007/TC-4.2.1
+  verifies:
+  - CP-007/US-4.AC-2
+  - CP-007/NFR-5
+  kind: boundary
+  level: e2e
+  given: Ana logged in on 2027-01-04 at 08:00, has used the app every day since, the last time on 2027-02-03 at 07:55, and
+    did not log out
+  when: She opens https://fiare.app on 2027-02-03 at 08:00, exactly 30 days after she logged in, and then https://fiare.app/app
+  then: The first shows the home page and the second the login screen. Using the app has not extended the login
+- id: TST-007/TC-4.3.1
+  verifies:
+  - CP-007/US-4.AC-3
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: Ana is logged in on a browser
+  when: She logs out, opens https://fiare.app in a new tab, and then https://fiare.app/app
+  then: The first shows the home page and the second the login screen
+- id: TST-007/TC-4.3.2
+  verifies:
+  - CP-007/US-4.AC-3
+  kind: positive
+  level: ui
+  given: A user with the throwaway account delete.me@example.com is logged in on a browser
+  when: They delete their account, confirm it by typing DELETE, open https://fiare.app in a new tab, and then https://fiare.app/app
+  then: The first shows the home page and the second the login screen
+- id: TST-007/TC-4.3.3
+  verifies:
+  - CP-007/US-4.AC-3
+  - CP-007/NFR-4
+  kind: negative
+  level: integration
+  given: Ana is logged in, and a copy was made of everything the browser keeps of her login. She then logs out
+  when: The copy is used after the log-out to ask for her workouts and to get a new login
+  then: Both are refused, and no data of hers is returned
+- id: TST-007/TC-4.4.1
+  verifies:
+  - CP-007/US-4.AC-4
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: Ana has the web app open in two tabs of one browser. Tab 2 shows her workout of 2027-01-04
+  when: She logs out in tab 1, and nobody touches tab 2
+  then: Within 5 seconds tab 2 shows the login screen and no workout data
+- id: TST-007/TC-4.4.2
+  verifies:
+  - CP-007/US-4.AC-4
+  - CP-007/US-3.AC-3
+  kind: negative
+  level: e2e
+  given: Ana had the web app open in two tabs of one browser and logged out in tab 1. Ben then logged in in tab 1
+  when: Tab 2 is reloaded at the app address
+  then: Tab 2 shows Ben's calendar with his workout of 2027-01-05, and no data of Ana. Nobody is asked to log in
+- id: TST-007/TC-4.5.1
+  verifies:
+  - CP-007/US-4.AC-5
+  kind: negative
+  level: ui
+  given: A browser remembers the login of delete.me@example.com, which has a workout on 2027-01-04. The account was then deleted
+    on another device
+  when: Someone opens https://fiare.app on this browser, and afterwards opens https://fiare.app again in a new tab
+  then: The first time, the login screen says that the session has ended, and no data of the account is shown at any moment.
+    The second time, the home page is shown
+- id: TST-007/TC-4.6.1
+  verifies:
+  - CP-007/US-4.AC-6
+  kind: positive
+  level: e2e
+  given: A new user signed in with <provider> for the first time and closed the tab on the notice step without accepting
+  when: They open https://fiare.app in a new tab
+  then: The notice step is shown, not the calendar and not the home page
+  examples:
+  - provider: Apple
+  - provider: Google
+- id: TST-007/TC-4.6.2
+  verifies:
+  - CP-007/US-4.AC-6
+  kind: negative
+  level: integration
+  given: A new user signed in with Google, closed the tab on the notice step without accepting, and came back to the notice
+    step through https://fiare.app
+  when: Without accepting, their login is used to <action>
+  then: It is refused, and nothing is returned or saved
+  examples:
+  - action: read the list of workouts
+  - action: save a workout on 2027-01-08 with Squat 3 x 5 x 80 kg
+- id: TST-007/TC-4.7.1
+  verifies:
+  - CP-007/US-4.AC-7
+  kind: positive
+  level: infra
+  given: The privacy notice at https://fiare.app/privacy, and the version date it had before this change
+  when: A visitor reads it
+  then: Its version date is later than the one before. It says that the web app keeps the login in the browser until the user
+    logs out, for at most 30 days, and no longer says that the login is kept only for the tab session. It says that an account
+    deletion is confirmed by typing DELETE
+- id: TST-007/TC-4.7.2
+  verifies:
+  - CP-007/US-4.AC-7
+  kind: negative
+  level: ui
+  given: Ana accepted the privacy notice in the version before this change
+  when: She logs in at https://fiare.app/app after the change
+  then: The calendar is shown. She is not asked to accept the notice again, and her account keeps the version date she accepted
+- id: TST-007/TC-5.1.1
+  verifies:
+  - CP-007/US-5.AC-1
+  kind: positive
+  level: e2e
+  given: A <provider> account that has accepted the privacy notice, on the login screen at https://fiare.app/app
+  when: The user chooses <provider> and finishes the provider's page
+  then: The calendar is shown at the app address, and the home page is not shown at any moment on the way
+  examples:
+  - provider: Google
+  - provider: Apple
+- id: TST-007/TC-5.2.1
+  verifies:
+  - CP-007/US-5.AC-2
+  kind: negative
+  level: e2e
+  given: A visitor without an account started a sign-in with <provider> on the <screen> screen of the web app
+  when: They cancel it in the provider's page
+  then: They are back on the <screen> screen at the app address, not on the home page. A message says that the sign-in was
+    cancelled. No account is created and nobody is logged in
+  examples:
+  - provider: Google
+    screen: login
+  - provider: Google
+    screen: sign-up
+  - provider: Apple
+    screen: login
+  - provider: Apple
+    screen: sign-up
+- id: TST-007/TC-5.2.2
+  verifies:
+  - CP-007/US-5.AC-2
+  kind: negative
+  level: e2e
+  given: A visitor without an account started a sign-in with Google on the <screen> screen of the web app
+  when: The provider's page finishes with an error
+  then: They are back on the <screen> screen at the app address, not on the home page. A message says that the sign-in failed
+    and to try again or to use email and password. No account is created and nobody is logged in
+  examples:
+  - screen: login
+  - screen: sign-up
+- id: TST-007/TC-5.3.1
+  verifies:
+  - CP-007/US-5.AC-3
+  kind: positive
+  level: e2e
+  given: The <platform> app, installed before this change and not updated, and a <provider> account that has accepted the
+    privacy notice
+  when: The user signs in with <provider> after the change is deployed
+  then: The calendar is shown in the app
+  examples:
+  - platform: Android
+    provider: Apple
+  - platform: Android
+    provider: Google
+  - platform: iOS
+    provider: Apple
+  - platform: iOS
+    provider: Google
+- id: TST-007/TC-5.3.2
+  verifies:
+  - CP-007/US-5.AC-3
+  kind: positive
+  level: e2e
+  given: The <platform> app, installed before this change and not updated, on its sign-up screen
+  when: The user opens the privacy-notice link after the change is deployed
+  then: The privacy notice is shown, not the home page and not the login screen
+  examples:
+  - platform: Android
+  - platform: iOS
+- id: TST-006/TC-6.4.4
+  verifies:
+  - CP-006/US-6.AC-4
+  - CP-006/NFR-4
+  kind: negative
+  level: integration
+  given: User A with an own rest time of 2:00 for Back Squat, the rest timer on and a custom exercise "Sled Push"; user B
+    with none of these.
+  when: User B asks for the rest settings, and then tries to set a rest time of 1:30 for A's "Sled Push".
+  then: B gets the predefined 3:00 for Back Squat and the rest timer off; the attempt is refused as not found, and A's settings
+    are unchanged.
+- id: TST-006/TC-8.1.1
+  verifies:
+  - CP-006/US-8.AC-1
+  kind: positive
+  level: infra
+  given: The privacy notice of this change.
+  when: Anyone reads it.
+  then: It names the time at which each set was finished and the rest settings among the training data. Its version date is
+    later than 2026-12-26, and new accounts accept that version.
+- id: TST-006/TC-8.1.2
+  verifies:
+  - CP-006/US-8.AC-1
+  kind: positive
+  level: e2e-prod
+  given: This change is in production.
+  when: Anyone opens https://fiare.app/privacy.
+  then: The notice names the time at which each set was finished and the rest settings, with the new version date.
+- id: TST-006/TC-8.2.1
+  verifies:
+  - CP-006/US-8.AC-2
+  kind: negative
+  level: ui
+  given: An account that accepted the notice of 2026-12-26.
+  when: Its user opens the app after this change.
+  then: The calendar is shown; they are not asked to accept again.
+- id: TST-006/TC-8.3.1
+  verifies:
+  - CP-006/US-8.AC-3
+  - CP-006/NFR-4
+  kind: positive
+  level: integration
+  given: The data of a user with own rest times for Back Squat and Lat Pulldown, the rest timer turned on and a workout with
+    set times.
+  when: The account's data is deleted.
+  then: 0 items of that user are left.
+- id: TST-006/TC-8.3.2
+  verifies:
+  - CP-006/US-8.AC-3
+  - CP-006/NFR-4
+  kind: positive
+  level: ui
+  given: A phone with an own rest time of 2:00 for Back Squat, the rest timer on, an unfinished workout with set times and
+    a rest running.
+  when: The user deletes their account.
+  then: Nothing of the rest settings, the set times or the rest is left on the device, and no rest alert comes.
+- id: TST-006/TC-8.3.3
+  verifies:
+  - CP-006/US-8.AC-3
+  kind: negative
+  level: ui
+  given: A phone with an own rest time of 2:00 for Back Squat that the account has too.
+  when: The user logs out, and logs in again.
+  then: After logging out the device has no copy of the rest settings; after logging in, Back Squat has 2:00.

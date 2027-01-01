@@ -1,8 +1,12 @@
-# Built by sdlc/tools/build_feature.py from the Test designs of CP-001, CP-002: do not edit the cases.
+# The current test cases of this feature (conventions: Feature). Each was copied from its Test design when its
+# Change proposal was consolidated (build_feature.py --consolidating); from then on this file is their source
+# of truth, changed only by a consolidation or a fast-lane change (L-063).
 feature: workout-logging
 change_proposals:
 - CP-001
 - CP-002
+- CP-005
+- CP-006
 cases:
 - id: TST-001/TC-4.1.1
   verifies:
@@ -28,45 +32,6 @@ cases:
   given: a workout saved with squat sets 100 kg × 5, 105 kg × 5, 110 kg × 3 in that order
   when: the workout is reopened
   then: 'the sets are shown as set 1: 100 kg × 5, set 2: 105 kg × 5, set 3: 110 kg × 3'
-- id: TST-001/TC-4.4.1
-  verifies:
-  - CP-001/US-4.AC-4
-  kind: boundary
-  level: unit
-  given: a set being entered
-  when: these valid values are entered
-  then: no error is shown
-  examples:
-  - reps: 1
-    weight: 0.01
-  - reps: 100
-    weight: 1000
-  - reps: 8
-    weight: 62.55
-- id: TST-001/TC-4.4.2
-  verifies:
-  - CP-001/US-4.AC-4
-  kind: boundary
-  level: unit
-  given: a set being entered
-  when: these invalid values are entered
-  then: the field shows an error and the workout can't be saved
-  examples:
-  - reps: 0
-  - reps: 101
-  - reps: 7.5
-  - weight: 0
-  - weight: -5
-  - weight: 1000.01
-  - weight: 62.555
-- id: TST-001/TC-4.4.3
-  verifies:
-  - CP-001/US-4.AC-4
-  kind: negative
-  level: integration
-  given: a client that skips its own validation
-  when: it sends a workout with a set of 101 reps
-  then: the workout is rejected and not stored
 - id: TST-001/TC-4.5.1
   verifies:
   - CP-001/US-4.AC-5
@@ -91,14 +56,6 @@ cases:
   given: a client that skips its own validation
   when: it sends a workout listing Barbell Bench Press twice
   then: the workout is rejected and not stored
-- id: TST-001/TC-4.7.1
-  verifies:
-  - CP-001/US-4.AC-7
-  kind: negative
-  level: ui
-  given: a workout with 3 exercises entered and no connection
-  when: the user saves
-  then: an error says it was not saved and all 3 exercises and their sets are still on screen
 - id: TST-001/TC-4.8.1
   verifies:
   - CP-001/US-4.AC-8
@@ -515,3 +472,1450 @@ cases:
   given: a phone 360 dp wide and a set row with previous performance "5 × 1000"
   when: the log-workout screen is shown
   then: the previous-performance, reps and weight columns of every set row are fully visible without scrolling sideways
+- id: TST-005/TC-1.1.1
+  verifies:
+  - CP-005/US-1.AC-1
+  kind: positive
+  level: e2e
+  given: A new workout dated 2026-12-25 18:05 with Back Squat, 5 × 100 and 5 × 105, not saved.
+  when: The user leaves it in the way shown and returns to the calendar on the same device.
+  then: The button says "Continue workout". Choosing it opens the workout with the date and time 2026-12-25 18:05, Back Squat
+    and the sets 5 × 100 and 5 × 105.
+  examples:
+  - input: opens PRs in the navigation
+    expected: '"Continue workout"; workout as entered'
+  - input: closes the mobile app and opens it again
+    expected: '"Continue workout"; workout as entered'
+  - input: closes the browser tab and opens the web app again
+    expected: '"Continue workout"; workout as entered'
+- id: TST-005/TC-1.1.2
+  verifies:
+  - CP-005/US-1.AC-1
+  kind: boundary
+  level: ui
+  given: A new workout with Back Squat, whose set 1 has reps 5 and an empty weight, not saved.
+  when: The user opens PRs, returns to the calendar and chooses "Continue workout".
+  then: The workout opens with Back Squat and set 1 with reps 5 and an empty weight.
+- id: TST-005/TC-1.1.3
+  verifies:
+  - CP-005/US-1.AC-1
+  kind: positive
+  level: ui
+  given: A new workout with Back Squat on a device that then loses its connection. The user then enters 5 × 100.
+  when: They close the app and open it again on the same device, and choose "Continue workout".
+  then: 'The workout opens with Back Squat, 5 × 100: keeping it needed no connection.'
+- id: TST-005/TC-1.1.4
+  verifies:
+  - CP-005/US-1.AC-1
+  kind: positive
+  level: ui
+  given: A logged-in user with an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, and a saved
+    workout of 2026-12-22 with Back Squat, 5 × 95. No other workouts.
+  when: They look at the calendar, at the PRs and at the previous performance of Back Squat.
+  then: 'The day 2026-12-25 has no dots, the Back Squat PR is 5 × 95 and the previous performance is that of 2026-12-22: the
+    unfinished workout counts nowhere (BR-1).'
+- id: TST-005/TC-1.3.1
+  verifies:
+  - CP-005/US-1.AC-3
+  kind: negative
+  level: ui
+  given: A new workout opened from "Log workout", in which nothing was entered or changed.
+  when: The user leaves it for the calendar.
+  then: The calendar says "Log workout", and choosing it opens a new workout without exercises.
+- id: TST-005/TC-1.4.1
+  verifies:
+  - CP-005/US-1.AC-4
+  kind: positive
+  level: ui
+  given: An unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, open.
+  when: The user chooses "Discard workout" and confirms.
+  then: The calendar says "Log workout", the workout is not on the device any more, and the server has no workout of 2026-12-25.
+- id: TST-005/TC-1.4.2
+  verifies:
+  - CP-005/US-1.AC-4
+  kind: negative
+  level: ui
+  given: An unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, open.
+  when: The user chooses "Discard workout" and cancels the confirmation.
+  then: The workout is still open with Back Squat, 5 × 100 and 5 × 105.
+- id: TST-005/TC-1.5.1
+  verifies:
+  - CP-005/US-1.AC-5
+  kind: positive
+  level: ui
+  given: A saved workout of 2026-12-08 with one set, 5 × 100, which the user changed to 5 × 105 without saving.
+  when: They leave it and select 2026-12-08 on the calendar.
+  then: The day shows 5 × 100 and says that the workout has unsaved changes.
+- id: TST-005/TC-1.5.2
+  verifies:
+  - CP-005/US-1.AC-5
+  kind: positive
+  level: ui
+  given: 'The unsaved change of TC-1.5.1: 5 × 100 changed to 5 × 105.'
+  when: The user opens the workout of 2026-12-08.
+  then: It shows 5 × 105, with "Save workout" and "Discard changes".
+- id: TST-005/TC-1.5.3
+  verifies:
+  - CP-005/US-1.AC-5
+  kind: positive
+  level: ui
+  given: The unsaved change of TC-1.5.1, with the workout open.
+  when: The user chooses "Discard changes", confirms if asked, and selects 2026-12-08 on the calendar.
+  then: The day shows 5 × 100 and no longer says that there are unsaved changes.
+- id: TST-005/TC-1.5.4
+  verifies:
+  - CP-005/US-1.AC-5
+  kind: positive
+  level: ui
+  given: The unsaved change of TC-1.5.1.
+  when: The user deletes the workout of 2026-12-08.
+  then: 'The workout is gone from the calendar and its changes are gone from the device: no day says that there are unsaved
+    changes.'
+- id: TST-005/TC-1.6.1
+  verifies:
+  - CP-005/US-1.AC-6
+  - CP-005/NFR-4
+  kind: positive
+  level: ui
+  given: A logged-in user with the entries shown in the table.
+  when: They choose "Log out" and confirm that it will be discarded.
+  then: They are logged out. After logging in again on the same device, nothing of the entries is there.
+  examples:
+  - input: an unfinished workout
+    expected: the calendar says "Log workout"
+  - input: unsaved changes to the workout of 2026-12-08
+    expected: 2026-12-08 shows the saved sets, without unsaved changes
+- id: TST-005/TC-1.6.2
+  verifies:
+  - CP-005/US-1.AC-6
+  kind: negative
+  level: ui
+  given: A logged-in user with an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05.
+  when: They choose "Log out" and cancel.
+  then: They are still logged in, and "Continue workout" opens the workout as entered.
+- id: TST-005/TC-1.7.1
+  verifies:
+  - CP-005/US-1.AC-7
+  - CP-005/NFR-4
+  kind: negative
+  level: ui
+  given: User A has an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05. User A's session ended
+    without "Log out".
+  when: User B logs in on the same device.
+  then: User B's calendar says "Log workout", and user A's workout is shown nowhere.
+- id: TST-005/TC-1.7.2
+  verifies:
+  - CP-005/US-1.AC-7
+  kind: positive
+  level: ui
+  given: The device of TC-1.7.1, after user B logged out.
+  when: User A logs in there again and chooses "Continue workout".
+  then: The workout opens with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05.
+- id: TST-005/TC-1.8.1
+  verifies:
+  - CP-005/US-1.AC-8
+  - CP-005/NFR-4
+  kind: positive
+  level: ui
+  given: A user with an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05 and unsaved changes
+    to the workout of 2026-12-08.
+  when: They delete their account on that device.
+  then: Neither the unfinished workout nor the unsaved changes are on the device any more.
+- id: TST-005/TC-1.9.1
+  verifies:
+  - CP-005/US-1.AC-9
+  kind: positive
+  level: ui
+  given: An unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, and a saved workout of 2026-12-08
+    with 5 × 100.
+  when: The user changes the set of 2026-12-08 to 5 × 105 and leaves it without saving.
+  then: '"Continue workout" opens the unfinished workout with 5 × 100 and 5 × 105, and 2026-12-08 says that its workout has
+    unsaved changes.'
+- id: TST-005/TC-1.10.1
+  verifies:
+  - CP-005/US-1.AC-10
+  kind: boundary
+  level: ui
+  given: Unsaved changes to the workout of 2026-12-08 (5 × 100 changed to 5 × 105), and a saved workout of 2026-12-10 with
+    8 × 60.
+  when: The user changes the set of 2026-12-10 to 8 × 65.
+  then: They are asked to save or discard the changes to the workout of 2026-12-08 first. Until they choose, 2026-12-08 keeps
+    its unsaved 5 × 105 and 2026-12-10 is still 8 × 60.
+- id: TST-005/TC-2.1.1
+  verifies:
+  - CP-005/US-2.AC-1
+  kind: positive
+  level: ui
+  given: 'Back Squat with one set: reps 5, and 100 typed in the weight field.'
+  when: The user leaves the weight field.
+  then: Set 2 appears below set 1, with empty reps and an empty weight.
+- id: TST-005/TC-2.2.1
+  verifies:
+  - CP-005/US-2.AC-2
+  kind: positive
+  level: ui
+  given: Pull-Up with one set, and 8 typed in the reps field.
+  when: The user leaves the reps field.
+  then: An empty set 2 appears below, and set 1 has added weight 0.
+- id: TST-005/TC-2.3.1
+  verifies:
+  - CP-005/US-2.AC-3
+  kind: negative
+  level: ui
+  given: Back Squat with one set that holds the values shown.
+  when: The user leaves the field.
+  then: No set appears.
+  examples:
+  - input: reps 5, weight empty
+    expected: one set
+  - input: reps 0, weight 100
+    expected: one set
+  - input: reps empty, weight 100
+    expected: one set
+- id: TST-005/TC-2.4.1
+  verifies:
+  - CP-005/US-2.AC-4
+  kind: negative
+  level: ui
+  given: Back Squat with 5 × 100, 5 × 100 and 5 × 100, and an empty set 4.
+  when: The user corrects set 1 to 6 × 100 and leaves the field.
+  then: There are still four sets, and set 4 is empty.
+- id: TST-005/TC-2.5.1
+  verifies:
+  - CP-005/US-2.AC-5
+  kind: boundary
+  level: ui
+  given: Back Squat with 49 filled sets and an empty set 50.
+  when: The user enters 5 × 100 in set 50 and leaves the field.
+  then: There are 50 sets, and no message is shown.
+- id: TST-005/TC-2.5.2
+  verifies:
+  - CP-005/US-2.AC-5
+  kind: boundary
+  level: ui
+  given: Back Squat with 48 filled sets and an empty set 49.
+  when: The user enters 5 × 100 in set 49 and leaves the field.
+  then: An empty set 50 appears.
+- id: TST-005/TC-2.6.1
+  verifies:
+  - CP-005/US-2.AC-6
+  kind: negative
+  level: ui
+  given: A workout with one set that holds the values shown and is not an empty set.
+  when: The user chooses "Save workout".
+  then: The wrong field shows an error and the workout is not saved.
+  examples:
+  - input: Back Squat, reps 0, weight 100
+    expected: error on reps
+  - input: Back Squat, reps 101, weight 100
+    expected: error on reps
+  - input: Back Squat, reps 5.5, weight 100
+    expected: error on reps
+  - input: Back Squat, reps empty, weight 100
+    expected: error on reps
+  - input: Back Squat, reps 5, weight empty
+    expected: error on weight
+  - input: Back Squat, reps 5, weight 1000.01
+    expected: error on weight
+  - input: Back Squat, reps 5, weight 82.255
+    expected: error on weight
+  - input: Pull-Up, reps 5, added weight 1000.01
+    expected: error on added weight
+  - input: Pull-Up, reps 5, added weight 2.255
+    expected: error on added weight
+- id: TST-005/TC-2.6.2
+  verifies:
+  - CP-005/US-2.AC-6
+  kind: boundary
+  level: integration
+  given: A workout with one set that holds the values shown.
+  when: The user chooses "Save workout".
+  then: The workout is saved with that set.
+  examples:
+  - input: Back Squat, reps 1, weight 0.01
+    expected: saved
+  - input: Back Squat, reps 100, weight 1000
+    expected: saved
+  - input: Back Squat, reps 5, weight 82.25
+    expected: saved
+  - input: Pull-Up, reps 1, added weight 0
+    expected: saved
+  - input: Pull-Up, reps 100, added weight 1000
+    expected: saved
+- id: TST-005/TC-2.7.1
+  verifies:
+  - CP-005/US-2.AC-7
+  kind: positive
+  level: ui
+  given: Back Squat with 5 × 100, 5 × 105 and an empty set 3.
+  when: The user saves the workout.
+  then: The workout is saved with two sets, 5 × 100 and 5 × 105, and no error is shown for set 3.
+- id: TST-005/TC-2.7.2
+  verifies:
+  - CP-005/US-2.AC-7
+  kind: boundary
+  level: ui
+  given: Back Squat with 5 × 100, an empty set 2 and 5 × 105 as set 3.
+  when: The user saves the workout and opens it again.
+  then: It has set 1, 5 × 100, and set 2, 5 × 105 (BR-3).
+- id: TST-005/TC-2.7.3
+  verifies:
+  - CP-005/US-2.AC-7
+  kind: boundary
+  level: ui
+  given: Pull-Up with 8 reps and added weight 0, then a set 2 with empty reps and added weight 0.
+  when: The user saves the workout.
+  then: 'The workout is saved with one set of 8 reps: a set with no reps and no added weight is an empty set.'
+- id: TST-005/TC-2.8.1
+  verifies:
+  - CP-005/US-2.AC-8
+  kind: negative
+  level: ui
+  given: A workout with the exercise shown, which holds only empty sets.
+  when: The user saves the workout.
+  then: Saving is blocked with the message for an exercise with no sets, and nothing is stored.
+  examples:
+  - input: Back Squat with one empty set
+    expected: blocked
+  - input: Back Squat with three empty sets
+    expected: blocked
+  - input: Pull-Up with one set, reps empty, added weight 0
+    expected: blocked
+- id: TST-005/TC-2.9.1
+  verifies:
+  - CP-005/US-2.AC-9
+  kind: positive
+  level: ui
+  given: A new workout with Back Squat and one empty set.
+  when: The user looks at "Add set" and "Add exercise", and then chooses "Add set".
+  then: Both have a plus icon and the shape of a button, and an empty set 2 appears.
+- id: TST-005/TC-3.1.1
+  verifies:
+  - CP-005/US-3.AC-1
+  - CP-005/NFR-2
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: A valid workout dated today, and a server that does not answer.
+  when: The user chooses "Save workout".
+  then: Within 1 second the calendar is shown, and today's cell shows that a workout is being saved with a mark or words,
+    not by colour alone.
+- id: TST-005/TC-3.2.1
+  verifies:
+  - CP-005/US-3.AC-2
+  kind: positive
+  level: e2e
+  given: A workout of 2026-12-25 with Back Squat, 5 × 100, that is being saved.
+  when: The server confirms it.
+  then: The saving mark goes, 2026-12-25 shows the dot for legs and the set 5 × 100, and the button says "Log workout".
+- id: TST-005/TC-3.3.1
+  verifies:
+  - CP-005/US-3.AC-3
+  kind: negative
+  level: ui
+  given: A new workout of 2026-12-25 with Back Squat, 5 × 100, and the fault shown.
+  when: The user saves it.
+  then: 2026-12-25 shows "Not saved", with "Try again" and "Open workout". "Open workout" shows Back Squat, 5 × 100, with
+    a message that it was not saved.
+  examples:
+  - input: the device has no connection
+    expected: '"Not saved"'
+  - input: the server answers with an error
+    expected: '"Not saved"'
+- id: TST-005/TC-3.3.2
+  verifies:
+  - CP-005/US-3.AC-3
+  kind: negative
+  level: ui
+  given: A workout that passes the checks on the device, but whose date the server refuses as in the future.
+  when: The user saves it, and then chooses "Open workout".
+  then: The day shows "Not saved", and the workout opens with the message about the date and everything entered.
+- id: TST-005/TC-3.3.3
+  verifies:
+  - CP-005/US-3.AC-3
+  kind: negative
+  level: ui
+  given: A new workout with the mistake shown.
+  when: The user chooses "Save workout".
+  then: The workout screen stays open with the error, and the calendar is not shown.
+  examples:
+  - input: Back Squat, reps 0, weight 100
+    expected: error on the workout screen
+  - input: a date and time of tomorrow
+    expected: error on the workout screen
+- id: TST-005/TC-3.4.1
+  verifies:
+  - CP-005/US-3.AC-4
+  kind: positive
+  level: ui
+  given: A workout of 2026-12-25 with 5 × 100 that is "Not saved". The connection is back.
+  when: The user chooses "Try again".
+  then: 2026-12-25 shows that the workout is being saved, and then the saved workout with 5 × 100.
+- id: TST-005/TC-3.5.1
+  verifies:
+  - CP-005/US-3.AC-5
+  kind: boundary
+  level: integration
+  given: A user without other workouts saves a workout of 2026-12-25 with Back Squat, 5 × 100. The server stores it, but its
+    answer is lost, so it is "Not saved".
+  when: They choose "Try again".
+  then: 2026-12-25 has exactly one workout, with 5 × 100, and Back Squat is in the PRs once (BR-6).
+- id: TST-005/TC-3.6.1
+  verifies:
+  - CP-005/US-3.AC-6
+  kind: boundary
+  level: ui
+  given: A workout of 2026-12-25 with 5 × 100 that is being saved. The app is closed before the answer, in the situation shown.
+  when: The user opens the app again.
+  then: The workout is there, exactly once, in the state shown, with 5 × 100.
+  examples:
+  - input: the server stored it
+    expected: saved
+  - input: the request never reached the server
+    expected: '"Not saved"'
+- id: TST-005/TC-3.7.1
+  verifies:
+  - CP-005/US-3.AC-7
+  kind: negative
+  level: ui
+  given: A new workout that is being saved, while the server does not answer.
+  when: The user looks at the "Log workout" button and chooses it.
+  then: The button is disabled, and no workout opens.
+- id: TST-005/TC-3.7.2
+  verifies:
+  - CP-005/US-3.AC-7
+  kind: positive
+  level: ui
+  given: A new workout with 5 × 100 whose save failed.
+  when: The user chooses the button at the bottom right.
+  then: It says "Continue workout" and opens the workout that is "Not saved", with 5 × 100.
+- id: TST-005/TC-3.8.1
+  verifies:
+  - CP-005/US-3.AC-8
+  kind: negative
+  level: ui
+  given: A saved workout of 2026-12-08 with 5 × 100, changed to 5 × 105. The device has no connection.
+  when: The user saves the changes.
+  then: 2026-12-08 still shows 5 × 100, marked "Not saved", with "Try again" and "Open workout".
+- id: TST-005/TC-3.8.2
+  verifies:
+  - CP-005/US-3.AC-8
+  kind: positive
+  level: ui
+  given: The workout of TC-3.8.1. The connection is back.
+  when: The user chooses "Try again".
+  then: 2026-12-08 shows 5 × 105, without the "Not saved" mark.
+- id: TST-005/TC-4.1.1
+  verifies:
+  - CP-005/US-4.AC-1
+  kind: positive
+  level: integration
+  given: Any logged-in user.
+  when: They open the exercise picker.
+  then: Pull-Up, Chin-Up, Dip and Push-Up are listed. Weighted Pull-Up, Weighted Chin-Up and Weighted Dip are not.
+- id: TST-005/TC-4.1.2
+  verifies:
+  - CP-005/US-4.AC-1
+  kind: negative
+  level: integration
+  given: A logged-in user without custom exercises.
+  when: They create a custom exercise with the name shown.
+  then: It is refused with the message for a name that exists already.
+  examples:
+  - input: Pull-Up
+    expected: refused
+  - input: Chin-Up
+    expected: refused
+  - input: Dip
+    expected: refused
+  - input: Push-Up
+    expected: refused
+- id: TST-005/TC-4.2.1
+  verifies:
+  - CP-005/US-4.AC-2
+  kind: positive
+  level: integration
+  given: A new workout with Pull-Up.
+  when: The user enters 8 reps, leaves added weight as it is, and saves.
+  then: The workout is saved with one Pull-Up set of 8 reps and added weight 0.
+- id: TST-005/TC-4.3.1
+  verifies:
+  - CP-005/US-4.AC-3
+  kind: positive
+  level: e2e
+  given: A new workout with Pull-Up.
+  when: The user enters 6 reps with added weight 10, and saves.
+  then: The set is saved and shown as "6 × 10".
+- id: TST-005/TC-4.4.1
+  verifies:
+  - CP-005/US-4.AC-4
+  kind: positive
+  level: ui
+  given: A saved Pull-Up set of 8 reps with added weight 0.
+  when: The user looks at it in the place shown.
+  then: 'It is shown as the example says: "8 reps", with no weight, on the calendar and as previous performance; in the opened
+    workout, the fields of the set.'
+  examples:
+  - input: the selected day on the calendar
+    expected: '"8 reps"'
+  - input: the saved workout
+    expected: the reps field of set 1 holds 8 and its added-weight field (under "+ kg") holds 0; no "8 × 0" and no "× <weight>"
+      text is shown
+  - input: previous performance in a new workout
+    expected: '"8 reps"'
+- id: TST-005/TC-4.5.1
+  verifies:
+  - CP-005/US-4.AC-5
+  - CP-005/NFR-3
+  kind: positive
+  level: integration
+  given: A user who logged the exercise shown with 5 × 20 on 2026-12-01, before this change.
+  when: They open that workout.
+  then: The set is still 5 × 20, and its exercise has the name shown.
+  examples:
+  - input: Weighted Pull-Up
+    expected: Pull-Up, 5 × 20
+  - input: Weighted Chin-Up
+    expected: Chin-Up, 5 × 20
+  - input: Weighted Dip
+    expected: Dip, 5 × 20
+- id: TST-005/TC-4.5.2
+  verifies:
+  - CP-005/US-4.AC-5
+  kind: positive
+  level: integration
+  given: A user whose only sets are Weighted Pull-Up, 5 × 20, of 2026-12-01, logged before this change.
+  when: They add Pull-Up to a new workout, and then open the PR dashboard.
+  then: The previous performance is 5 × 20 of 2026-12-01, and the Pull-Up PR is 5 × 20 (score 100).
+- id: TST-005/TC-4.6.1
+  verifies:
+  - CP-005/US-4.AC-6
+  kind: negative
+  level: ui
+  given: A new workout with the exercise shown.
+  when: The user enters 5 reps and weight 0, and saves.
+  then: The weight field shows an error and the workout is not saved.
+  examples:
+  - input: Back Squat
+    expected: error on weight
+  - input: the custom exercise "Belt Squat"
+    expected: error on weight
+- id: TST-005/TC-4.11.1
+  verifies:
+  - CP-005/US-4.AC-11
+  kind: positive
+  level: ui
+  given: A user with a custom exercise "Pull-Up" and the set 5 × 15 of 2026-12-01, both from before this change.
+  when: They open the exercise picker.
+  then: Their own Pull-Up and the catalogue's Pull-Up are both listed and can be told apart.
+- id: TST-005/TC-4.11.2
+  verifies:
+  - CP-005/US-4.AC-11
+  kind: boundary
+  level: integration
+  given: The user of TC-4.11.1, who now logs 8 reps with added weight 0 for the catalogue's Pull-Up.
+  when: They open the PR dashboard, and add each of the two exercises to a new workout.
+  then: Their own Pull-Up has the PR 5 × 15 and the previous performance 5 × 15. The catalogue's Pull-Up has the PR 8 reps
+    and the previous performance "8 reps".
+- id: TST-005/TC-5.1.1
+  verifies:
+  - CP-005/US-5.AC-1
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: Lat Pulldown with 8 × 60 and 6 × 40.
+  when: The user marks set 2 as a drop.
+  then: The two sets are shown together as a drop set, numbered 1 and 2, and not by colour alone.
+- id: TST-005/TC-5.2.1
+  verifies:
+  - CP-005/US-5.AC-2
+  kind: positive
+  level: e2e
+  given: Lat Pulldown with 8 × 60 and its drops 6 × 40 and 5 × 30, saved.
+  when: The user looks at the workout in the place shown.
+  then: The three sets are shown together as a drop set, in the order 8 × 60, 6 × 40, 5 × 30.
+  examples:
+  - input: the workout, opened again
+    expected: one drop set of three
+  - input: its day, selected on the calendar
+    expected: one drop set of three
+- id: TST-005/TC-5.2.2
+  verifies:
+  - CP-005/US-5.AC-2
+  - CP-005/NFR-3
+  kind: boundary
+  level: integration
+  given: A workout saved before this change with 8 × 60 and 6 × 40.
+  when: The user opens it.
+  then: The two sets are shown as sets of their own, with no drop.
+- id: TST-005/TC-5.3.1
+  verifies:
+  - CP-005/US-5.AC-3
+  kind: positive
+  level: ui
+  given: 8 × 60 and its drop 6 × 40.
+  when: The user takes the mark off set 2.
+  then: Set 2 is a set of its own with 6 × 40.
+- id: TST-005/TC-5.4.1
+  verifies:
+  - CP-005/US-5.AC-4
+  kind: negative
+  level: ui
+  given: Lat Pulldown with one set, 8 × 60.
+  when: The user looks at set 1.
+  then: There is no way to mark it as a drop.
+- id: TST-005/TC-5.5.1
+  verifies:
+  - CP-005/US-5.AC-5
+  kind: positive
+  level: ui
+  given: A drop set of 8 × 60, 6 × 40 and 5 × 30.
+  when: The user removes set 2.
+  then: The sets are 8 × 60 and, as set 2 and a drop of set 1, 5 × 30.
+- id: TST-005/TC-5.6.1
+  verifies:
+  - CP-005/US-5.AC-6
+  kind: boundary
+  level: ui
+  given: A drop set of 8 × 60, 6 × 40 and 5 × 30.
+  when: The user removes set 1.
+  then: Set 1 is 6 × 40 and no drop. Set 2 is 5 × 30 and a drop of it.
+- id: TST-005/TC-5.8.1
+  verifies:
+  - CP-005/US-5.AC-8
+  kind: boundary
+  level: integration
+  given: A set of 8 × 60, followed by the set shown.
+  when: The user marks the second set as a drop and saves.
+  then: The workout is saved with the second set as a drop.
+  examples:
+  - input: 6 × 70
+    expected: a drop, 6 × 70
+  - input: 6 × 60
+    expected: a drop, 6 × 60
+- id: TST-005/TC-6.1.1
+  verifies:
+  - CP-005/US-6.AC-1
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: A logged-in user.
+  when: They open the exercise picker.
+  then: The exercises are cards with the name, the main muscle group in words and a muscle picture, as shown.
+  examples:
+  - input: Barbell Bench Press (chest, secondary arms)
+    expected: '"Chest" in words; chest filled in, arms lighter'
+  - input: Cable Crunch (core, no secondary)
+    expected: '"Core" in words; only core filled in'
+- id: TST-005/TC-6.2.1
+  verifies:
+  - CP-005/US-6.AC-2
+  kind: positive
+  level: ui
+  given: A custom exercise "My Row" with main muscle group back and secondary muscle group arms.
+  when: The exercise picker lists it.
+  then: Its card has the muscle picture with back filled in and arms lighter.
+- id: TST-005/TC-6.3.1
+  verifies:
+  - CP-005/US-6.AC-3
+  kind: positive
+  level: ui
+  given: The exercise picker, with cards.
+  when: The user does what is shown.
+  then: The cards are filtered as shown.
+  examples:
+  - input: searches for "squat"
+    expected: only exercises whose name contains "squat"
+  - input: chooses the filter Chest
+    expected: only exercises that the filter Chest of CP-001/US-6.AC-2 gives
+- id: TST-005/TC-6.4.1
+  verifies:
+  - CP-005/US-6.AC-4
+  - CP-005/NFR-5
+  kind: positive
+  level: ui
+  given: A user with a screen reader, on the exercise picker.
+  when: They reach the card shown.
+  then: It reads the text shown, and nothing more for the picture.
+  examples:
+  - input: Barbell Bench Press
+    expected: name, chest, arms
+  - input: Cable Crunch
+    expected: name, core
+- id: TST-005/TC-9.1.1
+  verifies:
+  - CP-005/US-9.AC-1
+  kind: positive
+  level: ui
+  given: A browser window of 1280 × 800 px, and a workout with 2 exercises of 3 sets each.
+  when: The user opens the workout.
+  then: Both exercises with all 6 sets are visible without scrolling, in the wide layout for workouts.
+- id: TST-005/TC-9.3.1
+  verifies:
+  - CP-005/US-9.AC-3
+  kind: boundary
+  level: ui
+  given: A new workout with Back Squat, 5 × 100, being entered in a window 1280 px wide.
+  when: The user makes the window as wide as shown.
+  then: The layout shown is used, and Back Squat, 5 × 100, is still there.
+  examples:
+  - input: 400 px
+    expected: phone layout
+  - input: 1023 px
+    expected: phone layout
+  - input: 1024 px
+    expected: wide layout
+- id: TST-006/TC-1.1.1
+  verifies:
+  - CP-006/US-1.AC-1
+  kind: positive
+  level: ui
+  given: A user who has never turned the rest timer on, with an empty new workout open.
+  when: They add Back Squat, enter 5 × 100 and leave the weight field.
+  then: The rest timer was shown as off and could be turned on; no rest starts.
+- id: TST-006/TC-1.2.1
+  verifies:
+  - CP-006/US-1.AC-2
+  kind: positive
+  level: ui
+  given: A user who turned the rest timer on in a workout on their phone and saved it.
+  when: They open their next new workout on the device shown.
+  then: The rest timer is on.
+  examples:
+  - device: the same phone
+  - device: the web app, same account
+- id: TST-006/TC-1.2.2
+  verifies:
+  - CP-006/US-1.AC-2
+  kind: positive
+  level: ui
+  given: A user whose rest timer is on, with a new workout open in the web app.
+  when: They turn it off there, save the workout and open the next new workout on their phone.
+  then: The rest timer is off.
+- id: TST-006/TC-1.2.3
+  verifies:
+  - CP-006/US-1.AC-2
+  kind: boundary
+  level: ui
+  given: A user whose rest timer is off, with a new workout open in which nothing is entered.
+  when: They turn the rest timer on, leave the workout for the calendar and open a new workout.
+  then: The calendar said "Log workout", not "Continue workout"; in the new workout the rest timer is on.
+- id: TST-006/TC-1.2.4
+  verifies:
+  - CP-006/US-1.AC-2
+  kind: positive
+  level: integration
+  given: An account whose rest timer is off.
+  when: One session turns it on, and a second session of the same account then asks for the rest settings.
+  then: The second session gets the rest timer as on.
+- id: TST-006/TC-1.3.1
+  verifies:
+  - CP-006/US-1.AC-3
+  kind: negative
+  level: ui
+  given: A user whose rest timer was on in their last workout. Now is 2026-12-28 18:00.
+  when: They open the workout shown, enter 5 × 100 for a set of Back Squat, leave the field and save.
+  then: The rest timer is not offered, no rest starts, and the saved set has no set time.
+  examples:
+  - workout: the saved workout of 2026-12-26
+  - workout: a new workout from 2026-12-22 on the calendar
+- id: TST-006/TC-1.3.2
+  verifies:
+  - CP-006/US-1.AC-3
+  kind: boundary
+  level: ui
+  given: A user whose rest timer is on. Now is 2026-12-28 18:00, and a new workout is open.
+  when: They set its date and time as shown.
+  then: The rest timer is offered or not, as shown.
+  examples:
+  - date_time: 2026-12-28 06:00
+    expected: 'offered: 12 hours are allowed'
+  - date_time: 2026-12-28 05:59
+    expected: not offered
+- id: TST-006/TC-1.4.1
+  verifies:
+  - CP-006/US-1.AC-4
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on, in which set 1 of Back Squat was finished at 18:00:00. Its rest of 3:00
+    has 1:20 left.
+  when: The user turns the rest timer off, waits 2 minutes and saves the workout.
+  then: The rest ended when it was turned off, without a flash and without a rest alert; the saved set 1 has the set time
+    18:00:00.
+- id: TST-006/TC-1.5.1
+  verifies:
+  - CP-006/US-1.AC-5
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer off and two finished sets of Back Squat, 5 × 100 and 5 × 105.
+  when: The user turns the rest timer on, and 1 minute later finishes set 3 with 5 × 110.
+  then: No rest starts when the timer is turned on; one of 3:00 starts at set 3. When the workout is saved, only set 3 has
+    a set time.
+- id: TST-006/TC-1.5.2
+  verifies:
+  - CP-006/US-1.AC-5
+  kind: negative
+  level: ui
+  given: The workout of TC-1.5.1 with the rest timer just turned on and set 3 still empty.
+  when: The user corrects set 1 to 5 × 102.5 and leaves the field.
+  then: No rest starts and set 1 gets no set time.
+- id: TST-006/TC-1.6.1
+  verifies:
+  - CP-006/US-1.AC-6
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on of 2026-12-28 18:00, with two finished sets that have set times and a rest
+    running.
+  when: The user changes the date to 2026-12-26 18:00 and saves the workout.
+  then: The rest ends when the date is changed, without a flash or a rest alert; the workout is saved with both sets and without
+    set times.
+- id: TST-006/TC-2.1.1
+  verifies:
+  - CP-006/US-2.AC-1
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on and Back Squat, whose rest time is 3:00. Set 1 has 5 reps, and the cursor
+    is in its weight field.
+  when: The user types 1, 0 and 0 with one second between them, and then leaves the field in the way shown.
+  then: No rest starts while they type; when they leave the field, a rest of 3:00 starts and counts down.
+  examples:
+  - way: moves to the reps field of set 2
+  - way: closes the keyboard
+  - way: opens PRs in the navigation
+- id: TST-006/TC-2.2.1
+  verifies:
+  - CP-006/US-2.AC-2
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on, Back Squat set 1 with 5 × 100 and the cursor still in the weight field.
+  when: The app goes to the background at 18:00:00 and returns at 18:01:00.
+  then: The rest is running with 2:00 left.
+- id: TST-006/TC-2.2.2
+  verifies:
+  - CP-006/US-2.AC-2
+  kind: positive
+  level: e2e
+  given: A current workout with the rest timer on in the Android app, Back Squat set 1 with 5 × 100 and the cursor still in
+    the weight field.
+  when: The user does what is shown and opens the app again 20 seconds later.
+  then: The rest is running, with 2:40 left (± 5 seconds for the run).
+  examples:
+  - action: locks the phone
+  - action: opens another app
+- id: TST-006/TC-2.3.1
+  verifies:
+  - CP-006/US-2.AC-3
+  kind: positive
+  level: ui
+  given: A rest of 3:00 that started when set 2 of Back Squat was finished, with 2:00 left.
+  when: The user corrects the weight of the set shown to 102.5 and leaves the field.
+  then: The rest goes on with 2:00 left, and no other rest starts.
+  examples:
+  - set: set 1
+  - set: set 2
+- id: TST-006/TC-2.4.1
+  verifies:
+  - CP-006/US-2.AC-4
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on and Pull-Up, whose rest time is 2:00, with an empty set 1.
+  when: The user enters 8 reps, moves to the added weight, and 20 seconds later enters 10 and leaves the field.
+  then: A rest of 2:00 starts when they leave the reps field; after the added weight it goes on with 1:40 left.
+- id: TST-006/TC-2.5.1
+  verifies:
+  - CP-006/US-2.AC-5
+  kind: negative
+  level: ui
+  given: A current workout with the rest timer on and Back Squat with an empty set 1.
+  when: The user enters what is shown and leaves the field.
+  then: No rest starts.
+  examples:
+  - reps: '5'
+    weight: empty
+  - reps: '0'
+    weight: '100'
+- id: TST-006/TC-2.6.1
+  verifies:
+  - CP-006/US-2.AC-6
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on. A rest of Back Squat has 1:10 left; Dumbbell Fly has a rest time of 1:00.
+  when: The user finishes a set of Dumbbell Fly, 12 × 14, with the app then in the background for 2 minutes.
+  then: A rest of 1:00 of Dumbbell Fly replaces the other one. One rest alert comes, after 1:00, and says "Dumbbell Fly";
+    none comes after 1:10.
+- id: TST-006/TC-2.7.1
+  verifies:
+  - CP-006/US-2.AC-7
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on. A rest runs after set 1 of Lat Pulldown, and set 2 is empty.
+  when: The user marks set 2 as a drop, and 10 seconds later finishes it with 10 × 45.
+  then: The rest ends when set 2 is marked, without a flash or a rest alert; a new rest of 2:00 starts when set 2 is finished.
+- id: TST-006/TC-2.7.2
+  verifies:
+  - CP-006/US-2.AC-7
+  kind: negative
+  level: ui
+  given: A current workout with the rest timer on. Sets 1 and 2 of Lat Pulldown are finished, and the rest after set 2 has
+    1:30 left.
+  when: The user marks set 2 as a drop, and then takes the mark off.
+  then: The rest goes on with 1:30 left in both cases.
+- id: TST-006/TC-2.8.1
+  verifies:
+  - CP-006/US-2.AC-8
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on and a rest with 0:30 left.
+  when: The user does what is shown and waits 1 minute.
+  then: 'The rest has ended: no flash, no "Rest over" and no rest alert.'
+  examples:
+  - action: saves the workout
+  - action: discards the workout
+  - action: logs out
+- id: TST-006/TC-2.8.2
+  verifies:
+  - CP-006/US-2.AC-8
+  kind: negative
+  level: ui
+  given: A current workout with the rest timer on and a rest after set 2 of Back Squat with 1:20 left.
+  when: The user removes set 2.
+  then: The rest goes on with 1:20 left, and "Skip" ends it.
+- id: TST-006/TC-2.8.3
+  verifies:
+  - CP-006/US-2.AC-8
+  kind: boundary
+  level: ui
+  given: A current workout with the rest timer on and Back Squat with 49 finished sets and set 50 empty.
+  when: The user finishes set 50 with 5 × 60.
+  then: A rest of 3:00 starts, though no further set appears.
+- id: TST-006/TC-3.1.1
+  verifies:
+  - CP-006/US-3.AC-1
+  - CP-006/NFR-3
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on, five finished sets of Back Squat and a rest that starts at 2:00, in the
+    window shown.
+  when: The user scrolls to the top, to the middle and to the end of the workout, one second apart.
+  then: At each position the time left is visible in minutes and seconds and is one second lower than before, with "Skip",
+    "Restart", "−15 s" and "+15 s". Every set row keeps its reps and weight columns visible.
+  examples:
+  - window: 360 × 640 dp
+  - window: 1280 × 800 dp
+- id: TST-006/TC-3.1.2
+  verifies:
+  - CP-006/US-3.AC-1
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on and a rest with 2:00 left.
+  when: The user enters 5 × 105 in set 2 while the rest runs.
+  then: Set 2 holds 5 × 105 as typed, and the time left stayed visible while they typed.
+- id: TST-006/TC-3.2.1
+  verifies:
+  - CP-006/US-3.AC-2
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on and a rest with 1:20 left.
+  when: The user chooses "Skip" and waits 2 minutes.
+  then: The countdown goes at once; there is no flash, no "Rest over" and no rest alert.
+- id: TST-006/TC-3.3.1
+  verifies:
+  - CP-006/US-3.AC-3
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on and Back Squat with a rest time of 3:00. Its rest is as shown.
+  when: The user chooses "Restart".
+  then: A rest of 3:00 starts.
+  examples:
+  - rest: running with 1:20 left
+  - rest: over
+- id: TST-006/TC-3.4.1
+  verifies:
+  - CP-006/US-3.AC-4
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on and Back Squat with a rest time of 3:00. Its rest has 1:20 left.
+  when: The user chooses "+15 s", and after that finishes the next set of Back Squat.
+  then: The first rest has 1:35 left; the next rest is 3:00, and the rest time next to Back Squat still says 3:00.
+- id: TST-006/TC-3.4.2
+  verifies:
+  - CP-006/US-3.AC-4
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on and a rest with 1:20 left.
+  when: The user chooses "−15 s".
+  then: The rest has 1:05 left.
+- id: TST-006/TC-3.4.3
+  verifies:
+  - CP-006/US-3.AC-4
+  kind: boundary
+  level: ui
+  given: A current workout with the rest timer on and Back Squat with an own rest time of 10:00. Its rest has the time left
+    that is shown.
+  when: The user looks at "+15 s".
+  then: It is enabled or disabled, as shown.
+  examples:
+  - left: '9:45'
+    expected: enabled; choosing it gives 10:00
+  - left: '9:46'
+    expected: disabled
+- id: TST-006/TC-3.5.1
+  verifies:
+  - CP-006/US-3.AC-5
+  kind: boundary
+  level: ui
+  given: A current workout with the rest timer on and a rest with 0:10 left.
+  when: The user chooses "−15 s" and waits 1 minute.
+  then: 'The rest ends as with "Skip": the countdown goes, without a flash, "Rest over" or a rest alert.'
+- id: TST-006/TC-3.6.1
+  verifies:
+  - CP-006/US-3.AC-6
+  kind: positive
+  level: ui
+  given: A rest of 3:00 in a current workout. The user closes the app 30 seconds after it started.
+  when: They open the app and the workout again after the time shown.
+  then: The rest is shown as in the table.
+  examples:
+  - after: 1 minute
+    expected: running with 1:30 left
+  - after: 3 minutes
+    expected: '"Rest over"'
+- id: TST-006/TC-3.6.2
+  verifies:
+  - CP-006/US-3.AC-6
+  kind: positive
+  level: e2e
+  given: A current workout with a rest of 3:00 on the platform shown.
+  when: The user closes it 10 seconds after the rest started and opens the workout again 20 seconds later.
+  then: The rest is running with 2:30 left (± 5 seconds for the run).
+  examples:
+  - platform: the Android app
+  - platform: the web app, browser tab
+- id: TST-006/TC-4.1.1
+  verifies:
+  - CP-006/US-4.AC-1
+  - CP-006/NFR-3
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on on screen, and a rest with 0:01 left.
+  when: The rest reaches 0:00.
+  then: '"Rest over" takes the place of the countdown. Only that part of the screen flashes, for at most 3 seconds and at
+    most 3 times in any second. A phone vibrates once, no sound is played and no rest alert is shown.'
+- id: TST-006/TC-4.1.2
+  verifies:
+  - CP-006/US-4.AC-1
+  kind: negative
+  level: ui
+  given: A current workout with the rest timer on and a rest with 0:02 left. The user is typing in the reps field of set 2
+    and has typed 1.
+  when: The rest ends, and the user then types 2.
+  then: The cursor stayed in the field, and set 2 has 12 reps.
+- id: TST-006/TC-4.2.1
+  verifies:
+  - CP-006/US-4.AC-2
+  kind: positive
+  level: ui
+  given: A current workout with a rest with 0:05 left, and the user on the screen shown.
+  when: The rest ends, and the user then chooses "Rest over".
+  then: '"Rest over" is shown there and flashes; choosing it opens the workout.'
+  examples:
+  - screen: Calendar
+  - screen: PRs
+  - screen: Profile
+- id: TST-006/TC-4.3.1
+  verifies:
+  - CP-006/US-4.AC-3
+  - CP-006/NFR-3
+  kind: positive
+  level: ui
+  given: A device set to reduce motion, and a rest with 0:01 left on screen.
+  when: The rest ends.
+  then: Nothing flashes; "Rest over" is shown, and a phone vibrates once.
+- id: TST-006/TC-4.4.1
+  verifies:
+  - CP-006/US-4.AC-4
+  - CP-006/NFR-3
+  kind: positive
+  level: ui
+  given: A user with a screen reader, and a rest with 0:03 left on screen.
+  when: The rest counts down and ends, without the user moving to it.
+  then: The screen reader is given nothing to read while it counts down, and "Rest over" once at the end. The time left can
+    be reached and read by moving to it.
+- id: TST-006/TC-4.5.1
+  verifies:
+  - CP-006/US-4.AC-5
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on, Back Squat with a rest time of 3:00 and "Rest over" shown after set 1.
+  when: The user finishes set 2 with 5 × 105.
+  then: '"Rest over" goes, and a rest of 3:00 is shown.'
+- id: TST-006/TC-5.1.1
+  verifies:
+  - CP-006/US-5.AC-1
+  - CP-006/NFR-1
+  kind: boundary
+  level: manual
+  manual_reason: physical_device_or_service
+  given: The phone shown, with the permissions given and a rest of 1:00 running after a set of Back Squat. The screen is locked.
+    A clock with seconds is filmed next to it.
+  when: The rest ends. This is repeated 10 times.
+  then: In 10 of 10 rests, the rest alert "Rest over", "Back Squat" comes at most 2 seconds after the end, with the sound
+    and vibration that the phone's settings give it.
+  examples:
+  - phone: the PM's Samsung
+  - phone: the PM's iPhone
+- id: TST-006/TC-5.1.2
+  verifies:
+  - CP-006/US-5.AC-1
+  kind: positive
+  level: e2e
+  given: The Android app with notifications and alerts on time allowed, and a rest of 0:15 running after set 2 of Back Squat,
+    in the state shown.
+  when: The rest ends.
+  then: The phone shows one rest alert that says "Rest over" and "Back Squat".
+  examples:
+  - state: the phone is locked
+  - state: another app is in use
+  - state: Fiare was closed
+  - state: locked, without a connection
+- id: TST-006/TC-5.1.3
+  verifies:
+  - CP-006/US-5.AC-1
+  kind: negative
+  level: ui
+  given: A phone with notifications allowed, and a rest of 1:00 in a workout that is on screen the whole time.
+  when: The rest ends.
+  then: The app shows "Rest over"; the phone shows no rest alert.
+- id: TST-006/TC-5.2.1
+  verifies:
+  - CP-006/US-5.AC-2
+  kind: positive
+  level: e2e
+  given: The Android app in the background, a current workout with Back Squat, and its rest alert shown.
+  when: The user taps the rest alert.
+  then: The app opens the workout with Back Squat, and the rest alert is gone.
+- id: TST-006/TC-5.2.2
+  verifies:
+  - CP-006/US-5.AC-2
+  kind: positive
+  level: ui
+  given: A rest alert that wasn't tapped.
+  when: The user does what is shown.
+  then: The rest alert is gone.
+  examples:
+  - action: opens the app from its icon
+  - action: starts the next rest by finishing a set
+- id: TST-006/TC-5.3.1
+  verifies:
+  - CP-006/US-5.AC-3
+  kind: positive
+  level: ui
+  given: A phone on which Fiare has not asked for notifications yet.
+  when: The user does what is shown.
+  then: The app says what the notifications are for, and then the phone asks for permission.
+  examples:
+  - action: turns the rest timer on in a new workout
+  - action: opens a new workout in which the rest timer is already on
+- id: TST-006/TC-5.3.2
+  verifies:
+  - CP-006/US-5.AC-3
+  kind: negative
+  level: ui
+  given: A phone on which Fiare has not asked for notifications yet, and a user whose rest timer is off.
+  when: The user logs in, opens Calendar, PRs and Profile, opens a new workout, finishes a set and saves the workout.
+  then: The app and the phone ask nothing about notifications.
+- id: TST-006/TC-5.3.3
+  verifies:
+  - CP-006/US-5.AC-3
+  kind: negative
+  level: ui
+  given: A phone on which Fiare has already asked for notifications, with the answer shown.
+  when: The user turns the rest timer off and on again and opens another new workout.
+  then: The app and the phone don't ask again.
+  examples:
+  - answer: allowed
+  - answer: refused
+- id: TST-006/TC-5.4.1
+  verifies:
+  - CP-006/US-5.AC-4
+  kind: positive
+  level: ui
+  given: A phone on which the user refused notifications.
+  when: They open a current workout with the rest timer on, finish a set of Dumbbell Fly and wait 1:00 with the app on screen.
+  then: A line says that there is no alert while the app is closed, with a link that opens the phone's settings. The countdown
+    runs, and "Rest over" is shown and flashes.
+- id: TST-006/TC-5.4.2
+  verifies:
+  - CP-006/US-5.AC-4
+  kind: positive
+  level: ui
+  given: The line of TC-5.4.1 is shown.
+  when: The user allows notifications in the phone's settings and returns to the app.
+  then: The line is gone.
+- id: TST-006/TC-5.5.1
+  verifies:
+  - CP-006/US-5.AC-5
+  kind: positive
+  level: e2e
+  given: The web app in a browser with a rest of the time shown running.
+  when: The user turns to another tab for 20 seconds and returns.
+  then: No notification was asked for or shown, and the countdown is as shown (± 3 seconds for the run).
+  examples:
+  - rest: '1:00'
+    expected: 0:40 left
+  - rest: 0:15
+    expected: '"Rest over"'
+- id: TST-006/TC-6.1.1
+  verifies:
+  - CP-006/US-6.AC-1
+  kind: positive
+  level: ui
+  given: A user without own rest times, in a current workout with the rest timer on.
+  when: They add Back Squat, Lat Pulldown and Dumbbell Fly.
+  then: The rest times next to them are 3:00, 2:00 and 1:00.
+- id: TST-006/TC-6.1.2
+  verifies:
+  - CP-006/US-6.AC-1
+  kind: positive
+  level: integration
+  given: An account without own rest times.
+  when: It asks for the rest settings.
+  then: All 60 exercises of the catalogue have a rest time, each exactly the 3:00, 2:00 or 1:00 of the list that the PM approved.
+- id: TST-006/TC-6.2.1
+  verifies:
+  - CP-006/US-6.AC-2
+  kind: positive
+  level: ui
+  given: The custom exercise shown, and a current workout with the rest timer on.
+  when: The user adds it to the workout.
+  then: Its rest time is 1:00.
+  examples:
+  - exercise: '"Sled Push", made before this change'
+  - exercise: '"Sled Pull", just made from this workout'
+- id: TST-006/TC-6.3.1
+  verifies:
+  - CP-006/US-6.AC-3
+  kind: positive
+  level: ui
+  given: A user with the predefined rest times and Back Squat and Lat Pulldown in a current workout with the rest timer on.
+  when: They change the rest time next to Back Squat from 3:00 to 2:00, save the workout and add both exercises to a new workout.
+  then: Back Squat has 2:00 and Lat Pulldown has 2:00 as before; a finished set of Back Squat starts a rest of 2:00.
+- id: TST-006/TC-6.3.2
+  verifies:
+  - CP-006/US-6.AC-3
+  kind: boundary
+  level: ui
+  given: A user who changed Back Squat from 3:00 to 2:45 and then back to 3:00.
+  when: The predefined rest time of Back Squat becomes 2:30 on the server, and they open the app again.
+  then: 'Back Squat has 3:00: a time set by hand is their own, also when it equals the predefined one.'
+- id: TST-006/TC-6.4.1
+  verifies:
+  - CP-006/US-6.AC-4
+  kind: positive
+  level: ui
+  given: A user who changed Back Squat to 2:00 on their phone.
+  when: They add Back Squat to a new workout on the device shown, with the same account.
+  then: Its rest time is 2:00.
+  examples:
+  - device: the web app
+  - device: a second phone
+- id: TST-006/TC-6.4.2
+  verifies:
+  - CP-006/US-6.AC-4
+  kind: positive
+  level: integration
+  given: One account with two sessions.
+  when: The first session sets Back Squat to 2:00, and the second asks for the rest settings.
+  then: The second session gets 2:00 for Back Squat.
+- id: TST-006/TC-6.4.3
+  verifies:
+  - CP-006/US-6.AC-4
+  kind: boundary
+  level: integration
+  given: One account with two devices. Device A changed Back Squat to 2:00 at 10:00 without a connection; device B changed
+    it to 4:00 at 11:00 and sent it.
+  when: Device A sends its change at 12:00.
+  then: 'Back Squat has 4:00: the last change is the one kept.'
+- id: TST-006/TC-6.4.4
+  verifies:
+  - CP-006/US-6.AC-4
+  - CP-006/NFR-4
+  kind: negative
+  level: integration
+  given: User A with an own rest time of 2:00 for Back Squat, the rest timer on and a custom exercise "Sled Push"; user B
+    with none of these.
+  when: User B asks for the rest settings, and then tries to set a rest time of 1:30 for A's "Sled Push".
+  then: B gets the predefined 3:00 for Back Squat and the rest timer off; the attempt is refused as not found, and A's settings
+    are unchanged.
+- id: TST-006/TC-6.5.1
+  verifies:
+  - CP-006/US-6.AC-5
+  kind: boundary
+  level: ui
+  given: A current workout with the rest timer on and an exercise with the rest time shown.
+  when: The user changes it in the direction shown.
+  then: The rest time is as shown.
+  examples:
+  - rest_time: 0:15
+    change: more
+    expected: 0:30
+  - rest_time: 0:15
+    change: less
+    expected: 0:15, it can't go lower
+  - rest_time: '10:00'
+    change: less
+    expected: '9:45'
+  - rest_time: '10:00'
+    change: more
+    expected: 10:00, it can't go higher
+- id: TST-006/TC-6.5.2
+  verifies:
+  - CP-006/US-6.AC-5
+  kind: negative
+  level: integration
+  given: An account without own rest times.
+  when: The rest time shown is sent for Back Squat.
+  then: It is refused as not valid, and Back Squat keeps 3:00.
+  examples:
+  - seconds: '0'
+  - seconds: 100 (1:40)
+  - seconds: 615 (10:15)
+- id: TST-006/TC-6.6.1
+  verifies:
+  - CP-006/US-6.AC-6
+  kind: positive
+  level: ui
+  given: A phone without a connection, and a current workout with Back Squat and the rest timer on.
+  when: The user changes Back Squat to 2:00 and finishes a set. Later the phone has a connection again, with the app open.
+  then: The rest is 2:00 and no error is shown at any time; after the connection is back, the account has 2:00 for Back Squat.
+- id: TST-006/TC-6.6.2
+  verifies:
+  - CP-006/US-6.AC-6
+  kind: positive
+  level: ui
+  given: A phone without a connection, and a new workout with the rest timer off.
+  when: The user turns the rest timer on. Later the phone has a connection again, with the app open.
+  then: The rest timer is on at once and no error is shown; after the connection is back, the account has it as on.
+- id: TST-006/TC-6.7.1
+  verifies:
+  - CP-006/US-6.AC-7
+  kind: positive
+  level: ui
+  given: User A with an own rest time of 2:00 for Back Squat, and user B without one. The predefined one is 3:00.
+  when: The predefined rest time of Back Squat becomes 2:30 on the server, and both open the app again without updating it.
+  then: User A has 2:00 and user B has 2:30.
+- id: TST-006/TC-6.8.1
+  verifies:
+  - CP-006/US-6.AC-8
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on. A rest of Back Squat, rest time 3:00, has 1:20 left.
+  when: The user changes the rest time next to Back Squat to 2:00, and later finishes the next set.
+  then: The running rest goes on from 1:20; the next rest is 2:00.
+- id: TST-006/TC-6.9.1
+  verifies:
+  - CP-006/US-6.AC-9
+  kind: negative
+  level: ui
+  given: A user with own rest times, and the workout shown with Back Squat.
+  when: It is shown.
+  then: No rest time is shown next to Back Squat.
+  examples:
+  - workout: a current workout with the rest timer off
+  - workout: a saved workout of 2026-12-26
+  - workout: a new workout dated 2026-12-22
+- id: TST-006/TC-7.1.1
+  verifies:
+  - CP-006/US-7.AC-1
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on, in which the user finished set 1 of Back Squat at 18:00:00, set 2 at 18:03:20
+    and set 3 at 18:06:50.
+  when: They save the workout and open it again.
+  then: Set 2 says "3:20 since set 1", set 3 says "3:30 since set 2", and set 1 says nothing.
+- id: TST-006/TC-7.1.2
+  verifies:
+  - CP-006/US-7.AC-1
+  kind: positive
+  level: integration
+  given: An account without workouts.
+  when: A workout with Back Squat 5 × 100, 5 × 105 and 5 × 110 and the set times 18:00:00, 18:03:20 and 18:06:50 is saved,
+    and another session of the account reads it.
+  then: The three sets have these set times, reps and weights.
+- id: TST-006/TC-7.1.3
+  verifies:
+  - CP-006/US-7.AC-1
+  kind: negative
+  level: ui
+  given: A saved workout of 2026-12-28 with set times, as in TC-7.1.1.
+  when: The user looks at the calendar's day view and at the previous performance of Back Squat in the next workout.
+  then: Neither shows a time between sets.
+- id: TST-006/TC-7.2.1
+  verifies:
+  - CP-006/US-7.AC-2
+  kind: negative
+  level: ui
+  given: The workout shown.
+  when: The user opens it.
+  then: It shows its date, exercises, sets, reps, weights and drops, and no times between sets.
+  examples:
+  - workout: logged with the rest timer off
+  - workout: saved before this change
+- id: TST-006/TC-7.2.2
+  verifies:
+  - CP-006/US-7.AC-2
+  - CP-006/NFR-5
+  kind: positive
+  level: integration
+  given: 'A workout of 2026-12-20 18:00 stored in the form of before this change: Lat Pulldown 10 × 60 and a drop 10 × 45,
+    Pull-Up 8 reps with no added weight.'
+  when: It is read.
+  then: Date and time, exercises, sets, reps, weights and the drop are as stored, and no set has a set time.
+- id: TST-006/TC-7.3.1
+  verifies:
+  - CP-006/US-7.AC-3
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer on, in which set 1 of Back Squat was finished at 18:00:00 and set 2 at 18:03:20.
+  when: At 18:05:00 the user corrects the weight of set 2, saves the workout and opens it again.
+  then: Set 2 has the new weight and says "3:20 since set 1".
+- id: TST-006/TC-7.3.2
+  verifies:
+  - CP-006/US-7.AC-3
+  kind: positive
+  level: ui
+  given: An unfinished current workout whose set 1 was finished at 18:00:00 and set 2 at 18:03:20.
+  when: The user closes the app, opens it again, saves the workout and opens it.
+  then: 'Set 2 says "3:20 since set 1": the set times were kept with the unfinished workout.'
+- id: TST-006/TC-7.4.1
+  verifies:
+  - CP-006/US-7.AC-4
+  kind: positive
+  level: ui
+  given: A saved workout whose last set of Back Squat was finished at 18:06:50 and whose first set of Dumbbell Fly was finished
+    at 18:10:00.
+  when: The user opens it.
+  then: The first set of Dumbbell Fly shows 3:10 and says that it is since the last set of Back Squat.
+- id: TST-006/TC-7.5.1
+  verifies:
+  - CP-006/US-7.AC-5
+  kind: negative
+  level: ui
+  given: 'A saved workout with Lat Pulldown: set 1 finished at 18:00:00, a drop at 18:00:40, and set 3 at the time shown.'
+  when: The user opens it.
+  then: The drop shows no time. Set 3 is as shown.
+  examples:
+  - set_3: 19:15:40, 75 minutes later
+    expected: no time
+  - set_3: 19:00:41, 60:01 later
+    expected: no time
+  - set_3: 19:00:40, 60:00 later
+    expected: 60:00 since set 2
+- id: TST-006/TC-7.6.1
+  verifies:
+  - CP-006/US-7.AC-6
+  kind: positive
+  level: ui
+  given: The saved workout of TC-7.1.1, opened.
+  when: The user changes the weight of set 2, adds set 4 with 5 × 100, saves and opens it again.
+  then: Sets 2 and 3 say "3:20 since set 1" and "3:30 since set 2" as before, and set 4 shows no time.

@@ -4,6 +4,8 @@
 feature: look-and-brand
 change_proposals:
 - CP-002
+- CP-003
+- CP-007
 cases:
 - id: TST-002/TC-1.1.1
   verifies:
@@ -261,30 +263,6 @@ cases:
   given: the store listing texts of Google Play and the App Store
   when: the PM reads the app's name in each
   then: it is "Fiare" in both
-- id: TST-002/TC-9.5.1
-  verifies:
-  - CP-002/US-9.AC-5
-  kind: negative
-  level: infra
-  given: the account email of a sign-up, with its text before this Brief
-  when: the email of a sign-up after this Brief is compared with it
-  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
-- id: TST-002/TC-9.5.2
-  verifies:
-  - CP-002/US-9.AC-5
-  kind: negative
-  level: infra
-  given: the account email of a new verification code, with its text before this Brief
-  when: the email of a new verification code after this Brief is compared with it
-  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
-- id: TST-002/TC-9.5.3
-  verifies:
-  - CP-002/US-9.AC-5
-  kind: negative
-  level: infra
-  given: the account email of a password reset code, with its text before this Brief
-  when: the email of a password reset code after this Brief is compared with it
-  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
 - id: TST-002/TC-9.6.1
   verifies:
   - CP-002/US-9.AC-6
@@ -336,3 +314,187 @@ cases:
   given: the screenshots made for the stores
   when: the set is checked for the web app
   then: there are no web screenshots
+- id: TST-003/TC-4.1.1
+  verifies:
+  - CP-003/US-4.AC-1
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: a user on prod
+  when: they take the action of the examples and the account email arrives
+  then: its sender is the name "Fiare" with the address no-reply@fiare.app, its subject names "Fiare" and does not contain
+    "Fitness tracker", it carries a 6-digit code, and the rest of the email is as in CP-001
+  examples:
+  - action: sign up
+  - action: ask for a new code on the code entry shown after sign-up
+  - action: ask for a new code in "Verify your email" for a pending account
+  - action: ask for a password reset code
+- id: TST-003/TC-4.1.2
+  verifies:
+  - CP-003/US-4.AC-1
+  - CP-003/NFR-4
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: a sign-up on prod with a new mailbox the tester controls
+  when: the account email arrives and its message headers are read
+  then: SPF, DKIM and DMARC all show "pass"
+- id: TST-003/TC-4.2.1
+  verifies:
+  - CP-003/US-4.AC-2
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: a visitor on prod with a mailbox the tester controls whose address was never verified with the email service, and
+    no account
+  when: they sign up and, with no app restart, enter the 6-digit code from the account email
+  then: the email arrives, the account is verified and the user is logged in
+- id: TST-003/TC-4.2.2
+  verifies:
+  - CP-003/US-4.AC-2
+  - CP-003/NFR-2
+  kind: boundary
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the email service that sends prod account emails
+  when: its daily sending quota is read in the AWS console
+  then: the quota is at least 1,000 emails per day
+- id: TST-007/TC-1.1.4
+  verifies:
+  - CP-007/US-1.AC-1
+  - CP-007/US-6.AC-1
+  - CP-007/NFR-3
+  kind: negative
+  level: e2e
+  given: A browser with no cookies that remembers no login
+  when: A visitor opens <address> and scrolls to the end
+  then: The page sets 0 cookies, and the browser sends 0 requests to any host other than fiare.app
+  examples:
+  - address: https://fiare.app
+  - address: https://fiare.app/about
+- id: TST-007/TC-1.2.1
+  verifies:
+  - CP-007/US-1.AC-2
+  kind: positive
+  level: infra
+  given: The home page
+  when: A visitor reads it
+  then: It names Fiare and says that it is a workout log for people who lift weights. It says that a user can log workouts,
+    compare with the last time, see their training days and follow their records. It has a link to https://fiare.app/privacy,
+    and a link to the contact address contact@fiare.app
+- id: TST-007/TC-1.3.1
+  verifies:
+  - CP-007/US-1.AC-3
+  kind: positive
+  level: e2e
+  given: The home page
+  when: A visitor looks at its app pictures
+  then: 'There are three: logging a workout, the calendar and the records. Each has a text alternative that says what it shows.
+    Each shows only made-up workouts, and none shows an email address'
+- id: TST-007/TC-1.4.1
+  verifies:
+  - CP-007/US-1.AC-4
+  kind: negative
+  level: e2e
+  given: A browser that <login>, and in which JavaScript is then turned off
+  when: The visitor opens https://fiare.app
+  then: The home page is shown with all its text, its three app pictures and its links
+  examples:
+  - login: remembers no login
+  - login: remembers Ana's login of the day before
+- id: TST-007/TC-1.5.1
+  verifies:
+  - CP-007/US-1.AC-5
+  kind: negative
+  level: infra
+  given: The home page
+  when: A visitor reads all of it, with the text alternatives of the pictures and the targets of the links
+  then: Nothing mentions or links the App Store, Google Play or an app to install
+- id: TST-007/TC-1.6.1
+  verifies:
+  - CP-007/US-1.AC-6
+  kind: boundary
+  level: e2e
+  given: A browser window <width> wide
+  when: A visitor opens https://fiare.app and reads the page to the end
+  then: All of it can be read without scrolling sideways, and no text or picture is cut off at the side
+  examples:
+  - width: 360 px
+  - width: 1280 px
+- id: TST-007/TC-1.6.2
+  verifies:
+  - CP-007/US-1.AC-6
+  - CP-007/NFR-2
+  kind: positive
+  level: e2e
+  given: The home page in a browser window <width> wide
+  when: The automated accessibility scan for WCAG 2.1 AA runs on the whole page
+  then: It reports 0 violations
+  examples:
+  - width: 360 px
+  - width: 1280 px
+- id: TST-007/TC-2.1.1
+  verifies:
+  - CP-007/US-2.AC-1
+  - CP-007/NFR-5
+  kind: positive
+  level: e2e
+  given: The home page at https://fiare.app, in a browser that remembers no login
+  when: The visitor chooses "Get started", and then "Sign up" on the screen that opens
+  then: '"Get started" shows the login screen of the web app in the same tab, and no new tab opens. "Sign up" then opens the
+    sign-up screen'
+- id: TST-007/TC-2.1.2
+  verifies:
+  - CP-007/US-2.AC-1
+  - CP-007/US-3.AC-3
+  kind: positive
+  level: e2e
+  given: A browser that remembers Ana's login of the day before, with https://fiare.app/about open
+  when: She chooses "Get started"
+  then: The app opens and shows the calendar with her workouts. She is not asked to log in
+- id: TST-007/TC-2.3.1
+  verifies:
+  - CP-007/US-2.AC-3
+  kind: negative
+  level: infra
+  given: The home page at https://fiare.app, in a browser that remembers no login
+  when: A visitor goes through every button, link and other control of the page
+  then: '"Get started" is there once and is the only button. No other control leads to the app, and there is no "Sign up"
+    or "Log in" on the page'
+- id: TST-007/TC-6.1.1
+  verifies:
+  - CP-007/US-6.AC-1
+  kind: positive
+  level: e2e
+  given: The prod deployment, and a browser that <login>
+  when: Someone opens https://fiare.app/about
+  then: The page is shown without a login, and the address stays https://fiare.app/about
+  examples:
+  - login: remembers no login
+  - login: remembers Ana's login of the day before
+- id: TST-007/TC-6.1.2
+  verifies:
+  - CP-007/US-6.AC-1
+  kind: positive
+  level: e2e-prod
+  given: The prod deployment, and a browser that remembers no login
+  when: A visitor opens https://fiare.app and https://fiare.app/about and compares them
+  then: Both have the same text, the same three app pictures, the same links and the same "Get started" button
+- id: TST-007/TC-6.2.1
+  verifies:
+  - CP-007/US-6.AC-2
+  kind: positive
+  level: infra
+  given: The page at https://fiare.app/about, and the privacy-notice address in Google's branding settings
+  when: A visitor reads the page
+  then: It says why Fiare asks for a Google account. It says that Fiare takes only the email address and the Google user id,
+    and uses them only to sign the user in. Its privacy-notice link has the same address as the one in Google's branding settings
+- id: TST-007/TC-6.3.1
+  verifies:
+  - CP-007/US-6.AC-3
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: This change is deployed to prod
+  when: The PM opens the branding settings in Google's console
+  then: The branding is shown as published, with https://fiare.app/about as the home page

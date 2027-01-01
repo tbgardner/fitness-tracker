@@ -6,6 +6,8 @@ import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
 import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestKept
+import io.github.tbgardner.fitness.acceptance.helper.HelperRestSettings
 import io.github.tbgardner.fitness.acceptance.helper.HelperSet
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkoutExercise
@@ -100,6 +102,77 @@ class HelperServiceTest {
             assertFalse(response.error.orEmpty().contains("Lift2026"), response.error)
         }
         assertTrue(logged.isEmpty())
+    }
+
+    // PLAN-006/TASK-8: setRestSettings sets the rest settings through the API as the test user.
+    private val restSet = mutableListOf<Triple<String, String, HelperRestSettings>>()
+    private val restService =
+        HelperService(
+            codes,
+            users,
+            restSettings = { email, password, settings ->
+                restSet += Triple(email, password, settings)
+                HelperRestKept(timerOn = settings.timerOn == true, ownSeconds = settings.seconds)
+            },
+        )
+
+    private fun restRequest(
+        email: String? = "lifter@example.com",
+        password: String? = "Lift2026",
+        settings: HelperRestSettings? = HelperRestSettings(exerciseId = "back-squat", seconds = 15),
+    ) = HelperRequest(HelperProtocol.OP_SET_REST_SETTINGS, email = email, password = password, restSettings = settings)
+
+    @Test
+    fun setRestSettingsPassesTheOwnRestTimeAndTheTimerToTheSetter() {
+        assertEquals(HelperRestKept(timerOn = false, ownSeconds = 15), restService.handle(restRequest()).restKept)
+        assertEquals(
+            HelperRestKept(timerOn = true),
+            restService.handle(restRequest(settings = HelperRestSettings(timerOn = true))).restKept,
+        )
+        assertEquals(
+            listOf(
+                Triple("lifter@example.com", "Lift2026", HelperRestSettings(exerciseId = "back-squat", seconds = 15)),
+                Triple("lifter@example.com", "Lift2026", HelperRestSettings(timerOn = true)),
+            ),
+            restSet,
+        )
+    }
+
+    @Test
+    fun setRestSettingsRefusesWhatItCannotDoWithoutNamingTheUser() {
+        val refused =
+            listOf(
+                restService.handle(restRequest(email = "lifter@example.org")),
+                restService.handle(restRequest(password = null)),
+                restService.handle(restRequest(settings = null)),
+                restService.handle(restRequest(settings = HelperRestSettings())),
+                restService.handle(restRequest(settings = HelperRestSettings(exerciseId = "back-squat"))),
+                restService.handle(restRequest(settings = HelperRestSettings(seconds = 15))),
+                HelperService(codes, users).handle(restRequest()),
+            )
+        refused.forEach { response ->
+            assertFalse(response.ok)
+            assertFalse(response.error.orEmpty().contains("lifter"), response.error)
+            assertFalse(response.error.orEmpty().contains("Lift2026"), response.error)
+        }
+        assertTrue(restSet.isEmpty())
+    }
+
+    @Test
+    fun logWorkoutRefusesAFixedHourOfTodayAlsoWhenItHasPassed() {
+        val evening = java.time.Clock.fixed(java.time.Instant.parse("2026-12-29T22:30:00Z"), java.time.ZoneOffset.UTC)
+        val service = HelperService(codes, users, workouts, clock = evening)
+
+        fun accepted(dateTime: String, offset: String) =
+            service.handle(logRequest(workout = squat.copy(dateTime = dateTime, offset = offset))).ok
+        assertFalse(accepted("2026-12-29T10:00", "+00:00"))
+        assertTrue(accepted("2026-12-29T00:00", "+00:00"))
+        assertTrue(accepted("2026-12-28T10:00", "+00:00"))
+        // Two hours further east it is the 30th already.
+        assertFalse(accepted("2026-12-30T00:15", "+02:00"))
+        assertTrue(accepted("2026-12-30T00:00", "+02:00"))
+        assertTrue(accepted("2026-12-29T10:00", "+02:00"))
+        assertEquals(4, logged.size)
     }
 
     @Test

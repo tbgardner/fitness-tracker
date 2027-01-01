@@ -1,0 +1,74 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) after BRF-006's run had ended.
+
+id: FLC-166
+version: 1
+type: maintenance          # descriptions only; no behaviour, criterion, operation, schema or test changes
+title: "Restore the texts that the consolidations of CP-003 to CP-007 dropped or left outdated"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-31: #1220 merged (5099bf6)
+resolves_questions: []
+origin: >
+  Found while the consolidations of CP-004 to CP-007 were checked (#1200, #1203, #1216, #1217). When a later Architecture's contract is
+  merged into sdlc/features/product/openapi.yaml, its description replaces the earlier one, also where it says only "As before" or where
+  it is a shorter copy. So the contract lost what ARCH-004 says about the sign-in token and the privacy notice, and what ARCH-005 says
+  about `getWorkout` and `updateWorkout`. sdlc/features/product/ux.md still describes the empty month and the empty day with a button,
+  which CP-005/US-8.AC-2 and CP-005/US-8.AC-4 replaced. And two cases in dev-only-cases.txt don't exist any more since CP-007.
+created: 2026-12-31
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []    # CP-005/US-8.AC-2 and US-8.AC-4 are what the design's text now agrees with; they don't change
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # four descriptions; paths, operations, responses and schemas are unchanged
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []
+
+feature_changes:
+  - file: sdlc/features/product/openapi.yaml
+    change: >
+      Descriptions only. `cognitoJwt` and `PrivacyNoticeRequired` get ARCH-004's text back; `getWorkout` and `updateWorkout` name drops,
+      bodyweight exercises, set times and, for `updateWorkout`, that repeating the request stores the same content again.
+  - file: sdlc/features/product/ux.md
+    change: "States, Empty (from UXD-002 §5): the empty month and the empty day have a text and no button, as CP-005/US-8.AC-2 and CP-005/US-8.AC-4 say"
+  - file: sdlc/features/product/spec.md
+    change: "A Change log row naming FLC-166"
+
+task:
+  id: FLC-166/TASK-1
+  title: "Restore the texts that the consolidations of CP-003 to CP-007 dropped or left outdated"
+  type: docs
+  executor: agent
+  size: S
+  review: human              # feature_changes need the human gate (Fast lane rule 7)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: []
+  context:
+    - "ARCH-004 D-1, D-4"
+    - "ARCH-005 §6"
+    - "ARCH-006 §6"
+    - "CP-005/US-8"
+  change: >
+    The three files under feature_changes, and tests/acceptance-helper/dev-only-cases.txt: the lines of TST-003/TC-6.1.1 and
+    TST-003/TC-6.1.2 are removed, because those cases were retired with CP-007's consolidation.
+  definition_of_done:
+    - "Without its descriptions, sdlc/features/product/openapi.yaml is the same document as before"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-31 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-31 }          # feature_changes (Fast lane rule 7)
+
+links:
+  reviews: []
+  release: null

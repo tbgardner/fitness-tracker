@@ -1,0 +1,59 @@
+id: GATE-ARCH-006-v2-r1
+type: gate
+artifact: ARCH-006
+version: 2
+part: null
+round: 1
+date: 2026-12-28
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: architecture (Claude, architecture agent via sdlc/run revise)
+outcome: approve
+summary: 'ARCH-006 v2 is a revision of v1, which the tech lead and PM approved on 2026-12-28. The diff from v1 (b8f6752) to
+  v2 (5b47268) touches only the front matter, the D-8 Decision line, a new §14 row Q-TASK-3-1, the unticked checklist and
+  the changelog. The catalogue and the contract are unchanged. The new D-8 text applies option A of Q-TASK-3-1, which Tiberiu
+  Gradinariu answered. It matches the code: `ApiJson` in shared/.../api/ApiModels.kt:27 is strict, and the backend''s request
+  readers (CreateWorkout.kt:26, CreateExercise.kt:29, and others) already use `ignoreUnknownKeys = true`. So v2 writes down
+  what is already true and changes no behaviour, contract, data, cost or paid service. Every checklist item still holds as
+  approved for v1. Approve.'
+checklist:
+- n: 1
+  item: Decisions accepted (tech lead)
+  verdict: true
+  reason: 'D-1 to D-7 are as in the approved v1. D-8 now follows the tech lead''s answer (A) to Q-TASK-3-1. It gives its reasons
+    and alternatives, and it agrees with the code: ApiJson is strict, and the backend request readers keep ignoreUnknownKeys
+    = true.'
+- n: 2
+  item: Every Change proposal acceptance criterion covered (§6 operations + §12)
+  verdict: true
+  reason: §6 and §12 are unchanged from v1, where they covered US-1 to US-8. D-8 maps to no AC of its own, so the change moves
+    no coverage.
+- n: 3
+  item: '§3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)'
+  verdict: true
+  reason: §3.2 is unchanged from approved v1. D-8 is about how JSON is read, so it adds no screen and no control.
+- n: 4
+  item: Every business rule and NFR has an implementation and verification (§7, §8)
+  verdict: true
+  reason: §7 (BR-1 to BR-5) and §8 (NFR-1 to NFR-6) are unchanged. The D-8 clarification affects none of them.
+- n: 5
+  item: Cost estimate within the Change proposal's cost NFR
+  verdict: true
+  reason: '§11.1 is unchanged: < $0.02 added a month, and the product stays within $10 (NFR-6). No new resource.'
+- n: 6
+  item: §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+  verdict: true
+  reason: §11.2 is unchanged from v1, which the PM approved. v2 adds no test level or service that spends money.
+- n: 7
+  item: 'Data files approved by their owner: the 60 predefined rest times of §5.4 (PM)'
+  verdict: true
+  reason: §5.4 and ARCH-006-catalogue.yaml are unchanged since the PM approved v1 (the catalogue does not appear in the v1→v2
+    diff).
+- n: 8
+  item: No open questions remain
+  verdict: true
+  reason: Q-1 and Q-TASK-3-1 are both answered by Tiberiu Gradinariu, and the validators passed. Neither answer changes the
+    Brief, the Change proposal or the UX design.
+findings: []
+earlier_findings: []
+needs_human: null

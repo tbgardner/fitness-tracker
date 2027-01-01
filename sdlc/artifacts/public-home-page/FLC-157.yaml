@@ -1,0 +1,64 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) after BRF-007's run had ended.
+
+id: FLC-157
+version: 1
+type: maintenance          # the test data of browser e2e tests; no product, artifact or case changes
+title: "Log a browser test's workout of today at the start of the day"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-29: #1115 merged (a14058e)
+resolves_questions: []
+origin: >
+  TST-007/TC-3.2.2 failed in the dev test runs 52457385764 (05:33 UTC) and 52467077907 (06:46 UTC) of 2026-12-29 and passed in 52381301770
+  (20:40 UTC the day before) with the same app code. In the first of them it stopped before the login with "request failed
+  (ApiException)" of the test helper that saves the account's workout.
+
+  logWorkoutOn dates that workout at 10:00 UTC of the given day, and only this case gives it today. The API refuses a workout in the
+  future (SPEC-001/BR-10, validatePerformedAt), so the case fails in every run before 10:00 UTC. Found by reading the code; it fits
+  all three runs.
+created: 2026-12-29
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-007/TC-3.2.2]   # its test data only; given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one support function
+
+artifact_changes: []
+
+task:
+  id: FLC-157/TASK-1
+  title: "Log a browser test's workout of today at the start of the day"
+  type: test
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: [TST-007/TC-3.2.2]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-007/US-3.AC-2"
+    - "TST-007/TC-3.2.2"
+  change: >
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/RememberedLoginJourney.kt only: logWorkoutOn
+    dates the workout at 00:00 of the day in the machine's time zone, which the browser has too, instead of 10:00 UTC. The day on the
+    calendar stays the same. No test and no assertion changes.
+  definition_of_done:
+    - "The pull request's pipeline passes"
+    - "After the merge: TC-3.2.2 passes in a dev test run of epic/BRF-007"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-29 }   # always
+
+links:
+  reviews: []
+  release: null

@@ -1,0 +1,141 @@
+id: REV-TASK-12-r1
+type: review
+task: PLAN-006/TASK-12
+change_request: "pull request #1021"
+commit: "22e451c100e08f619936d4fff8431e06dbde87a2"
+round: 1
+date: 2026-12-28
+packet: "2d12f4b88d181a33e9376c408a4306fde14ec11d9329b057d32b044ef41129af"
+agents:
+  author: "coder@7 (packet 9a4f488d42004803822c2e7031648c40138798887d3d60e5e97ba9f47e3d1ccc)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria:
+    - id: CP-006/US-1.AC-2
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/rest/RestSettings.kt:70-72 (setRestTimer keeps the timer and answers the settings as kept)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/rest/DynamoDbRestStore.kt:39 (consistent read, so a second session sees the change)"
+        - "RestSettingsTest.tst_006_tc_1_2_4_aSecondSessionGetsTheRestTimerAsOn (acceptance job, dev)"
+        - "RestSettingsContractTest.theTimerSetIsKeptAndAnswered (passed locally)"
+    - id: CP-006/US-6.AC-1
+      verdict: met
+      evidence:
+        - "RestSettings.kt:45-47 (predefined = Catalogue.restSeconds, predefinedCustom = DEFAULT_REST_SECONDS 60)"
+        - "RestSettingsTest.tst_006_tc_6_1_2_allSixtyCatalogueExercisesHaveTheApprovedRestTime"
+        - "RestSettingsContractTest.anAccountThatNeverChangedAnythingGetsTheTimerOffNoOwnTimesAndEveryPredefinedOne"
+    - id: CP-006/US-6.AC-4
+      verdict: met
+      evidence:
+        - "DynamoDbRestStore.kt:62-93 (AP-2 transaction, last change by changedAt wins)"
+        - "RestSettings.kt:103 (a future moment counts as now)"
+        - "RestSettingsTest tst_006_tc_6_4_2, tst_006_tc_6_4_3, tst_006_tc_6_4_4"
+        - "RestSettingsContractTest.aNewerKeptChangeWinsAndTheAnswerIsTheSettingsAsKept, aMomentInTheFutureCountsAsNow"
+    - id: CP-006/US-6.AC-5
+      verdict: met
+      evidence:
+        - "RestSettings.kt:91-93 (15..600 in steps of 15, else 422 VALIDATION_ERROR on $.seconds)"
+        - "RestSettingsTest tst_006_tc_6_5_2_* (0, 100, 615)"
+        - "RestSettingsContractTest.zeroOneHundredAndSixHundredFifteenSecondsAnswer422OnSeconds, theBoundsAreValid"
+  test_cases:
+    - id: TC-1.2.4
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/rest/RestSettingsTest.kt:40-50, integration level, against dev. Asserts the given (timer off), turns it on in one session and reads it in inSecondSession. The result comes from the post-deployment acceptance job. This change does not touch the test."
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:54-64: compares predefined with ARCH-006-catalogue.yaml (60 entries, each 180/120/60) and checks own is empty. The served map is Catalogue.restSeconds from TASK-11."
+    - id: TC-6.4.2
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:68-76: the first session sets 120 for back-squat, the second session reads 120."
+    - id: TC-6.4.3
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:80-91: B sets 240 at 11:00, then A sends 120 at 10:00, and both the answer and a read show 240. Code: DynamoDbRestStore.kt:78 condition `attribute_not_exists(PK) OR changedAt <= :changedAt`, and a failed put is NEWER_KEPT with a 200 answer (DynamoDbRestStore.kt:89, RestSettings.kt:72)."
+    - id: TC-6.4.4
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:95-121: B reads predefined 180, own empty and timer off. B's set for A's Sled Push gets 404 NOT_FOUND, and A's settings are unchanged. Code: RestSettings.kt:95 VisibleExercises.find(caller.userId, ...) looks only at the caller's own custom exercises; user ids come from request.caller (the token), RestSettings.kt:54/71/94."
+    - id: TC-6.5.2
+      verdict: proven
+      evidence:
+        - "RestSettingsTest.kt:123-149: 0, 100 and 615 each get 422 VALIDATION_ERROR, own[back-squat] stays null and predefined stays 180. Code: RestSettings.kt:91-93 rejects the input before any write."
+  architecture_conformance:
+    - { id: getRestSettings, verdict: met, evidence: ["RestSettings.kt:52-56", "ApiHandler.kt (apiRouter and productionRouter wiring)", "RestSettingsContractTest assertMatchesResponse on 200"] }
+    - { id: setRestTimer, verdict: met, evidence: ["RestSettings.kt:63-74", "contract 200/404/422 checked in RestSettingsContractTest.theTimerSetIsKeptAndAnswered, aDeletedAccountAnswers404ForBothWritesAndKeepsNothing, anInputThatIsNotValidAnswers422"] }
+    - { id: setRestTime, verdict: met, evidence: ["RestSettings.kt:81-100", "RestSettingsContractTest 200/404/422 cases"] }
+    - { id: AP-1, verdict: met, evidence: ["DynamoDbRestStore.kt:27-53: Query on PK with begins_with(SK, 'REST#'), consistentRead(true), paginated", "RestSettings.kt:45-47 joins it with the bundled catalogue", "DynamoDbRestStoreTest.theReadIsConsistentAndOnTheRestPrefixOfTheUsersPartition"] }
+    - { id: AP-2, verdict: met, evidence: ["DynamoDbRestStore.kt:62-93: TransactWriteItems with a ConditionCheck attribute_exists(PK) on the profile key and a put that holds unless a newer changedAt is kept; a failed put condition is no error", "RestSettings.kt:106-112: NO_PROFILE runs EnsureProfile (404 for a deleted or disabled account) and retries once", "DynamoDbRestStoreTest.aFailedPutConditionIsNoErrorAndAFailedProfileCheckIsNoProfile"] }
+    - { id: AP-3, verdict: met, evidence: ["RestSettings.kt:95 VisibleExercises.find: catalogue first, then the caller's custom exercises (WorkoutResponses.kt:25-28)"] }
+    - { id: CP-006/BR-3, verdict: met, evidence: ["RestSettings.kt:91-93 using the shared constants MIN/MAX/REST_STEP_SECONDS from COMP-1 (see F-4)"] }
+    - { id: CP-006/BR-4, verdict: met, evidence: ["RestSettings.kt:47 own and predefined kept apart", "RestSettingsContractTest.anOwnTimeEqualToThePredefinedOneIsStillOwn"] }
+    - { id: D-5, verdict: met, evidence: ["RestSettings.kt:103 minOf(changedAt, now)", "answers are always settingsOf(...) after the keep, RestSettings.kt:72/98", "404/422 are final answers"] }
+    - { id: D-6, verdict: met, evidence: ["RestSettings.kt:47 predefined = catalogue.restSeconds (all 60), predefinedCustom = 60"] }
+    - { id: CP-006/NFR-4, verdict: met, evidence: ["The user id comes only from request.caller (RestSettings.kt:54/71/94); RestSettingsContractTest.theUserIsTheTokensAndNeverTheRequests; TC-6.4.4"] }
+    - { id: "ARCH-006 §9 Logs", verdict: met, evidence: ["RequestLog.kt:16-29 logs only requestId, userId, operation and status; RestSettingsContractTest.nothingLogsARestTimeOrASetting"] }
+    - { id: "ARCH-006 §5.2", verdict: met, evidence: ["DynamoDbRestStore.kt:13-15, 66-72: REST#TIMER {on, changedAt} and REST#EXERCISE#<id> {seconds, changedAt} under PK USER#<userId>, so account deletion and the fixtures' clearData remove them"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "DoD 'The CDK diff adds three routes and no other resource'; infra/lib/service/api-routes.ts:25-27"
+      text: "The change request claims the existing Lambda permission covers the new routes. It does not. HttpLambdaIntegration has scopePermissionToRoute on by default, so each route gets its own AWS::Lambda::Permission. A synthesis of fitness-dev at this commit has three new ones: ApiHttpApiGETrestsettingsApiFunctionIntegrationPermissionD045D08F, ApiHttpApiPUTrestsettingstimerApiFunctionIntegrationPermission068F6667 and ApiHttpApiPUTrestsettingsexercisesexerciseIdApiFunctionIntegrationPermission235E50C0. So the diff is 3 Route and 3 Lambda::Permission resources, and the same in prod. Every existing route has the same permission, so this needs no change and is no risk: no stored data and no IAM role policy change. Only the DoD evidence is wrong."
+      suggestion: "Correct the DoD line in the description: 'three routes, each with the per-route invoke permission every existing route has; no other resource'. Optionally assert it in infra/test/service/api-stack.test.ts."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/RestSettingsContractTest.kt:144-154"
+      text: "The test aDeletedAccountAnswers404ForBothWritesAndKeepsNothing asserts the two 404 answers but never checks that nothing was kept, despite its name. The guard itself is correct: InMemoryRestStore returns NO_PROFILE before storing."
+      suggestion: "Pass an InMemoryRestStore into handler(rest = ...) and assert its timers and times are empty after the calls."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "DynamoDbRestStore.kt:22 sortable()"
+      text: "changedAt is cut to whole seconds before it is compared and stored (SA-7). Two changes within the same second count as equal, so the one that arrives last wins even if it was made first. This is acceptable under D-5's 'good enough for a rest time'. It is recorded here so that a later reader knows the order is per second."
+      suggestion: "No change needed; a KDoc line on the condition would help."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "RestSettings.kt:91 versus ARCH-006 §7 BR-3 'the shared validator in the backend'"
+      text: "The BR-3 check is written inline in COMP-6 instead of a shared validator function in COMP-1. It uses COMP-1's constants, so the limits are defined once. Only the predicate is duplicated, and COMP-1 is outside the task's paths."
+      suggestion: "Later, a COMP-1 task could add a validateRestSeconds next to stepRestTime and the backend could call it. No change in this task."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Security and data review (second reviewer)"
+      text: "Who may act: every route uses the existing JWT authorizer with the scope aws.cognito.signin.user.admin (infra/test/service/api-stack.test.ts loop), and the user id comes only from the token. Input that reaches a query: exerciseId goes into a sort key only after it matches the catalogue or the caller's own custom exercises, and every value is passed as an attribute value, never as expression text. Data: puts are limited to the caller's REST# items, nothing is deleted, the table and its protections are unchanged, and the IAM actions are the existing ones (Query, ConditionCheckItem, PutItem). Cost: no new paid service and no per-hour resource; one consistent Query per answer. This change edits no acceptance test (the diff does not touch tests/acceptance/src)."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "RestSettings.kt:91-95 order of checks"
+      text: "A bad `seconds` for an unknown exerciseId answers 422, not 404. The contract lists both answers and doesn't fix an order. No other user's ids leak, because the 422 depends only on the body."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Local runs by the reviewer"
+      text: "./gradlew --offline :backend:test with --tests *RestSettingsContractTest and *DynamoDbRestStoreTest ran here: 15 + 4 tests, 0 failures. A throwaway jest synthesis of fitness-dev (deleted afterwards; the worktree is clean) produced the counts in F-1: 15 routes, 3 new rest-settings permissions."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

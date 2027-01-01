@@ -19,8 +19,10 @@
 #    explained. The file holds events only (no app output, no test data).
 # Usage: run-android-e2e.sh <Gradle properties...>
 # Environment: MODULES (default: both; one of the names above runs only that module: deploy.yml runs them in two jobs),
+#   EARLIER_APP_APK (default: empty, nothing happens; the earlier app's APK, which is put on the device at
+#   /data/local/tmp/earlier-app-debug.apk before the blackbox module's tests: PLAN-007/TASK-20, FLC-152),
 #   GRADLE (default: the repository's gradlew), ADB (default: adb), EMULATOR_WAIT_LIMIT (seconds, default 120);
-#   set them only to test this script.
+#   set these last three only to test this script.
 set -uo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -128,6 +130,17 @@ for entry in "${modules[@]}"; do
   if [ "$waited" = 0 ]; then
     waited=1
     wait_for_emulator
+    # FLC-165: some emulator images (API 26) have Google's test app "WebView Browser Tester" next to Chrome. It opens web addresses
+    # too, so Android asked "Open with" at every sign-in. A phone doesn't have it. Does nothing where it isn't installed.
+    "$adb" shell pm disable-user --user 0 org.chromium.webview_shell > /dev/null 2>&1 || true
+  fi
+
+  # The earlier app for the cases of an app that was not updated. If it is missing, the tests still run: the results show which fail.
+  if [ "$project" = "acceptance-android-blackbox" ] && [ -n "${EARLIER_APP_APK:-}" ]; then
+    if [ ! -f "$EARLIER_APP_APK" ] || ! "$adb" push "$EARLIER_APP_APK" /data/local/tmp/earlier-app-debug.apk > /dev/null 2>&1; then
+      echo ":$project: the earlier app could not be put on the device"
+      status=1
+    fi
   fi
 
   echo "Running :$project on the emulator; Gradle's output goes to ${log#"$root"/}."
@@ -141,9 +154,9 @@ for entry in "${modules[@]}"; do
   "$adb" pull "$screens_on_device/." "$screens/" > /dev/null 2>&1 || echo ":$project: no screens to pull."
 
   if [ -n "$(find "$results" -name '*.xml' 2>/dev/null | head -n 1)" ]; then
-    # Test names only (they name cases, never data): no failure messages, no output.
+    # Test names only (they name cases, never data): no failure messages, no output. Of a message, only the words of a time limit (FLC-163).
     python3 - "$results" "$project" <<'PY'
-import os, sys
+import os, re, sys
 import xml.etree.ElementTree as ET
 total = failed = 0
 for d, _, files in os.walk(sys.argv[1]):
@@ -152,9 +165,12 @@ for d, _, files in os.walk(sys.argv[1]):
             continue
         for tc in ET.parse(os.path.join(d, f)).getroot().iter('testcase'):
             total += 1
-            if tc.find('failure') is not None or tc.find('error') is not None:
+            bad = tc.findall('failure') + tc.findall('error')
+            if bad:
                 failed += 1
-                print(f"FAILED {tc.get('classname', '')} > {tc.get('name', '')}")
+                text = ' '.join(f"{b.get('message') or ''} {b.text or ''}" for b in bad)
+                limit = re.search(r'Timed out waiting for [0-9]+ ms|still not satisfied after [0-9]+ ms', text)
+                print(f"FAILED {tc.get('classname', '')} > {tc.get('name', '')}" + (f": {limit.group(0)}" if limit else ''))
 print(f":{sys.argv[2]}: {total} Android e2e tests, {failed} failed; check_cases.py decides whether that fails the job.")
 PY
   else

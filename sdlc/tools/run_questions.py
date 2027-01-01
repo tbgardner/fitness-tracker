@@ -1,8 +1,8 @@
 """What a task waits on (sdlc/tools/run.py): the open questions in its agents' reports and review records, the artifact
 versions those wait for, and blocking questions that only another component's change can answer."""
 import glob, os, re, yaml
-from sdlc_lib import load_scope, matches
-from run_core import ART_ID, BASE, PLAN, PLAN_ID, PLAN_PATH, QID, ROOT, STATE_DIR, TASKS, load_state, report
+from sdlc_lib import dropped_tasks, load_scope, matches
+from run_core import ART_ID, BASE, PLAN, PLAN_ID, PLAN_PATH, QID, ROOT, STATE_DIR, TASKS, load_state, merged_tasks, report
 from run_gates import ART_DIR, _artifact_file, _artifact_meta
 import question_text
 from run_revise import _task_reports
@@ -323,13 +323,15 @@ def _outside_blockers(task):
         if r.get('status') == 'merged' and _flc_is_done(r['id']):
             flcs.setdefault(r['question'], []).append((r['id'], 'done'))
     out = []
+    kept = (load_state(task) or {}).get('answers') or {}
     for qid, q in latest.items():
         # answered still blocks: the answer says what to change, and only the done record makes it (TASK-41's Q-4). One
         # that doesn't say whether it blocks does while it is open: its agent can't make the change itself.
         status, blocking = q['status'] or 'open', q['blocking']
         if blocking is None:
             blocking = status == 'open'
-        if not re.match(r'Q-TASK-\d+-\d+$', qid) or status == 'closed' or not blocking:
+        if not re.match(r'Q-TASK-\d+-\d+$', qid) or status == 'closed' or not blocking or \
+                settled_elsewhere(kept.get(qid), q):
             continue
         comps = _components_elsewhere(q['needs'] or [], own, q['text'] or '', scope)
         if not comps:
@@ -376,15 +378,63 @@ def name_answers(task, answers, force=False):
     return out
 
 
-def note_answers(st, answers, queued, no_revise=False):
+TOLD_DIR = os.path.join(ROOT, '.sdlc', 'told')
+
+
+def cant_take(task, to):
+    """Why `to` can't get work that an answer to a question of `task` gives it, or None."""
+    if to not in TASKS or to == task:
+        return f'{to} is no other task of {PLAN_ID}'
+    if TASKS[to].get('executor') == 'human':
+        return f'{to} is a human task'
+    if to in dropped_tasks(ROOT, PLAN_ID):
+        return f'{to} is dropped'
+    if to in merged_tasks() or 'S2' in ((load_state(to) or {}).get('steps') or []):
+        return f'{to} has started already, so it would not get the answer'
+
+
+def tell(task, to, qid, question, answer):
+    """Keep an answer for the task it gives work to: its agent and its reviewers get it with their packet (told)."""
+    path = os.path.join(TOLD_DIR, f'{PLAN_ID}-{to}.yaml')
+    notes = (yaml.safe_load(open(path, encoding='utf-8')) if os.path.isfile(path) else None) or {}
+    notes[qid] = {'from': task, 'question': question, 'answer': answer}
+    os.makedirs(TOLD_DIR, exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        yaml.safe_dump(notes, f, sort_keys=False, allow_unicode=True)
+
+
+def told(task):
+    """What answers to other tasks' questions gave this task to do, as a section for its packet; '' without any."""
+    path = os.path.join(TOLD_DIR, f'{PLAN_ID}-{task}.yaml')
+    notes = (yaml.safe_load(open(path, encoding='utf-8')) if os.path.isfile(path) else None) or {}
+    return ('## Work given to this task by answers to other tasks\n\nEach was decided while another task was built, and is part of this '
+            'task now, as if its definition of done said so.\n\n' +
+            '\n\n'.join(f"### {q}, asked by {n['from']}\n\n{n['question']}\n\nThe answer: **{n['answer']}**" for q, n in notes.items()) +
+            '\n') if notes else ''
+
+
+def settled_elsewhere(kept, q):
+    """Whether an answer leaves nothing for its question to wait for, although the agent's report still names what it needs: another
+    task does it, or the deciding agent saw that need and said that no other component or artifact has to change."""
+    if not kept:
+        return False
+    declined = set(kept.get('declined') or [])
+    return bool(kept.get('given_to')) or bool(declined) and q['status'] == 'answered' and \
+        set((q['needs'] or []) + (q['arts'] or [])) <= declined
+
+
+def note_answers(st, answers, queued, no_revise=False, declined=None):
     """Keep each answer in the state file with what it started: `queued` holds the questions a fast-lane change or a new
-    artifact version was queued for. `no_revise`: the human said that none is needed."""
+    artifact version was queued for. `no_revise`: the human said that none is needed. `declined`: {question: the components and
+    artifacts it named, of which the deciding agent's answer needs none}."""
     kept = st.setdefault('answers', {})
     for x in answers:
         ids, said = question_text.split_answer(x)
         for q in ids:
             kept[q] = {'answer': x, 'started': q in queued, 'closes': question_text.closes(x),
-                       **({'no_revise': True} if no_revise else {})}
+                       **({'no_revise': True} if no_revise else {}),
+                       **({'given_to': to} if (to := question_text.given_to(x)) else {}),
+                       **({'declined': declined[q]} if (declined or {}).get(q) else {})}
 
 
 def ignored_answers(task, st):
@@ -393,10 +443,11 @@ def ignored_answers(task, st):
     kept = {q: r for q, r in (st.get('answers') or {}).items() if not r.get('started') and not r.get('closes')}
     if not kept:
         return []
-    moving = {r.get('question') for k in ('revisions', 'flcs') for r in st.get(k) or [] if r.get('status') != 'not_needed'}
+    moving = {r.get('question') for k in ('revisions', 'flcs') for r in st.get(k) or [] if r.get('status') not in ('not_needed', 'dropped')}
     now = question_text.read_all(open(f, encoding='utf-8').read() for f in _task_reports(task))
     return [(q, r['answer'], now[q]) for q, r in kept.items()
-            if q in now and q not in moving and now[q]['status'] != 'closed' and now[q]['blocking']]
+            if q in now and q not in moving and now[q]['status'] != 'closed' and now[q]['blocking'] and
+            not settled_elsewhere(st['answers'][q], now[q])]
 
 
 def stop_on_ignored_answers(task, st, stop_fn):

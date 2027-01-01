@@ -1,0 +1,107 @@
+id: REV-TASK-7-r1
+type: review
+task: PLAN-006/TASK-7
+change_request: "pull request #1001"
+commit: "1b41cf3753c028b2ef87b92879991a9d0775b240"
+round: 1
+date: 2026-12-28
+packet: "372397867edf4ff5ee7318c089165e5cc5b4271ef2e85f8ae947aa41eef64ba6"
+agents:
+  author: "implementation-test@7"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # the task covers no AC
+  test_cases: []            # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: "ARCH-006 §5.2"
+      verdict: met
+      evidence:
+        - "RestSupport.kt:21-24: REST#TIMER and REST#EXERCISE#<exerciseId> sort keys under PK USER#<sub>"
+        - "RestSupport.kt:45-71: `on` BOOL, `seconds` N, `changedAt` S, as in the storage table"
+        - "OldFormItems.kt (oldSets): a set has reps, weightKg and `drop` only when true, never finishedAt; matches backend/.../workout/DynamoDbWorkoutStore.kt:240-243"
+    - id: "ARCH-006 §9"
+      verdict: met
+      evidence:
+        - "No helper logs rest settings, set times or tokens. MadeUpUser.kt:26 puts only the refused id in its message, and that id is test data"
+    - id: "ARCH-006 §11.2"
+      verdict: met
+      evidence:
+        - "Only fixed accounts (apiTest, apiTestAs, asOtherUser with fresh=false) and made-up ids are used. No case-level sign-up and no account deletion"
+        - "MadeUpUser.kt:58-67 runs DynamoDbUserData from the test JVM. The test role allows Query, BatchWriteItem and DeleteItem on the dev table (infra/lib/test-role.ts:103-106), so no new permission or cost is needed"
+    - id: "TST-006 strategy (integration, infra, e2e-prod harness)"
+      verdict: met
+      evidence:
+        - "Two sessions: RestSupport.kt:30-42, test `rest harness smoke test two sessions of one account have their own tokens and read the same data`"
+        - "Two users with rest settings: test `rest harness smoke test two users each have rest items that the other does not see`"
+        - "Fixture removal: FixedAccounts.clearData removes everything but PROFILE. Test `rest harness smoke test the fixture of a fixed account removes its rest items and keeps its profile` runs apiTestAs twice with one key, so prepare() and resetData() run between the two calls"
+        - "Catalogue `rest`: ExerciseSupport.kt (parseCatalogue), test `rest harness smoke test the catalogue reader reads rest where the file has it and null where it has none`"
+        - "Old-form items: test `rest harness smoke test a workout of the form of before this change is read back through getWorkout`"
+        - "Deletion on a made-up id: test `rest harness smoke test the deletion of a user's data on a made-up user id removes every item of it and no other`"
+        - "Infra: pages.ts parsePrivacyPage, privacy-page-harness.test.ts. Runs in the PR job `npm run test:acceptance` (pr-pipeline.yml:313)"
+        - "e2e-prod: PrivacyNotice.kt, ProdPrivacyNoticeSmokeE2eProdTest.kt (see F-1)"
+    - id: "DoD: made-up id prefix and refusal"
+      verdict: met
+      evidence:
+        - "MadeUpUser.kt:19 PREFIX = \"test-made-up-\". requireMadeUp (MadeUpUser.kt:25-29) also refuses an empty tail and '#'"
+        - "Every put, read and delete helper calls requireMadeUp first (MadeUpUser.kt:37, 46, 52, 58, 64)"
+        - "Test `rest harness smoke test the helper refuses a user id without the test prefix`"
+    - id: "DoD: works before the new operations are deployed"
+      verdict: met
+      evidence:
+        - "No helper or smoke test calls getRestSettings, setRestTimer or setRestTime. Items are put and read directly in the table (RestSupport.kt, MadeUpUser.kt)"
+    - id: "Scope (harness task, COMP-11, acceptance support)"
+      verdict: met
+      evidence:
+        - "The diff touches only tests/acceptance/src/** (support, harness smoke tests, infra harness). No case test or assertion changed"
+        - "OldSet.drop defaults to false, so the existing old-form cases of PLAN-005 write the same items as before"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/e2eProd/.../ProdPrivacyNoticeSmokeE2eProdTest.kt"
+      text: "The PR job runs e2e-prod with --tests '*ProdSmokeE2eProdTest*' (pr-pipeline.yml:227-228). 'ProdPrivacyNoticeSmokeE2eProdTest' does not contain that substring, so the new e2e-prod smoke test never runs before merge. It first runs in the live prod job (deploy.yml:685, the e2e-prod acceptance gate). The only proof before merge is the author's local run against the stand-in."
+      suggestion: "Rename the class so the PR filter selects it (for example PrivacyNoticeProdSmokeE2eProdTest), or add it to the PR step's filter and require-passing call. Both are inside the task's paths (COMP-11 owns .github/**)."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/integration/.../support/OldFormItems.kt (header comment)"
+      text: "The header still says the form is copied from the store 'as it was before PLAN-005/TASK-12', then says a set has 'drop when true (the form of today)'. The two statements contradict each other. The data class KDoc gets it right."
+      suggestion: "Reword the header: the old form of before PLAN-005/TASK-12 has no drop, the form of before PLAN-006 has drop only when true, and neither has finishedAt."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-8.3.1 (later test task)"
+      text: "TC-8.3.1's given includes a workout with set times. MadeUpUser.putItems puts only a profile and rest items. putOldFormWorkout is tied to an ApiUser and never writes finishedAt. The test task will need a small helper for a workout item with finishedAt under a made-up id. batchPut is now internal, so that is easy. This task's description doesn't require it."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/integration/.../support/MadeUpUser.kt:69-76"
+      text: "MadeUpUser.use deletes in `finally`. If that deletion throws, its exception hides the test's own failure."
+      suggestion: "Optionally catch a failure of the cleanup and add it as suppressed to the original exception."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Fixed accounts used by RestHarnessSmokeTest"
+      text: "Each new test key gets its own fixed account on the first dev run (FLC-046, capped by SignUpCap). These are fixed test accounts, $0 within the Lite allowance (ARCH-006 §11.2), not real accounts."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

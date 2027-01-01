@@ -21,14 +21,17 @@ import kotlin.test.fail
  *
  * The form of the workout, performance and custom-exercise items below is COPIED from the store's code as it was before
  * PLAN-005/TASK-12: backend/.../workout/DynamoDbWorkoutStore.kt (itemOf for a workout and for a performance, setsOf) and
- * backend/.../exercise/DynamoDbExerciseStore.kt (itemOf). A set has `reps` and `weightKg` only: no `drop`. A test puts them
+ * backend/.../exercise/DynamoDbExerciseStore.kt (itemOf). A set has `reps` and `weightKg`, and `drop` when true (PLAN-006/TASK-7: the form of today), never `finishedAt`. A test puts them
  * into the dev table for a fixed account, through the test role (BatchWriteItem, which allows puts), and reads them back through
  * the API, to show that data written before this change still reads the same (CP-005/NFR-3). It is not kept in step with the
  * store's later code: the old form is what it is.
  */
 
-/** One set of an old-form item: reps and weight in kg, never a `drop`. */
-data class OldSet(val reps: Int, val weightKg: Double)
+/**
+ * One set of an item of the form of before PLAN-006: reps and weight in kg, and `drop` only when true, as the store writes it today
+ * (ARCH-005 §5.2). Never a `finishedAt` (ARCH-006 §5.2: a set may have it from this change on).
+ */
+data class OldSet(val reps: Int, val weightKg: Double, val drop: Boolean = false)
 
 /** One exercise of an old-form workout. */
 data class OldExercise(val exerciseId: String, val sets: List<OldSet>)
@@ -40,8 +43,13 @@ private fun s(value: String) = AttributeValue.fromS(value)
 
 private fun n(value: Number) = AttributeValue.fromN(value.toString())
 
-private fun oldSets(sets: List<OldSet>) =
-    AttributeValue.fromL(sets.map { AttributeValue.fromM(mapOf("reps" to n(it.reps), "weightKg" to n(it.weightKg))) })
+private fun oldSets(sets: List<OldSet>) = AttributeValue.fromL(
+    sets.map {
+        val attributes = mutableMapOf("reps" to n(it.reps), "weightKg" to n(it.weightKg))
+        if (it.drop) attributes["drop"] = AttributeValue.fromBool(true)
+        AttributeValue.fromM(attributes)
+    },
+)
 
 /** The account's `sub` (the id in the partition `USER#<sub>`), read with AdminGetUser through the test role. */
 fun ApiUser.sub(): String {
@@ -51,7 +59,7 @@ fun ApiUser.sub(): String {
 
 /**
  * Puts a workout of the old form, and one performance item per exercise, into the dev table under this account's partition
- * (no `drop` in a set). [performedAt] is ISO 8601 with offset or `Z`; [localDate] the workout's local date, `YYYY-MM-DD`;
+ * (a set has no `finishedAt`; `drop` only where [OldSet.drop] is true). [performedAt] is ISO 8601 with offset or `Z`; [localDate] the workout's local date, `YYYY-MM-DD`;
  * [mainMuscleGroups] as stored (lower case, for example `legs`). It can then be read through getWorkout, listWorkouts and the
  * other reads. The account must have its profile (a fixed account has).
  */
@@ -117,7 +125,7 @@ fun ApiUser.putOldFormExercise(id: String, name: String, mainMuscleGroup: String
 }
 
 /** Writes the items to the dev data table, 25 per batch, retrying unprocessed items (as [FixedAccounts] does for deletes). */
-private fun batchPut(items: List<Map<String, AttributeValue>>) {
+internal fun batchPut(items: List<Map<String, AttributeValue>>) {
     items.chunked(25).forEach { batch ->
         var pending = batch.map { WriteRequest.builder().putRequest(PutRequest.builder().item(it).build()).build() }
         var attempt = 0

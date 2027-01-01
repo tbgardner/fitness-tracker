@@ -58,4 +58,19 @@ class MergedOpenApiTest {
         )
         assertEquals("requestAccountDeletion", mergedAll.path("paths").path("/profile/deletion").path("post").path("operationId").asText())
     }
+
+    @Test
+    fun arch006DeltaIsMergedLastAndKeepsArch004() {
+        val all = mergedOpenApiDocumentWithArch006()
+        assertEquals("getRestSettings", all.path("paths").path("/rest-settings").path("get").path("operationId").asText())
+        assertTrue(all.path("components").path("schemas").path("Set").path("properties").has("finishedAt"))
+        assertTrue(all.path("components").path("schemas").path("Set").path("properties").has("drop"))
+        val arch004 = com.fasterxml.jackson.databind.ObjectMapper(com.fasterxml.jackson.dataformat.yaml.YAMLFactory())
+            .readTree(java.io.File(checkNotNull(System.getProperty("fitness.openapi.arch004"))))
+        assertEquals(
+            arch004.path("paths").path("/profile/deletion").path("post"),
+            all.path("paths").path("/profile/deletion").path("post"),
+        )
+        assertEquals("requestAccountDeletion", all.path("paths").path("/profile/deletion").path("post").path("operationId").asText())
+    }
 }

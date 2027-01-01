@@ -184,7 +184,7 @@ class FakeProviderApi(private val email: String, var noticeAccepted: Boolean = t
                                 )
                             }
                         }
-                        else -> respond("[]", headers = json)
+                        else -> respond(otherAnswer(request.method, request.url.encodedPath), headers = json)
                     }
                 }
             },

@@ -1,0 +1,117 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-006/TASK-13
+change_request: "pull request #1023"
+commit: "04fb5af1a7b3ae88510e45993e4ea7e711c59e26"
+round: 1
+date: 2026-12-28
+packet: "e372299f2f9a2580f16d867b017390f059df7f7dd2830da590e3c1b272a24e49"
+agents:
+  author: "coder@7 (Claude Code / claude-sonnet-5-5)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-006/US-7.AC-1
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/CreateWorkout.kt:89 (keepSetTimes, then setTimesOf(input) stored with the workout)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:258-259 (finishedAt written in the workout item's sets)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/GetWorkout.kt:21 (findTimed) and WorkoutResponses.kt (SetDto with finishedAt)"
+        - "SetTimesTest.theSetTimesAreStoredAndReadBack (backend unit)"
+        - "tst_006_tc_7_1_2_aSavedWorkoutKeepsTheSetTimesOfItsSetsForAnotherSession (integration, post-deployment job acceptance-dev-tests)"
+    - id: CP-006/US-7.AC-2
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:269-270 (an item without finishedAt reads as null)"
+        - "DynamoDbWorkoutStoreTest.aSetTimeIsWrittenInTheWorkoutItemOnlyAndReadBackAndOldItemsReadWithoutOne"
+        - "SetTimesTest.aSetWithoutATimeIsReadWithoutOne (no finishedAt in the JSON)"
+        - "tst_006_tc_7_2_2_aWorkoutStoredInTheFormOfBeforeThisChangeIsReadWithoutSetTimes (integration, post-deployment job)"
+    - id: CP-006/US-8.AC-3
+      verdict: met
+      evidence:
+        - "Set times are only an attribute inside the workout item under PK USER#<userId> (DynamoDbWorkoutStore.kt:217-235); no new item kind, so the existing deletion of the partition removes them"
+        - "tst_006_tc_8_3_1_deletingTheDataOfAUserLeavesNoItemOfItsRestSettingsOrSetTimes (integration, post-deployment job)"
+  test_cases:
+    - id: TC-7.1.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/setTimes/SetTimesTest.kt tst_006_tc_7_1_2_aSavedWorkoutKeepsTheSetTimesOfItsSetsForAnotherSession: Back Squat 5x100/105/110 with times 18:00:00, 18:03:20, 18:06:50, read in a second session, asserts sets with reps, weights and times; integration level; run by deploy.yml acceptance-dev-tests"
+    - id: TC-7.2.2
+      verdict: proven
+      evidence:
+        - "SetTimesTest.tst_006_tc_7_2_2_aWorkoutStoredInTheFormOfBeforeThisChangeIsReadWithoutSetTimes: old-form item put into the table (Lat Pulldown 10x60 + drop 10x45, Pull-Up 8 x 0), asserts date and time, exercises, sets, drop and no set time; served by DynamoDbWorkoutStore.kt:269-270"
+    - id: TC-8.3.1
+      verdict: proven
+      evidence:
+        - "SetTimesTest.tst_006_tc_8_3_1_deletingTheDataOfAUserLeavesNoItemOfItsRestSettingsOrSetTimes: made-up user with rest timer on, own rest times for Back Squat and Lat Pulldown, and a workout with set times; asserts 0 items left after deletion"
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "One rule in COMP-1: shared/.../rest/RestRules.kt:102 keepSetTimes, applied before storing at CreateWorkout.kt:89 and UpdateWorkout.kt:36; not re-implemented in the backend"
+        - "Not in the performance items: DynamoDbWorkoutStore.kt:88,119 build PerformanceItem from WorkoutSet (no time); SetTimesTest.thePerformanceItemsCarryNoSetTime"
+        - "Saving does not fail: SetTimesTest.oneSetTimeMoreThanTwelveHoursFromTheDateRemovesAllOfThemAndTheSaveSucceeds (201, all times null)"
+        - "Whole seconds not enforced on the server: see F-1"
+    - id: AP-4
+      verdict: met
+      evidence:
+        - "Create, replace and read patterns unchanged (createOnceTimed transaction with attribute_not_exists, updateTimed with updatedAt condition, consistent getItem in findTimed at DynamoDbWorkoutStore.kt:51); only the set attribute added"
+    - id: CP-006/BR-1
+      verdict: met
+      evidence:
+        - "SetTimesTest.anUpdateWithADateMovedFurtherBackRemovesTheSetTimes; setTimesExactlyTwelveHoursFromTheDateAreKept; aSetTimeAfterTheDateByMoreThanTwelveHoursAlsoRemovesAllOfThem"
+    - id: createWorkout
+      verdict: met
+      evidence:
+        - "CreateWorkout.kt:89-128; same-id replace path keeps the sent times (SetTimesTest.aRepeatedSaveWithTheSameIdAndSetTimesIsTheSameWorkout); no new error codes"
+    - id: updateWorkout
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:36-53; a set sent without finishedAt is stored without one (SetTimesTest.aSetSentWithoutATimeIsStoredWithoutOne, anUpdateKeepsTheSentTimesAndAnAddedSetHasNone)"
+    - id: getWorkout
+      verdict: met
+      evidence:
+        - "GetWorkout.kt:21-26; user id from request.caller (the token), as before"
+    - id: ARCH-006 §5.2
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:258-259: finishedAt (S) only when present, only in the workout item's sets; no migration"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "ARCH-006 D-7; backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:259"
+      text: "D-7 says finishedAt is in whole seconds 'in the contract and in the stored workout'. The server stores the Instant as sent, so a client that sends 18:03:20.5Z gets a stored and returned time with fractions of a second. The reason given in 'Decided by the agent' (truncating again could make a repeated save differ) does not hold: truncating to whole seconds is idempotent, so a time the app already truncated is unchanged. The first-party apps truncate, so this has no effect today."
+      suggestion: "Truncate finishedAt to whole seconds before storing, or raise an open question on whether such a time should be truncated or refused. Refusing it would be a 422 that D-7's alternatives argue against."
+      waits_on: null
+    - id: N-1
+      severity: note
+      about: "Q-TASK-13-2; tests/acceptance-helper/server/.../standin/InMemoryApi.kt:120"
+      text: "The stand-in's WorkoutStore uses the new interface defaults, so it drops set times. The integration cases of this task run against the dev stack (deploy.yml acceptance-dev-tests), so they are unaffected. Later UI cases that need set times on the stand-in depend on the proposed COMP-11 fast-lane change."
+      suggestion: "Do the proposed fast-lane change before any task whose stand-in cases read set times."
+      waits_on: null
+    - id: N-2
+      severity: note
+      about: "Q-TASK-13-1 (SA-4)"
+      text: "D-7 puts only the rule function in COMP-1 (already there, RestRules.kt:102). It does not require finishedAt in the shared WorkoutSet, and keeping it beside the workout keeps it out of the performance items by construction. SA-4 fits this question loosely, but the answer harms nothing."
+      suggestion: "No change needed."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,166 @@
+id: REV-TASK-18-r1
+type: review
+task: PLAN-007/TASK-18
+change_request: "pull request #1075"
+commit: "c17c2f83e48b6e223615c5f7b03359c54dd37090"
+round: 1
+date: 2026-12-28
+packet: "29f97da43d96d9bdcd9da30f1728de84a6f065c5818e9d89368b0673f6cd441e"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.3
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_1_1_3 all downloads of the home page together are at most 1 MB and none is a file of the web app"
+        - "HomePageJourney.kt HomeBrowser: a new temporary profile (empty cache); bytesReceived adds the response header and body sizes of finished requests; MEGABYTE = 1_000_000 (TST-007 strategy)"
+        - "no downloaded address has the path /app or /app/... (CP-007/NFR-1 approach)"
+        - "e2e level, post-deployment job against dev"
+    - id: TC-1.1.4
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_1_1_4 the page sets no cookie and the browser asks no other host than fiare app"
+        - "both rows: homeAddress() and aboutAddress(); context.cookies() is empty; every http(s) request goes to siteHost()"
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_1_3_1 the home page shows three app pictures with text alternatives, with made-up workouts and no email address"
+        - "three pictures in the order workout, calendar, records; each text alternative is non-blank and holds no '@'. That the workouts are made up is proven by the ui test of the pictures, as the TST-007 test_data says"
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_1_4_1 with JavaScript turned off the home page is shown with all its text, pictures and links"
+        - "both rows; Ana's row logs in, then passTime(1 day), then restartBrowser(javaScript=false)"
+        - "HomePageJourney.kt assertHomePageComplete: text, 'Get started', the privacy and contact links, three loaded pictures"
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_1_6_1 the home page can be read to the end without scrolling sideways at 360 px and at 1280 px"
+        - "HomePageJourney.kt assertReadableWithoutScrollingSideways: scrollWidth <= clientWidth, scrollX stays 0, no visible element outside the window's width"
+    - id: TC-1.6.2
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_1_6_2 the automated accessibility scan for WCAG 2_1 AA reports no violation at 360 px and at 1280 px"
+        - "HomePageJourney.kt wcagViolations: axe-core 4.10.3 run with the tags wcag2a, wcag2aa, wcag21a and wcag21aa on the whole document"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_2_1_1 Get started shows the login screen in the same tab and Sign up then opens the sign-up screen"
+        - "seeLoginScreenAtAppAddress; the context has 1 page after each step; seeSignUpScreen"
+    - id: TC-2.1.2
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_2_1_2 Get started on about opens the app with the calendar when a login is remembered"
+        - "seeCalendarAtAppAddress, seeCalendarDays and assertNeverDrew(LOG_IN)"
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_3_2_1 logging in at the app address shows only the user's workouts of the two days"
+        - "the case's dates 2027-01-04 and 2027-01-06 are moved to daysAgo(3) and daysAgo(1), two days apart (TST-007 test_data); Ben's day shows no dot; RememberedLoginJourney.kt:75 checks that the address begins with appAddress()"
+    - id: TC-3.2.2
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginE2eTest.tst_007_tc_3_2_2 a login leaves no token in an address or a log and is sent only to the sign-in service and the API over HTTPS"
+        - "three rows (email, Apple, Google): log in, reload, open a workout, log out. HomePageJourney.kt LoginTrace checks the page addresses and the console for tokens, and that the login goes only to Cognito, the sign-in domain or the API over HTTPS"
+        - "the Apple and Google rows fail only because the feature is missing (the web provider return address is not yet /app/), which the definition of done allows"
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_3_5_1 logging out in the web app shows the login screen at the app address and not the home page"
+    - id: TC-3.6.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_3_6_1 the dev address shows the home page and the dev address of the app shows the login screen and dev data"
+        - "Journey.kt:543 launchProfile does not set ignoreHTTPSErrors, so a refused certificate makes the navigation fail; the dev workout is shown; no request goes to a prod host; API requests are answered by the dev API"
+    - id: TC-3.7.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_3_7_1 an account of prod that does not exist in dev gets the generic login error at the dev app address"
+        - "uses an address with no account in dev, as the TST-007 test_data says; asserts the message auth_error_invalid_credentials and no words that reveal the account"
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "HomePageE2eTest.tst_007_tc_6_1_1 about is shown without a login at its own address with and without a remembered login"
+        - "HomePageJourney.kt seeAboutPageStaysAtItsAddress"
+  architecture_conformance:
+    - id: "ARCH-007 §3.1"
+      verdict: met
+      evidence:
+        - "the addresses /, /about and /app/ are used as in §3.1; HomePageJourney.kt homeAddress, aboutAddress and DevStack.APP_URL"
+        - "LoginTrace reads fitness.auth.refreshToken"
+    - id: "ARCH-007 §3.2"
+      verdict: met
+      evidence:
+        - "HomePageJourney.kt HomePageTexts and HomeTexts.GET_STARTED: 'Get started', 'Your account', 'Privacy notice', 'contact@fiare.app'"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "HomePageJourney.kt HomeBrowser.scrollToEnd"
+      text: "`return@repeat` does not stop the loop; it only skips to the next step. Every scroll therefore runs all 60 steps of 60 ms (about 3.6 s), even after the end of the page is reached."
+      suggestion: "Use a for/while loop and break out when the end is reached."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-3.6.1, HomePageE2eTest.kt (data filter)"
+      text: "Every cognito-idp.*.amazonaws.com host is allowed, so a request to the prod user pool in the same region would not be caught. The case still holds: the account exists only in dev, so a successful login proves the dev pool was used."
+      suggestion: "Also check that the Cognito requests name the dev user pool or client id from DevStack."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-1.4.1, HomePageJourney.kt assertHomePageComplete"
+      text: "'All its text' is checked with two sample phrases, not the page's full text. The infra level reads the full text from the files, so this only weakens the check with JavaScript off."
+      suggestion: "Optionally compare the shown text with the text read from web/about/about.html."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "TC-1.3.1, HomePageE2eTest.kt (subject of each picture)"
+      text: "The subject of each picture is found from the text before ':' in its text alternative. This depends on how the alternatives are worded, and breaks silently if they lose the colon."
+      suggestion: "Match the subject anywhere in the text alternative, or match it against the UXD-007 §5 wording."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "TC-3.2.2, HomePageJourney.kt LoginTrace.assertLoginSentOnlyToSignInServiceAndApi"
+      text: "Plain HTTP is accepted for 127.0.0.1 whatever the environment. On dev no host is 127.0.0.1, so it is safe today, but the exception does not depend on the run being local."
+      suggestion: "Accept HTTP only when the run is against the local stand-in, for example when DevStack.API_URL starts with http://127.0.0.1."
+      waits_on: null
+    - id: F-6
+      severity: minor
+      about: "tests/acceptance/src/e2eBrowser/resources/axe-core/"
+      text: "Q-TASK-18-1 was decided by the agent: axe-core 4.10.3 (MPL-2.0, about 500 KB minified) is vendored as a test resource, not added as a declared dependency. The file is unmodified and its licence is included. It will not be updated with other dependencies."
+      suggestion: "The human confirms option A, or asks for option B (a fast-lane change to the build file)."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "ProviderSignUpLoginE2eTest.kt"
+      text: "An existing acceptance test file is changed only by adding a new test; this is in scope for a test task. TC-3.2.2's provider rows need the class to stay listed in provider-tests.txt, and they do."
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "run-browser-e2e-local.sh (noticed by the author)"
+      text: "The local run script does not set STANDIN_LAYOUT=home-page and passes the app address as the root. This is outside the task; it belongs to a fast-lane change."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

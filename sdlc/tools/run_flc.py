@@ -4,7 +4,7 @@ import datetime, glob, hashlib, os, re, shlex, subprocess, sys, yaml
 from sdlc_lib import brief_of, load_scope, matches, sha256
 from run_core import (BASE, BRANCH_RULE, BRIEF, CFG, PARALLEL, PLAN_ID, PLAN_REL, QID, REMOTE, ROOT, RUN_PY, STATE_DIR, _await_head, flc_block,
     _digest_add, _finish_bookkeeping, _flc_brief, _local_check, _reset_usage, _usage_entries, _wait_pipeline,
-    autonomy_for, card_version, conflicted, hands_off_for, load_state, merge_base_message, need_state, need_task,
+    autonomy_for, card_version, conflicted, failure_logs, hands_off_for, load_state, merge_base_message, need_state, need_task,
     platform, progress, report, run_agent, runner_only, save_state, sh, write_tmp)
 from run_gates import ART_DIR, _approval_problems, _approved_text, _artifact_file, _artifact_meta, _gate_approve
 import question_text
@@ -150,10 +150,11 @@ def _flcs(st, *statuses):
     return [r for r in (st or {}).get('flcs') or [] if r.get('status') in statuses]
 
 
-def _queue_flcs(st, task, answers):
+def _queue_flcs(st, task, answers, only_named=False):
     """Record a pending fast-lane change for each answer to an open or answered blocking question with `needs_change_in`
     that no fast-lane record resolves yet (_outside_blockers), and to each answer that names the component itself
-    ("Q-…: a. needs_change_in: [COMP-8]"). Returns the new entries."""
+    ("Q-…: a. needs_change_in: [COMP-8]"). `only_named`: only what the answer names itself counts. An answer that names another
+    task for the work queues none, and drops the change that waits to be drafted for its question. Returns the new entries."""
     blockers = {q: (comps, fid) for q, comps, fid, _ in _outside_blockers(task)}
     flcs = st.setdefault('flcs', [])
     marked = _artifact_questions(task)
@@ -163,6 +164,13 @@ def _queue_flcs(st, task, answers):
         qid = m.group(1) if m else None
         said = question_text.fields(x)['needs']
         comps, fid = blockers.get(qid) or (None, None)
+        given = question_text.given_to(x)
+        if given and not said:
+            for r in flcs:
+                if r['question'] == qid and r['status'] == 'pending':
+                    r['status'], r['reason'] = 'dropped', f"given to {', '.join(given)}"
+        if (given or only_named) and not said:
+            continue
         if not qid or not (said or comps) or fid or question_text.closes(x):
             continue   # not such a question, a record already resolves it, or the human is closing it
         entry = (marked.get(qid) or ([], ''))[1]
@@ -737,7 +745,7 @@ def cmd_flc_record(a):
             message = (merge_base_message('Your change request') + " Commit on the same branch; don't push. Reply with the new "
                        "commit(s) and how you resolved each conflict." + BRANCH_RULE)
         else:
-            logs = plat.failed_check_logs(cr['number'])
+            logs = failure_logs(plat, cr['number'])
             message = (f"The pipeline failed on the change request: "
                        f"{', '.join(n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral'))}.\n\n```\n{logs}\n```\n\n"
                        f"Fix it within the record's paths, in new commits on the same branch; don't push. Reply with the new "

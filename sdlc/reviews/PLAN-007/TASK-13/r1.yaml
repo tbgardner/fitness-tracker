@@ -1,0 +1,75 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-007/TASK-13
+change_request: "pull request #1031"
+commit: "4cb38d9cbfb69ab171dcafd4b3519e200443ff45"
+round: 1
+date: 2026-12-28
+packet: "02bd2a100a93d6758ea4644cd7501a1c873af4d5c0b834649dbf822ad5e110aa"
+agents:
+  author: "coder@7"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-007/US-4.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:180 (noticeRequired sets gate = NoticeRequired on a 403 PRIVACY_NOTICE_REQUIRED)"
+        - "App.kt:192 (LocalNoticeRequired provided around SignedInShell); App.kt:162-171 (gate NoticeRequired shows NoticeStep in place of the shell; accept -> gate None, leave -> sign out)"
+        - "calendar/CalendarScreen.kt:149 (the calendar's first request reports its failure: the start with a remembered login reaches the step)"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/login/RememberedLoginUiTest.kt:168 tst_007_arch_007_d_5 a request answered with PRIVACY_NOTICE_REQUIRED puts the notice step in place of the signed-in screens (ui job)"
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/gate/NoticeStepRefusedTest.kt tst_007_tc_4_6_2_aLoginThatHasNotAcceptedTheNoticeCanNeitherReadNorWrite (server refuses all data until acceptance; integration job)"
+  test_cases:
+    - id: TC-4.6.2
+      verdict: proven
+      evidence:
+        - "NoticeStepRefusedTest.tst_007_tc_4_6_2_aLoginThatHasNotAcceptedTheNoticeCanNeitherReadNorWrite (TASK-8, unchanged here): integration level, one run per example row (read the list of workouts; save a workout with Squat 3 x 5 x 80 kg, date moved to the past per TST-007 test_data), asserts 403 PRIVACY_NOTICE_REQUIRED, records unchanged, notice not recorded. Runs in the integration job."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "auth/NoticeRequired.kt:11 (isNoticeRequired: ApiException, 403, ErrorCode.PRIVACY_NOTICE_REQUIRED; a contract error code)"
+        - "auth/NoticeRequired.kt:18-22 (LocalNoticeRequired in the common code, so Android, iOS and web share it)"
+        - "workouts/WorkoutKeeper.kt:69-84 (reporting wraps the keeper's create/update/get, rethrows the failure unchanged, CancellationException passed through)"
+        - "Failure handlers report it in CalendarScreen.kt:149, DayWorkout.kt:123, OpenedWorkout.kt:52, CreateExerciseScreen.kt:65, ExercisePicker.kt:71, DeleteAccountConfirmation.kt:68, ProfileScreen.kt:51, PrDashboardScreen.kt:65, DeleteWorkoutConfirmation.kt:53, LogWorkoutScreen.kt:268"
+        - "App.kt:148 provider sign-in check keeps the same condition (DoD: the check right after a provider sign-in works as before)"
+        - "One request not reported: see F-1"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "D-5, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:561"
+      text: "The previous-performance request (getPreviousPerformance) in previous() catches every failure and does not call the notice report. D-5 says any request of the signed-in screens. Nothing changes for the user today: the shell always opens on the calendar, and the calendar's first request sends a user whose notice is due to the notice step before they can reach the workout screen."
+      suggestion: "Call rememberNoticeReport() in previous() and report the failure in its catch, as the other screens do."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "App.kt:180"
+      text: "noticeRequired is a new lambda at every recomposition of App's signed-in branch and is provided through a staticCompositionLocalOf, so each such recomposition recomposes the whole shell. Behaviour is correct because the lambda writes the same gate state. remember { } around it would avoid the extra work."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "security, data, cost"
+      text: "Client-only change. The API stays the gate (ARCH-004 D-4). No token handling, logging, stored-data or paid-service change. No acceptance test edited. Diff stays in app/src/commonMain/** (COMP-2, COMP-3)."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

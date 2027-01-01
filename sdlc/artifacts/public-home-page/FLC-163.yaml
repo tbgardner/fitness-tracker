@@ -1,0 +1,77 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) after BRF-007's run had ended.
+
+id: FLC-163
+version: 1
+type: maintenance          # tests, their setup and the test log; no product, artifact or case changes
+title: "Repair the tests and the setup of the release matrix"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-31: #1171 merged (3871592)
+resolves_questions: []
+origin: >
+  The first run of release-matrix.yml (52553316030, 2026-12-29, on 83b660bd; PLAN-007/TASK-24 step 5) was red in every part, with no
+  fault found in the web app. Causes found in its results: the tests of WebKit started before the browser and its system libraries were
+  installed, because Gradle ran the install and the test task at the same time; Firefox showed an empty page in 60 of 69 e2e tests, most
+  likely because it refused WebGL without a graphics card (not proven); in WebKit, Playwright's fill() left the app's fields empty, and a
+  page asked for again was answered with 304; two smoke tests of the e2e-prod level use the stand-in, which only Chromium and Edge open;
+  the Android legs had a 320 x 640 screen and no earlier app; on API 37 the tests stopped because their Espresso version calls a
+  function that Android removed.
+
+  Two more, from the dev rounds of BRF-006: TST-001/TC-3.1.1 asked once whether the deleted account was gone, about 2 s too early (run
+  52746471003, passed on the repeat); and PLAN-006/TASK-22 failed four pipelines on a time limit that GitHub's log did not mention.
+created: 2026-12-30
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-001/TC-3.1.1, TST-005/TC-3.2.1]   # how long they wait; given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M: tests, their build files and one workflow
+
+artifact_changes: []
+
+task:
+  id: FLC-163/TASK-1
+  title: "Repair the tests and the setup of the release matrix"
+  type: test
+  executor: agent
+  size: M
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: [TST-001/TC-3.1.1, TST-005/TC-3.2.1]
+  writes_tests: []
+  components: [acceptance_tests, COMP-11]
+  context:
+    - "PLAN-007/TASK-24, runbooks/TASK-24.md"
+    - "FLC-013, FLC-078, PLAN-007/TASK-20"
+  change: >
+    Setup: the tests that need Playwright's browser wait for its install; Firefox starts with WebGL switched on by force; the Android
+    legs get the dev tests' phone (pixel_2) and the earlier app, from the cache of deploy.yml or built; the Android tests use Espresso
+    3.7.0, the version that goes with their runner.
+
+    Tests: TC-3.1.1 on the web waits up to 30 s until the account is gone; TC-3.2.1 on Android waits up to 20 s until "Saving workout…" is gone;
+    the older browser tests type by keyboard, as the others do; the tabs smoke test takes 304 as an answer; the smoke test of the home layout is
+    skipped in Firefox and WebKit; the Android tests also answer Chrome's "Stay signed out".
+
+    Log: a test that failed on a time limit is named with the limit, such as "Timeout of 90000ms exceeded". Nothing else of a message is printed,
+    because the log is public.
+
+    Not changed: what any case checks. Not solved: `am kill` does nothing on API 26; Edge's ui leg in UTC+2, whose 187 tests ran before the
+    drawing library was ready, may be cured by the wait for the install, and the next run shows it.
+  definition_of_done:
+    - "The pull request's pipeline passes"
+    - "After the merge: a run of release-matrix.yml, started by the tech lead, shows which of the causes are gone"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-31 }   # always
+
+links:
+  reviews: []
+  release: null

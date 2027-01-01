@@ -1,0 +1,79 @@
+id: REV-TASK-20-r2
+type: review
+task: PLAN-007/TASK-20
+change_request: "pull request #1078"
+commit: "f0147d714a63dd9f0694ad8ffc7624679b106048"
+round: 2
+date: 2026-12-28
+packet: "4b7f04a9a55967248c2e5bf98828bbc4c00bea1c460d8363517b6f21c38ae24a"
+agents:
+  author: "implementation-test@7 (as stated in the change request description)"
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "Unchanged since round 1 (the diff from origin/epic/BRF-007 is the same in this task's files). ProviderSignInE2eTest `tst_007_tc_5_1_1 a provider sign-in that finishes shows the calendar at the app address and never the home page` (ProviderSignInE2eTest.kt:303)"
+        - "Rows Google and Apple with the stand-in's returning accounts. Then: seeCalendarAtAppAddress, and assertHomePageNeverShown (AppAddressJourney.kt:28-34), which checks that no page in the tab's trail is at the web address and that none drew 'Get started'"
+        - "Runs in the provider part (provider-tests.txt), job deploy.yml 'e2e level in a browser' (provider)"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest `tst_007_tc_5_2_1 cancelling on the provider's page leads back to the same screen at the app address with no account` (ProviderSignInE2eTest.kt:324): all four (provider, screen) rows. Asserts the message auth_error_provider_cancelled, the same screen, the app address, that the home page was never shown, and that nobody is logged in (AppAddressJourney.kt:37-40)"
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest `tst_007_tc_5_2_2 an error on the provider's page leads back to the same screen at the app address with no account` (ProviderSignInE2eTest.kt:359): Google only, on the login and sign-up screens. Calls providerPage.fail(), then asserts the message auth_error_provider_failed, the same screen, the app address, that the home page was never shown, and that nobody is logged in"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "EarlierAppBlackboxE2eTest.tst_007_tc_5_3_1_anEarlierAppSignsInWithApple_onAndroid (:39) and tst_007_tc_5_3_1_anEarlierAppSignsInWithGoogle_onAndroid (:42): the Android rows with the returning accounts. Then: assertLoggedIn and see(CALENDAR) (:33-34). The iOS rows are the PM's demo (FLC-034), as the TST-007 strategy says"
+        - "The earlier app now reaches the device. In run-android-e2e.sh:135-141 (FLC-152), after wait_for_emulator and before the Gradle run, the script pushes EARLIER_APP_APK to /data/local/tmp/earlier-app-debug.apk. That is the path EarlierAppRule.EARLIER_APP_ON_DEVICE expects (EarlierAppRule.kt:53). A missing file or a failed push sets status=1. deploy.yml:483 sets EARLIER_APP_APK to tests/acceptance-android-blackbox/build/earlier-app/earlier-app-debug.apk for the provider part. That is the file earlier-app.sh build leaves (earlier-app.sh:5,24), and deploy.yml:367-392 builds or restores it"
+        - "Job: deploy.yml Android emulator (provider part), module acceptance-android-blackbox"
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "EarlierAppBlackboxE2eTest.tst_007_tc_5_3_2_anEarlierAppOpensThePrivacyNoticeFromItsSignUpScreen_onAndroid (:45): opens the sign-up screen and presses 'Read the notice'. Then: sees the heading 'Privacy notice', and checks that neither 'Get started' (the home page) nor 'Log in' (the login screen) is shown"
+        - "Runs in the same class with EarlierAppRule. The APK is placed on the device by FLC-152, as for TC-5.3.1"
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "Not in the task's implements. The web tests assert the return to the app address (AppAddressJourney.kt:20-23) and never to the home page"
+  findings:
+    - id: F-3
+      severity: minor
+      about: "TC-5.1.1 (ProviderSignInE2eTest.kt:314), TC-5.3.1 (EarlierAppBlackboxE2eTest.kt:30)"
+      text: "Carried over from round 1 and unchanged. Both tests accept the notice step when it appears, although the case's account has already accepted the notice. This follows the existing TST-004 pattern, but it could hide a notice step that is shown by mistake."
+      suggestion: "Optionally restore the Given in a fixture and assert that no notice step appears."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Merge f0147d71"
+      text: "The merge of origin/epic/BRF-007 brings in FLC-152 and the TASK-18 files (HomePageE2eTest, HomePageJourney, ProviderSignUpLoginE2eTest). This task's own diff against the epic is still only the four acceptance-test files reviewed in round 1. Q-TASK-20-1 is listed as closed, resolved by FLC-152, which matches the recorded answer (Option A)."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2

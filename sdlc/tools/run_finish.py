@@ -644,9 +644,9 @@ What each folder already holds is the feature today: change it only where {cp} c
 - ux.md and architecture.md: copy, under `from` markers, the screens, navigation, states, decisions and rules of
   {cp}'s UX design and Architecture that apply to the feature, and replace the copies they change. Don't rewrite a
   copied part: the check compares it with its source.
-- Then build and check: `python3 sdlc/tools/build_feature.py {folders} --product` (tests.yaml, the Operations
-  table of a new architecture.md, the required screens of a new ux.md, the product files) and
-  `python3 sdlc/tools/check_feature.py`. Every item of {cp} must end up in exactly one folder, every acceptance
+- Then build and check: `python3 sdlc/tools/build_feature.py {folders} --product --consolidating {cp}` (tests.yaml, the Operations
+  table, the required screens of a new ux.md, the product files) and
+  `python3 sdlc/tools/check_feature.py --consolidating {cp}`. Every item of {cp} must end up in exactly one folder, every acceptance
   criterion verified by a case or given a reason in `untested`.
 - An item that fits none of these features, or a contradiction with what a feature folder says: don't guess. Change
   nothing and hand over `blocked` with the question for the PM.

@@ -1,0 +1,110 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-007/TASK-9's Q-TASK-9-1.
+
+id: FLC-151
+version: 1
+type: maintenance          # the local stand-in and its run script only: no product behaviour, no artifact and no case changes
+title: "Serve the www addresses on the local stand-in"
+status: done                            # draft | in_review | approved | done | rejected — done 2026-12-28: #1038 merged (f9190fb)
+resolves_questions: [PLAN-007/Q-TASK-9-1]
+origin: >
+  PLAN-007/TASK-9's Q-TASK-9-1: the `www` rows of TC-4.1.2 can't pass on the local stand-in, where TST-007's strategy runs them (dev has
+  no `www` address). The evidence is in the code of the harness: run-browser-e2e-local.sh maps every `*.fiare.app` host to `~NOTFOUND`, so
+  the browser finds no address for www.fiare.app; and Site.kt answers a `www.` host with a 301 to `https://fiare.app`, which is mapped to
+  `~NOTFOUND` too.
+
+  The answer, option A: a fast-lane change in COMP-11 (tests/acceptance-helper/**), with no acceptance test changed. (1) Site.kt: with
+  STANDIN_WWW_REDIRECTS=own-origin a `www.` host gets a 301 to the stand-in's own web address with the same path and query; not set, the
+  redirect stays as it is. (2) StandInMain.kt: with the setting on, one more port takes TLS and plain HTTP (first byte 0x16 means TLS,
+  with the Cognito stand-in's throwaway certificate). One port, because Chromium's --host-resolver-rules sends a host to one port whatever
+  the scheme. (3) run-browser-e2e-local.sh maps www.fiare.app to that port before the wildcard rule, keeps fiare.app and every other
+  *.fiare.app host on ~NOTFOUND, starts the stand-in with the setting and sets ACCEPTANCE_WWW_ADDRESSES=true for e2eBrowserTest. The
+  pipeline and the dev post-deployment job don't set that variable, so dev still runs only the `http://` row.
+
+  The answer names no port number and no variable for it. This change uses 47622, the next free one after the stand-in's other two, and
+  STANDIN_WWW_PORT to change it, in the style of STANDIN_WEB_PORT and STANDIN_COGNITO_PORT.
+
+  This change merges before TASK-9. No test on the protected branch reads ACCEPTANCE_WWW_ADDRESSES yet, so setting it does nothing there.
+
+  Measured on a copy with TASK-9's tests (06867a95): TC-4.1.2 still fails, on its `http://` row, before it reaches the `www` rows. The web
+  app shows the login screen in a new tab, because it keeps no login across tabs until PLAN-007/TASK-11. So the `www` rows can pass only
+  once TASK-11's change is there too. A temporary browser test on that copy opened https://www.fiare.app and http://www.fiare.app: both
+  ended on the stand-in's login screen, `/privacy?a=1&b=2` kept its path and query, and fiare.app and dev.fiare.app were not found.
+  The first answer to the http:// address was a 307, which the stand-in never sends: the browser moved it to https:// by itself. So plain
+  HTTP on the port is proven by the unit test.
+created: 2026-12-28
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-4.1.2]   # of TST-007: the case whose www rows this lets run; the case itself doesn't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one setting, one listener, one browser rule
+
+artifact_changes: []
+
+task:
+  id: FLC-151/TASK-1
+  title: "Serve the www addresses on the local stand-in"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "TST-007 strategy, e2e: the www rows of TC-4.1.2 run on the local stand-in with the real address rules"
+    - "ARCH-007 §3.1: the address rules that apply after the redirect"
+    - "tests/acceptance-helper/README.md: the local stand-in"
+  change: >
+    All paths are under tests/acceptance-helper/; server sources are in server/src/{main,test}/kotlin/.../helper/server/standin/.
+
+    1. Site.kt: Site takes an optional wwwOrigin (default null). With it, a host that starts with "www." gets a 301 to
+    <wwwOrigin><path><query>; without it the 301 to https://<host without www> stays as it is. A small parser reads STANDIN_WWW_REDIRECTS:
+    own-origin is on, unset or empty is off, anything else is refused.
+
+    2. StandInMain.kt: reads STANDIN_WWW_REDIRECTS (any other value stops the start with a message, as STANDIN_LAYOUT does) and
+    STANDIN_WWW_PORT (default 47622). With the setting on, Site gets http://127.0.0.1:<web port> as wwwOrigin and the www port opens, on
+    the loopback address only, with the TLS context the Cognito stand-in uses (made once, now shared). The ready line names the port. With
+    the setting off no port opens.
+
+    3. WwwPort.kt (new): the listener of that port. It reads a connection's first byte, 0x16 starts TLS and anything else is plain HTTP,
+    reads one request head, and sends the redirect Site gives for its Host and address, then closes. A request Site gives no redirect for
+    gets 404. It serves no page and no API.
+
+    4. run-browser-e2e-local.sh: www_port from STANDIN_WWW_PORT (default 47622); the stand-in starts with STANDIN_WWW_REDIRECTS=own-origin
+    and that port; the rule "MAP www.fiare.app 127.0.0.1:<www_port>" comes before "MAP *.fiare.app ~NOTFOUND"; the e2eBrowserTest command
+    of step 4 gets ACCEPTANCE_WWW_ADDRESSES=true. The other rules stay as they are.
+
+    5. SiteTest.kt and WwwPortTest.kt (new): unit tests of the harness for the setting on and off, and for the port over plain HTTP and
+    TLS. README.md: the setting, the port and what a local run does with www.fiare.app.
+
+    Unchanged: every acceptance test, run-android-e2e-local.sh (it doesn't set the setting), the pipelines, and the rules that lead
+    fiare.app and every other *.fiare.app host nowhere.
+  definition_of_done:
+    - "The stand-in's unit tests pass (:acceptance-helper-server:test), the existing www test of SiteTest unchanged"
+    - "With the setting on, http:// and https:// requests for www.fiare.app on the www port both answer 301 to http://127.0.0.1:<web_port> with the same path and query"
+    - "ktlintCheck, the sdlc validators and the pull-request pipeline pass"
+    - "run-browser-e2e-local.sh still starts and runs the browser level on this branch, without TASK-9's tests"
+    - "On a copy with TASK-9's tests, the local run's browser reaches the stand-in's web address from https://www.fiare.app and http://www.fiare.app, and finds no address for fiare.app and dev.fiare.app"
+    - "After the merge: TASK-9 merges the protected branch into its branch, and a local run there no longer fails TC-4.1.2 because of the www address"
+    - "After PLAN-007/TASK-11: a local run passes TC-4.1.2 with its www rows; until then the case stays not proven"
+    - "Q-TASK-9-1 is closed on PLAN-007/TASK-9's change request as resolved by FLC-151"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-28 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

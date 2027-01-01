@@ -1,7 +1,7 @@
 """sdlc/run's working folders (sdlc/tools/run.py): where a task's worktree is, taking one away without losing work or touching
 another Plan's, what stands in the way of a start, and `cleanup` (what a Plan's finished tasks left behind; L-087)."""
 import os, re, subprocess, sys, yaml
-from run_core import (BASE, PLAN, PLAN_ID, PLAN_REL, REMOTE, ROOT, RUN_PY, STATE_DIR, TASKS, merged_tasks, platform, report, sh)
+from run_core import (BASE, PLAN, PLAN_ID, PLAN_REL, REMOTE, ROOT, RUN_PY, STATE_DIR, TASKS, lock_holder, merged_tasks, platform, report, sh)
 from sdlc_lib import dropped_tasks
 
 WORKTREES = os.path.join(ROOT, '.sdlc', 'worktrees')
@@ -146,9 +146,8 @@ def cmd_cleanup(a):
     nothing.
     Stops: when a task's records don't get merged."""
     lock = os.path.join(ROOT, '.sdlc', 'wave.lock')
-    if os.path.exists(lock):
-        report(f'nothing: a wave is running ({open(lock).read().strip()}).', nxt='once it has ended, run this again',
-               found=[f'if it is not, delete {os.path.relpath(lock, ROOT)}'], ok=False)
+    if lock_holder(lock):
+        report(f'nothing: a wave is running ({lock_holder(lock)}).', nxt='once it has ended, run this again', ok=False)
     done = merged_tasks() | dropped_tasks(ROOT, PLAN_ID)
     owed = [t for t in owes_records(PLAN_ID, TASKS) if t in done]
     if a.dry_run:

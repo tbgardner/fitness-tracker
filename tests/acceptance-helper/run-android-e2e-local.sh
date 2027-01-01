@@ -66,9 +66,13 @@ properties=(
 )
 ./gradlew -q :acceptance-helper-server:installDist :app:assembleDebug :acceptance-android:assembleDebug \
   :acceptance-android-blackbox:assembleDebug "${properties[@]}" || fail "the build failed"
+# The earlier app of TST-007/TC-5.3.1 and TC-5.3.2, with the same addresses. Built once: the folder's name holds its commit and addresses.
+earlier_key="$(.github/scripts/earlier-app.sh commit)-$(printf '%s ' "${properties[@]}" | openssl dgst -sha256 | awk '{ print substr($NF, 1, 16) }')"
+earlier_app="$root/tests/acceptance-android-blackbox/build/earlier-app-local/$earlier_key"
+.github/scripts/earlier-app.sh build "$earlier_app" -q "${properties[@]}" || fail "the build of the earlier app failed"
 
-# 3. The stand-in, without a web app. The same time zone as the emulator: UTC, as in the post-deployment job.
-TZ=UTC STANDIN_WEB_DIR="" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" STANDIN_CERTIFICATE_FILE="$work/standin.pem" \
+# 3. The stand-in, without a web app but with the pages of web/ (the apps open the privacy notice). The same time zone as the emulator: UTC, as in the post-deployment job.
+TZ=UTC STANDIN_WEB_DIR="" STANDIN_PAGES_DIR="$root/web" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" STANDIN_CERTIFICATE_FILE="$work/standin.pem" \
   tests/acceptance-helper/server/build/install/acceptance-helper-server/bin/acceptance-standin >"$work/standin.log" 2>&1 &
 standin_pid=$!
 for _ in $(seq 1 60); do
@@ -155,7 +159,7 @@ ping="$("$ADB" shell ping -c 1 -W 1 "$cognito_host" 2>/dev/null || true)"
 
 # 6. The same script as in the post-deployment job. Results: tests/<module>/build/outputs/androidTest-results/connected/.
 status=0
-.github/scripts/run-android-e2e.sh "${properties[@]}" "$@" || status=$?
+EARLIER_APP_APK="$earlier_app/earlier-app-debug.apk" .github/scripts/run-android-e2e.sh "${properties[@]}" "$@" || status=$?
 # What the stand-in printed (its own errors only: an error's class, never an email, a code or a token).
 sed -e '/standin ready/d' -e '/standin delay: none/d' "$work/standin.log" | sort | uniq -c | sed 's/^/stand-in: /' || true
 echo "Results: tests/acceptance-android{,-blackbox}/build/outputs/androidTest-results/connected/ (screens: build/e2e-screens/)"

@@ -69,7 +69,7 @@ class ComeBackE2eTest {
 
     @Test
     fun `tst_005_tc_1_1_1 after the tab is closed and opened again the button says Continue workout and the workout is as entered`() =
-        comeBackCase("tab") { visitor, email -> visitor.closeTabAndLogInAgain(email, password) }
+        comeBackCase("tab") { visitor, _ -> visitor.closeTabAndOpenAgain() }
 
     @Test
     fun `tst_005_tc_3_2_1 when the server confirms the save the saving mark goes and the day shows the legs dot and 5 × 100`() =

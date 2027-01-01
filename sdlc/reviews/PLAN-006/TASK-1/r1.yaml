@@ -1,0 +1,70 @@
+id: REV-TASK-1-r1
+type: review
+task: PLAN-006/TASK-1
+change_request: "pull request #985"
+commit: "8b554d26eb2027b9514b98828845b9190df5a5dc"
+round: 1
+date: 2026-12-28
+packet: "ec3aa09179b77e11fd350714b43014e2e3cf0e9321224b549741c703acdc3ac9"
+agents:
+  author: "coder@7"
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@9 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-006/D-6
+      verdict: met
+      evidence:
+        - "contracts/ARCH-006.openapi.yaml is byte-identical to sdlc/artifacts/rest-timer/ARCH-006.openapi.yaml (cmp; SHA-256 0a30ab31…b2b71c13 matches the packet's source table)"
+        - "contracts/sources.yaml:9 names it; check-contracts.py reports 'contracts/ARCH-006.openapi.yaml equals sdlc/artifacts/rest-timer/ARCH-006.openapi.yaml'"
+        - "getRestSettings and RestSettings are present in the merged document: MergedOpenApiTest.arch006DeltaIsMergedLastAndKeepsArch004 (backend and shared)"
+    - id: ARCH-006/D-7
+      verdict: met
+      evidence:
+        - "Set.finishedAt in the merged document, drop kept: backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/MergedOpenApiTest.kt:66-67, shared/src/jvmTest/kotlin/io/github/tbgardner/fitness/shared/api/MergedOpenApiTest.kt:66-67"
+        - "Loader merges ARCH-006 last, after ARCH-005: backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/MergedOpenApi.kt:25-26, shared/src/jvmTest/kotlin/io/github/tbgardner/fitness/shared/api/MergedOpenApi.kt:25-26"
+        - "System property fitness.openapi.arch006 and the task input: backend/build.gradle.kts:57,64,69; shared/build.gradle.kts:110,116,121"
+    - id: "ARCH-006 §3 (COMP-11: rest package in sdlc/scope.yaml under COMP-6)"
+      verdict: met
+      evidence:
+        - "sdlc/scope.yaml:33 'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/rest/**' inside the COMP-6 list"
+  findings:
+    - id: F-1
+      severity: note
+      about: "MergedOpenApiTest.arch006DeltaIsMergedLastAndKeepsArch004 (backend and shared)"
+      text: "The test parses ARCH-004 inline with fully qualified Jackson names. This copies the ARCH-005 test in the same file, which reads the same file the same way. It works but repeats code."
+      suggestion: "Optionally move the ARCH-004 delta into a class property, as with `delta`, in a later task that touches the file."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Decided by standing answer: SA-7 (ContractTest stays on the ARCH-005 document)"
+      text: "This matches SA-7. It is an internal choice of test wiring inside the task's paths, and nobody outside the task sees it. The task description says 'No code reads the new properties yet'. Moving the contract tests belongs to the tasks that add the models."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Local check run by the reviewer"
+      text: "I ran `./gradlew :backend:test --tests '*MergedOpenApiTest' :shared:jvmTest --tests '*MergedOpenApiTest' --rerun`. Both suites ran fresh: 4 tests each, 0 failures, arch006DeltaIsMergedLastAndKeepsArch004 included. This answers the author's doubt that the backend test was UP-TO-DATE. The build then failed at :shared:koverVerifyJvm because the test filter leaves the validators uncovered. That comes from my filtered run, not from the change. The pipeline's full run settles it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

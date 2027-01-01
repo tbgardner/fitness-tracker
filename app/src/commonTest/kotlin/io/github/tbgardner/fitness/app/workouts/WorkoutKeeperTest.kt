@@ -151,7 +151,7 @@ class WorkoutKeeperTest {
     )
 
     @Test
-    fun `a save is written as saving before the request, and removed once the server confirms`() = runTest {
+    fun `a save is written as saving before the request and removed once the server confirms`() = runTest {
         val store = InMemoryDraftStore()
         val server = FakeServer()
         var stateWhenSent: DraftStatus? = null
@@ -193,7 +193,7 @@ class WorkoutKeeperTest {
     }
 
     @Test
-    fun `a failed save is not saved with the server's code, and Try again sends the same id`() = runTest {
+    fun `a failed save is not saved with the server's code and Try again sends the same id`() = runTest {
         val store = InMemoryDraftStore()
         val server = FakeServer(created = { throw ApiException(422, ErrorDto(ErrorCode.FUTURE_DATE, "x")) })
         val keeper = WorkoutKeeper("u1", store, server)
@@ -214,7 +214,7 @@ class WorkoutKeeperTest {
     }
 
     @Test
-    fun `a draft found saving at the start is saved when the server holds the same content, else not saved`() = runTest {
+    fun `a draft found saving at the start is saved when the server holds the same content else not saved`() = runTest {
         val store = InMemoryDraftStore()
         val first = WorkoutKeeper("u1", store, FakeServer(created = { kotlinx.coroutines.awaitCancellation() }))
         first.load()
@@ -285,7 +285,7 @@ class WorkoutKeeperTest {
         savedWorkoutDraft(workout, now, zone).also { it.exercises.single().sets.single().weight = weight }
 
     @Test
-    fun `a change to a saved workout is kept next to the unfinished one, and a change back removes it`() = runTest {
+    fun `a change to a saved workout is kept next to the unfinished one and a change back removes it`() = runTest {
         val store = InMemoryDraftStore()
         val keeper = WorkoutKeeper("u1", store, NoServer)
         keeper.load()
@@ -322,7 +322,7 @@ class WorkoutKeeperTest {
     }
 
     @Test
-    fun `the first change in a second saved workout is held back, and both stay as they are`() = runTest {
+    fun `the first change in a second saved workout is held back and both stay as they are`() = runTest {
         val store = InMemoryDraftStore()
         val keeper = WorkoutKeeper("u1", store, NoServer)
         keeper.load()
@@ -337,7 +337,7 @@ class WorkoutKeeperTest {
     }
 
     @Test
-    fun `saving the other changes lets the change through, and a failed save keeps them as not saved`() = runTest {
+    fun `saving the other changes lets the change through and a failed save keeps them as not saved`() = runTest {
         val store = InMemoryDraftStore()
         val server = FakeServer()
         val keeper = WorkoutKeeper("u1", store, server)
@@ -357,7 +357,7 @@ class WorkoutKeeperTest {
     }
 
     @Test
-    fun `saving changes is written as saving first, shows the answer, and a failure leaves them not saved until Try again`() = runTest {
+    fun `saving changes is written as saving first shows the answer and a failure leaves them not saved until Try again`() = runTest {
         val store = InMemoryDraftStore()
         val server = FakeServer()
         val keeper = WorkoutKeeper("u1", store, server)
@@ -379,7 +379,7 @@ class WorkoutKeeperTest {
     }
 
     @Test
-    fun `saved changes stay saved when their screen reports the draft once more, and later changes are kept`() = runTest {
+    fun `saved changes stay saved when their screen reports the draft once more and later changes are kept`() = runTest {
         val store = InMemoryDraftStore()
         val workout = savedWorkout(savedId, "2026-12-08", 5, 100.0)
         val server = FakeServer(updated = { id, input -> workout.copy(id = id, performedAt = input.performedAt) })
@@ -435,7 +435,7 @@ class WorkoutKeeperTest {
     }
 
     @Test
-    fun `changes found saving at the start are saved when the server holds them, else not saved`() = runTest {
+    fun `changes found saving at the start are saved when the server holds them else not saved`() = runTest {
         val store = InMemoryDraftStore()
         val workout = savedWorkout(savedId, "2026-12-08", 5, 100.0)
         val first = WorkoutKeeper("u1", store, FakeServer(updated = { _, _ -> kotlinx.coroutines.awaitCancellation() }))
@@ -496,7 +496,7 @@ class WorkoutKeeperTest {
     }
 
     @Test
-    fun `clearing removes the drafts of that user only, and a later flush writes nothing back`() = runTest {
+    fun `clearing removes the drafts of that user only and a later flush writes nothing back`() = runTest {
         val store = InMemoryDraftStore()
         val keeper = WorkoutKeeper("u1", store, NoServer)
         keeper.load()
@@ -517,5 +517,42 @@ class WorkoutKeeperTest {
         assertNull(store.read("u1").new)
         assertNull(store.read("u1").edit)
         assertNotNull(store.read("u2").new)
+    }
+}
+
+/** ARCH-007 D-4: a keeper closed because another tab logged out writes nothing back. */
+class WorkoutKeeperClosedByAnotherTabTest {
+    private val zone = TimeZone.UTC
+    private val now = Instant.parse("2026-12-25T18:05:00Z")
+    private val squat = ExerciseDto("back-squat", "Back Squat", MuscleGroup.LEGS, null, ExerciseSource.CATALOGUE, false)
+
+    @Test
+    fun `a draft that was cleared at the log-out is not written again`() = runTest {
+        val store = InMemoryDraftStore()
+        val keeper = WorkoutKeeper("u1", store, NoServer)
+        keeper.load()
+        val draft = WorkoutDraft(now, zone)
+        draft.addExercise(squat)!!.sets += SetDraft().apply { reps = "5" }
+        keeper.track(draft)
+        keeper.flush()
+        store.clear("u1") // the other tab's log-out
+
+        keeper.closeWithoutWriting()
+        keeper.track(draft) // a screen that is left reports its draft once more
+        keeper.flush()
+
+        assertNull(store.read("u1").new)
+    }
+
+    @Test
+    fun `a closed keeper writes the waiting draft as before`() = runTest {
+        val store = InMemoryDraftStore()
+        val keeper = WorkoutKeeper("u1", store, NoServer)
+        keeper.load()
+        val draft = WorkoutDraft(now, zone)
+        draft.addExercise(squat)!!.sets += SetDraft().apply { reps = "5" }
+        keeper.track(draft)
+        keeper.close()
+        assertNotNull(store.read("u1").new)
     }
 }
