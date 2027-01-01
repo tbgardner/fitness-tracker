@@ -54,7 +54,7 @@ class EarlierAppBlackboxE2eTest {
 
         // Then the privacy notice is shown, not the home page and not the login screen
         // (the emulator's browser can ask its first-run questions before the page)
-        app.seeInBrowser(PRIVACY_NOTICE_HEADING, questions = FIRST_RUN)
+        app.seeInBrowser(PRIVACY_NOTICE_HEADING, questions = BROWSER_FIRST_RUN)
         assertFalse(app.isShown(HOME_PAGE_BUTTON), "the home page is not shown")
         assertFalse(app.isShown(ScreenText.LOG_IN), "the login screen is not shown")
         app.screenshot("TC-5.3.2", "privacy-notice")
@@ -67,8 +67,6 @@ class EarlierAppBlackboxE2eTest {
 
         /** The home page's only button (ARCH-007 §3.2). */
         private const val HOME_PAGE_BUTTON = "Get started"
-        private val FIRST_RUN =
-            listOf("Use without an account", "Stay signed out", "No thanks", "No, thanks", "Accept & continue", "Got it")
 
         /** The earlier app is in place for the tests of this class only. */
         @get:ClassRule

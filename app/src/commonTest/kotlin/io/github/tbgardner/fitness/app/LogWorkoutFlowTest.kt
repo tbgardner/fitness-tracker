@@ -62,6 +62,8 @@ import kotlin.time.Instant
 
 /** The log-workout screen (SPEC-001/US-4), beyond the acceptance cases. Now is 2026-11-19 18:30 in UTC+2. */
 class LogWorkoutFlowTest {
+    private val now = Instant.parse("2026-11-19T16:30:00Z")
+
     @Test
     fun aPastWorkoutIsSentAsTypedAndTheCalendarIsShownAgain() = runComposeUiTest {
         val api = WorkoutApi()
@@ -177,7 +179,20 @@ class LogWorkoutFlowTest {
         press("Save workout")
 
         waitForCreated(api)
-        assertEquals(listOf(SetDto(10, 60.0)), api.created.single().exercises.single().sets)
+        assertEquals(listOf(SetDto(10, 60.0, finishedAt = now)), api.created.single().exercises.single().sets)
+    }
+
+    @Test
+    fun aSetWhoseFieldStillHasTheCursorIsSavedWithItsSetTime() = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api)
+        onNode(field("Bench Press set 1 weight (kg)")).performSemanticsAction(SemanticsActions.RequestFocus)
+        waitForIdle()
+
+        press("Save workout")
+
+        waitForCreated(api)
+        assertEquals(listOf(SetDto(10, 60.0, finishedAt = now)), api.created.single().exercises.single().sets)
     }
 
     @Test
@@ -205,10 +220,9 @@ class LogWorkoutFlowTest {
     }
 
     private suspend fun ComposeUiTest.openWithExercise(api: WorkoutApi, onCalendar: suspend ComposeUiTest.() -> Unit = {}) {
-        val now = Instant.parse("2026-11-19T16:30:00Z")
         val clock =
             object : Clock {
-                override fun now() = now
+                override fun now() = this@LogWorkoutFlowTest.now
             }
         setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2"), draftStore = InMemoryDraftStore()) }
         onCalendar()

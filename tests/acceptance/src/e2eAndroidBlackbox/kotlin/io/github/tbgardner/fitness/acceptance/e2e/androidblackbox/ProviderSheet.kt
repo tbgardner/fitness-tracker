@@ -9,6 +9,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.tbgardner.fitness.acceptance.helper.ProviderSignInForm
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
+import java.util.regex.Pattern
 import kotlin.test.fail
 import io.github.tbgardner.fitness.acceptance.helper.TestProviderPageText as Text
 
@@ -148,8 +149,8 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
 
     /** Chrome's first-run screens that can come before the page when the emulator's browser was never opened. */
     private fun dismissFirstRun() {
-        listOf("Use without an account", "Stay signed out", "No thanks", "No, thanks", "Accept & continue", "Got it").forEach { name ->
-            device.findObject(By.text(name))?.click()
+        BROWSER_FIRST_RUN.forEach { name ->
+            device.findObject(byWords(name))?.click()
         }
     }
 
@@ -164,3 +165,10 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         const val TOLERANCE = 4
     }
 }
+
+/** The buttons that answer the browser's first questions when it was never opened before. */
+internal val BROWSER_FIRST_RUN =
+    listOf("Use without an account", "Stay signed out", "No thanks", "No, thanks", "Accept & continue", "Got it")
+
+/** The button with these words, in capitals or not: Android 8's Chrome shows "ACCEPT & CONTINUE" (FLC-170). */
+internal fun byWords(words: String): BySelector = By.text(Pattern.compile(Pattern.quote(words), Pattern.CASE_INSENSITIVE))

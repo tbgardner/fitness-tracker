@@ -6,6 +6,8 @@
 #                       (switch=true or false in GITHUB_OUTPUT) whether another branch deployed to dev last.
 #   dev-turn.sh check   before the tests: fails when dev holds, or is getting, another branch's deployment. That happens when failed
 #                       jobs run again after the turn has passed on: the tests would judge the wrong code.
+#   dev-turn.sh tests   before the tests of another workflow (release-matrix.yml): waits until no deployment of this branch to dev is still
+#                       to come, then does the same as `check`. Without it the first tests ran against what dev held before (FLC-170).
 # A manual run whose tests failed keeps its turn for five more minutes: `sdlc/run` starts its failed jobs again once.
 # Runs of the same branch are not looked at: the concurrency groups in deploy.yml order them, as before. It never cancels a run, and an
 # answer it can't read never counts as free. Prints only run links (public repository).
@@ -49,7 +51,7 @@ find_holder() {
   while read -r id url event earlier; do
     [ -n "$id" ] || continue
     if [ "$event" = again ]; then
-      [ "$mode" = check ] || { holder="$url"; return 0; }
+      [ "$mode" != wait ] || { holder="$url"; return 0; }
       continue
     fi
     jobs="$(gh api "$api/runs/$id/jobs?per_page=100" < /dev/null)" || return 1
@@ -58,13 +60,43 @@ find_holder() {
   done <<< "$others"
 }
 
+# find_own: sets holder to the link of a run of this branch that has not finished its deployment to dev yet, or to nothing.
+find_own() {
+  local runs own id url event jobs state
+  holder=""
+  runs="$(gh api "$api/workflows/deploy.yml/runs?per_page=100")" || return 1
+  own="$(jq -r --arg branch "$GITHUB_REF_NAME" '
+    .workflow_runs[] | select(.head_branch == $branch and .status != "completed") | "\(.id) \(.html_url) \(.event)"' <<< "$runs")" || return 1
+  while read -r id url event; do
+    [ -n "$id" ] || continue
+    jobs="$(gh api "$api/runs/$id/jobs?per_page=100" < /dev/null)" || return 1
+    state="$(jq -er --arg event "$event" "$turn" <<< "$jobs")" || return 1
+    if [ "$state" != over ]; then holder="$url"; return 0; fi
+  done <<< "$own"
+}
+
 # The branch that deployed to dev last: deploy-dev uploads dev-stack as its last step. Empty when unknown.
 on_dev() {
   gh api "$api/artifacts?name=dev-stack&per_page=1" | jq -r '.artifacts[0].workflow_run.head_branch // empty'
 }
 
 case "$mode" in
-  check)
+  check|tests)
+    SECONDS=0
+    while [ "$mode" = tests ]; do
+      if find_own; then
+        [ -n "$holder" ] || break
+        waiting_for="the run $holder, which still deploys this branch to dev"
+      else
+        waiting_for="a readable answer of the GitHub API about this branch's runs"
+      fi
+      if [ "$SECONDS" -ge "$timeout" ]; then
+        echo "::error::Gave up after $((timeout / 60)) minutes of waiting for $waiting_for. Start this job again when it has finished."
+        exit 1
+      fi
+      echo "Waiting for $waiting_for (${SECONDS}s so far)."
+      sleep "$poll"
+    done
     find_holder || { echo "::error::The GitHub API gave no readable answer about the other runs."; exit 1; }
     branch="$(on_dev)" || branch=""
     if [ -n "$holder" ] || [ "$branch" != "$GITHUB_REF_NAME" ]; then
@@ -93,5 +125,5 @@ case "$mode" in
     echo "switch=$switch" >> "${GITHUB_OUTPUT:-/dev/null}"
     echo "Dev is free. It holds ${branch:-an unknown branch} (another branch than this one: $switch)." ;;
   *)
-    echo "usage: dev-turn.sh wait|check" >&2; exit 2 ;;
+    echo "usage: dev-turn.sh wait|check|tests" >&2; exit 2 ;;
 esac

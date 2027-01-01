@@ -4,7 +4,7 @@ id: FLC-167
 version: 1
 type: bug
 title: "Start the rest when the keyboard is closed on Android 8 to 10"
-status: approved           # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2027-01-01: #1226 merged (7b5ed84)
 resolves_questions: []
 origin: >
   The release matrix's Android 8 leg (run 52933454665, 2026-12-31): TST-006/TC-3.6.2 failed with "the rest row shows no time left". Closing the

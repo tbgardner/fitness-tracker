@@ -45,24 +45,21 @@ class SetTimesDraftTest {
     }
 
     @Test
-    fun `a set left with the timer on is finished and gets its set time in whole seconds`() {
+    fun `a set left is finished and gets its set time in whole seconds`() {
         val d = draft()
         val set = d.withSet()
-        assertTrue(d.finishSet(set, now, timerOn = true))
+        assertTrue(d.finishSet(set, now))
         assertTrue(set.finished)
         assertEquals(Instant.parse("2026-12-28T18:00:00Z"), set.finishedAt)
         assertEquals(set.finishedAt, d.toInput()!!.exercises.single().sets.single().finishedAt)
     }
 
     @Test
-    fun `a set finished with the timer off gets none also when it is corrected later`() {
-        val d = draft()
-        val set = d.withSet()
-        assertTrue(d.finishSet(set, now, timerOn = false))
-        assertTrue(set.finished)
-        assertNull(set.finishedAt)
+    fun `a set finished in an earlier build without a set time gets none when it is corrected`() {
+        val d = restore(earlierBuild(DraftSet("5", "100")), zone)
+        val set = d.exercises.single().sets.single()
         set.weight = "105"
-        assertFalse(d.finishSet(set, now + 5.minutes, timerOn = true))
+        assertFalse(d.finishSet(set, now + 5.minutes))
         assertNull(set.finishedAt)
         assertNull(d.toInput()!!.exercises.single().sets.single().finishedAt)
     }
@@ -71,10 +68,10 @@ class SetTimesDraftTest {
     fun `a corrected set keeps its set time`() {
         val d = draft()
         val set = d.withSet()
-        d.finishSet(set, now, timerOn = true)
+        d.finishSet(set, now)
         val time = set.finishedAt
         set.weight = "105"
-        assertFalse(d.finishSet(set, now + 2.minutes, timerOn = true))
+        assertFalse(d.finishSet(set, now + 2.minutes))
         assertEquals(time, set.finishedAt)
     }
 
@@ -82,7 +79,7 @@ class SetTimesDraftTest {
     fun `an incomplete set is not finished`() {
         val d = draft()
         val set = d.withSet(weight = "")
-        assertFalse(d.finishSet(set, now, timerOn = true))
+        assertFalse(d.finishSet(set, now))
         assertFalse(set.finished)
     }
 
@@ -90,7 +87,7 @@ class SetTimesDraftTest {
     fun `a workout that is not current marks nothing and records no set time`() {
         val d = draft(openedAt = Instant.parse("2026-12-22T18:00:00Z"))
         val set = d.withSet()
-        assertFalse(d.finishSet(set, now, timerOn = true))
+        assertFalse(d.finishSet(set, now))
         assertFalse(set.finished)
         assertNull(set.finishedAt)
     }
@@ -99,7 +96,7 @@ class SetTimesDraftTest {
     fun `the date moved far back loses all set times when the request is made`() {
         val d = draft()
         val set = d.withSet()
-        d.finishSet(set, now, timerOn = true)
+        d.finishSet(set, now)
         assertNotNull(d.toInput()!!.exercises.single().sets.single().finishedAt)
         d.dateTime = "2026-12-26 18:00"
         assertNull(d.toInput()!!.exercises.single().sets.single().finishedAt)
@@ -109,7 +106,7 @@ class SetTimesDraftTest {
     fun `finished and the set time are kept in the stored draft and restored`() {
         val d = draft()
         val set = d.withSet()
-        d.finishSet(set, now, timerOn = true)
+        d.finishSet(set, now)
         val stored = d.toStored()
         assertEquals(true, stored.exercises.single().sets.single().finished)
         assertEquals(now.epochSeconds, stored.exercises.single().sets.single().finishedAt)
@@ -139,7 +136,7 @@ class SetTimesDraftTest {
     fun `a set added by the app is new and unmarked`() {
         val d = draft()
         val set = d.withSet()
-        d.finishSet(set, now, timerOn = true)
+        d.finishSet(set, now)
         val entry = d.exercises.single()
         assertTrue(d.addNextSet(entry, set))
         assertFalse(entry.sets.last().finished)
@@ -177,7 +174,7 @@ class SetTimesDraftTest {
         first.load()
         val d = draft()
         val set = d.withSet()
-        d.finishSet(set, now, timerOn = true)
+        d.finishSet(set, now)
         first.save(d)
         first.close()
         assertEquals(DraftStatus.SAVING, store.read("u1").new?.status)
@@ -197,7 +194,7 @@ class SetTimesDraftTest {
         first.load()
         val d = draft()
         val set = d.withSet()
-        d.finishSet(set, now, timerOn = true)
+        d.finishSet(set, now)
         first.save(d)
         first.close()
         val input = d.toInput()!!

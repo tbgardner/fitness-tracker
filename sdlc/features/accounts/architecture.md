@@ -410,7 +410,7 @@ On the server nothing changes. In the browser: the four keys of §3.1 in `localS
 <!-- from: ARCH-006 §3.2 "Privacy notice" -->
 | Screen | Control | Text |
 |---|---|---|
-| Privacy notice | Training data | The entry becomes: "**Training data:** your workouts (date and time, exercises, sets, repetitions, weights and, when you use the rest timer, the time you finished each set), the exercises you create (name and muscle groups) and your rest settings (whether the rest timer is on and the rest times you chose). Your personal records are calculated from your workouts." |
+| Privacy notice | Training data | The entry becomes: "**Training data:** your workouts (date and time, exercises, sets, repetitions, weights and the time you finished each set), the exercises you create (name and muscle groups) and your rest settings (whether the rest timer is on and the rest times you chose). Your personal records are calculated from your workouts." |
 | Privacy notice | Version | "Version <yyyy-mm-dd>", a new date; the app's `PRIVACY_NOTICE_VERSION` is the same date |
 
 <!-- from: ARCH-006 §8 "[CP-006/NFR-4](CP-006.md#nfr-4)" -->
