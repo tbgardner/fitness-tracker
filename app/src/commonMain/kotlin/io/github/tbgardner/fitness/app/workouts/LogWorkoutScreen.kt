@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,10 +47,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
@@ -63,6 +68,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
@@ -78,6 +85,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
@@ -108,6 +116,7 @@ import io.github.tbgardner.fitness.app.ui.AlertSpec
 import io.github.tbgardner.fitness.app.ui.AppAlert
 import io.github.tbgardner.fitness.app.ui.AppIcon
 import io.github.tbgardner.fitness.app.ui.BackLevel
+import io.github.tbgardner.fitness.app.ui.BarMenu
 import io.github.tbgardner.fitness.app.ui.BottomBar
 import io.github.tbgardner.fitness.app.ui.BottomStrip
 import io.github.tbgardner.fitness.app.ui.Card
@@ -118,15 +127,18 @@ import io.github.tbgardner.fitness.app.ui.IconButton
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.LocalBackOrder
 import io.github.tbgardner.fitness.app.ui.LocalScreenScroll
+import io.github.tbgardner.fitness.app.ui.LocalSwipeRows
 import io.github.tbgardner.fitness.app.ui.LocalTopBarControls
 import io.github.tbgardner.fitness.app.ui.LocalViewportHeight
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.MuscleGroupDot
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.SwipeRows
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.TopBarAction
 import io.github.tbgardner.fitness.app.ui.TopBarMenuEntry
+import io.github.tbgardner.fitness.app.ui.swipeToTheLeft
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
@@ -143,6 +155,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 import kotlin.time.ExperimentalTime
 
 /**
@@ -918,6 +931,14 @@ private fun ExerciseEntry(
 ) {
     val name = entry.exercise.name
     val addSet = remember { BringIntoViewRequester() }
+    val cursors = remember { SetCursors() }
+    // The cursor has moved before the set went (ARCH-010 D-6); should the row that went have taken the focus with it, it is put back.
+    LaunchedEffect(cursors.pending) {
+        if (cursors.pending != null) {
+            withFrameNanos {}
+            cursors.placeCursor()
+        }
+    }
     LaunchedEffect(opened) {
         if (opened != null) {
             // After the new row has been laid out.
@@ -942,6 +963,10 @@ private fun ExerciseEntry(
         }
     }
     val place = Modifier.onGloballyPositioned { top = it.positionInRoot().y }.bringIntoViewRequester(card)
+    // "Remove sets": every set shows its bin until the check mark (CP-010/US-4.AC-7); going back closes it (ARCH-010 D-8).
+    var removingSets by remember { mutableStateOf(false) }
+    LaunchedEffect(closed) { if (closed) removingSets = false }
+    ClosesOnBack(BackLevel.Bins, removingSets && !closed) { removingSets = false }
     if (closed) {
         ClosedExercise(entry, place) {
             anchor = top
@@ -955,26 +980,31 @@ private fun ExerciseEntry(
     // The card's own width decides between the wide and the narrow values of the theme (UXD-010-theme `workout_screen.narrow_below`).
     BoxWithConstraints(Modifier.fillMaxWidth().then(place)) {
         val narrow = maxWidth < AppTheme.workoutScreenNarrowBelow
-        val look = SetLook(narrow, twoLines = fontScale >= TWO_LINES_FROM_FONT_SCALE)
+        // The wide layout draws a bin in every row; so does "Remove sets" (ARCH-010 D-6).
+        val look = SetLook(narrow, twoLines = fontScale >= TWO_LINES_FROM_FONT_SCALE, binColumn = wideLayout || removingSets)
         Card(
             // An open exercise says so in the phone layout, where the others can be closed (ARCH-010 §3.2).
             modifier = if (wideLayout) Modifier else Modifier.semantics { stateDescription = EXPANDED },
             padding = if (narrow) AppTheme.workoutScreenCardNarrowPadding else AppTheme.workoutScreenCardPadding,
         ) {
-            if (restTime == null) {
-                CardTitle(name)
-            } else {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.weight(1f)) { CardTitle(name) }
-                    RestTimeChip(name, restTime) { changingRest = !changingRest }
-                }
-                if (changingRest) RestTimeChangeRow(name, restTime, onRestTime)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { CardTitle(name) }
+                if (restTime != null) RestTimeChip(name, restTime) { changingRest = !changingRest }
+                ExerciseMenu(
+                    name,
+                    enabled = enabled,
+                    removingSets = removingSets,
+                    // The wide layout draws its bins all the time: it offers "Remove exercise" only.
+                    onRemoveSets = if (wideLayout) null else onRemoveSet?.let { { removingSets = true } },
+                    onRemoveExercise = onRemove,
+                    onDone = { removingSets = false },
+                )
             }
-            if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
+            if (restTime != null && changingRest) RestTimeChangeRow(name, restTime, onRestTime)
             if (!look.twoLines) SetColumnHeadings(entry.exercise.bodyweight, look)
             // One line high in every state, so that the sets don't move when the answer arrives (FLC-042); a date doesn't reserve
             // the room of the longer first-time line (CP-010/US-1.AC-5). What only keeps the place is not in the accessibility tree.
@@ -1000,6 +1030,7 @@ private fun ExerciseEntry(
                     Spacer(Modifier.weight(look.reps))
                     Spacer(Modifier.weight(look.weight))
                     Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
+                    if (look.binColumn) Spacer(Modifier.width(AppTheme.workoutScreenRemoveColumnWidth))
                 }
             }
             // A row per set number up to the longer of the two: a previous set with no set entered yet shows alone (US-5.AC-1).
@@ -1007,24 +1038,28 @@ private fun ExerciseEntry(
             repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
                 val set = entry.sets.getOrNull(index)
                 if (set != null) {
-                    SetRow(
-                        name,
-                        index + 1,
-                        set,
-                        previousSets.getOrNull(index),
-                        look,
-                        // The time since the set before stands above the set; for a first set, under the date (UXD-006 §3).
-                        timesBetween.getOrNull(index),
-                        onChange,
-                        onDropMarked,
-                        { onLeaveSet(set) },
-                        enabled,
-                        onRemoveSet?.takeIf {
-                            enabled
-                        }?.let { remove -> { remove(set) } },
-                        nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
-                        toSet = toSet?.takeIf { it.set === set },
-                    )
+                    // Keyed by the set, so that a row keeps its fields, and the cursor in them, when the set before it goes.
+                    key(set) {
+                        SetRow(
+                            name,
+                            index + 1,
+                            set,
+                            previousSets.getOrNull(index),
+                            look,
+                            // The time since the set before stands above the set; for a first set, under the date (UXD-006 §3).
+                            timesBetween.getOrNull(index),
+                            onChange,
+                            onDropMarked,
+                            // A set that is gone is not left: nothing finishes or follows it (ARCH-010 D-6).
+                            { if (!cursors.gone(set, entry)) onLeaveSet(set) },
+                            enabled,
+                            onRemoveSet?.takeIf { enabled }?.let { remove -> { cursors.remove(set, entry, remove) } },
+                            binInRow = look.binColumn,
+                            cursor = cursors.of(set),
+                            nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
+                            toSet = toSet?.takeIf { it.set === set },
+                        )
+                    }
                     // The row stands under the set that started the rest (UXD-006 §5); its own scope reads the rest.
                     restSlot?.invoke(index + 1)
                 } else {
@@ -1041,6 +1076,7 @@ private fun ExerciseEntry(
                             Spacer(Modifier.weight(look.reps))
                             Spacer(Modifier.weight(look.weight))
                             Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
+                            if (look.binColumn) Spacer(Modifier.width(AppTheme.workoutScreenRemoveColumnWidth))
                         }
                     }
                 }
@@ -1147,6 +1183,7 @@ private fun SetColumnHeadings(bodyweight: Boolean, look: SetLook) {
         ColumnHeading("Reps", Modifier.weight(look.reps))
         ColumnHeading(if (bodyweight) "+ kg" else "kg", Modifier.weight(look.weight))
         Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
+        if (look.binColumn) Spacer(Modifier.width(AppTheme.workoutScreenRemoveColumnWidth))
     }
 }
 
@@ -1160,13 +1197,23 @@ private const val TWO_LINES_FROM_FONT_SCALE = 1.3f
  * The sizes of a set row, from the theme's `workout_screen` block: the narrow values for a card below 400 dp (a 360 dp phone), and
  * two lines for large text: the previous performance, then the fields and the link icon.
  */
-private class SetLook(narrow: Boolean, val twoLines: Boolean) {
+private class SetLook(narrow: Boolean, val twoLines: Boolean, val binColumn: Boolean = false) {
+    // With a bin in the row (the wide layout, "Remove sets") a narrow card gives the fields less (`workout_screen.remove_column.narrow`).
+    private val squeezed = narrow && binColumn
     val columnGap = if (narrow) AppTheme.workoutScreenSetRowNarrowColumnGap else AppTheme.workoutScreenSetRowColumnGap
-    val previous = if (narrow) AppTheme.workoutScreenSetRowNarrowPrevious else AppTheme.workoutScreenSetRowPrevious
-    val reps = AppTheme.workoutScreenSetRowReps
-    val weight = AppTheme.workoutScreenSetRowWeight
+    val previous = when {
+        squeezed -> AppTheme.workoutScreenRemoveColumnNarrowPrevious
+        narrow -> AppTheme.workoutScreenSetRowNarrowPrevious
+        else -> AppTheme.workoutScreenSetRowPrevious
+    }
+    val reps = if (squeezed) AppTheme.workoutScreenRemoveColumnNarrowReps else AppTheme.workoutScreenSetRowReps
+    val weight = if (squeezed) AppTheme.workoutScreenRemoveColumnNarrowWeight else AppTheme.workoutScreenSetRowWeight
     val fieldPadding = if (narrow) AppTheme.workoutScreenSetRowNarrowFieldPadding else AppTheme.workoutScreenSetRowFieldPadding
-    val previousSize = if (narrow) AppTheme.workoutScreenSetRowNarrowPreviousSize else AppTheme.workoutScreenSetRowPreviousSize
+    val previousSize = when {
+        squeezed -> AppTheme.workoutScreenRemoveColumnNarrowPreviousSize
+        narrow -> AppTheme.workoutScreenSetRowNarrowPreviousSize
+        else -> AppTheme.workoutScreenSetRowPreviousSize
+    }
     val indent = if (narrow) AppTheme.workoutScreenDropNarrowIndent else AppTheme.workoutScreenDropIndent
 }
 
@@ -1215,6 +1262,8 @@ private fun SetRow(
     onLeave: () -> Unit,
     enabled: Boolean,
     onRemove: (() -> Unit)?,
+    binInRow: Boolean,
+    cursor: SetCursor,
     nextIsDrop: Boolean,
     toSet: ScrollToSet?,
 ) {
@@ -1233,134 +1282,321 @@ private fun SetRow(
     // the row (the remove button, the field messages) lies between this set and the next one, and the line crosses it.
     var timeHeight by remember { mutableStateOf(0) }
     var rowHeight by remember { mutableStateOf(0) }
-    Column(
-        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inSight).drawBehind {
-            // A drop is joined to the set above by a line in the accent colour (UXD-010 §3): from the set above, down the left edge
-            // of the previous-performance column, round a corner to this set's previous performance.
-            val width = AppTheme.workoutScreenDropLine.toPx()
-            val x = width / 2
-            val centre = (if (timeBetween == null) 0 else timeHeight) + rowHeight / 2f
-            val radius = AppTheme.workoutScreenDropLineRadius.toPx()
-            val gap = AppTheme.workoutScreenCardGap.toPx()
-            val stroke = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            if (set.drop) {
-                val corner = Path().apply {
-                    moveTo(x, -gap)
-                    lineTo(x, centre - radius)
-                    quadraticTo(x, centre, x + radius, centre)
-                    lineTo(look.indent.toPx() - LINE_TO_TEXT.toPx(), centre)
-                }
-                drawPath(corner, lineColour, style = stroke)
-            }
-            // Down to the next drop; a set that isn't a drop leaves the line clear of its own text.
-            if (nextIsDrop) {
-                val from = if (set.drop) centre else centre + LINE_CLEARANCE.toPx()
-                drawLine(lineColour, Offset(x, from), Offset(x, size.height + gap), width)
-            }
-        },
+    // The swipe (ARCH-010 D-6): the row follows a finger to the left and uncovers its bin, which lies behind the row at all times, in
+    // the accessibility tree too. A bin drawn in the row ("Remove sets", the wide layout) takes its place; then there is no swipe.
+    val swipeable = !binInRow
+    val rows = LocalSwipeRows.current ?: remember { SwipeRows() }
+    val density = LocalDensity.current
+    val revealPx = with(density) { AppTheme.workoutScreenSwipeReveal.toPx() }
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    var whole by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val offset = if (swipeable) dragged ?: if (rows.open === set) revealPx else 0f else 0f
+    val binName = ScreenLabels.removeSet(exerciseName, number)
+    Box(
+        Modifier.fillMaxWidth().onGloballyPositioned { whole = it }
+            // The row that slides out of its place is cut at the card's padding; a row at rest draws its drop line beyond its bounds.
+            .then(if (offset > 0f) Modifier.clipToBounds() else Modifier)
+            // On the box that stays in its place: what the finger does is measured from it, and the row moves.
+            .swipeToTheLeft(
+                enabled = swipeable && onRemove != null,
+                mayStart = { at ->
+                    // A swipe that starts less than 24 dp from the right edge of the screen is left to the phone.
+                    val edge = rows.rightEdge
+                    val start = whole?.takeIf { it.isAttached }?.localToRoot(at)
+                    edge == null || start == null || edge - start.x >= with(density) { AppTheme.workoutScreenSwipeEdge.toPx() }
+                },
+                onDrag = { dragged = it },
+                onRelease = { far ->
+                    dragged = null
+                    when {
+                        far >= with(density) { AppTheme.workoutScreenSwipeRemoveFrom.toPx() } -> {
+                            rows.closeIf(set)
+                            onRemove?.invoke()
+                        }
+                        // Let go from 40 dp on: the row stays open on the bin.
+                        far >= with(density) { SWIPE_OPENS_FROM.toPx() } -> {
+                            rows.binArea = {
+                                whole?.takeIf {
+                                    it.isAttached
+                                }?.boundsInRoot()?.let { Rect(it.right - revealPx, it.top, it.right, it.bottom) }
+                            }
+                            rows.open = set
+                        }
+                        else -> rows.closeIf(set)
+                    }
+                },
+            ),
     ) {
-        if (timeBetween != null) {
-            BasicText(
-                timeBetween,
-                modifier = Modifier.onSizeChanged { timeHeight = it.height }.padding(bottom = AppTheme.workoutScreenCardGap),
-                style = AppTheme.small.toTextStyle(AppTheme.textSecondary),
-            )
-        }
-        val previousCell: @Composable (Modifier) -> Unit = { modifier ->
-            Row(modifier) {
-                if (set.drop) Spacer(Modifier.width(look.indent))
-                PreviousCell(number, previous, look, Modifier.weight(1f))
+        if (swipeable) {
+            Box(Modifier.matchParentSize()) {
+                Box(
+                    Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(with(density) { offset.toDp() })
+                        .background(AppTheme.workoutScreenSwipeFill),
+                )
+                Box(
+                    Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(AppTheme.workoutScreenSwipeReveal),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    IconButton(
+                        AppIcon.Bin,
+                        binName,
+                        {
+                            rows.closeIf(set)
+                            onRemove?.invoke()
+                        },
+                        enabled = onRemove != null,
+                        tint = AppTheme.workoutScreenSwipeIcon,
+                        iconSize = AppTheme.workoutScreenIconRow,
+                        // A press on the bin doesn't take the cursor; the keyboard reaches it only while it is drawn (ARCH-010 D-6).
+                        takesCursor = false,
+                        keyboardReachable = offset > 0f,
+                    )
+                }
             }
         }
-        val repsField: @Composable (Modifier) -> Unit = { modifier ->
-            LabelledField(
-                ScreenLabels.reps(exerciseName, number),
-                set.reps,
-                {
-                    set.reps = it
-                    onChange()
+        Column(
+            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inSight)
+                .offset { IntOffset(-offset.roundToInt(), 0) }
+                // Opaque, so that the bin behind the row is not seen until the row moves.
+                .then(if (swipeable) Modifier.background(AppTheme.surface) else Modifier)
+                // A row that isn't swiped takes the touches on its whole area (and does nothing with them): a touch on an empty spot of
+                // it must not reach the bin behind it, which only the screen reader may use until the row is open (ARCH-010 D-6).
+                .then(if (swipeable) Modifier.pointerInput(Unit) {} else Modifier)
+                .drawBehind {
+                    // A drop is joined to the set above by a line in the accent colour (UXD-010 §3): from the set above, down the left edge
+                    // of the previous-performance column, round a corner to this set's previous performance.
+                    val width = AppTheme.workoutScreenDropLine.toPx()
+                    val x = width / 2
+                    val centre = (if (timeBetween == null) 0 else timeHeight) + rowHeight / 2f
+                    val radius = AppTheme.workoutScreenDropLineRadius.toPx()
+                    val gap = AppTheme.workoutScreenCardGap.toPx()
+                    val stroke = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    if (set.drop) {
+                        val corner = Path().apply {
+                            moveTo(x, -gap)
+                            lineTo(x, centre - radius)
+                            quadraticTo(x, centre, x + radius, centre)
+                            lineTo(look.indent.toPx() - LINE_TO_TEXT.toPx(), centre)
+                        }
+                        drawPath(corner, lineColour, style = stroke)
+                    }
+                    // Down to the next drop; a set that isn't a drop leaves the line clear of its own text.
+                    if (nextIsDrop) {
+                        val from = if (set.drop) centre else centre + LINE_CLEARANCE.toPx()
+                        drawLine(lineColour, Offset(x, from), Offset(x, size.height + gap), width)
+                    }
                 },
-                KeyboardType.Number,
-                modifier = modifier.then(leave),
-                errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
-                drawCaption = false,
-                enabled = enabled,
-                readable = true,
-                leaveOnDone = true,
-                horizontalPadding = look.fieldPadding,
-            )
-        }
-        val weightField: @Composable (Modifier) -> Unit = { modifier ->
-            LabelledField(
-                if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
-                set.weight,
-                {
-                    set.weight = it
-                    onChange()
-                },
-                KeyboardType.Decimal,
-                modifier = modifier.then(leave),
-                errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
-                drawCaption = false,
-                enabled = enabled,
-                readable = true,
-                leaveOnDone = true,
-                horizontalPadding = look.fieldPadding,
-            )
-        }
-        // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
-        val dropIcon: @Composable () -> Unit = {
-            if (number >= 2) {
-                IconButton(
-                    AppIcon.Link,
-                    ScreenLabels.dropOf(exerciseName, number),
+        ) {
+            if (timeBetween != null) {
+                BasicText(
+                    timeBetween,
+                    modifier = Modifier.onSizeChanged { timeHeight = it.height }.padding(bottom = AppTheme.workoutScreenCardGap),
+                    style = AppTheme.small.toTextStyle(AppTheme.textSecondary),
+                )
+            }
+            val previousCell: @Composable (Modifier) -> Unit = { modifier ->
+                Row(modifier) {
+                    if (set.drop) Spacer(Modifier.width(look.indent))
+                    PreviousCell(number, previous, look, Modifier.weight(1f))
+                }
+            }
+            val repsField: @Composable (Modifier) -> Unit = { modifier ->
+                LabelledField(
+                    ScreenLabels.reps(exerciseName, number),
+                    set.reps,
                     {
-                        set.drop = !set.drop
-                        // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
-                        if (set.drop && set.isEmpty) onDropMarked(number)
+                        set.reps = it
                         onChange()
                     },
+                    KeyboardType.Number,
+                    modifier = modifier.then(leave).focusRequester(cursor.reps).onFocusChanged { cursor.inReps = it.isFocused },
+                    errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
+                    drawCaption = false,
                     enabled = enabled,
-                    state = set.drop,
-                    tint = if (set.drop) AppTheme.workoutScreenIconPrimary else AppTheme.workoutScreenIconFill,
-                    iconSize = AppTheme.workoutScreenIconDrop,
-                    // The keyboard reaches it and a press must not take the cursor from the field being edited (CP-005/US-2, NFR-2).
+                    readable = true,
+                    leaveOnDone = true,
+                    horizontalPadding = look.fieldPadding,
+                )
+            }
+            val weightField: @Composable (Modifier) -> Unit = { modifier ->
+                LabelledField(
+                    if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
+                    set.weight,
+                    {
+                        set.weight = it
+                        onChange()
+                    },
+                    KeyboardType.Decimal,
+                    modifier = modifier.then(leave).focusRequester(cursor.weight).onFocusChanged { cursor.inWeight = it.isFocused },
+                    errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
+                    drawCaption = false,
+                    enabled = enabled,
+                    readable = true,
+                    leaveOnDone = true,
+                    horizontalPadding = look.fieldPadding,
+                )
+            }
+            // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
+            val dropIcon: @Composable () -> Unit = {
+                if (number >= 2) {
+                    IconButton(
+                        AppIcon.Link,
+                        ScreenLabels.dropOf(exerciseName, number),
+                        {
+                            set.drop = !set.drop
+                            // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
+                            if (set.drop && set.isEmpty) onDropMarked(number)
+                            onChange()
+                        },
+                        enabled = enabled,
+                        state = set.drop,
+                        tint = if (set.drop) AppTheme.workoutScreenIconPrimary else AppTheme.workoutScreenIconFill,
+                        iconSize = AppTheme.workoutScreenIconDrop,
+                        // The keyboard reaches it and a press must not take the cursor from the field being edited (CP-005/US-2, NFR-2).
+                        takesCursor = false,
+                        keyboardReachable = true,
+                        frame = if (set.drop) AppTheme.workoutScreenIconPrimary else null,
+                    )
+                } else {
+                    Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
+                }
+            }
+            // The bin drawn in the row: the wide layout and "Remove sets" (ARCH-010 D-6, UXD-010 §3); its name is the one of the swipe's bin.
+            val binButton: @Composable () -> Unit = {
+                IconButton(
+                    AppIcon.Bin,
+                    binName,
+                    { onRemove?.invoke() },
+                    enabled = onRemove != null,
+                    tint = AppTheme.workoutScreenIconDanger,
+                    iconSize = AppTheme.workoutScreenIconRow,
                     takesCursor = false,
                     keyboardReachable = true,
-                    frame = if (set.drop) AppTheme.workoutScreenIconPrimary else null,
                 )
-            } else {
-                Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
             }
-        }
-        if (look.twoLines) {
-            Column(verticalArrangement = Arrangement.spacedBy(look.columnGap)) {
-                previousCell(Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height })
+            if (look.twoLines) {
+                Column(verticalArrangement = Arrangement.spacedBy(look.columnGap)) {
+                    previousCell(Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height })
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(look.columnGap),
+                    ) {
+                        repsField(Modifier.weight(look.reps))
+                        weightField(Modifier.weight(look.weight))
+                        dropIcon()
+                        if (binInRow) binButton()
+                    }
+                }
+            } else {
                 Row(
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(look.columnGap),
                 ) {
+                    previousCell(Modifier.weight(look.previous))
                     repsField(Modifier.weight(look.reps))
                     weightField(Modifier.weight(look.weight))
                     dropIcon()
+                    if (binInRow) binButton()
                 }
             }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(look.columnGap),
-            ) {
-                previousCell(Modifier.weight(look.previous))
-                repsField(Modifier.weight(look.reps))
-                weightField(Modifier.weight(look.weight))
-                dropIcon()
-            }
+            if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
+            if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
         }
-        if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
-        if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
-        if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
+    }
+}
+
+/** A swipe that is let go from this far stays open on the bin; before it, the row goes back (ARCH-010 D-6). */
+private val SWIPE_OPENS_FROM = 40.dp
+
+/** Where the cursor is in the fields of one set, and how to put it there. */
+internal class SetCursor {
+    val reps = FocusRequester()
+    val weight = FocusRequester()
+    var inReps = false
+    var inWeight = false
+}
+
+/**
+ * The cursors of the sets of one exercise. Removing the set that has the cursor moves the cursor first, to the same field of the set
+ * that takes its place, or of the one before it when none does, so that the keyboard stays open (ARCH-010 D-6, CP-010/US-4.AC-1).
+ */
+private class SetCursors {
+    private val of = HashMap<SetDraft, SetCursor>()
+
+    /** The field to put the cursor in if the removal took it away again: the set's cursor, and whether it is the reps field. */
+    var pending by mutableStateOf<Pair<SetCursor, Boolean>?>(null)
+        private set
+
+    /** The set whose removal is under way: leaving its field, which the move of the cursor does, finishes nothing. */
+    private var going: SetDraft? = null
+
+    fun of(set: SetDraft): SetCursor = of.getOrPut(set) { SetCursor() }
+
+    /** The set is going or no longer in [entry]: leaving its field finishes nothing and adds nothing. */
+    fun gone(set: SetDraft, entry: ExerciseDraft): Boolean = set === going || set !in entry.sets
+
+    /** Moves the cursor first, to the same field of the set that takes its place, then removes [set] (ARCH-010 D-6). */
+    fun remove(set: SetDraft, entry: ExerciseDraft, removeIt: (SetDraft) -> Unit) {
+        val mine = of(set)
+        val at = entry.sets.indexOf(set)
+        // The set that takes its place, or the one before it when none does.
+        val heir = entry.sets.getOrNull(at + 1) ?: entry.sets.getOrNull(at - 1)
+        val hadCursor = mine.inReps || mine.inWeight
+        val inReps = mine.inReps
+        if (hadCursor && heir != null) {
+            going = set
+            of(heir).let { if (inReps) it.reps else it.weight }.requestFocus()
+        }
+        removeIt(set)
+        going = null
+        of.remove(set)
+        // The row that went may take the focus with it; the next frame looks, and puts the cursor back if it is gone.
+        if (hadCursor && heir != null) pending = of(heir) to inReps
+    }
+
+    /** Puts the cursor in the field it should be in, when the removal took it away. */
+    fun placeCursor() {
+        val (cursor, inReps) = pending ?: return
+        pending = null
+        if (!(if (inReps) cursor.inReps else cursor.inWeight)) (if (inReps) cursor.reps else cursor.weight).requestFocus()
+    }
+}
+
+/**
+ * The menu next to an open exercise's name (UXD-010 §3): "Remove sets" and "Remove exercise". While the bins of "Remove sets" are
+ * drawn, the check mark "Done" stands in its place. The wide layout draws its bins all the time and offers "Remove exercise" only.
+ */
+@Composable
+private fun ExerciseMenu(
+    name: String,
+    enabled: Boolean,
+    removingSets: Boolean,
+    onRemoveSets: (() -> Unit)?,
+    onRemoveExercise: (() -> Unit)?,
+    onDone: () -> Unit,
+) {
+    if (removingSets) {
+        // Like the menu icon: pressing it doesn't take the cursor from the field being edited.
+        IconButton(AppIcon.Check, ScreenLabels.DONE, onDone, tint = AppTheme.workoutScreenIconPrimary, takesCursor = false)
+        return
+    }
+    val entries = buildList {
+        if (onRemoveSets != null) add(TopBarMenuEntry(AppIcon.Bin, ScreenLabels.REMOVE_SETS, onRemoveSets))
+        if (onRemoveExercise !=
+            null
+        ) {
+            add(TopBarMenuEntry(AppIcon.Bin, ScreenLabels.REMOVE_EXERCISE, onRemoveExercise, removesForGood = true))
+        }
+    }
+    if (entries.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(AppIcon.More, ScreenLabels.moreFor(name), { open = true }, enabled = enabled, takesCursor = false)
+        // Back closes an open menu first (ARCH-010 D-8).
+        ClosesOnBack(BackLevel.Menu, open) { open = false }
+        if (open && enabled) BarMenu(entries) { open = false }
     }
 }
 

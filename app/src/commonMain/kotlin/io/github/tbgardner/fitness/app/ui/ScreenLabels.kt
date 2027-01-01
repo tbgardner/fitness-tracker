@@ -122,7 +122,13 @@ object ScreenLabels {
     /** The heading of the workout deletion confirmation (SA-1, for DES-001 §3.2's next version). */
     const val DELETE_THIS_WORKOUT = "Delete this workout"
 
-    fun remove(exerciseName: String) = "Remove $exerciseName"
+    /** The menu icon next to an open exercise's name (ARCH-010 §3.2). */
+    fun moreFor(exerciseName: String) = "More for $exerciseName"
+
+    /** The entries of an exercise's menu, and the check mark that ends "Remove sets" (ARCH-010 §3.2). */
+    const val REMOVE_SETS = "Remove sets"
+    const val REMOVE_EXERCISE = "Remove exercise"
+    const val DONE = "Done"
 
     /** Removes a set while editing (SA-1, for DES-001 §3.2's next version). */
     fun removeSet(exerciseName: String, set: Int) = "Remove $exerciseName set $set"

@@ -36,14 +36,17 @@ import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.rest.RestOverBar
 import io.github.tbgardner.fitness.app.ui.BackOrder
 import io.github.tbgardner.fitness.app.ui.LocalBackOrder
+import io.github.tbgardner.fitness.app.ui.LocalSwipeRows
 import io.github.tbgardner.fitness.app.ui.LocalTopBarControls
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.ScreenWithTopBar
 import io.github.tbgardner.fitness.app.ui.SlideIn
 import io.github.tbgardner.fitness.app.ui.StartButton
+import io.github.tbgardner.fitness.app.ui.SwipeRows
 import io.github.tbgardner.fitness.app.ui.TopBarControls
 import io.github.tbgardner.fitness.app.ui.TopBarSpec
+import io.github.tbgardner.fitness.app.ui.closesSwipedRows
 import io.github.tbgardner.fitness.app.ui.safeDrawingAndKeyboardPadding
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.workouts.LogOutConfirmation
@@ -321,19 +324,27 @@ internal fun SignedInShell(
                     if (phoneWorkout) {
                         // An exercise screen over the workout puts its own title and icon in the bar (PLAN-010/TASK-17).
                         val title = if (loggingWorkout) ScreenLabels.LOG_WORKOUT else ScreenLabels.EDIT_WORKOUT
-                        CompositionLocalProvider(LocalBackOrder provides backOrder, LocalTopBarControls provides barControls) {
-                            SlideIn {
-                                val cover = barControls.cover
-                                ScreenWithTopBar(
-                                    TopBarSpec(
-                                        cover?.title ?: title,
-                                        onBack = { backOrder.goBack(leaveWorkout) },
-                                        action = if (cover != null) cover.action else barControls.action,
-                                        menu = if (cover != null) emptyList() else barControls.menu,
-                                        menuEnabled = barControls.menuEnabled,
-                                    ),
-                                ) {
-                                    frame()
+                        // The row of a set that is open on its bin closes when anything else is touched (ARCH-010 D-6).
+                        val swipedRows = remember { SwipeRows() }
+                        CompositionLocalProvider(
+                            LocalBackOrder provides backOrder,
+                            LocalTopBarControls provides barControls,
+                            LocalSwipeRows provides swipedRows,
+                        ) {
+                            Box(Modifier.closesSwipedRows(swipedRows)) {
+                                SlideIn {
+                                    val cover = barControls.cover
+                                    ScreenWithTopBar(
+                                        TopBarSpec(
+                                            cover?.title ?: title,
+                                            onBack = { backOrder.goBack(leaveWorkout) },
+                                            action = if (cover != null) cover.action else barControls.action,
+                                            menu = if (cover != null) emptyList() else barControls.menu,
+                                            menuEnabled = barControls.menuEnabled,
+                                        ),
+                                    ) {
+                                        frame()
+                                    }
                                 }
                             }
                         }

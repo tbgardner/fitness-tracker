@@ -2,22 +2,27 @@
 
 package io.github.tbgardner.fitness.app
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
@@ -222,6 +227,18 @@ class LogWorkoutFlowTest {
         press("Add set to Bench Press")
         type("Bench Press set 1 reps", "10")
         type("Bench Press set 1 weight (kg)", weight)
+    }
+
+    @Test
+    fun aTouchOnAnEmptySpotOfASetThatIsNotSwipedRemovesNothing() = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api)
+        val weight = onNode(field("Bench Press set 1 weight (kg)")).getBoundsInRoot()
+        // Set 1 has no link icon: the place right of its weight field is empty, and the bin lies behind it (ARCH-010 D-6).
+        onRoot().performTouchInput { click(Offset((weight.right + 24.dp).toPx(), (weight.top + weight.bottom).toPx() / 2)) }
+        waitForIdle()
+
+        onAllNodes(field("Bench Press set 1 reps")).assertCountEquals(1)
     }
 
     private fun field(label: String) = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
