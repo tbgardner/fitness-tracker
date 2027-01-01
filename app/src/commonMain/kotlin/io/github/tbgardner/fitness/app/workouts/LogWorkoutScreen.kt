@@ -181,7 +181,7 @@ internal fun LogWorkoutScreen(
         if (existing != null) return
         val now = clock.now()
         val timerOn = restKeeper?.timerOn == true
-        if (draft.finishSet(set, now, timerOn) && timerOn && restKeeper != null) {
+        if (draft.finishSet(set, now) && timerOn && restKeeper != null) {
             restKeeper.start(draft.id, entry.exercise.id, entry.exercise.name, entry.sets.indexOf(set) + 1, now)
         }
     }
@@ -328,6 +328,8 @@ internal fun LogWorkoutScreen(
         offerDelete = existing != null && draft.exercises.isEmpty()
         if (problems.isEmpty()) {
             val moment = draft.performedAt()
+            // Saving leaves the field that still has the cursor: its set gets its set time too, but no rest starts (FLC-169).
+            if (existing == null) clock.now().let { now -> draft.exercises.forEach { e -> e.sets.forEach { draft.finishSet(it, now) } } }
             if (kept != null && moment != null && kept.save(draft)) {
                 // The calendar comes first; the request runs in the keeper, which leaving this screen can't cancel (D-6).
                 // The workout is saved: its rest ends now, not when the keeper's request ends (CP-006/US-2.AC-8).
