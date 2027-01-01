@@ -1,0 +1,111 @@
+id: REV-TASK-21-r2
+type: review
+task: PLAN-010/TASK-21
+change_request: "pull request #1257"
+commit: "9a20fda1c990d05b851d8ab4395fc7466e6a7a9c"
+round: 2
+date: 2027-01-01
+packet: "d303a072b004a6b40e1432dda9550d303c4c52c19daf6156564a450518891220"
+agents:
+  author: "implementation-test@8 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_1_1 one long swipe (200 dp) and a short swipe (60 dp) then the bin, as in round 1. The short swipe now asserts the bin is drawn before it is tapped (:153)."
+        - "New runs at the D-6 limits: 'a swipe of exactly 180 dp' (AtTheLimit.REMOVES), 'a swipe of exactly 40 dp … and a tap on the bin' (AtTheLimit.OPENS, with assertBinShown at :182), and 'a long swipe that starts 24 dp from the right edge' (AtTheLimit.EDGE). Each one ends in assertSecondSetOfThreeRemoved, which checks 5 × 105 gone, 5 × 110 after 5 × 100, the line \"5 × 105 removed\" and \"Undo\"."
+        - "moveFingerOnSet (RemovingSetsScreens.kt:80-91) puts the finger at window.width − fromRightEdge on the test window and moves it exactly `left` dp. This is the finger distance that D-6 names."
+        - "Judged by reading. The job 'Acceptance tests (compile all levels, helper, ui)' runs these tests. They are expected to fail until the feature exists."
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt: five tst_010_tc_4_1_2 runs (39 dp; a short swipe then a tap on the reps of set 1; 179 dp; a move of 120 dp up; a start 23 dp from the edge). Unchanged since round 1. noSetIsRemoved checks that the three sets are unchanged and that no \"Undo\" is shown."
+        - "The 'bin then a tap on another set' run still doesn't assert that the bin was drawn (:221): F-2 is still open, minor."
+    - id: TC-4.1.4
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_1_4: asserts the cursor is in the reps of the new set 2 (weight 110) via fieldWithCursor. The check that was always true is removed, and a comment now says why a field with the cursor means the keyboard is open at ui level (F-3 resolved)."
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_2_1 first/second/third (undoOnADropSet): 8 × 60, 6 × 40, 5 × 30, in order after Undo. Sets 2 and 3 are drops, set 1 has no drop control. Unchanged."
+    - id: TC-4.2.2
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_2_2: 100, 110, 120 before Undo; 100, 105, 110, 120 after it. Unchanged."
+    - id: TC-4.2.3
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_2_3: a fixed SetClock (RestNow.AT, 18:00:00) moved 200 s. Saves, opens the workout again and asserts \"3:20 since the last set\". It doesn't depend on the hour or time zone it runs in. Unchanged."
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_4_1: asserts one set, set 2 not shown, and no \"Undo\". Unchanged (F-5 note stands)."
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_6_1: 1:20, then removal, 5 s, Undo, then asserts 1:15 and assertRestStandsUnder(set 2). Unchanged."
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_7_1: bins drawn on sets 1-3, a tap on bin 2 leaves 100, 110, then \"Done\". After \"Done\" the no-bin check now covers 1..setCountOf(squat.name) (F-6 resolved)."
+    - id: TC-4.7.2
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_7_2: Phone(screenReaderOn = true), no swipe. \"Remove Back Squat set n\" is offered for n = 1..3 and pressed by its semantics action, leaving 100, 110. Unchanged."
+    - id: TC-4.8.1
+      verdict: proven
+      evidence:
+        - "removing/RemovingSetsUiTest.kt tst_010_tc_4_8_1: WindowWidth.WIDER (1280). Both bins drawn, a mouse click on bin 2, then 5 × 100 and \"Undo\". Unchanged."
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "RemovingSetsScreens.kt AtTheLimit (40, 180, 24 dp) and JustBelow (39, 179, 23 dp). Both are used in moveFingerOnSet runs in RemovingSetsUiTest.kt, so every D-6 limit is swiped exactly at and just below it."
+        - "The bin's name \"Remove Back Squat set n\" comes from DropTexts.removeSet. The pixel check for the bins of 'Remove sets' and the wide layout now cites D-6 ('the same bin') (RemovingSetsScreens.kt:36-38, F-4 resolved)."
+  findings:
+    - id: F-2
+      severity: minor
+      about: "TC-4.1.2 'a swipe that shows the bin and a tap on a field of another set' (RemovingSetsUiTest.kt:220-223)"
+      text: "Round 2 added assertBinShown after the short swipes of TC-4.1.1 (:153, :182), but not in this TC-4.1.2 run. If the swipe didn't open the row, this run would still pass without testing what its example describes. Carried over, still minor."
+      suggestion: "Add assertBinShown(squat.name, 2) after swipeSet(…, SHORT) inside the lambda."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Class comment of RemovingSetsUiTest.kt:82"
+      text: "The comment still says the swipes are '200 dp removes, 60 dp leaves the bin open'. It doesn't mention the new runs at exactly 40 dp, 180 dp and 24 dp."
+      suggestion: "Mention the at-the-limit runs when the file is touched next."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "AtTheLimit runs vs. touch slop (PhoneHarnessSmokeTest.kt:150)"
+      text: "The harness smoke test shows that a 60 dp swipe moves the row only 30-60 dp. So an implementation that measures the row's offset after touch slop won't reach 40 dp or 180 dp when the finger moves exactly that far. The tests rightly measure the finger, as D-6 does. If these runs fail after the feature is built, the fix belongs in the implementation, not in the tests."
+      suggestion: "None required."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-3
+  - F-4
+  - F-6
