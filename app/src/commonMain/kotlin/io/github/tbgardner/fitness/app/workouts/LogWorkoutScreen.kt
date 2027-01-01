@@ -89,6 +89,9 @@ import io.github.tbgardner.fitness.app.rest.RestSight
 import io.github.tbgardner.fitness.app.rest.RestTimeChangeRow
 import io.github.tbgardner.fitness.app.rest.RestTimeChip
 import io.github.tbgardner.fitness.app.rest.RestTimerCard
+import io.github.tbgardner.fitness.app.ui.AlertExtra
+import io.github.tbgardner.fitness.app.ui.AlertSpec
+import io.github.tbgardner.fitness.app.ui.AppAlert
 import io.github.tbgardner.fitness.app.ui.AppIcon
 import io.github.tbgardner.fitness.app.ui.BackLevel
 import io.github.tbgardner.fitness.app.ui.BottomBar
@@ -270,8 +273,10 @@ internal fun LogWorkoutScreen(
     var failure by remember { mutableStateOf<SaveFailure?>(null) }
     var full by remember { mutableStateOf<Full?>(null) }
     var confirmingDelete by remember { mutableStateOf(false) }
-    // A save was tried with no exercise left: the offer to delete instead (US-10.AC-3).
-    var offerDelete by remember { mutableStateOf(false) }
+    // The alert of a failed save: every reason that isn't a set's field, with today's words (CP-010/US-3.AC-4, ARCH-010 D-9).
+    var alerting by remember { mutableStateOf(false) }
+    // The set the screen moves to; a new value each time, so that the same set can be asked for again.
+    var toSet by remember { mutableStateOf<ScrollToSet?>(null) }
     // The entry to scroll to; a new value each time, so that the same entry can be asked for again.
     var opened by remember { mutableStateOf<Opened?>(null) }
     val scope = rememberCoroutineScope()
@@ -285,7 +290,7 @@ internal fun LogWorkoutScreen(
         problems = emptyList()
         failure = null
         full = null
-        offerDelete = false
+        alerting = false
     }
 
     fun chooseExercise(exercise: ExerciseDto) {
@@ -319,6 +324,7 @@ internal fun LogWorkoutScreen(
                 // The server's clock decides too (DES-001 D-8); any other refusal is unexpected.
                 if (e.error?.code == ErrorCode.FUTURE_DATE) {
                     problems = listOf(WorkoutProblem.FutureDate)
+                    alerting = true
                 } else {
                     failure = SaveFailure.Unexpected
                 }
@@ -334,7 +340,11 @@ internal fun LogWorkoutScreen(
         changed()
         draft.exercises.forEach { entry -> entry.sets.forEach { it.saveTried = true } }
         problems = draft.problems(clock.now())
-        offerDelete = existing != null && draft.exercises.isEmpty()
+        // With a wrong set the screen moves to it; every other reason is in one alert, over the set (D-9).
+        alerting = problems.any { it != WorkoutProblem.InvalidSet }
+        if (WorkoutProblem.InvalidSet in problems) {
+            draft.exercises.flatMap { it.sets }.firstOrNull { it.repsError || it.weightError }?.let { toSet = ScrollToSet(it) }
+        }
         if (problems.isEmpty()) {
             val moment = draft.performedAt()
             if (kept != null && moment != null && kept.save(draft)) {
@@ -486,6 +496,31 @@ internal fun LogWorkoutScreen(
         return
     }
 
+    // The alert stands over the workout and over the set the screen moved to (D-9). A saved workout without exercises also offers
+    // "Delete workout instead", which leads to the question of today (CP-001/US-10.AC-3).
+    if (alerting) {
+        val messages = problems.filter { it != WorkoutProblem.InvalidSet }.map { problemText(it) }
+        val deleteInstead = existing != null && WorkoutProblem.NoExercises in problems
+        AppAlert(
+            AlertSpec(
+                messages,
+                onOk = {
+                    alerting = false
+                    problems = emptyList()
+                },
+                extra = if (deleteInstead) {
+                    AlertExtra(ScreenLabels.DELETE_WORKOUT_INSTEAD) {
+                        alerting = false
+                        problems = emptyList()
+                        confirmingDelete = true
+                    }
+                } else {
+                    null
+                },
+            ),
+        )
+    }
+
     val restShown = restKeeper != null && restOffered && restKeeper.timerOn
     // The explanation and then the phone's question, when the timer is on in a current workout and nobody was asked (CP-006/US-5.AC-3).
     if (restKeeper != null) {
@@ -568,6 +603,7 @@ internal fun LogWorkoutScreen(
             previous = previous(apiClient, draft, entry, excludeWorkoutId),
             firstTime = firstTime,
             opened = opened?.takeIf { it.entry === entry },
+            toSet = toSet?.takeIf { request -> entry.sets.any { it === request.set } },
             full = (full as? Full.Exercise)?.entry === entry,
             // The rest time stands next to the exercise only in a current workout with the rest timer on (CP-006/US-6.AC-9).
             restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
@@ -622,7 +658,6 @@ internal fun LogWorkoutScreen(
         }
     }
     val messages: @Composable () -> Unit = {
-        problems.forEach { ProblemMessage(it) }
         when (failure) {
             SaveFailure.NoConnection -> Message(Res.string.workout_error_not_saved, isError = true)
             SaveFailure.Unexpected -> Message(Res.string.auth_error_unexpected, isError = true)
@@ -638,9 +673,7 @@ internal fun LogWorkoutScreen(
             }
         }
         if (existing != null) {
-            if (offerDelete) {
-                TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving && !locked) { confirmingDelete = true }
-            } else if (barControls == null) {
+            if (barControls == null) {
                 TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving && !locked) { confirmingDelete = true }
             }
         }
@@ -780,6 +813,9 @@ private sealed interface Full {
     class Exercise(val entry: ExerciseDraft) : Full
 }
 
+/** Not a data class: each request to move to a set is a new one. */
+private class ScrollToSet(val set: SetDraft)
+
 /** Not a data class: each request to show an entry is a new one. */
 private class Opened(val entry: ExerciseDraft)
 
@@ -807,6 +843,7 @@ private fun ExerciseEntry(
     previous: PreviousState,
     firstTime: String,
     opened: Opened?,
+    toSet: ScrollToSet?,
     full: Boolean,
     restTime: Int?,
     onRestTime: (Int) -> Unit,
@@ -881,6 +918,7 @@ private fun ExerciseEntry(
                         enabled
                     }?.let { remove -> { remove(set) } },
                     nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
+                    toSet = toSet?.takeIf { it.set === set },
                 )
                 // The row stands under the set that started the rest (UXD-006 §5); its own scope reads the rest.
                 restSlot?.invoke(index + 1)
@@ -996,14 +1034,24 @@ private fun SetRow(
     enabled: Boolean,
     onRemove: (() -> Unit)?,
     nextIsDrop: Boolean,
+    toSet: ScrollToSet?,
 ) {
     val leave = leaveWhenFocusLost(onLeave)
+    // A save was refused for this set: the screen moves to it and to its message (CP-010/US-3.AC-2, ARCH-010 D-9).
+    val inSight = remember { BringIntoViewRequester() }
+    LaunchedEffect(toSet) {
+        if (toSet != null) {
+            // After the message has been laid out.
+            withFrameNanos {}
+            inSight.bringIntoView()
+        }
+    }
     val lineColour = AppTheme.accent
     // The height of the row proper: the number is centred in it. What follows the row (the remove button, the field messages) lies
     // between this number and the next one, and the line crosses it.
     var rowHeight by remember { mutableStateOf(0) }
     Column(
-        modifier = Modifier.fillMaxWidth().drawBehind {
+        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inSight).drawBehind {
             // A drop's number is joined to the number above by a line in the accent colour (UXD-005 §3): from the middle of the
             // number above, through the gap and whatever lies between, to this number; the digits themselves are left clear.
             val x = NUMBER_WIDTH.toPx() / 2
@@ -1155,17 +1203,21 @@ private fun DiscardButton(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun ProblemMessage(problem: WorkoutProblem) {
-    when (problem) {
-        // DES-001 maps no message to a text that is not a date and time: its catch-all (standing answer SA-2).
-        WorkoutProblem.InvalidDateTime -> Message(Res.string.auth_error_unexpected, isError = true)
+    // Said at the set's fields.
+    if (problem != WorkoutProblem.InvalidSet) Message(problemText(problem), isError = true)
+}
 
-        WorkoutProblem.FutureDate -> Message(Res.string.workout_error_future_date, isError = true)
+/** Today's words for a reason not to save (the alert and the line of a workout that was not saved); a set's own error has none here. */
+@Composable
+private fun problemText(problem: WorkoutProblem): String = when (problem) {
+    // DES-001 maps no message to a text that is not a date and time: its catch-all (standing answer SA-2).
+    WorkoutProblem.InvalidDateTime -> stringResource(Res.string.auth_error_unexpected)
 
-        WorkoutProblem.NoExercises -> Message(Res.string.workout_error_no_exercises, isError = true)
+    WorkoutProblem.FutureDate -> stringResource(Res.string.workout_error_future_date)
 
-        is WorkoutProblem.NoSets -> Message(stringResource(Res.string.workout_error_no_sets, problem.exerciseName), isError = true)
+    WorkoutProblem.NoExercises -> stringResource(Res.string.workout_error_no_exercises)
 
-        // Said at the set's fields.
-        WorkoutProblem.InvalidSet -> Unit
-    }
+    is WorkoutProblem.NoSets -> stringResource(Res.string.workout_error_no_sets, problem.exerciseName)
+
+    WorkoutProblem.InvalidSet -> ""
 }

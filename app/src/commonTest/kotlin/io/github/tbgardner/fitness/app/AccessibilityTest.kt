@@ -258,7 +258,11 @@ class AccessibilityTest {
                     config.getOrNull(SemanticsProperties.EditableText)?.text.let { listOfNotNull(it) }
                 ).joinToString(" ").trim()
             val where = "$screen: '${name.ifEmpty { "<no name>" }}'"
-            if (name.isEmpty()) findings += "$where has no name for a screen reader"
+            // What the control is, so that a failure on another machine names it: its place, its size and what its semantics hold.
+            val what = "at ${node.positionInRoot} size ${node.size}, children ${node.children.size}, " +
+                "keys ${config.map { it.key.name }}, in the unmerged tree: " +
+                node.children.map { child -> child.config.map { it.key.name } }
+            if (name.isEmpty()) findings += "$where has no name for a screen reader ($what)"
             val isField = config.contains(SemanticsActions.SetText)
             if (!isField && config.getOrNull(SemanticsProperties.Role) == null) findings += "$where has no role"
             val width = with(screenDensity) { node.size.width.toDp() }

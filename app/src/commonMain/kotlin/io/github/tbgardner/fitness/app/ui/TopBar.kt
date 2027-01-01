@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -135,6 +136,8 @@ object DrawnTopBar : TopBar {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
+                // The bar is one group for a screen reader, and one node in the semantics tree that holds its icons.
+                .semantics { isTraversalGroup = true }
                 .background(AppTheme.workoutScreenTopBarAndroidFill)
                 .drawBehind {
                     // The divider at the bottom of the bar only.

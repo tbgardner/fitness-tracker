@@ -23,11 +23,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.tbgardner.fitness.app.resources.Res
-import io.github.tbgardner.fitness.app.resources.alert_ok
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
-import org.jetbrains.compose.resources.stringResource
 
 // The alert of ARCH-010 §3.1 and D-9: a text and "OK", drawn by the app, or the iPhone's own, handed in when the app starts.
 
@@ -66,7 +63,7 @@ object DrawnAlert : AlertPresenter {
                     )
                 }
                 spec.extra?.let { AlertButton(it.text, it.onClick) }
-                AlertButton(stringResource(Res.string.alert_ok), spec.onOk)
+                AlertButton(ScreenLabels.OK, spec.onOk)
             }
         }
     }
