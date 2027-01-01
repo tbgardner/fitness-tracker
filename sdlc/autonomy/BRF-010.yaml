@@ -399,3 +399,15 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-25
+- id: D-33
+  at: '2027-01-01T12:07:37Z'
+  kind: flc_done
+  subject: FLC-204
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The four tests of DropSetUiTest pass
+    in :acceptance:uiTest without TASK-25''s work; With TASK-25''s work, tc_5_5_1 failed before the change, and all four pass
+    after it; With TASK-25''s work, tc_5_5_1 and tc_5_6_1 fail when a short swipe doesn''t leave the bin open; ktlintCheck
+    and the existing tests pass; sdlc validators pass; On PLAN-010/TASK-25''s branch, with this change merged in, its agent
+    reruns DropSetUiTest with :acceptance:wasmJsBrowserTest, the four tests pass, and it reports it; Q-TASK-25-1 is closed
+    on PLAN-010/TASK-25''s change request as resolved by FLC-204'
+  link: '#1271 merged (7c4af83)'
+  status: to_confirm

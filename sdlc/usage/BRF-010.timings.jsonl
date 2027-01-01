@@ -390,3 +390,14 @@
 {"at": "2027-01-01T10:48:48Z", "subject": "TASK-24", "phase": "agent", "name": "reviewer", "seconds": 117.5, "brief": "BRF-010", "task": "PLAN-010/TASK-24", "work": "review", "round": 1, "result": "pass"}
 {"at": "2027-01-01T10:55:00Z", "subject": "TASK-24", "phase": "pipeline_wait", "name": "#1269", "seconds": 371.9, "brief": "BRF-010", "task": "PLAN-010/TASK-24", "result": "pass"}
 {"at": "2027-01-01T11:09:00Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 5c4263c", "seconds": 830.6, "brief": "BRF-010", "task": "PLAN-010/TASK-24"}
+{"at": "2027-01-01T11:10:07Z", "subject": "Records: PLAN-010/TASK-24 (#1270)", "phase": "pipeline_wait", "name": "#1270", "seconds": 58.9, "brief": "BRF-010", "task": "PLAN-010/TASK-24", "result": "pass"}
+{"at": "2027-01-01T11:38:27Z", "subject": "TASK-25", "phase": "agent", "name": "coder", "seconds": 1685.6, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "work": "implementation", "result": "pass"}
+{"at": "2027-01-01T11:39:09Z", "subject": "TASK-25", "phase": "agent", "name": "decider", "seconds": 41.5, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "work": "implementation", "result": "pass"}
+{"at": "2027-01-01T11:39:27Z", "subject": "TASK-25", "phase": "agent", "name": "coder", "seconds": 17.9, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "work": "answers", "result": "pass"}
+{"at": "2027-01-01T11:48:56Z", "subject": "TASK-25", "phase": "agent", "name": "fastlane", "seconds": 566.3, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T11:49:11Z", "subject": "FLC-204", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.4, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "result": "pass"}
+{"at": "2027-01-01T11:49:12Z", "subject": "FLC-204", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 1.0, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "result": "pass"}
+{"at": "2027-01-01T11:49:13Z", "subject": "FLC-204", "phase": "local_check", "name": "screen (ui) tests, none too slow", "seconds": 1.1, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "result": "pass"}
+{"at": "2027-01-01T11:50:14Z", "subject": "FLC-204", "phase": "agent", "name": "gate-reviewer", "seconds": 56.1, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T11:51:16Z", "subject": "FLC-204", "phase": "agent", "name": "gate-reviewer", "seconds": 61.9, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-01T12:07:29Z", "subject": "FLC-204/TASK-1: Reach the bin of a set with a short swipe in tc_5_5_1 and tc_5_6_1 (#1271)", "phase": "pipeline_wait", "name": "#1271", "seconds": 963.8, "brief": "BRF-010", "task": "PLAN-010/TASK-25", "result": "pass"}
