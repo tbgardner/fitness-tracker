@@ -153,13 +153,27 @@ internal class WorkoutDraft(
     val exercises = mutableStateListOf<ExerciseDraft>()
 
     /**
-     * The entry of [exercise]: the one already there (SPEC-001/BR-8, US-4.AC-6), else a new last one. Null when the workout
-     * is full and nothing was added (BR-11, US-4.AC-10).
+     * The one open exercise of the phone layout, or null when none is (ARCH-010 D-4, CP-010/US-8). Opening is no change to the
+     * workout: nothing here marks it as changed. The wide layout ignores it and shows every exercise open.
+     */
+    var openEntry by mutableStateOf<ExerciseDraft?>(null)
+
+    /**
+     * The entry of [exercise]: the one already there (SPEC-001/BR-8, US-4.AC-6), else a new last one. Either one is opened
+     * (CP-010/US-8.AC-1). Null when the workout is full and nothing was added (BR-11, US-4.AC-10).
      */
     fun addExercise(exercise: ExerciseDto): ExerciseDraft? {
-        exercises.firstOrNull { it.exercise.id == exercise.id }?.let { return it }
+        exercises.firstOrNull { it.exercise.id == exercise.id }?.let { return it.also { entry -> openEntry = entry } }
         if (addExerciseViolation(exercises.size) != null) return null
-        return ExerciseDraft(exercise).also { exercises += it }
+        return ExerciseDraft(exercise).also {
+            exercises += it
+            openEntry = it
+        }
+    }
+
+    /** A saved workout starts as an overview, open only when it has one exercise (ARCH-010 D-4, CP-010/US-8.AC-3). */
+    fun openOnlyExercise() {
+        openEntry = exercises.singleOrNull()
     }
 
     /** Adds a set to [entry]; false when it is full and nothing was added (SPEC-001/BR-11, US-4.AC-11). */
@@ -270,6 +284,7 @@ internal fun savedWorkoutDraft(workout: WorkoutDto, openedAt: Instant, timeZone:
         }
         draft.exercises += entry
     }
+    draft.openOnlyExercise()
     return draft
 }
 

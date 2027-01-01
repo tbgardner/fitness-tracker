@@ -105,12 +105,13 @@ class PlaceKeepingTest {
     fun aFirstTimeAnswerDoesNotMoveTheButtonsWithTwoExercises() = runComposeUiTest {
         val api = PreviousApi(answer = PreviousPerformanceResultDto(null))
         openWithExercises(api, "Bench Press", "Back Squat")
-        val before = settledPlaces("Bench Press", "Back Squat")
+        // Only the exercise added last is open (CP-010/US-8): Bench Press is a closed card with no "Add set" button.
+        val before = settledPlaces("Back Squat")
 
         api.gate.complete(Unit)
         waitForNode(hasText(getString(Res.string.workout_first_time)))
 
-        assertOnlyMovedDown(before, places("Bench Press", "Back Squat"))
+        assertOnlyMovedDown(before, places("Back Squat"))
     }
 
     /**
