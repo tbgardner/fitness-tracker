@@ -19,10 +19,10 @@ private fun viewportHeight(): Double = js("globalThis.visualViewport ? globalThi
 private fun viewportOffsetTop(): Double = js("globalThis.visualViewport ? globalThis.visualViewport.offsetTop : 0")
 
 private fun listenToViewportResize(callback: () -> Unit): Unit =
-    js("if (globalThis.visualViewport) globalThis.visualViewport.addEventListener('resize', function () { callback() })")
+    js("globalThis.visualViewport && globalThis.visualViewport.addEventListener('resize', function () { callback() })")
 
 private fun listenToViewportScroll(callback: () -> Unit): Unit =
-    js("if (globalThis.visualViewport) globalThis.visualViewport.addEventListener('scroll', function () { callback() })")
+    js("globalThis.visualViewport && globalThis.visualViewport.addEventListener('scroll', function () { callback() })")
 
 /**
  * The height of the keyboard that a phone's browser lays over the page, from `visualViewport` (ARCH-010 D-2): only with a touch
