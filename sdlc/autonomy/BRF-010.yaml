@@ -349,3 +349,14 @@ entries:
   link: sdlc/reviews/gates/FLC-203-v1-r1.yaml
   status: to_confirm
   task: TASK-15
+- id: D-29
+  at: '2027-01-01T05:09:35Z'
+  kind: flc_done
+  subject: FLC-203
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The browser row of TST-010 TC-3.1.2 failed
+    before the change and passes after it, with the test unchanged; Against the local stand-in the web e2e tests that failed
+    in the same run pass, except the two rows of TST-005 TC-5.2.1; AppPopupTest passes, no existing test fails that passed
+    before; ktlintCheck and the sdlc validators pass; The next local test run of TASK-15''s milestone has TC-3.1.2 passing
+    on the web and on Android; Q-TASK-15-901 is closed on PLAN-010/TASK-15''s change request as resolved by FLC-203'
+  link: '#1253 merged (13d0a86)'
+  status: to_confirm
