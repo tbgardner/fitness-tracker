@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -15,7 +16,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.ui.AppIcon
@@ -82,6 +86,17 @@ class AppPopupTest {
         onNodeWithContentDescription("Add set").performClick()
         onNode(hasText("Discard workout")).assertDoesNotExist()
         assertEquals(listOf(1, 0), listOf(added, discarded))
+    }
+
+    @Test
+    fun escapeClosesTheMenu() = runComposeUiTest {
+        setMenu { }
+        onNodeWithContentDescription("More").performClick()
+        onNode(hasText("Discard workout")).assertExists()
+        onNodeWithContentDescription("More").requestFocus()
+        onNodeWithContentDescription("More").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onNode(hasText("Discard workout")).assertDoesNotExist()
     }
 
     private fun ComposeUiTest.setMenu(onAdd: () -> Unit = {}, onDiscard: () -> Unit) {

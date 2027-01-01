@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
@@ -135,7 +134,9 @@ class RestOverOnOtherScreensTest {
             onNode(restOver).performClick()
             waitForIdle()
             // The mouse that clicked above may rest on the icon and show its name in a label: the button is the one with a click.
-            onAllNodes(hasText("Add exercise") and hasClickAction()).onFirst().performScrollTo().performClick()
+            onAllNodes(
+                (hasText("Add exercise") or hasContentDescription("Add exercise")) and hasClickAction(),
+            ).onFirst().performScrollTo().performClick()
             waitForIdle()
 
             // The picker shows the bar, and choosing it returns to the workout.
@@ -143,7 +144,7 @@ class RestOverOnOtherScreensTest {
             onAllNodes(restOver).assertCountEquals(1)
             onNode(restOver).performClick()
             waitForIdle()
-            onNodeWithText("Add exercise").assertExists()
+            onNode(hasText("Add exercise") or hasContentDescription("Add exercise")).assertExists()
             onAllNodes(restOver).assertCountEquals(0)
         }
 

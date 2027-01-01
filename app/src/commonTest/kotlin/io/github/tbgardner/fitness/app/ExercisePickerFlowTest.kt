@@ -187,7 +187,7 @@ class ExercisePickerFlowTest {
         onNode(hasContentDescription("Back") and hasClickAction()).performClick()
         waitForIdle()
 
-        onNode(hasText("Add exercise") and hasClickAction()).assertExists()
+        onNode((hasText("Add exercise") or hasContentDescription("Add exercise")) and hasClickAction()).assertExists()
     }
 
     @Test

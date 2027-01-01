@@ -85,6 +85,8 @@ fun IconButton(
     // A button over the width it is given, [height] high (the plus below the sets, "Add exercise").
     wide: Boolean = false,
     height: Dp = AppTheme.touchTargetMin,
+    // The word the tooltip shows, when it isn't the long accessibility [name] (the link icon: "Drop set", ARCH-010 §3.2).
+    shownName: String = name,
 ) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
@@ -155,7 +157,7 @@ fun IconButton(
         } else {
             Image(icon.image, contentDescription = null, modifier = Modifier.size(iconSize), colorFilter = ColorFilter.tint(tint))
         }
-        if (held || hovered) NameLabel(name)
+        if (held || hovered) NameLabel(shownName)
     }
 }
 
