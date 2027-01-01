@@ -1,0 +1,109 @@
+id: REV-TASK-32-r1
+type: review
+task: PLAN-010/TASK-32
+change_request: "pull request #1297"
+commit: "42aac971d77b22aef2400bcd041e97f222a55320"
+round: 1
+date: 2027-01-02
+packet: "010ab175e9204e718630871fdba5aca7856da9518a81e6214e520304a528a130"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-6.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:844-859 (wide bottom right: WideMenu 'More' and the filled check mark 'Save workout', in place of the 'Discard workout' and 'Save workout' buttons with words)"
+        - "LogWorkoutScreen.kt:780,796,804 (the buttons with words 'Discard workout', 'Discard changes' and 'Delete workout' are not drawn in the wide layout; their words move to menu entries at LogWorkoutScreen.kt:470-493)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExercisePicker.kt:91-98,122 (the plus 'Create exercise' next to the list title replaces the PrimaryButton)"
+        - "LogWorkoutScreen.kt:1011,1227 (the leftover text semantics of 'Add exercise' and 'Add set to …' are removed)"
+        - "IconsAndHintsUiTest: the three tst_010_tc_6_1_1 tests"
+    - id: CP-010/US-6.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/IconButton.kt:88-89,160 (shownName in the tooltip)"
+        - "LogWorkoutScreen.kt:1609 (the link icon shows 'Drop set' and keeps its long accessibility name)"
+        - "IconsAndHintsUiTest: the three tst_010_tc_6_4_1 tests"
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/icons/IconsAndHintsUiTest.kt:130 'tst_010_tc_6_1_1 a new workout with two exercises, on a phone, …' (example 1)"
+        - "IconsAndHintsUiTest.kt:143 'tst_010_tc_6_1_1 a saved workout with unsaved changes, on a phone, …' (example 2)"
+        - "IconsAndHintsUiTest.kt:156 'tst_010_tc_6_1_1 a saved workout with unsaved changes, in a 1280 px window, …' (example 3)"
+        - "Each test asserts through assertButtonsAreIconsWithNames. The tests were written by an earlier task and this task did not change them. The harness fix in IconsAndHintsScreens.kt only measures where a card stands, unclipped. It excludes nothing that it did not already mean to exclude. Result: ui level job (pending); the author reports they pass locally."
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:313 'tst_010_tc_6_4_1 holding a finger on the link icon of set 2 shows Drop set and does not make the set a drop'"
+        - "IconsAndHintsUiTest.kt:333 'tst_010_tc_6_4_1 holding a finger on Add exercise shows Add exercise and does not open the picker'"
+        - "IconsAndHintsUiTest.kt:362 'tst_010_tc_6_4_1 resting the mouse on Save workout in a window 1280 px wide shows Save workout and does not save'"
+        - "The tests use the case's data (Back Squat, 2 sets, 1280 px) and assert that the name is shown and that the action doesn't happen. They use no clock or date. Result: ui level job (pending)."
+  architecture_conformance:
+    - id: D-10
+      verdict: not_met
+      evidence:
+        - "The icons use the shared IconButton, with a name, a tooltip and no cursor taking: LogWorkoutScreen.kt:851-858,915; ExercisePicker.kt:95. This part is met."
+        - "The wide check mark does not use the theme's workout_screen.wide.save_width (72 dp) or wide.height. AppTheme.workoutScreenWideSaveWidth (Theme.kt:288) and workoutScreenWideHeight (Theme.kt:290) are not used anywhere: see F-1."
+    - id: CP-010/BR-2
+      verdict: met
+      evidence:
+        - "Words stay only on the menu entries (TopBar.kt BarMenu, LogWorkoutScreen.kt:470-493). No button with words is left in the wide workout screen or the wide exercise list: LogWorkoutScreen.kt:780,796,804; ExercisePicker.kt:122."
+    - id: "ARCH-010 §3.2"
+      verdict: met
+      evidence:
+        - "'More' (TOP_BAR_MENU_NAME) and 'Save workout' at the bottom right: LogWorkoutScreen.kt:853,915"
+        - "'Create exercise' next to the list title 'Add exercise': ExercisePicker.kt:93-95, LogWorkoutScreen.kt:867"
+        - "The link icon is held and shows 'Drop set': LogWorkoutScreen.kt:1609, ScreenLabels.kt:157"
+  definition_of_done:
+    - "TC-6.1.1 and TC-6.4.1 pass: see test_cases (ui level job, pending)."
+    - "The replaced buttons are gone and the names follow ARCH-010 §3.2: see the AC-1 and §3.2 evidence."
+    - "Accessibility scan: at 1280 px the ui helpers scan after each click in the 1280 px cases. At 360 dp with the text at 200%, PhoneHarnessAppSmokeTest.kt:22-37 scans the workout screen with the keyboard up. On phones this task changes only the tooltip of the link icon and whether the menu icons are reachable by keyboard."
+    - "Escape closes a menu: AppPopupTest.escapeClosesTheMenu. TopBar.kt:196-201 and AppPopup.kt:65-71; the same modifier is used at LogWorkoutScreen.kt:914,1746."
+    - "Pipeline, lint and existing tests, sdlc validators: pending."
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-10, LogWorkoutScreen.kt:851-858"
+      text: "D-10 says every size of the workout screen comes from the workout_screen block of the generated theme. The theme has wide: { save_width: 72, menu_width: 48, height: 48 } for exactly these two icons at the bottom right (UXD-010-theme.yaml, Theme.kt:288-290). The check mark is a plain IconButton at the default 48 dp touch target, so it is drawn 48 dp wide and not 72 dp. AppTheme.workoutScreenWideSaveWidth, workoutScreenWideMenuWidth and workoutScreenWideHeight are not referenced anywhere in app/src."
+      suggestion: "Give the wide check mark AppTheme.workoutScreenWideSaveWidth as its width (for example Box(Modifier.width(…)) { IconButton(…, wide = true, height = AppTheme.workoutScreenWideHeight) }). Size WideMenu's icon with workoutScreenWideMenuWidth and workoutScreenWideHeight."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/AppPopup.kt:65-71"
+      text: "The Escape handler at the level of the scene takes every Escape key event (down and up) whenever any popup with onDismissRequest is open, and the event is consumed before it reaches the focused control. The per-menu closesOnEscape handlers (TopBar.kt:196, LogWorkoutScreen.kt:914,1746) then never run while the scene handler is active. Behaviour is still right (the last popup closes), but two mechanisms do the same job."
+      suggestion: "Keep one of the two mechanisms, or explain in the comment why both are needed."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/AppPopupTest.kt:91-100"
+      text: "The Escape unit test covers only the top bar's menu. The wide menu (WideMenu) and the exercise menu use the same modifier, but no test presses Escape on them."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fixes (commit ce7e6778)"
+      text: "I checked the harness fix. It changes only support code under tests/acceptance/src/ui/**/support. The widened button() matcher (text or accessibility name) is used in assertions only to check that a screen is shown (LoginUiTest, ProviderButtonsUiTest, NavigationBarUiTest). No case asserts words on those buttons, so it doesn't make any case easier to pass. buttonsOfTheScreen() now uses the unclipped position. It keeps excluding only the picker column under the search field, as before."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
