@@ -13,10 +13,10 @@ import io.github.tbgardner.fitness.acceptance.ui.support.KeyboardBarIcons
 import io.github.tbgardner.fitness.acceptance.ui.support.Lift
 import io.github.tbgardner.fitness.acceptance.ui.support.Phone
 import io.github.tbgardner.fitness.acceptance.ui.support.PhoneScreen
-import io.github.tbgardner.fitness.acceptance.ui.support.ScrollPosition
 import io.github.tbgardner.fitness.acceptance.ui.support.RestNow
 import io.github.tbgardner.fitness.acceptance.ui.support.RestartableApp
 import io.github.tbgardner.fitness.acceptance.ui.support.RoomForSets
+import io.github.tbgardner.fitness.acceptance.ui.support.ScrollPosition
 import io.github.tbgardner.fitness.acceptance.ui.support.SetClock
 import io.github.tbgardner.fitness.acceptance.ui.support.WindowHeight
 import io.github.tbgardner.fitness.acceptance.ui.support.WindowWidth
@@ -93,7 +93,8 @@ class OtherHintsUiTest {
     }
 
     /** A saved workout of 2026-12-28, 18:00 with Back Squat and 3 filled sets, opened at Back Squat (no empty set comes by itself). */
-    private fun savedSquatOf3() = savedWorkoutWithSetTimes("00000000-0000-4000-8000-0000000000d1", backSquatOf(setOf(100.0), setOf(100.0), setOf(100.0)))
+    private fun savedSquatOf3() =
+        savedWorkoutWithSetTimes("00000000-0000-4000-8000-0000000000d1", backSquatOf(setOf(100.0), setOf(100.0), setOf(100.0)))
 
     private fun ComposeUiTest.openSavedSquat() {
         openDay(day)
@@ -125,7 +126,10 @@ class OtherHintsUiTest {
             assertCursorIn(field, "after the tap")
             assertTrue(hintsShown().isNotEmpty(), "a hint is shown while the user enters set $last")
             hintsShown().forEach {
-                assertTrue(!hintBox(it)!!.overlaps(fieldBox(field)!!), "the hint \"$it\" at ${hintBox(it)} doesn't cover the field at ${fieldBox(field)}")
+                assertTrue(
+                    !hintBox(it)!!.overlaps(fieldBox(field)!!),
+                    "the hint \"$it\" at ${hintBox(it)} doesn't cover the field at ${fieldBox(field)}",
+                )
             }
             assertFieldInSight(field, "with the hint shown")
 
@@ -137,38 +141,39 @@ class OtherHintsUiTest {
     // ---- US-6.AC-6 -------------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `tst_010_tc_6_6_1 a hint at the first filled set says to swipe, goes with the first swipe and never comes again`() = runComposeUiTest {
-        // Given a phone on which only the hint about drop sets was shown
-        val phone = openApp(api(), phoneWhereOnlyTheDropHintWasShown(), PhoneScreen.LARGE_WIDTH, PHONE_HEIGHT)
-        startWorkoutWith(squat, 1)
-        assertHintNotShown(HintTexts.SWIPE, "before a set is filled in")
+    fun `tst_010_tc_6_6_1 a hint at the first filled set says to swipe, goes with the first swipe and never comes again`() =
+        runComposeUiTest {
+            // Given a phone on which only the hint about drop sets was shown
+            val phone = openApp(api(), phoneWhereOnlyTheDropHintWasShown(), PhoneScreen.LARGE_WIDTH, PHONE_HEIGHT)
+            startWorkoutWith(squat, 1)
+            assertHintNotShown(HintTexts.SWIPE, "before a set is filled in")
 
-        // When the user fills in the first set of a workout, and closes the hints of the keyboard bar when they come
-        openKeyboardIn(phone, squat.reps(1))
-        closeHintsOfTheKeyboardBar()
-        typeWhereTheCursorIs("5")
-        chooseBarIcon(KeyboardBarIcons.NEXT_FIELD)
-        closeHintsOfTheKeyboardBar()
-        typeWhereTheCursorIs("100")
-        closeHintsOfTheKeyboardBar()
+            // When the user fills in the first set of a workout, and closes the hints of the keyboard bar when they come
+            openKeyboardIn(phone, squat.reps(1))
+            closeHintsOfTheKeyboardBar()
+            typeWhereTheCursorIs("5")
+            chooseBarIcon(KeyboardBarIcons.NEXT_FIELD)
+            closeHintsOfTheKeyboardBar()
+            typeWhereTheCursorIs("100")
+            closeHintsOfTheKeyboardBar()
 
-        // Then a hint at that set says "Swipe to remove. Pull a set to the left and it’s gone."
-        waitForHint(HintTexts.SWIPE)
-        assertEquals("Swipe to remove. Pull a set to the left and it’s gone.", HintTexts.SWIPE)
-        val row = setRowBox(squat, 1)!!
-        assertHintAt(HintTexts.SWIPE, row, "set 1")
+            // Then a hint at that set says "Swipe to remove. Pull a set to the left and it’s gone."
+            waitForHint(HintTexts.SWIPE)
+            assertEquals("Swipe to remove. Pull a set to the left and it’s gone.", HintTexts.SWIPE)
+            val row = setRowBox(squat, 1)!!
+            assertHintAt(HintTexts.SWIPE, row, "set 1")
 
-        // it goes with the first swipe
-        swipeSet(squat.name, 1)
-        assertHintNotShown(HintTexts.SWIPE, "after the first swipe")
-        assertHintKept(phone, Hint.Swipe)
+            // it goes with the first swipe
+            swipeSet(squat.name, 1)
+            assertHintNotShown(HintTexts.SWIPE, "after the first swipe")
+            assertHintKept(phone, Hint.Swipe)
 
-        // and never comes again: not with the next set that is filled in
-        closeHintsOfTheKeyboardBar()
-        fill(squat, 2, "5", "100")
-        closeHintsOfTheKeyboardBar()
-        assertHintNotShown(HintTexts.SWIPE, "after another set was filled in")
-    }
+            // and never comes again: not with the next set that is filled in
+            closeHintsOfTheKeyboardBar()
+            fill(squat, 2, "5", "100")
+            closeHintsOfTheKeyboardBar()
+            assertHintNotShown(HintTexts.SWIPE, "after another set was filled in")
+        }
 
     @Test
     fun `tst_010_tc_6_6_2 in a window 1280 px wide no hint about swiping is shown when the first set is filled in`() = runComposeUiTest {
