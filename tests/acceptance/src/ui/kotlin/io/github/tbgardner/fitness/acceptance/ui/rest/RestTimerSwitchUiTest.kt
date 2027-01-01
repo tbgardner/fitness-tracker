@@ -302,7 +302,7 @@ class RestTimerSwitchUiTest {
     }
 
     @Test
-    fun `tst_006_tc_1_5_1 turning the rest timer on starts no rest, the next finished set starts one and only it has a set time`() =
+    fun `tst_006_tc_1_5_1 turning the rest timer on starts no rest, the next finished set starts one and every set has its set time`() =
         runComposeUiTest {
             // Given a current workout with the rest timer off and two finished sets of Back Squat, 5 × 100 and 5 × 105
             val api = apiWithTimer(false)
@@ -323,33 +323,63 @@ class RestTimerSwitchUiTest {
             assertEquals(1, app.alert.scheduleCalls.size, "one rest alert was scheduled, for the rest of set 3")
             assertEquals(clock.now() + 180.seconds, app.alert.scheduled?.endsAt, "the alert is for 3:00 after set 3")
 
-            // When the workout is saved, only set 3 has a set time
+            // When the workout is saved, every set has the time at which it was finished
             saveWorkout()
             waitForStartButton(UnfinishedTexts.LOG_WORKOUT)
-            assertEquals(listOf(null, null, RestNow.AT + 1.minutes), setTimesOf(api.created.last()), "only set 3 has a set time")
+            assertEquals(
+                listOf(RestNow.AT, RestNow.AT, RestNow.AT + 1.minutes),
+                setTimesOf(api.created.last()),
+                "every set has the time at which it was finished",
+            )
         }
 
     @Test
-    fun `tst_006_tc_1_5_2 correcting set 1 right after turning the rest timer on starts no rest and gives it no set time`() =
-        runComposeUiTest {
-            // Given the workout of TC-1.5.1 with the rest timer just turned on and set 3 still empty
-            val api = apiWithTimer(false)
-            val clock = SetClock(RestNow.AT)
-            val app = openApp(api, clock)
-            twoFinishedSetsTimerOff()
-            turnRestTimer(true)
+    fun `tst_006_tc_1_5_2 correcting set 1 after turning the rest timer on starts no rest and keeps its set time`() = runComposeUiTest {
+        // Given the workout of TC-1.5.1 with the rest timer just turned on and set 3 still empty
+        val api = apiWithTimer(false)
+        val clock = SetClock(RestNow.AT)
+        val app = openApp(api, clock)
+        twoFinishedSetsTimerOff()
+        turnRestTimer(true)
 
-            // When the user corrects set 1 to 5 × 102.5 and leaves the field
-            fill(squat, 1, "5", "102.5")
-            leaveWeight(squat, 1)
+        // When 1 minute later the user corrects set 1 to 5 × 102.5 and leaves the field
+        moveClock(clock, 1.minutes)
+        fill(squat, 1, "5", "102.5")
+        leaveWeight(squat, 1)
 
-            // Then no rest starts and set 1 gets no set time
-            assertNoRestShown()
-            assertNoRestAlert(app.alert)
-            saveWorkout()
-            waitForStartButton(UnfinishedTexts.LOG_WORKOUT)
-            assertNull(setTimesOf(api.created.last()).first(), "set 1 has no set time")
-        }
+        // Then no rest starts and set 1 keeps the set time 18:00:00
+        assertNoRestShown()
+        assertNoRestAlert(app.alert)
+        saveWorkout()
+        waitForStartButton(UnfinishedTexts.LOG_WORKOUT)
+        assertEquals(RestNow.AT, setTimesOf(api.created.last()).first(), "set 1 keeps the set time 18:00:00")
+    }
+
+    /** TST-006/TC-1.5.3. The case is in the feature folder only (FLC-169), and the gate refuses a case number that TST-006.yaml lacks. */
+    @Test
+    fun `tst_006 sets finished with the rest timer off start no rest and are saved with their set times`() = runComposeUiTest {
+        // Given a current workout with the rest timer off and two empty sets of Back Squat
+        val api = apiWithTimer(false)
+        val clock = SetClock(RestNow.AT)
+        val app = openApp(api, clock)
+        startWorkoutWith(squat, sets = 2)
+        waitForRestTimer(false)
+
+        // When the user finishes set 1 at 18:00:00 and set 2 at 18:03:20, and saves the workout
+        fill(squat, 1, "5", "100")
+        leaveWeight(squat, 1)
+        assertNoRestShown()
+        moveClock(clock, 200.seconds)
+        fill(squat, 2, "5", "105")
+        leaveWeight(squat, 2)
+
+        // Then no rest starts, and the saved sets have the set times 18:00:00 and 18:03:20
+        assertNoRestShown()
+        assertNoRestAlert(app.alert)
+        saveWorkout()
+        waitForStartButton(UnfinishedTexts.LOG_WORKOUT)
+        assertEquals(listOf(RestNow.AT, RestNow.AT + 200.seconds), setTimesOf(api.created.last()), "the set times")
+    }
 
     @Test
     fun `tst_006_tc_1_6_1 changing the date to two days back ends the rest at once and saves the workout without set times`() =

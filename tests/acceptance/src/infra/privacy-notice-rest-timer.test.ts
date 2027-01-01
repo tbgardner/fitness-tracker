@@ -5,9 +5,9 @@ import { appPrivacyNoticeVersion, privacyPage } from './support/pages';
 /** The version date of the notice before this change (CP-006/US-8.AC-2: the notice of 2026-12-26). A new version has a later date. */
 const PREVIOUS_VERSION = '2026-12-26';
 
-/** The entry "Training data" as ARCH-006 §3.2 gives it. */
+/** The entry "Training data" as ARCH-006 §3.2 gives it, with the set times also recorded with the rest timer off (FLC-169). */
 const TRAINING_DATA =
-  'Training data: your workouts (date and time, exercises, sets, repetitions, weights and, when you use the rest timer, the time you finished each set), ' +
+  'Training data: your workouts (date and time, exercises, sets, repetitions, weights and the time you finished each set), ' +
   'the exercises you create (name and muscle groups) and your rest settings (whether the rest timer is on and the rest times you chose). ' +
   'Your personal records are calculated from your workouts.';
 

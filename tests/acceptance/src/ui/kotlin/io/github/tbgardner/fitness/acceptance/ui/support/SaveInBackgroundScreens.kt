@@ -10,7 +10,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
-import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import kotlin.test.assertEquals
@@ -80,7 +79,7 @@ fun storedBySave(api: DraftApi, date: String = "2026-12-25", time: String = "18:
         checkNotNull(sent.id) { "the save carries the workout's id" },
         "${date}T$time:00+02:00",
         Triple("back-squat", FakeExercises.BACK_SQUAT, MuscleGroup.LEGS),
-        sets = listOf(SetDto(reps = 5, weightKg = 100.0)),
+        sets = sent.exercises.single().sets,
     )
 }
 

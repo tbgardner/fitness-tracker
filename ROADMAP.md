@@ -71,7 +71,7 @@ What the app saves today:
 |---|---|
 | Start of the workout | Yes, to the minute: when the new workout was opened, unless the user changed it |
 | End of the workout | No, only when the workout was first saved (`createdAt`) |
-| When each set was finished | Only with the rest timer on, since the rest timer came (BRF-006) |
+| When each set was finished | Yes, in a workout logged while training; before FLC-169 only with the rest timer on |
 | When a set or an exercise was started | No |
 | The rests of the rest timer | No: a rest is only on the device while it runs, and how long it lasted is not kept |
 
@@ -83,15 +83,13 @@ What can be shown from that:
   the first exercise the time from the start of the workout. It doesn't work as simply when exercises alternate.
 - **The breaks:** only as an estimate. The time between two finished sets is the break plus the second set, so the time for
   lifting has to be taken off, for example a few seconds per rep.
-- **Older workouts:** those from before the rest timer, or logged with it off, can only show the estimated length of the
-  whole workout. Their exercises and breaks can't be worked out later.
+- **Older workouts:** those without set times can only show the estimated length of the whole workout. Their exercises and breaks can't be worked out later.
 
-Worth doing first, because no workout can get it afterwards: save when each set was finished with the rest timer off too.
-The privacy notice says that this time is kept when the rest timer is used, so it has to change with it.
+A workout entered a few hours after the training also gets set times, but they say when the sets were typed in. Those have to
+be told apart, or the card would show a workout of two minutes.
 
-- Changes approved decisions: set times are only recorded with the rest timer on (CP-006/US-1), the calendar shows no times
-  between sets (CP-006/US-7), and a saved workout says "3:20 since set 1" rather than "Rest 3:20", because the app doesn't
-  know when a set was started (CP-006/Q-1).
+- Changes approved decisions: the calendar shows no times between sets (CP-006/US-7), and a saved workout says
+  "3:20 since set 1" rather than "Rest 3:20", because the app doesn't know when a set was started (CP-006/Q-1).
 - The card already loads the whole workout with its set times, so showing them needs no new request.
 - Questions for the Brief: whether the real breaks are worth a tap at the start of each set, or an estimate is enough; how an
   estimate is marked as one; whether the length of each rest is saved too; what counts as a break when the user stops for

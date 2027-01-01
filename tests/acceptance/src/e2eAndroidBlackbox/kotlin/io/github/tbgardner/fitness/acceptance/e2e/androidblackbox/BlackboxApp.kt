@@ -673,7 +673,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
             if (waitToFindAny(listOf(By.text(text), By.desc(text)), SHORT_TIMEOUT) != null) return
             for (question in questions) {
                 try {
-                    device.findObject(By.text(question))?.click()
+                    device.findObject(byWords(question))?.click()
                 } catch (e: StaleObjectException) {
                     // The question has just left the screen; looked for again in the next round.
                 }

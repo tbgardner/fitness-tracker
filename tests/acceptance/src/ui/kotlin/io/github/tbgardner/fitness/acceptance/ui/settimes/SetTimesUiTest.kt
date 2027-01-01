@@ -153,26 +153,6 @@ class SetTimesUiTest {
     }
 
     @Test
-    fun `tst_006_tc_7_2_1 a workout logged with the rest timer off shows its date, exercises, sets, reps, weights, drops and no times`() =
-        runComposeUiTest {
-            // Given a workout logged with the rest timer off: Back Squat, 5 × 100 and 5 × 105
-            val clock = SetClock(RestNow.AT)
-            val api = api(timerOn = false)
-            openApp(api, clock)
-            startWorkoutWith(squat, 2)
-            finishSet(squat, 1, "5", "100")
-            moveClock(clock, 200.seconds)
-            finishSet(squat, 2, "5", "105")
-            saveAndWait(api)
-
-            // When the user opens it
-            openSavedWorkout()
-
-            // Then it shows its date, exercises, sets, reps, weights and drops, and no times between sets
-            assertWorkoutWithoutTimes(listOf("5" to "100", "5" to "105"), dropOn = null)
-        }
-
-    @Test
     fun `tst_006_tc_7_2_1 a workout saved before this change shows its date, exercises, sets, reps, weights and drops and no times`() =
         runComposeUiTest {
             // Given a workout saved before this change: its sets have no set times (an answer without any new property)

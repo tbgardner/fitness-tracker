@@ -1249,16 +1249,25 @@ cases:
   level: ui
   given: A current workout with the rest timer off and two finished sets of Back Squat, 5 × 100 and 5 × 105.
   when: The user turns the rest timer on, and 1 minute later finishes set 3 with 5 × 110.
-  then: No rest starts when the timer is turned on; one of 3:00 starts at set 3. When the workout is saved, only set 3 has
-    a set time.
+  then: No rest starts when the timer is turned on; one of 3:00 starts at set 3. When the workout is saved, every
+    set has the time at which it was finished.
 - id: TST-006/TC-1.5.2
   verifies:
   - CP-006/US-1.AC-5
   kind: negative
   level: ui
   given: The workout of TC-1.5.1 with the rest timer just turned on and set 3 still empty.
-  when: The user corrects set 1 to 5 × 102.5 and leaves the field.
-  then: No rest starts and set 1 gets no set time.
+  when: 1 minute later the user corrects set 1 to 5 × 102.5 and leaves the field.
+  then: No rest starts and set 1 keeps the time at which it was first finished.
+- id: TST-006/TC-1.5.3
+  verifies:
+  - CP-006/US-1.AC-5
+  - CP-006/BR-1
+  kind: positive
+  level: ui
+  given: A current workout with the rest timer off and two empty sets of Back Squat.
+  when: The user finishes set 1 at 18:00:00 and set 2 at 18:03:20, and saves the workout.
+  then: No rest starts, and the saved sets have the set times 18:00:00 and 18:03:20.
 - id: TST-006/TC-1.6.1
   verifies:
   - CP-006/US-1.AC-6
@@ -1855,12 +1864,9 @@ cases:
   - CP-006/US-7.AC-2
   kind: negative
   level: ui
-  given: The workout shown.
+  given: A workout saved before set times were recorded.
   when: The user opens it.
   then: It shows its date, exercises, sets, reps, weights and drops, and no times between sets.
-  examples:
-  - workout: logged with the rest timer off
-  - workout: saved before this change
 - id: TST-006/TC-7.2.2
   verifies:
   - CP-006/US-7.AC-2

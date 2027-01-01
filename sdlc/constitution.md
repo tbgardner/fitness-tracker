@@ -2,15 +2,15 @@
 id: CON
 type: constitution
 product: "fitness-tracker"
-version: 3
+version: 4
 status: approved           # draft | in_review | approved | superseded
 owner: "Tiberiu (tech lead)"
 created: 2026-12-13
-updated: 2026-12-24
+updated: 2027-01-01
 cadence: flow            # flow | pi — how work is scheduled (§7 P-16, conventions: PI)
 planning_wip: 2          # flow only: Briefs between intake and an approved Plan at once (Q-1: kept at 2)
 approved_by: "Tiberiu Gradinariu (tech lead, PM)"
-approved_at: 2026-12-24
+approved_at: 2027-01-01
 ---
 
 # fitness-tracker — Constitution
@@ -45,7 +45,7 @@ approved_at: 2026-12-24
 ## 6. Baselines inherited by every Change proposal
 - **P-7 Security:** Sign-in through a managed identity service; HTTPS only; every API call authorised against the owning user, with 0 cross-user data access in the automated isolation tests (CP-001/NFR-2). No secrets in the code base: deployments reach AWS through GitHub OIDC roles, and store keys live in GitHub encrypted secrets available only to the release workflow (ARCH-001 §9). Pull-request code can never deploy and never reaches dev data (ARCH-001/D-12). Verified by: the isolation tests, CDK assertion tests on roles (`infra/test/`) and a security review.
 - **P-8 Privacy:** GDPR applies. All user data is stored and processed in AWS eu-central-1: 100% of resources there (CP-001/NFR-3; `infra/lib/config.ts`). A versioned privacy notice whose acceptance is recorded, and account deletion that removes the user's data (BRF-001 §7; CP-001/US-3). Verified by: infrastructure assertions and review of the privacy notice.
-- **P-9 Accessibility:** The web app meets WCAG 2.1 AA; mobile touch targets are at least 48 dp; information shown by colour is also given without colour (CP-001/NFR-7). Verified by: an automated accessibility scan in every UI test run, plus a manual screen-reader review before release.
+- **P-9 Accessibility:** The web app meets WCAG 2.1 AA; mobile touch targets are at least 48 dp; information shown by colour is also given without colour (CP-001/NFR-7). Every control has a name that screen readers and the tests can read, an icon without words included; messages are announced, larger text set on the device and reduced motion are respected, as today. Behaviour that exists only for screen readers, on top of this, is not added: for example, a message that goes away by itself doesn't stay longer for them, also where WCAG 2.1 success criterion 2.2.1 would ask for it. Verified by: an automated accessibility scan in every UI test run, plus one manual screen-reader review per store release, over the screens changed since the last one, as a step of the release record's `rollout.steps`; a Brief's Plan has no screen-reader review of its own. Since version 4, for Briefs whose Change proposal is approved after it; earlier ones, BRF-010 included, stay as approved ([Q-5](#q-5)).
 - **P-10 Performance and cost:** API p95 < 500 ms at the expected load (CP-001/NFR-1); AWS running cost of the whole product ≤ $10 / month at that load, with a budget alert at 80% (CP-001/NFR-4; `infra/lib/observability/budget-stack.ts`); backend availability ≥ 99.5% monthly (CP-001/NFR-5). Every Architecture shows its cost estimate stays inside the budget. Verified by: load test, AWS Budgets and the monthly Cost Explorer review, CloudWatch monitoring.
 - **P-11 Supported platforms:** Android 8.0+, iOS 16+, and the latest 2 versions of Chrome, Safari, Firefox and Edge (CP-001/NFR-6). Verified by: the device and browser test matrix (`.github/workflows/release-matrix.yml`).
 
@@ -66,6 +66,7 @@ approved_at: 2026-12-24
 | <a id="q-2"></a>Q-2 | Tracker: none today. Keep it that way, or use GitHub Issues (for example for acceptance issues and feedback findings)? | Tech lead | answered | GitHub Issues (Tiberiu, 2026-12-13); §2 updated |
 | <a id="q-3"></a>Q-3 | The product has no visual baseline (LESSONS.md L-020). Proposed: once BRF-003's theme is approved, a new version adds a P-rule "every screen takes its colours, type and shapes from the approved theme", checked in the pipeline. Agree? | PM, tech lead | answered | Yes (Tiberiu, 2026-12-13): the rule is added in the constitution version that follows BRF-003's approved theme |
 | <a id="q-4"></a>Q-4 | No library is banned and there is no update policy for pinned versions. Add one (for example a monthly dependency update as a fast-lane maintenance change), or leave it to each task? | Tech lead | answered | A monthly dependency update as one fast-lane maintenance change, reviewed by the tech lead; no ban list for now (Tiberiu, 2026-12-13); P-3 updated |
+| <a id="q-5"></a>Q-5 | Loosen the accessibility baseline (P-9) for future Briefs: no more behaviour only for screen readers, and the manual screen-reader review once per store release instead of in every Brief? Names of controls, touch size, contrast, text size and reduced motion stay. | PM, tech lead | answered | Yes (Tiberiu, 2027-01-01); BRF-010 stays as approved; P-9 updated |
 
 ## Changelog
 | Version | Date | Author | Change |
@@ -73,3 +74,4 @@ approved_at: 2026-12-24
 | 1 | 2026-12-13 | AI (constitution agent) | Initial constitution, extracted from the code base, BRF-001, CP-001 v5 and ARCH-001 |
 | 2 | 2026-12-14 | Claude (chat), for the tech lead | FLC-035: P-15: build of the JVM, Android and wasmJs targets; the iOS jobs run when the pipeline is started by hand. Approved by the tech lead (§7). v1 was approved on 2026-12-13 |
 | 3 | 2026-12-24 | Claude (chat), for the tech lead | P-13: two review agents instead of a human for identity and email in a hands-off Brief; a pipeline check for changes that delete stored data. v2 was approved on 2026-12-14, through FLC-035 |
+| 4 | 2027-01-01 | Claude (chat), for the tech lead and PM | P-9: no new behaviour only for screen readers, and one manual screen-reader review per store release instead of one per Brief; what stays is named ([Q-5](#q-5)). Approved by the tech lead and PM on 2027-01-01. v3 was approved on 2026-12-24 |
