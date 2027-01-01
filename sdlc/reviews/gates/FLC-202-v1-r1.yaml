@@ -1,0 +1,47 @@
+id: GATE-FLC-202-v1-r1
+type: gate
+artifact: FLC-202
+version: 1
+part: null
+round: 1
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I checked the record against the Fast lane rules 1-7, the fastlane@3 card and the template, and its diff (two commits:
+  the record, then the change) against the record''s `change`, line by line. The type is maintenance. No artifact or feature
+  file changes, so `pm` is left out. Eligibility holds. The diff stays in tests/acceptance/src/** (acceptance_tests, with
+  two support files), and `review: two_ai` fits a hands-off acceptance-test task. No case''s given, when, data or steps change.
+  The helper for both time forms is temporary and is the both-states rule from the fastlane card. TST-010 TC-9.3.1 still pins
+  the new words exactly. The button helper keeps the role check, the shape check, the colour distance and the 8-pixel bar,
+  and record points (2) and (3) follow from the answer''s own rule and from UXD-010 §3. ktlintCheck passes. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: support/SetTimeScreens.kt assertTimeSinceTheLastSet; origin point (1)
+  text: 'The five TST-006 ui tests accept two texts: "<m:ss> since the last set" (CP-010/US-9.AC-3, which supersedes CP-006/US-7.AC-1)
+    and, until PLAN-010/TASK-18 is merged, the old "<m:ss> since set <n-1>". The check is no weaker than the approved cases.
+    The old text of TST-006 TC-7.3.1''s `then` ("3:20 since set 1") is still accepted exactly: time, set and position. The
+    only other text accepted is the one the approved CP-010 requires, and TST-010 TC-9.3.1 (SetsWithoutNumbersUiTest.kt:306-307)
+    accepts only that. The fastlane card asks for this ("accept both states and say so in origin").
+
+    '
+  fix: None needed. Once TASK-18 is merged, a later change can drop the old form, as the KDoc of sinceSet says.
+- id: G-2
+  severity: note
+  where: support/SetRowScreens.kt assertButtonWithPlus; origin points (2) and (3)
+  text: 'The change applies the answer''s rule for a button without words to "Add exercise" as well. The answer itself said
+    that button keeps its words. I read this as applying the human''s stated rule, not as going beyond it. UXD-010 §3 (line
+    60) draws "Add exercise" as "a dumbbell with a plus in a dashed outline", and CP-010/BR-2 makes buttons icons, so the
+    letter of the answer would fail with TASK-18''s approved code. A button that still draws its word keeps the old check
+    beside the word. A button that draws other text but not its word still fails. Leaving out the rounded ends makes the check
+    stricter. The record''s measurement showed that without this, the check would pass with the icon missing.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null
