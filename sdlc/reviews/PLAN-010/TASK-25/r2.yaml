@@ -1,0 +1,90 @@
+id: REV-TASK-25-r2
+type: review
+task: PLAN-010/TASK-25
+change_request: "pull request #1273"
+commit: "85ef74f11bc72a043443ee1a9b1577465a053854"
+round: 2
+date: 2027-01-01
+packet: "83311c49d1f083bf971de49b6c8e936dc7eb2bc4e244e6585526beda0a19ed6a"
+agents:
+  author: "coder@8 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-2.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt: ClosesOnBack(BackLevel.Bins, removingSets && !closed) in ExerciseEntry; ClosesOnBack(BackLevel.Menu, open) in ExerciseMenu"
+        - "GoingBackUiTest tst_010_tc_2_5_1 (5 examples), run by the pipeline job :acceptance:wasmJsBrowserTest"
+    - id: CP-010/US-4.AC-1
+      verdict: met
+      evidence:
+        - "Swipe: ui/SwipeRows.kt swipeToTheLeft; LogWorkoutScreen.kt SetRow onRelease (40 dp stays open, 180 dp removes), mayStart (the 24 dp edge)"
+        - "F-1 resolved: LogWorkoutScreen.kt SetRow Column, `.then(if (swipeable) Modifier.pointerInput(Unit) {} else Modifier)` after `.offset`, so a row that isn't swiped is hit first and a tap can't reach the bin under it. The swipe, scrolling and closesSwipedRows are on ancestors and still get the events."
+        - "F-2 resolved: SetCursors.remove asks for the heir's field (requestFocus) before removeIt, with `going` so that leaving the removed set's field finishes nothing; placeCursor only asks again if the heir's field didn't get the focus"
+        - "RemovingSetsUiTest tst_010_tc_4_1_2 (5 tests), tst_010_tc_4_1_4; LogWorkoutFlowTest.aTouchOnAnEmptySpotOfASetThatIsNotSwipedRemovesNothing"
+    - id: CP-010/US-4.AC-7
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt: SetLook(binColumn = wideLayout || removingSets), binButton in SetRow, ExerciseMenu shows Done in the menu's place"
+        - "The bin behind every row keeps its name and its semantics click action (IconButton binName); keyboardReachable = offset > 0f"
+        - "RemovingSetsUiTest tst_010_tc_4_7_1, tst_010_tc_4_7_2"
+  test_cases:
+    - id: TC-2.5.1
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest: one tst_010_tc_2_5_1 test per example, each asserting that only that thing closed and the workout is unchanged; level ui. Unchanged since round 1; judged by reading."
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "RemovingSetsUiTest tst_010_tc_4_1_2: a few dp; a short swipe then a tap on another set's field; moving up; a start at the right edge. Each asserts the three sets are unchanged. Unchanged since round 1; the empty pointerInput is on the row, below its ancestors, so none of these paths changes. Judged by reading."
+    - id: TC-4.1.4
+      verdict: proven
+      evidence:
+        - "RemovingSetsUiTest tst_010_tc_4_1_4: cursor in the reps of set 2 with the keyboard open, long swipe; asserts 5 × 110 is set 2 and holds the cursor. With F-2 fixed, the code now also moves the cursor before the removal, as D-6 says. Judged by reading."
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "RemovingSetsUiTest tst_010_tc_4_7_1: a bin on sets 1-3, the second set removed, no bin after Done. Judged by reading."
+    - id: TC-4.7.2
+      verdict: proven
+      evidence:
+        - "RemovingSetsUiTest tst_010_tc_4_7_2: screen reader on, no swipe, the name on sets 1-3, a semantics click on set 2 removes it. It still works because pointerInput adds no semantics and the bin's click action stays. Judged by reading."
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "The row follows the finger (SetRow .offset); up or down goes to scrolling (SwipeRows.kt swipeToTheLeft); 40/72/180 dp (SWIPE_OPENS_FROM, workoutScreenSwipeReveal, workoutScreenSwipeRemoveFrom); the 24 dp edge (mayStart); at most one row open, closed by any other touch (SwipeRows, closesSwipedRows in SignedInShell.kt)"
+        - "The bin is in the accessibility tree of every set. Pointer taps are blocked while the row isn't open (F-1 fixed), and the keyboard reaches the bin only while it is drawn."
+        - "Remove sets and the wide layout draw the bin in the row (binButton). The cursor moves first (SetCursors.remove, F-2 fixed). No library added."
+  findings:
+    - id: F-6
+      severity: note
+      about: "LogWorkoutFlowTest.aTouchOnAnEmptySpotOfASetThatIsNotSwipedRemovesNothing"
+      text: >-
+        The test taps 24 dp right of set 1's weight field, inside the empty link slot and within the bin's 48 dp target under it.
+        It runs in the phone layout, because App is not given allowWide (NavigationBar.kt layoutModeFor), so the point it taps is
+        really over the hidden bin. Whether the keyboard stays open on a real phone when the set with the cursor is removed
+        can't be seen at ui level. The code now does what D-6 orders, and a check on a real phone would confirm it.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

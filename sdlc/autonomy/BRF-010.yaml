@@ -411,3 +411,38 @@ entries:
     on PLAN-010/TASK-25''s change request as resolved by FLC-204'
   link: '#1271 merged (7c4af83)'
   status: to_confirm
+- id: D-34
+  at: '2027-01-01T12:55:54Z'
+  kind: decision
+  subject: PLAN-010/TASK-25
+  text: (standing answer) Q-TASK-25-2 — SA-7 — the 40 dp "stays open" distance is a private constant in `LogWorkoutScreen.kt`.
+    The exercise menu reuses the top bar's `BarMenu`, now `internal`.
+  link: https://github.com/tbgardner/fitness-tracker/pull/1273
+  status: to_confirm
+- id: D-35
+  at: '2027-01-01T12:55:54Z'
+  kind: decision
+  subject: PLAN-010/TASK-25
+  text: 'Q-TASK-25-1: - **Q-TASK-25-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): the older PLAN-005
+    test `DropSetUiTest.kt:106` opens a saved drop set on a phone. It then presses "Remove Lat Pulldown set 2" with a plain
+    click at the bin''s centre, with no swipe. - Under D-6 the bin lies behind the row. That centre sits under the set''s
+    link icon, so the click toggles the drop and removes nothing. - Set 1 has no link icon, so the same test for set 1 (`tst_005_tc_5_6_1`)
+    still passes. - **Option A:** change the test to swipe the row a little first (`swipeSet`), or to press the bin by its
+    clic — decided: Option A, as a fast-lane change to the acceptance tests. In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drops/DropSetUiTest.kt,
+    in `tst_005_tc_5_5_1` (line 111), replace `pressControl(DropTexts.removeSet(lat, 2))` with: `swipeSet(lat, 2, SwipeDistance.SHORT)`,
+    then `assertBinShown(lat, 2)`, then `pressControl(DropTexts.removeSet(lat, 2))`. Make the same change in `tst_005_tc_5_6_1`
+    (line 127) for set 1, so it no longer relies on a tap reaching a hidden bin. Add the imports for `swipeSet`, `SwipeDistance`
+    and `assertBinShown` from the ui support package. Change the "When" comment to "When the user swipes set N a little and
+    taps its bin". Keep every Given and Then line and every assertion as it is. In the class comment, say that the bin is
+    reached with a short swipe on a phone (ARCH-010 D-6). The app code of TASK-25 stays as it is. When the change is merged,
+    the coder reruns `DropSetUiTest` with `:acceptance:wasmJsBrowserTest` and reports it.. Why: D-6 puts the bin behind the
+    row and says tests keep finding it by its name. The old test''s plain tap where the bin is now under the link icon no
+    longer counts as a user action. A short swipe and a tap is how the user removes a set now, and the newer TC-4.1.x tests
+    already do it with the same helpers. The case and its assertions don''t change, so it checks no less. Rejected: Option
+    B (a tap on a hidden bin removes the set): this goes against D-6, where the bin is hidden until the swipe. It would also
+    remove a set when someone taps the link icon or the row by mistake. Option A''s other form, `pressByAction`, would also
+    work, but it presses the bin as a screen reader does. TC-4.7.2 already proves that path, and the touch path is closer
+    to what the old case did.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1273
+  status: to_confirm
+  risk: unsettled question
