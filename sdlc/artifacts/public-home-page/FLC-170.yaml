@@ -1,0 +1,72 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) after BRF-007's run had ended.
+
+id: FLC-170
+version: 1
+type: maintenance          # tests, their setup and one workflow; no product, artifact or case changes
+title: "Repair what the third run of the release matrix found"
+status: in_review          # draft | in_review | approved | done | rejected
+resolves_questions: []
+origin: >
+  The third run of release-matrix.yml (53113727409, 2027-01-01), which FLC-165 asks for. Its repairs for iOS, WebKit, Firefox and
+  Android 17 work: all of those legs passed. Still red, with the causes found in its results:
+
+  Chromium, UTC+2: both tests of TST-005/TC-5.2.1 judged the app of epic/BRF-010. Dev still held that branch's deployment, because the
+  deployment of main had not finished when the leg started. The run didn't look at whose app dev holds.
+
+  Android 8 (API 26), 15 of 28 phone tests. In 12 of them Chrome's "Welcome to Chrome" page stayed open: this version's Chrome 69 writes
+  "ACCEPT & CONTINUE" in capitals, and the tests looked for "Accept & continue". In the other 3 the phone kept its connection: Android 8 doesn't
+  let the shell user switch the Wi-Fi. FLC-165's check on a local emulator missed that, because its shell was root.
+
+  Edge, UTC-5: TST-001/TC-2.5.1 failed once, because the page took neither the click on "Forgot password" nor the one on "Email". The results
+  don't show why; the same test passed in the other seven browser legs. Not repaired here.
+created: 2027-01-01
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []           # only the harness and the workflow: no case's given, when or then changes
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: the phone harness, two scripts and one workflow
+
+artifact_changes: []
+
+task:
+  id: FLC-170/TASK-1
+  title: "Repair what the third run of the release matrix found"
+  type: test
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [acceptance_tests, COMP-11]
+  context:
+    - "FLC-165"
+  change: >
+    release-matrix.yml: before its tests, each leg against dev waits until main's deployment has finished (60 minutes at most) and fails
+    when dev holds another branch. After its tests it looks again, so that a deployment of another branch in between is named as the cause.
+    Both are in dev-turn.sh, which deploy.yml already uses: a new mode `tests`, and `check`, unchanged.
+
+    Android 8: the first-run questions of the browser are found in capitals or not, and run-android-e2e.sh makes the emulator's shell root on
+    versions before Android 11, so that the tests can switch the Wi-Fi.
+  definition_of_done:
+    - "test-dev-turn.sh covers the new mode and passes"
+    - "The pull request's pipeline passes"
+    - "After the merge: a run of release-matrix.yml, started by the tech lead, shows which of the causes are gone"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+
+links:
+  reviews: []
+  release: null

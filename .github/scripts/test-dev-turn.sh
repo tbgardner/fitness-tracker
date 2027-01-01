@@ -98,4 +98,18 @@ expect "an unreadable answer never counts as free" wait 1 0 "a readable answer o
 expect "nor for the tests" check 1 0 "no readable answer"
 new main; runs "$(run 100 epic/BRF-007 $d in_progress $before)"
 expect "a failed job query never counts as free" wait 1 0 "a readable answer of the GitHub API"
+new epic/BRF-006
+expect "tests of another workflow: no deployment to come, dev holds this branch" tests 0 0 "Dev holds epic/BRF-006."
+runs "$(run 100 epic/BRF-006 push in_progress $before)"; jobs 100 none ""
+expect "this branch's deployment is still to come" tests 1 0 "runs/100, which still deploys this branch"
+jobs 100 in_progress ""
+expect "or runs" tests 1 0 "runs/100, which still deploys this branch"
+echo 1 > "$FAKE/busy"; echo '{"workflow_runs":[]}' > "$FAKE/runs.done.json"
+expect "they wait for it, then go on" tests 0 30 "Dev holds epic/BRF-006."
+rm "$FAKE/busy"; jobs 100 completed skipped
+expect "a push of records deploys nothing" tests 0 0 "Dev holds epic/BRF-006."
+new main
+expect "dev holds another branch: they don't run" tests 1 0 "Dev belongs to main now"
+echo "not json" > "$FAKE/runs.json"
+expect "an unreadable answer never counts as deployed" tests 1 0 "a readable answer of the GitHub API"
 exit "$fail"
