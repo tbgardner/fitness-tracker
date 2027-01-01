@@ -371,3 +371,13 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53096038948
   status: to_confirm
   risk: failing tests
+- id: D-31
+  at: '2027-01-01T11:09:05Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-24
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/CardAndDropScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetRowScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1269
+  status: to_confirm
+  risk: sensitive code

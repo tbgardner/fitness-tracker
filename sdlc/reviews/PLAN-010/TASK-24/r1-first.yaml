@@ -1,0 +1,136 @@
+id: REV-TASK-24-r1
+type: review
+task: PLAN-010/TASK-24
+change_request: "pull request #1269"
+commit: "437f2377cf95e970b07fd77b522d905f1c579715"
+round: 1
+date: 2027-01-01
+packet: "e99477f1d7e03cc021cdaad4150949b37ce7843e0f56562bab2f7355cbfcdfb1"
+agents:
+  author: "coder@8 (packet ebe3717af2ad453e1ca3f84084571237f2ab4e616e7686117e615968916e1a99)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-8.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:159-172 (openEntry; addExercise opens the added or existing entry)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:629 (closed = !wide && draft.openEntry !== entry)"
+        - "LogWorkoutScreen.kt:1075 ClosedExercise, :1130 closedExerciseLine"
+        - "OpenExerciseUiTest.tst_010_tc_8_1_1 and the three tst_010_tc_8_1_2 tests"
+    - id: CP-010/US-8.AC-2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:934-941 (anchor, scrollBy by what the card moved, then bringIntoView)"
+        - "OpenExerciseUiTest.tst_010_tc_8_2_1"
+    - id: CP-010/US-8.AC-3
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:175-177 openOnlyExercise, :287 in savedWorkoutDraft; LogWorkoutScreen.kt:396 after Discard changes"
+        - "WorkoutKeeper.kt:514 (an EDIT draft stores no openExerciseId); edit comparison uses draft.content(), which does not read openEntry (LogWorkoutScreen.kt:247)"
+        - "OpenExerciseUiTest.tst_010_tc_8_3_1 (4 exercises; 1 exercise)"
+    - id: CP-010/US-8.AC-4
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt:514 toStored writes openExerciseId for NEW; :544-550 restore uses shared StoredDraft.openExercise (falls back to the last one)"
+        - "LogWorkoutScreen.kt:221 snapshotFlow { draft.toStored() } keeps the open exercise when it changes"
+        - "OpenExerciseUiTest.tst_010_tc_8_4_1 (both examples), tst_010_tc_8_4_2"
+    - id: CP-010/US-8.AC-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:360-365 (first exercise with a wrong set becomes openEntry, then ScrollToSet, per Q-TASK-16-2)"
+        - "OpenExerciseUiTest.tst_010_tc_8_5_1"
+    - id: CP-010/US-8.AC-6
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:629 (!wide), :961 (no state in the wide layout), :569 and :668 (wide treated as shown)"
+        - "OpenExerciseUiTest.tst_010_tc_8_6_1"
+  test_cases:
+    - id: TC-8.1.1
+      verdict: proven
+      evidence: ["OpenExerciseUiTest.`tst_010_tc_8_1_1 adding Dumbbell Fly opens it and closes Barbell Bench Press with its sets in one line`: case data 10 × 82.5, 8 × 92.5; asserts Fly open and the exact line; ui level; fixed date and SetClock. Written by TASK-20, not changed here. Run result per the coder's report (wasm); pipeline job pending."]
+    - id: TC-8.1.2
+      verdict: proven
+      evidence: ["OpenExerciseUiTest tst_010_tc_8_1_2, one test per example row (No sets yet; 1 set · 10 × 60; 1 set · 8 reps), each with Dumbbell Fly open first"]
+    - id: TC-8.2.1
+      verdict: proven
+      evidence: ["OpenExerciseUiTest.tst_010_tc_8_2_1: 6 Fly sets, both names in sight first; asserts Bench open with both sets, Fly closed, name still in sight"]
+    - id: TC-8.3.1
+      verdict: proven
+      evidence: ["OpenExerciseUiTest tst_010_tc_8_3_1 (4 exercises all closed with name and sets; 1 exercise open); after back: Calendar at once, no Continue workout, no new or edit draft, saveCalls 0"]
+    - id: TC-8.4.1
+      verdict: proven
+      evidence: ["OpenExerciseUiTest tst_010_tc_8_4_1, both examples (back to Calendar; app closed and reopened)"]
+    - id: TC-8.4.2
+      verdict: proven
+      evidence: ["OpenExerciseUiTest.tst_010_tc_8_4_2: an earlier-build document with no openExerciseId; asserts last exercise open, data as entered, order kept"]
+    - id: TC-8.5.1
+      verdict: proven
+      evidence: ["OpenExerciseUiTest.tst_010_tc_8_5_1: Back Squat closed with 0 reps, Lat Pulldown open; asserts Squat open, field on screen with 0 and an error, the message shown, nothing saved"]
+    - id: TC-8.6.1
+      verdict: proven
+      evidence: ["OpenExerciseUiTest.tst_010_tc_8_6_1: 1280-wide window, 3 exercises all not closed with their set values"]
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "at most one open: WorkoutDraft.kt:159 single openEntry"
+        - "adding or tapping opens: WorkoutDraft.kt:166-171, LogWorkoutScreen.kt:631"
+        - "removing the open one opens none: LogWorkoutScreen.kt:657-658"
+        - "failed save opens first wrong set's exercise: LogWorkoutScreen.kt:360-365"
+        - "openExerciseId only for a new workout; earlier draft opens its last: WorkoutKeeper.kt:514, :544-550; OpenExerciseTest"
+        - "saved workout starts closed or open with one: WorkoutDraft.kt:175-177, :287"
+        - "opening is no change: content() does not include openEntry; TC-8.3.1"
+        - "wide ignores it: LogWorkoutScreen.kt:629"
+        - "rest row of closed exercise out of sight: LogWorkoutScreen.kt:566-570 rowExists (by reading; no case of this task exercises it)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "LogWorkoutScreen.kt:1130 closedExerciseLine"
+      text: "The line counts only sets that are valid (toSet() != null). A closed exercise whose only set is filled in but wrong, such as Back Squat with 0 × 100 before saving in TC-8.5.1, or a half-filled set, says \"No sets yet\". ARCH-010 §3.2 says \"No sets yet\" only \"without filled sets\". No case asserts this line for an invalid set, so nothing fails."
+      suggestion: "Either count the filled sets and show what was typed, or confirm this reading in the next Architecture version."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "LogWorkoutScreen.kt:941 card.bringIntoView(); DoD 'with reduced motion nothing slides'"
+      text: "Opening itself is instant (scrollBy), but the bringIntoView that follows goes through the scroll container's default bring-into-view behaviour. In Compose Foundation that usually scrolls with an animation. The app has no reduced-motion handling that could turn it off. UXD-010 §5 speaks of exercises and rows not sliding, so a short scroll of the screen may be acceptable. Worth checking on a device."
+      suggestion: "Confirm on a device. If it visibly scrolls, use an instant scroll for the remaining distance."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "WorkoutKeeper.kt:544-550"
+      text: "A draft from this build in which the user removed the open exercise, leaving none open, is stored with openExerciseId null. On \"Continue workout\" it opens its last exercise, as an earlier-build draft does. D-4 names the fallback only for earlier builds. This is harmless and no case covers it."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fixes (WorkoutControls.kt, SetRowScreens.kt, CardAndDropScreens.kt, RestTimeScreens.kt, WorkoutScreens.kt)"
+      text: "All five files are in acceptance_support (sdlc/scope.yaml:73-74). They only open a closed card, or scroll to it, before acting, and entryCount also counts closed cards. This follows the PLAN-010 rule 'Shared helpers open a menu or a closed exercise first' (PLAN-010.yaml:237). No test, case data or assertion changed. In the TASK-24 cases fill() runs before the next exercise is added, so the helper never hides a closed-state assertion. Under the coder card the review of these files is human."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "app/src/commonTest/.../PlaceKeepingTest.kt:108-114"
+      text: "The existing unit test now checks only Back Squat's place, because Bench Press is a closed card. That is justified by US-8, but the test no longer covers a closed card keeping its place while a first-time answer arrives."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
