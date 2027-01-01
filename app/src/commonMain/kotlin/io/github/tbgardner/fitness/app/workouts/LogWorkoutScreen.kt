@@ -685,6 +685,36 @@ internal fun LogWorkoutScreen(
     }
     // The times between sets stand in a saved workout only, worked out here from the set times (ARCH-006 D-7, CP-006/US-7).
     val timesShown = if (existing != null) draft.timesBetweenSetsShown() else null
+
+    // A field of [set] was left, by a tap, the keyboard or "Next field".
+    fun leaveSet(entry: ExerciseDraft, set: SetDraft) {
+        // A set of a new workout is finished once, here (ARCH-006 D-2); a saved workout has no rest timer (CP-006/BR-1).
+        // Not while a question stands in the place of the screen (discard, delete): the field loses its focus as the screen goes.
+        val questionAsked = confirmingDiscard || confirmingDiscardChanges || confirmingDelete
+        if (!questionAsked) finishSetAndStartRest(entry, set)
+        // Not while the workout is being left by going back: the field loses its focus as the screen goes.
+        // Not when the exercise was closed with the cursor in it: the user didn't leave the field to go on in this exercise.
+        val shown = wide || draft.openEntry === entry
+        if (backOrder?.leaving != true && !questionAsked && shown && draft.addNextSet(entry, set)) changed()
+        // A field was left: what was entered is written at once (ARCH-005 D-5).
+        kept?.let {
+            it.track(draft)
+            it.flush()
+        }
+    }
+
+    // "Next field" of the keyboard bar (ARCH-010 D-3): the field is left as a tap leaves it, so that the set is finished and the next empty
+    // set is there to go to; then the cursor goes to the next field, in the next exercise with an empty field if need be, which opens.
+    fun goNext(field: SetField) {
+        if (saving || locked) return
+        if (!field.reps) leaveSet(field.entry, field.set)
+        val next = nextField(draft, field) ?: return
+        val target = next.set ?: return
+        draft.openEntry = next.entry
+        toSet = ScrollToSet(target)
+        focusIn = FocusSet(target, next.reps)
+    }
+
     val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
         ExerciseEntry(
             entry,
@@ -735,21 +765,7 @@ internal fun LogWorkoutScreen(
                 }
             },
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
-            onLeaveSet = { set ->
-                // A set of a new workout is finished once, here (ARCH-006 D-2); a saved workout has no rest timer (CP-006/BR-1).
-                // Not while a question stands in the place of the screen (discard, delete): the field loses its focus as the screen goes.
-                val questionAsked = confirmingDiscard || confirmingDiscardChanges || confirmingDelete
-                if (!questionAsked) finishSetAndStartRest(entry, set)
-                // Not while the workout is being left by going back: the field loses its focus as the screen goes.
-                // Not when the exercise was closed with the cursor in it: the user didn't leave the field to go on in this exercise.
-                val shown = wide || draft.openEntry === entry
-                if (backOrder?.leaving != true && !questionAsked && shown && draft.addNextSet(entry, set)) changed()
-                // A field was left: what was entered is written at once (ARCH-005 D-5).
-                kept?.let {
-                    it.track(draft)
-                    it.flush()
-                }
-            },
+            onLeaveSet = { set -> leaveSet(entry, set) },
             onAddSet = {
                 changed()
                 if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
@@ -859,7 +875,13 @@ internal fun LogWorkoutScreen(
             undoLine()
             restBar(Modifier)
             // On the keyboard, under what stands above it (ARCH-010 D-3, UXD-010 §3).
-            KeyboardBar(watch, onAddSet = ::addSetFromKeyboard, onClose = { focusManager.clearFocus() })
+            KeyboardBar(
+                watch,
+                onAddSet = ::addSetFromKeyboard,
+                onClose = { focusManager.clearFocus() },
+                onNext = ::goNext,
+                nextEnabled = { nextField(draft, it) != null },
+            )
         }
     }
     if (barControls != null) BottomStrip(bottomAbove) else BottomBar(above = bottomAbove, content = saveButton)
@@ -940,7 +962,7 @@ private sealed interface Full {
 private class ScrollToSet(val set: SetDraft)
 
 /** Not a data class: each request to put the cursor in a set's reps is a new one. */
-private class FocusSet(val set: SetDraft)
+private class FocusSet(val set: SetDraft, val reps: Boolean = true)
 
 /** Not a data class: each request to show an entry is a new one. */
 private class Opened(val entry: ExerciseDraft)
@@ -1026,8 +1048,10 @@ private fun ExerciseEntry(
     // "Add set" of the keyboard bar: after the new row has been laid out, the cursor goes to its reps.
     LaunchedEffect(focusIn) {
         if (focusIn != null) {
+            // Twice: an exercise that was closed is drawn open first.
             withFrameNanos {}
-            cursors.of(focusIn.set).reps.requestFocus()
+            withFrameNanos {}
+            cursors.of(focusIn.set).let { if (focusIn.reps) it.reps else it.weight }.requestFocus()
         }
     }
     LaunchedEffect(opened) {

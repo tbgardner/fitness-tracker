@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -83,6 +84,23 @@ class KeyboardBarTest {
         assertSame(repsField, added)
         onNodeWithContentDescription("Close keyboard").performClick()
         assertEquals(1, closed)
+    }
+
+    @Test
+    fun theNextIconGivesTheFieldAndIsDimmedWithoutAFurtherField() = runComposeUiTest {
+        val watch = CursorWatch().also { it.entered(repsField) }
+        var next: SetField? = null
+        var enabled by mutableStateOf(true)
+        setContent {
+            CompositionLocalProvider(LocalKeyboardHeight provides { 300.dp }) {
+                KeyboardBar(watch, onAddSet = {}, onClose = {}, onNext = { next = it }, nextEnabled = { enabled })
+            }
+        }
+        onNodeWithContentDescription("Next field").performClick()
+        assertSame(repsField, next)
+        enabled = false
+        waitForIdle()
+        onNodeWithContentDescription("Next field").assertIsNotEnabled()
     }
 
     private fun androidx.compose.ui.test.ComposeUiTest.assertNoBar() {
