@@ -381,3 +381,21 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1269
   status: to_confirm
   risk: sensitive code
+- id: D-32
+  at: '2027-01-01T11:51:16Z'
+  kind: gate_approval
+  subject: FLC-204 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, on my own. I checked the maintenance record
+    FLC-204 against Fast lane rules 1-6 and its eligibility, and judged its change (git diff origin/epic/BRF-010...HEAD: DropSetUiTest.kt
+    and support/HistoryScreens.kt) against the approved cases TST-005/TC-5.5.1 and TC-5.6.1 and what the tests checked before.
+    Both tests keep their names, data, Given and every Then assertion. Only the When step changes: a short swipe (SwipeDistance.SHORT,
+    60 dp, below D-6''s 180 dp removal distance), a check that the bin is drawn, then the same pressControl as before. That
+    is stricter than before, never weaker: the text-button allowance applies only when no node carries the bin''s content
+    description, the state before PLAN-010/TASK-25, and otherwise assertBinShown must pass. The 440 dp window only affects
+    openSavedDropSet, which only these two tests use; startHistoryApp''s other callers keep their default. The diff stays
+    in acceptance_tests paths. No cost, account, secret, identity, permission or stored-data change. ktlintCheck of :acceptance
+    passes here. Approved.'
+  link: sdlc/reviews/gates/FLC-204-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-25

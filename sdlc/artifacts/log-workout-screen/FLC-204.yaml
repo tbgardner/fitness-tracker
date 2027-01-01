@@ -4,7 +4,7 @@ id: FLC-204
 version: 1
 type: maintenance          # two acceptance tests adapted to the approved ARCH-010 D-6; no product, artifact or case changes
 title: "Reach the bin of a set with a short swipe in tc_5_5_1 and tc_5_6_1"
-status: draft                              # draft | in_review | approved | done | rejected
+status: approved                              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-010/Q-TASK-25-1]
 origin: >
   PLAN-010/TASK-25's Q-TASK-25-1 (needs_change_in acceptance_tests): TASK-25 puts the bin of a set behind its row, where a swipe to the
@@ -93,7 +93,7 @@ task:
     - "Q-TASK-25-1 is closed on PLAN-010/TASK-25's change request as resolved by FLC-204"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-01 }   # always
   # pm: not needed for maintenance
 
 links:
