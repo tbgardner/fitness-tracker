@@ -324,7 +324,8 @@ internal fun LogWorkoutScreen(
     // The last removal, in memory only (ARCH-010 D-5): it ends after 10 seconds, with the next removal, when "Undo" is used or becomes
     // impossible, and with this screen.
     var lastRemoval by remember { mutableStateOf<LastRemoval?>(null) }
-    val undoPossible = lastRemoval?.let { draft.canRestoreSet(it.entry) } == true
+    fun canUndo(last: LastRemoval): Boolean = last.exercise?.let(draft::canRestoreExercise) ?: draft.canRestoreSet(last.entry)
+    val undoPossible = lastRemoval?.let(::canUndo) == true
     val (undoSource, undoHeld) = rememberUndoHeld()
     UndoTimer(lastRemoval, undoPossible, undoHeld) { lastRemoval = null }
 
@@ -333,9 +334,13 @@ internal fun LogWorkoutScreen(
         lastRemoval = null
         // A workout that is being saved can only be read (UXD-010 §5).
         if (saving || locked) return
-        if (!draft.canRestoreSet(last.entry)) return
+        if (!canUndo(last)) return
         changed()
-        last.entry.restoreSet(last.removed)
+        if (last.exercise != null) {
+            draft.restoreExercise(last.exercise)
+            return
+        }
+        last.removed?.let(last.entry::restoreSet)
         // The same rest, if it still runs, has its row under the set it stood under (ARCH-010 D-5).
         if (last.restStartedAt != null && last.restNumber != null) {
             restKeeper?.setRestored(draft.id, last.entry.exercise.id, last.restStartedAt, last.restNumber)
@@ -700,10 +705,11 @@ internal fun LogWorkoutScreen(
             },
             onRemove = {
                 changed()
-                lastRemoval = null
-                draft.exercises.remove(entry)
-                // The open exercise is removed: the others stay closed (CP-010/US-8, edge cases).
-                if (draft.openEntry === entry) draft.openEntry = null
+                // The exercise is kept for "Undo" (ARCH-010 D-5); the removal before it is final.
+                val removed = draft.removeExercise(entry)
+                lastRemoval = removed?.let {
+                    LastRemoval(entry, null, removedExerciseLine(entry), null, null, clock.now(), it)
+                }
             },
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
             onLeaveSet = { set ->

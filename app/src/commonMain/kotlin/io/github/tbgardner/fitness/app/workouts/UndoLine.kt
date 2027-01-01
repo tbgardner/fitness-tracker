@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
+import io.github.tbgardner.fitness.app.ui.screenReaderRunning
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.calculation.setText
@@ -42,18 +43,25 @@ import kotlin.time.Instant
 internal const val UNDO = "Undo"
 
 /**
- * The last removal, kept in memory only (ARCH-010 D-5): [removed] is the set itself with its place and its drop marks, [restNumber] is
+ * The last removal, kept in memory only (ARCH-010 D-5): [removed] is the set itself with its place and its drop marks, or, when an
+ * exercise was removed, [exercise] is the exercise itself with its sets, its place and whether it was open; [restNumber] is
  * the set number the running rest had (with the start of that rest, so that only the same rest gets it back), and [at] is the moment of
  * the removal on the app's clock. Not a data class: each removal is a new one.
  */
 internal class LastRemoval(
     val entry: ExerciseDraft,
-    val removed: RemovedSet,
+    val removed: RemovedSet?,
     val text: String,
     val restStartedAt: Instant?,
     val restNumber: Int?,
     val at: Instant,
+    val exercise: RemovedExercise? = null,
 )
+
+/**
+ * "<exercise name> removed" (ARCH-010 §3.2).
+ */
+internal fun removedExerciseLine(entry: ExerciseDraft): String = "${entry.exercise.name} removed"
 
 /**
  * "<reps> × <kg> removed", for example "8 × 92.5 removed" (ARCH-010 §3.2); for a half-filled set only what is there, "8 reps removed" or
@@ -75,15 +83,22 @@ internal fun removedLineOf(set: SetDraft): String? {
 }
 
 /**
- * How long the line stays, in the app's clock (ARCH-010 D-5, CP-010/BR-1): 10 seconds; on Android the phone's recommended time for
- * messages ([LocalAccessibilityManager], longer while a screen reader runs). Where nothing reports it, 10 seconds.
+ * How long the line stays, in the app's clock (ARCH-010 D-5, CP-010/BR-1): 10 seconds. With a screen reader: on Android the phone's
+ * recommended time for messages ([LocalAccessibilityManager]); on iPhones, while VoiceOver runs, no time at all (null): the line stays
+ * until it is used or something else ends it. The web can't know, so it keeps 10 seconds. It is asked once for each removal.
  */
 @Composable
-private fun rememberUndoSeconds(): Long {
+private fun rememberUndoMillis(removal: LastRemoval?): Long? {
     val manager = LocalAccessibilityManager.current
     val seconds = AppTheme.workoutScreenUndoSeconds * 1000L
-    return manager?.calculateRecommendedTimeoutMillis(seconds, containsIcons = false, containsText = true, containsControls = true)
-        ?: seconds
+    return remember(removal) {
+        if (screenReaderRunning()) {
+            null
+        } else {
+            manager?.calculateRecommendedTimeoutMillis(seconds, containsIcons = false, containsText = true, containsControls = true)
+                ?: seconds
+        }
+    }
 }
 
 /**
@@ -93,7 +108,7 @@ private fun rememberUndoSeconds(): Long {
 @Composable
 internal fun UndoTimer(removal: LastRemoval?, possible: Boolean, held: () -> Boolean, onEnd: () -> Unit) {
     val clock = LocalClock.current
-    val millis = rememberUndoSeconds()
+    val millis = rememberUndoMillis(removal)
     val end = rememberUpdatedState(onEnd)
     LaunchedEffect(removal, possible) {
         if (removal == null) return@LaunchedEffect
@@ -101,6 +116,8 @@ internal fun UndoTimer(removal: LastRemoval?, possible: Boolean, held: () -> Boo
             end.value()
             return@LaunchedEffect
         }
+        // A running screen reader on iPhones: the line stays until it is used or something else ends it (ARCH-010 D-5).
+        if (millis == null) return@LaunchedEffect
         while (true) {
             val left = millis - (clock.now() - removal.at).inWholeMilliseconds
             if (left <= 0) break
