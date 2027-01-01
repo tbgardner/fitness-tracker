@@ -40,8 +40,8 @@ import io.github.tbgardner.fitness.acceptance.ui.support.hasButtonNamed
 import io.github.tbgardner.fitness.acceptance.ui.support.hasSet
 import io.github.tbgardner.fitness.acceptance.ui.support.hintCount
 import io.github.tbgardner.fitness.acceptance.ui.support.hintShown
-import io.github.tbgardner.fitness.acceptance.ui.support.letGoOfIcon
 import io.github.tbgardner.fitness.acceptance.ui.support.leaveWeight
+import io.github.tbgardner.fitness.acceptance.ui.support.letGoOfIcon
 import io.github.tbgardner.fitness.acceptance.ui.support.logInAs
 import io.github.tbgardner.fitness.acceptance.ui.support.moveMouseAwayFrom
 import io.github.tbgardner.fitness.acceptance.ui.support.moveMouseOver
@@ -49,8 +49,8 @@ import io.github.tbgardner.fitness.acceptance.ui.support.nameTextCount
 import io.github.tbgardner.fitness.acceptance.ui.support.openSavedWorkoutOf
 import io.github.tbgardner.fitness.acceptance.ui.support.openWorkoutInDayPanelByAction
 import io.github.tbgardner.fitness.acceptance.ui.support.pressAndKeepHoldingIcon
-import io.github.tbgardner.fitness.acceptance.ui.support.pressStart
 import io.github.tbgardner.fitness.acceptance.ui.support.pressBackIcon
+import io.github.tbgardner.fitness.acceptance.ui.support.pressStart
 import io.github.tbgardner.fitness.acceptance.ui.support.savedBackSquat
 import io.github.tbgardner.fitness.acceptance.ui.support.selectDay
 import io.github.tbgardner.fitness.acceptance.ui.support.signOut
@@ -82,7 +82,7 @@ class IconsAndHintsUiTest {
     private val squat = Lift.BACK_SQUAT
 
     /** 740 dp, as the other phone cases: a window higher than the test's root has a part that no touch can start in. */
-    private val PHONE_HEIGHT = 740
+    private val phoneHeight = 740
     private val day = "2026-12-08"
     private val savedAt = "17:00"
     private val savedId = "00000000-0000-4000-8000-000000000108"
@@ -93,7 +93,7 @@ class IconsAndHintsUiTest {
         api: DraftApi,
         phone: Phone = Phone(),
         width: Int? = PhoneScreen.LARGE_WIDTH,
-        height: Int? = PHONE_HEIGHT,
+        height: Int? = phoneHeight,
     ): RestartableApp {
         val app = RestartableApp(this, widthDp = width, heightDp = height)
         app.switchTo(Device(phone = phone))
@@ -108,7 +108,7 @@ class IconsAndHintsUiTest {
      */
     private suspend fun ComposeUiTest.deviceWithUnfinishedWorkout(api: DraftApi, sets: Int): RestartableApp {
         val first = Device(phone = Phone())
-        val app = RestartableApp(this, widthDp = PhoneScreen.LARGE_WIDTH, heightDp = PHONE_HEIGHT)
+        val app = RestartableApp(this, widthDp = PhoneScreen.LARGE_WIDTH, heightDp = phoneHeight)
         app.switchTo(first)
         app.openAndLogIn(DraftUsers.cognito(), api.client())
         startWorkoutWith(squat, sets)
@@ -153,7 +153,7 @@ class IconsAndHintsUiTest {
         }
 
     @Test
-    fun `tst_010_tc_6_1_1 a saved workout with unsaved changes, in a window 1280 px wide, has no button with words and every button has a name`() =
+    fun `tst_010_tc_6_1_1 a saved workout with unsaved changes, in a 1280 px window, has no button with words, every one has a name`() =
         runComposeUiTest {
             // Given the same, in a window 1280 px wide
             openApp(apiWithSavedWorkout(), width = WindowWidth.WIDER, height = WindowHeight.WIDE)
@@ -235,21 +235,22 @@ class IconsAndHintsUiTest {
     }
 
     @Test
-    fun `tst_010_tc_6_2_3 the hint about drop sets is not shown again after the user logs out and another one logs in`() = runComposeUiTest {
-        // Given a device on which the hint about drop sets was shown and closed
-        shownAndClosedOnce(DraftApi())
+    fun `tst_010_tc_6_2_3 the hint about drop sets is not shown again after the user logs out and another one logs in`() =
+        runComposeUiTest {
+            // Given a device on which the hint about drop sets was shown and closed
+            shownAndClosedOnce(DraftApi())
 
-        // When the user logs out and another one logs in, and opens a workout with 3 sets
-        pressBackIcon()
-        signOut()
-        waitForText(AuthTexts.LOG_IN)
-        logInAs(DraftUsers.SECOND_EMAIL, DraftUsers.PASSWORD)
-        startWorkoutWith(squat, 3)
+            // When the user logs out and another one logs in, and opens a workout with 3 sets
+            pressBackIcon()
+            signOut()
+            waitForText(AuthTexts.LOG_IN)
+            logInAs(DraftUsers.SECOND_EMAIL, DraftUsers.PASSWORD)
+            startWorkoutWith(squat, 3)
 
-        // Then the hint isn't shown again
-        assertEquals(false, hintShown(HintTexts.DROP), "the hint about drop sets is not shown again")
-        assertNoHint("for the other user")
-    }
+            // Then the hint isn't shown again
+            assertEquals(false, hintShown(HintTexts.DROP), "the hint about drop sets is not shown again")
+            assertNoHint("for the other user")
+        }
 
     // ---- US-6.AC-3 -------------------------------------------------------------------------------------------------------------
 
@@ -344,7 +345,9 @@ class IconsAndHintsUiTest {
         // and its action doesn't happen: the exercise picker is not open, and the workout has the same exercise
         assertEquals(
             0,
-            onAllNodes(hasSetTextAction() and (hasText(WorkoutTexts.SEARCH_EXERCISES) or hasContentDescription(WorkoutTexts.SEARCH_EXERCISES)))
+            onAllNodes(
+                hasSetTextAction() and (hasText(WorkoutTexts.SEARCH_EXERCISES) or hasContentDescription(WorkoutTexts.SEARCH_EXERCISES)),
+            )
                 .fetchSemanticsNodes().size,
             "the exercise picker is not open",
         )

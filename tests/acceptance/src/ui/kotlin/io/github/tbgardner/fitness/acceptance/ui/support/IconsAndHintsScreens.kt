@@ -68,8 +68,7 @@ fun ComposeUiTest.assertHintAtIcon(text: String, icon: String) {
 
 private const val NEAR = 48f
 
-private fun hasContentDescriptionAndClick(name: String) =
-    androidx.compose.ui.test.hasContentDescription(name) and hasClickAction()
+private fun hasContentDescriptionAndClick(name: String) = androidx.compose.ui.test.hasContentDescription(name) and hasClickAction()
 
 /** How many frames are watched after a tap: no frame shows two hints. */
 private const val FRAMES_WATCHED = 12
@@ -95,13 +94,21 @@ fun ComposeUiTest.watchingThatNeverTwoHintsShow(action: () -> Unit) {
 private val VALUE = Regex("""^[+\-−–]?\d+([:.,]\d+)*$""")
 
 private val PICKER_WORDS: Set<String> by lazy {
-    (CARD_CATALOGUE.map { it.name } + FakeExercises.all.map { it.name } + RestExercises.dumbbellFly.name + RestExercises.latPulldown.name +
-        MuscleGroup.entries.flatMap { listOf(ExerciseTexts.group(it), ExerciseTexts.filter(it)) } + "Search exercises").toSet()
+    (
+        CARD_CATALOGUE.map {
+            it.name
+        } + FakeExercises.all.map { it.name } + RestExercises.dumbbellFly.name + RestExercises.latPulldown.name +
+            MuscleGroup.entries.flatMap { listOf(ExerciseTexts.group(it), ExerciseTexts.filter(it)) } + "Search exercises"
+        ).toSet()
 }
 
-private fun SemanticsNode.words(): List<String> = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }.filter { it.isNotBlank() }
+private fun SemanticsNode.words(): List<String> = config.getOrNull(SemanticsProperties.Text).orEmpty().map {
+    it.text
+}.filter { it.isNotBlank() }
 
-private fun SemanticsNode.names(): List<String> = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().filter { it.isNotBlank() }
+private fun SemanticsNode.names(): List<String> = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().filter {
+    it.isNotBlank()
+}
 
 private fun SemanticsNode.isExerciseCard(): Boolean = config.getOrNull(SemanticsProperties.StateDescription)
     .let { it == WorkoutControlTexts.COLLAPSED || it == WorkoutControlTexts.EXPANDED }
@@ -115,10 +122,9 @@ class ButtonOnScreen(val words: List<String>, val names: List<String>) {
 }
 
 /** Every button of the screen that the rule of BR-2 applies to: whatever can be pressed and is not a field. */
-fun ComposeUiTest.buttonsOfTheScreen(): List<ButtonOnScreen> =
-    onAllNodes(hasClickAction() and !hasSetTextAction()).fetchSemanticsNodes()
-        .filterNot { it.isExerciseCard() || it.isOfEarlierScreens() }
-        .map { ButtonOnScreen(it.words(), it.names()) }
+fun ComposeUiTest.buttonsOfTheScreen(): List<ButtonOnScreen> = onAllNodes(hasClickAction() and !hasSetTextAction()).fetchSemanticsNodes()
+    .filterNot { it.isExerciseCard() || it.isOfEarlierScreens() }
+    .map { ButtonOnScreen(it.words(), it.names()) }
 
 /** No button shows words, except one that shows a value; every button has a name (its label, or the value it shows). */
 fun ComposeUiTest.assertButtonsAreIconsWithNames(where: String) {
