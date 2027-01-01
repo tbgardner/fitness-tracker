@@ -333,3 +333,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1247
   status: to_confirm
   risk: unsettled question
+- id: D-28
+  at: '2027-01-01T04:55:08Z'
+  kind: gate_approval
+  subject: FLC-203 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1–6, the fastlane
+    card''s Musts and the template. I checked the diff (origin/epic/BRF-010...HEAD) against the record''s `change`, line by
+    line, and judged it as the reviewer would (What to check 4–7). It is a `bug` with a failing case (TST-010/TC-3.1.2 browser
+    row) and names the AC and NFRs it breaks (CP-010/US-3.AC-1, CP-010/NFR-2, CP-001/NFR-7). The eligibility checks hold.
+    The diff stays in COMP-2 and COMP-3, neither of which has `review: human`. It changes no test, case or artifact, does
+    what the five points of `change` say and nothing more, and keeps Compose''s Popup on Android and iOS. The change adds
+    no cost, account, secret, identity, permission or data change. I could not run AppPopupTest here because this worktree
+    has no Android SDK. I judged it by reading, and the task''s two AI reviews and the pipeline run it. Approved. Two minor
+    notes below do not block.'
+  link: sdlc/reviews/gates/FLC-203-v1-r1.yaml
+  status: to_confirm
+  task: TASK-15
