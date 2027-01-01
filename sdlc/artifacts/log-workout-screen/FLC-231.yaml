@@ -5,7 +5,7 @@ id: FLC-231
 version: 1
 type: maintenance          # four steps of the end-to-end tests; no product, artifact or case changes
 title: "Repair four faulty steps of the end-to-end tests"
-status: in_review              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: []
 origin: >
   The dev runs of BRF-010's first two milestones (52972309467, 2026-12-31, and 53096038948, 2027-01-01). Four of their failures come from the
@@ -80,7 +80,7 @@ task:
     - "The pull request's pipeline passes"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2027-01-01 }   # always
 
 links:
   reviews: []
