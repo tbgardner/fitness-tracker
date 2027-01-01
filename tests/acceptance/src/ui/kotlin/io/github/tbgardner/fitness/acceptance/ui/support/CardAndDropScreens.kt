@@ -212,6 +212,8 @@ fun ComposeUiTest.markAsDrop(exercise: String, n: Int) = pressControl(DropTexts.
 
 /** Waits until the field with [label] is shown (a saved workout is opened with an answer of the API). */
 fun ComposeUiTest.waitForField(label: String) {
+    // The field of an exercise that is shown closed: the card is opened first, as a user does.
+    openExerciseOfFieldIfClosed(label)
     waitUntil("the field \"$label\" is shown", 5_000) {
         onAllNodes(hasSetTextAction() and (hasText(label) or hasContentDescription(label))).fetchSemanticsNodes().isNotEmpty()
     }

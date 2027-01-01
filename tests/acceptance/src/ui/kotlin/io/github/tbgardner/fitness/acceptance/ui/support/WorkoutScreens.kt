@@ -316,7 +316,8 @@ fun ComposeUiTest.assertMessageShownAs(text: String) {
 }
 
 /** How many of [exercises] have an entry: each entry has its "Add set to <name>" button, found by scrolling when needed. */
-fun ComposeUiTest.entryCount(exercises: List<String>): Int = exercises.count { reachable(addSetMatcher(it)) }
+fun ComposeUiTest.entryCount(exercises: List<String>): Int =
+    exercises.count { reachable(addSetMatcher(it)) || reachable(closedCardMatcher(it)) }
 
 fun ComposeUiTest.assertEntryCountOf(exercise: String, expected: Int) {
     val shown = onAllNodes(addSetMatcher(exercise)).fetchSemanticsNodes().size

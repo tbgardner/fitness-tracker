@@ -75,6 +75,8 @@ fun ComposeUiTest.restTimeOf(exercise: String): String? {
 
 /** Waits until a rest time is shown next to [exercise] and returns it. */
 fun ComposeUiTest.waitForRestTimeOf(exercise: String): String {
+    // The rest time stands next to the name of an open exercise: a closed one is opened first, as a user does.
+    openExerciseIfClosed(exercise)
     waitUntil("a rest time is shown next to $exercise", 5_000) { restTimeOf(exercise) != null }
     return checkNotNull(restTimeOf(exercise))
 }

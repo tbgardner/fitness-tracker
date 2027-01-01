@@ -1,0 +1,50 @@
+id: GATE-FLC-204-v1-r2
+type: gate
+artifact: FLC-204
+version: 1
+part: null
+round: 2
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/agents/fastlane.md)
+outcome: approve
+summary: 'Second reviewer, on my own. I checked the maintenance record FLC-204 against Fast lane rules 1-6 and its eligibility,
+  and judged its change (git diff origin/epic/BRF-010...HEAD: DropSetUiTest.kt and support/HistoryScreens.kt) against the
+  approved cases TST-005/TC-5.5.1 and TC-5.6.1 and what the tests checked before. Both tests keep their names, data, Given
+  and every Then assertion. Only the When step changes: a short swipe (SwipeDistance.SHORT, 60 dp, below D-6''s 180 dp removal
+  distance), a check that the bin is drawn, then the same pressControl as before. That is stricter than before, never weaker:
+  the text-button allowance applies only when no node carries the bin''s content description, the state before PLAN-010/TASK-25,
+  and otherwise assertBinShown must pass. The 440 dp window only affects openSavedDropSet, which only these two tests use;
+  startHistoryApp''s other callers keep their default. The diff stays in acceptance_tests paths. No cost, account, secret,
+  identity, permission or stored-data change. ktlintCheck of :acceptance passes here. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: DropSetUiTest.kt assertBinOrTextButtonShown / FLC-204 task.definition_of_done
+  text: 'The text-button allowance is meant only until PLAN-010/TASK-25 merges. Its KDoc says so, but no definition-of-done
+    item or follow-up removes it. It can''t hide a missing bin: once any node has the bin''s content description, assertBinShown
+    must pass, and TST-010/TC-4.1.1 requires the bin itself. It becomes dead tolerance after TASK-25.
+
+    '
+  fix: 'Optional: a later test task or fast-lane change replaces the helper with assertBinShown once TASK-25 is merged.'
+- id: G-2
+  severity: note
+  where: FLC-204 definition_of_done items 2, 3 and 5
+  text: 'These items depend on TASK-25''s app code. The origin records local runs with a copy of commit 6bb621ab, and item
+    5 has TASK-25''s agent rerun DropSetUiTest on its branch, so they can be met, after the merge. ''sdlc/run done FLC-204''
+    waits for item 5.
+
+    '
+  fix: None needed.
+earlier_findings:
+- id: GATE-FLC-204-v1-r1/G-1
+  resolved: false
+  evidence: Minor and optional; unchanged in v1. Repeated here as G-1; it does not block.
+- id: GATE-FLC-204-v1-r1/G-2
+  resolved: true
+  evidence: A note needing no change; DoD item 5 covers the rerun on TASK-25's branch.
+needs_human: null

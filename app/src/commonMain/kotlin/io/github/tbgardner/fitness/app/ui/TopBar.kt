@@ -189,7 +189,7 @@ object DrawnTopBar : TopBar {
 
 /** The menu that the app draws itself (theme `workout_screen.menu`): entries with an icon and words, under the icon that opened it. */
 @Composable
-private fun BarMenu(entries: List<TopBarMenuEntry>, onClose: () -> Unit) {
+internal fun BarMenu(entries: List<TopBarMenuEntry>, onClose: () -> Unit) {
     val shape = RoundedCornerShape(AppTheme.workoutScreenMenuRadius)
     val below = with(LocalDensity.current) { AppTheme.touchTargetMin.roundToPx() }
     AppPopup(AlignedToAnchor(Alignment.TopEnd, IntOffset(0, below)), onDismissRequest = onClose) {

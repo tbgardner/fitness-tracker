@@ -1,0 +1,110 @@
+id: REV-TASK-27-r1
+type: review
+task: PLAN-010/TASK-27
+change_request: "pull request #1278"
+commit: "83ea9f0e36d16b8fd0b7019abefe55c367a22458"
+round: 1
+date: 2027-01-01
+packet: "0984cfe06eaaeb5e3a3e6f4d3ba231f50d5c8fb639eebb9706fe852c4b7e0ba0"
+agents:
+  author: "coder@8 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-4.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:219 removeExercise keeps the entry (its sets), its index and whether it was open"
+        - "WorkoutDraft.kt:241 restoreExercise puts it back at its index (or the end) and reopens it if it was open"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:709-711 the menu's removal sets LastRemoval with the line \"<name> removed\"; LogWorkoutScreen.kt:340 Undo restores it"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/removing/RemovingExerciseUiTest.kt tst_010_tc_4_3_1, tst_010_tc_4_3_2 (pipeline job :acceptance:uiTest)"
+        - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/workouts/UndoRemovedExerciseTest.kt (6 unit tests, not run by the author)"
+    - id: CP-010/US-4.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/UndoLine.kt:91-101 rememberUndoMillis: the Android recommended time, no timer while VoiceOver runs, 10 s elsewhere"
+        - "UndoLine.kt:120 no end of the line while VoiceOver runs; UndoLine.kt:111-130 the line still ends when Undo becomes impossible"
+        - "RemovingExerciseUiTest.kt tst_010_tc_4_5_5 (pipeline job :acceptance:uiTest); the other AC-5 cases TC-4.5.1 to TC-4.5.4 belong to TASK-26 and the timer path they use is unchanged"
+  test_cases:
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.`tst_010_tc_4_3_1 removing Lat Pulldown leaves a line with Undo, and Undo puts it back between the other two, open` (RemovingExerciseUiTest.kt:120)"
+        - "The test uses the case's data (Back Squat; Lat Pulldown 10 × 60, 10 × 65; Dumbbell Fly, RemovingExerciseUiTest.kt:91-104). It asserts that Lat Pulldown is gone, that the line and Undo are shown, then the order, both sets and that Lat Pulldown is open, with the others closed. Level ui, fixed SetClock, so it doesn't depend on the hour, day or time zone."
+        - "Judged by reading only: the author could not run it (no Chrome). The pipeline's :acceptance:uiTest runs it."
+    - id: TC-4.3.2
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.`tst_010_tc_4_3_2 after adding Lat Pulldown again from the picker Undo is no longer offered` (RemovingExerciseUiTest.kt:146)"
+        - "Implementation: WorkoutDraft.kt:233 canRestoreExercise is false once an entry with the same exercise id is in the workout; UndoTimer ends the line when possible turns false"
+        - "Judged by reading only; the pipeline's :acceptance:uiTest runs it."
+    - id: TC-4.5.5
+      verdict: proven
+      evidence:
+        - "RemovingExerciseUiTest.`tst_010_tc_4_5_5 with a screen reader on, Undo is still offered 30 seconds after the removal` (RemovingExerciseUiTest.kt:260)"
+        - "With Phone(screenReaderOn = true) the harness reports 4 × the time (PhoneHarness.kt:116, LONGER_TIME_FACTOR = 4 at :130), so 40 s > 30 s through UndoLine.kt:97. Fixed SetClock."
+        - "Judged by reading only; the pipeline's :acceptance:uiTest runs it."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "Removal at once, kept in memory only: LogWorkoutScreen.kt:326 (remember state) and WorkoutDraft.kt:219. The next removal replaces it: LogWorkoutScreen.kt:710."
+        - "Undo puts back exactly the same entry (its sets with their times) and whether it was open; a shorter workout gets it at the end: WorkoutDraft.kt:241-244"
+        - "The line goes when Undo becomes impossible (added again, 40 exercises): WorkoutDraft.kt:233-235, LogWorkoutScreen.kt:327-330"
+        - "Screen reader: on Android through calculateRecommendedTimeoutMillis (UndoLine.kt:97); on iPhones UIAccessibilityIsVoiceOverRunning (ScreenReader.ios.kt:5), so no timer (UndoLine.kt:120); on the web 10 s plus hold (unchanged from TASK-26)"
+        - "The line ends on save (LogWorkoutScreen.kt:398) and with the screen (its state dies with it)"
+    - id: CP-010/BR-1
+      verdict: met
+      evidence:
+        - "Only the last removal: LogWorkoutScreen.kt:710 replaces lastRemoval"
+        - "10 s, longer with a screen reader: UndoLine.kt:91-101"
+        - "Announced once: live region Polite, UndoLine.kt:149 (unchanged)"
+    - id: CP-010/NFR-2
+      verdict: met
+      evidence:
+        - "Screen reader time as D-5 says, per platform: UndoLine.kt:91-101 and ScreenReader.*.kt. The line is announced once through the live region at UndoLine.kt:149."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenReader.android.kt:3 and app/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenReader.wasmJs.kt:3"
+      text: "Both actuals are the same file (same blob 7dee6dfd) with the comment \"Android: the recommended time for messages says it; the web can't know\". Each comment talks about both platforms, not the one it sits in."
+      suggestion: "Give each actual a comment about its own platform: Android reports it through the recommended time; the web can't know."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/UndoLine.kt:94"
+      text: "remember(removal) captures LocalAccessibilityManager.current but doesn't use it as a key. A different manager during the same removal is ignored. That matches \"it is asked once for each removal\", but the reason for leaving it out isn't written down."
+      suggestion: "Add `manager` to the remember keys, or say in the KDoc that the value is frozen for the removal on purpose."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "D-5, iPhones"
+      text: "No test covers the path with no timer while VoiceOver runs (millis == null, UndoLine.kt:120): the ui harness fakes a screen reader only as a longer time for messages, and no iosTest checks it. TC-4.5.5 proves the Android-style path. No case in the task asks for the iOS path at ui level, so this is information only."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-4.5.5"
+      text: "TC-4.5.5 is already met by TASK-26's recommended-time code. This task's change (remembering per removal, and the iPhone check) must keep it passing, and by reading it does."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

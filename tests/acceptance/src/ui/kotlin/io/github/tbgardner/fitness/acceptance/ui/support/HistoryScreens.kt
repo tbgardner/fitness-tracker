@@ -248,15 +248,18 @@ fun personalRecord(name: String, group: MuscleGroup, reps: Int, weightKg: Double
     setNumber = 1,
 )
 
-/** Starts the app root with the faked clients and a fixed clock (the time zone is UTC+2), and logs in. */
-suspend fun ComposeUiTest.startHistoryApp(api: FakeHistoryApi, now: Instant): FakeCognitoClient {
+/**
+ * Starts the app root with the faked clients and a fixed clock (the time zone is UTC+2), and logs in. [widthDp] is the width of the
+ * window, for a case on a phone; null is the whole test root (1024 dp).
+ */
+suspend fun ComposeUiTest.startHistoryApp(api: FakeHistoryApi, now: Instant, widthDp: Int? = null): FakeCognitoClient {
     // The app's message resources load asynchronously, and waitUntil blocks the browser's event loop, so a message the test
     // waits for would never get its text: load the file once, here, where the test can suspend (the cases that check a
     // message by its text do the same with getString).
     getString(Res.string.workout_error_future_date)
     val cognito = FakeCognitoClient()
     val client = api.client()
-    setAppContent(cognito, client, clock = FixedTime.clock(now), timeZone = FixedTime.UTC_PLUS_2)
+    setAppContent(cognito, client, widthDp = widthDp, clock = FixedTime.clock(now), timeZone = FixedTime.UTC_PLUS_2)
     logInAs("user@example.com", "Lift2026")
     return cognito
 }
