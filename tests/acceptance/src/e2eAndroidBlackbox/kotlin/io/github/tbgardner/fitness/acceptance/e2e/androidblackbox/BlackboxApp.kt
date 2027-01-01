@@ -266,16 +266,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
      */
     private fun inputTextArgument(value: String): String = value.replace(" ", "%s")
 
-    private fun retryWhenStale(action: () -> Unit) {
-        repeat(STALE_RETRIES - 1) {
-            try {
-                return action()
-            } catch (e: StaleObjectException) {
-                Thread.sleep(STALE_WAIT)
-            }
-        }
-        action()
-    }
+    private fun retryWhenStale(action: () -> Unit) = retryWhenStaleValue(action)
 
     /**
      * Presses the button with this text or label. Not only clickable nodes: Compose can give the text to a node inside the
@@ -423,8 +414,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
     fun swipeSetLeft(exercise: String, n: Int, far: Boolean) {
         retryWhenStale {
             val reps = field(WorkoutScreenText.reps(exercise, n)).visibleBounds
-            val row = android.graphics.Rect(0, reps.top, device.displayWidth, reps.bottom)
-            PhoneInput.swipeLeft(row, if (far) PhoneInput.FAR_SWIPE else PhoneInput.SHORT_SWIPE)
+            PhoneInput.swipeRowLeft(reps, if (far) PhoneInput.FAR_SWIPE else PhoneInput.SHORT_SWIPE)
         }
     }
 
@@ -469,9 +459,16 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
                 return action()
             } catch (e: StaleObjectException) {
                 Thread.sleep(STALE_WAIT)
+                // The lookup of the next try must read the screen: the kept copy can still hold the element that is gone (FLC-231).
+                dropKeptScreen()
             }
         }
-        return action()
+        return try {
+            action()
+        } catch (e: StaleObjectException) {
+            device.saveScreen()
+            throw e
+        }
     }
 
     fun signUp(email: String, password: String) {
