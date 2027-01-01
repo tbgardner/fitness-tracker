@@ -126,7 +126,7 @@ fun ScreenFrame(
                     Column(
                         // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
                         modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = FrameVerticalPadding),
+                            .padding(horizontal = AppTheme.workoutScreenMargin, vertical = FrameVerticalPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         CompositionLocalProvider(LocalViewportHeight provides viewport) { content() }
@@ -198,7 +198,7 @@ fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composabl
             AppTheme.surface,
             CardCorner,
         ).border(1.dp, AppTheme.border, CardCorner).padding(padding),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(AppTheme.workoutScreenCardGap),
     ) { content() }
 }
 

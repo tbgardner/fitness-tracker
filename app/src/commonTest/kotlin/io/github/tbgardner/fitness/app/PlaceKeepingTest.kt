@@ -2,7 +2,15 @@
 
 package io.github.tbgardner.fitness.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -15,8 +23,13 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import io.github.tbgardner.fitness.app.resources.Res
@@ -78,7 +91,7 @@ class PlaceKeepingTest {
         api.gate.complete(Unit)
         waitForNode(hasText(getString(Res.string.workout_first_time)))
 
-        assertEquals(before, places("Bench Press"))
+        assertOnlyMovedDown(before, places("Bench Press"))
     }
 
     @Test
@@ -90,7 +103,22 @@ class PlaceKeepingTest {
         api.gate.complete(Unit)
         waitForNode(hasText(getString(Res.string.workout_first_time)))
 
-        assertEquals(before, places("Bench Press", "Back Squat"))
+        assertOnlyMovedDown(before, places("Bench Press", "Back Squat"))
+    }
+
+    /**
+     * CP-010/US-1.AC-5: the place kept is one line, as a date needs, so that a date doesn't leave an empty line; "First time logging
+     * this exercise" may need more lines, and then what is below moves down by them. Nothing else changes: not the size, not the
+     * side, and nothing moves up.
+     */
+    private fun assertOnlyMovedDown(before: List<DpRect>, after: List<DpRect>) {
+        assertEquals(before.size, after.size)
+        before.zip(after).forEach { (was, now) ->
+            assertEquals(was.left, now.left)
+            assertEquals(was.width, now.width)
+            assertEquals(was.height, now.height)
+            assertTrue(now.top >= was.top, "$now stands higher than $was")
+        }
     }
 
     @Test
@@ -147,9 +175,10 @@ class PlaceKeepingTest {
     private val firstReps = hasSetTextAction() and hasContentDescription("Bench Press set 1 reps")
 
     /** The place of every "Add set to ..." and of "Add exercise", which is below all the entries. */
-    private fun ComposeUiTest.places(vararg names: String): List<DpRect> =
-        names.map { onNode(hasText("Add set to $it") and hasClickAction()).getBoundsInRoot() } +
-            onNode(hasText("Add exercise") and hasClickAction()).getBoundsInRoot()
+    private fun ComposeUiTest.places(vararg names: String): List<DpRect> = names.map {
+        onNode((hasText("Add set to $it") or hasContentDescription("Add set to $it")) and hasClickAction()).getBoundsInRoot()
+    } +
+        onNode((hasText("Add exercise") or hasContentDescription("Add exercise")) and hasClickAction()).getBoundsInRoot()
 
     /** The places once the texts of the screen itself (resources fetched on the web) are loaded: two reads 50 ms apart agree. */
     private suspend fun ComposeUiTest.settledPlaces(vararg names: String): List<DpRect> {
@@ -179,6 +208,89 @@ class PlaceKeepingTest {
     private fun ComposeUiTest.pressInView(text: String) {
         onNode(hasText(text) and hasClickAction()).performClick()
         waitForIdle()
+    }
+
+    private suspend fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) {
+        repeat(500) {
+            waitForIdle()
+            if (onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+        onNode(matcher).assertExists()
+    }
+}
+
+/**
+ * CP-010/NFR-2, UXD-010 §5 "Large text": at 200% text on a phone 360 dp wide a set row breaks into two lines (the previous
+ * performance, then the fields and the link icon), and nothing is cut or leaves the screen.
+ */
+class LargeTextRowsTest {
+    @Test
+    fun aSetRowBreaksIntoTwoLinesAndNothingIsCutAt200PercentAnd360Dp() = runComposeUiTest {
+        val earlier = PreviousPerformanceDto(
+            "w-0",
+            PerformedAt.parse("2026-11-12T18:00:00+02:00"),
+            listOf(SetDto(10, 102.5), SetDto(8, 100.0)),
+        )
+        val api = PreviousApi(answer = PreviousPerformanceResultDto(earlier))
+        val now = Instant.parse("2026-11-19T16:30:00Z")
+        val clock = object : Clock {
+            override fun now() = now
+        }
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                Box(Modifier.width(360.dp)) {
+                    App(SignedInClient, api.client, clock, TimeZone.of("UTC+2"), draftStore = InMemoryDraftStore())
+                }
+            }
+        }
+        onNode(hasText("Log workout") and hasClickAction()).performClick()
+        waitForIdle()
+        onNode((hasText("Add exercise") or hasContentDescription("Add exercise")) and hasClickAction()).performClick()
+        waitForNode(hasText("Bench Press") and hasClickAction())
+        onNode(hasText("Bench Press") and hasClickAction()).performClick()
+        waitForIdle()
+        // An added exercise has no set yet: two sets are added.
+        repeat(2) {
+            onNode(hasContentDescription("Add set to Bench Press") and hasClickAction())
+                .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+        }
+        api.gate.complete(Unit)
+        waitForNode(hasText("12 November"))
+
+        val reps = hasSetTextAction() and hasContentDescription("Bench Press set 2 reps")
+        val weight = hasSetTextAction() and hasContentDescription("Bench Press set 2 weight (kg)")
+        onNode(reps).performScrollTo().performTextInput("10")
+        onNode(weight).performTextInput("102.5")
+        waitForIdle()
+
+        val previous = onNode(hasContentDescription("Previous performance set 2"), useUnmergedTree = true)
+        val previousBox = previous.getBoundsInRoot()
+        val repsBox = onNode(reps).getBoundsInRoot()
+        val weightBox = onNode(weight).getBoundsInRoot()
+        val link = onNode(hasContentDescription("Bench Press set 2 is a drop of set 1") and hasClickAction()).getBoundsInRoot()
+        // Two lines: the previous performance above, the fields and the link icon in one line below it.
+        assertTrue(repsBox.top >= previousBox.bottom - 1.dp, "the fields ($repsBox) stand under the previous performance ($previousBox)")
+        assertEquals(repsBox.top, weightBox.top)
+        assertTrue(link.left >= weightBox.right - 1.dp, "the link icon ($link) follows the fields ($weightBox)")
+        // Nothing leaves the 360 dp of the screen.
+        listOf(previousBox, repsBox, weightBox, link).forEach { assertTrue(it.left >= 0.dp && it.right <= 360.dp, "$it is inside 360 dp") }
+        // The previous performance, the date and the first-time line are drawn in full.
+        assertDrawnInFull(previous.fetchSemanticsNode())
+        assertDrawnInFull(onNode(hasText("12 November"), useUnmergedTree = true).fetchSemanticsNode())
+        // Both numbers fit in their fields.
+        assertEquals("10", onNode(reps).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text)
+        assertEquals("102.5", onNode(weight).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text)
+        assertTrue(repsBox.width >= 48.dp && weightBox.width >= 48.dp, "the fields keep room: $repsBox, $weightBox")
+    }
+
+    private fun assertDrawnInFull(node: SemanticsNode) {
+        val results = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        val layout = results.first()
+        assertTrue(!layout.didOverflowHeight && !layout.didOverflowWidth, "the text is not cut off")
+        assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
     }
 
     private suspend fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) {
