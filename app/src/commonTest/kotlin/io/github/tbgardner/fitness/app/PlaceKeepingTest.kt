@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -14,17 +15,23 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -116,7 +123,8 @@ class PlaceKeepingTest {
         before.zip(after).forEach { (was, now) ->
             assertEquals(was.left, now.left)
             assertEquals(was.width, now.width)
-            assertEquals(was.height, now.height)
+            // Moved down, a button can reach the edge of the window, where its box is cut: it never gets taller.
+            assertTrue(now.height <= was.height, "$now is taller than $was")
             assertTrue(now.top >= was.top, "$now stands higher than $was")
         }
     }
@@ -300,6 +308,54 @@ class LargeTextRowsTest {
             withContext(Dispatchers.Default) { delay(10) }
         }
         onNode(matcher).assertExists()
+    }
+}
+
+/** The link icon stays reachable with the keyboard, and a press on it leaves the cursor where it was (CP-010/NFR-2, CP-005/US-2). */
+class LinkIconFocusTest {
+    @Test
+    fun aPressLeavesTheCursorAndTheKeyboardTogglesTheIcon() = runComposeUiTest {
+        val api = PreviousApi(answer = PreviousPerformanceResultDto(null))
+        api.gate.complete(Unit)
+        val now = Instant.parse("2026-11-19T16:30:00Z")
+        val clock = object : Clock {
+            override fun now() = now
+        }
+        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2"), draftStore = InMemoryDraftStore()) }
+        onNode(hasText("Log workout") and hasClickAction()).performClick()
+        waitForIdle()
+        onNode((hasText("Add exercise") or hasContentDescription("Add exercise")) and hasClickAction()).performClick()
+        repeat(500) {
+            waitForIdle()
+            if (onAllNodes(hasText("Bench Press") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) return@repeat
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+        onNode(hasText("Bench Press") and hasClickAction()).performClick()
+        waitForIdle()
+        repeat(2) {
+            onNode(hasContentDescription("Add set to Bench Press") and hasClickAction())
+                .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+        }
+        val reps = hasSetTextAction() and hasContentDescription("Bench Press set 1 reps")
+        val link = hasContentDescription("Bench Press set 2 is a drop of set 1") and hasClickAction()
+        onNode(reps).performScrollTo().requestFocus()
+        waitForIdle()
+        onNode(reps).assertIsFocused()
+        // A press on the icon turns it on and leaves the cursor in the field.
+        onNode(link).performScrollTo().performClick()
+        waitForIdle()
+        onNode(link).assert(isOn())
+        onNode(reps).assertIsFocused()
+        // The keyboard reaches it and toggles it.
+        onNode(link).requestFocus()
+        onNode(link).assertIsFocused()
+        onNode(link).performKeyInput {
+            keyDown(Key.Spacebar)
+            keyUp(Key.Spacebar)
+        }
+        waitForIdle()
+        onNode(link).assert(isOff())
     }
 }
 

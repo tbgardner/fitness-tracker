@@ -30,6 +30,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -74,6 +76,9 @@ fun IconButton(
     tint: Color = AppTheme.workoutScreenIconFill,
     iconSize: Dp = AppTheme.workoutScreenIconBar,
     takesCursor: Boolean = true,
+    // With [takesCursor] false: the keyboard still reaches the icon (Tab) and presses it (Enter, Space), but a pointer press doesn't
+    // take the focus from the field being edited (CP-005/US-2, CP-010/NFR-2).
+    keyboardReachable: Boolean = false,
     // The main action of a bar is the only filled icon (UXD-010 §3): a disc in [tint] with the drawing in `on_accent`.
     filled: Boolean = false,
     // The icon's frame, for the link icon of a set that is on (UXD-010 §3, `workout_screen.drop.frame`).
@@ -95,11 +100,29 @@ fun IconButton(
         }
     }
     val shape = RoundedCornerShape(AppTheme.cornerMedium)
+    // True while a pointer is pressing the icon: read when the focus is asked for, which comes after the press is seen.
+    var pointerDown by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .then(if (wide) Modifier.fillMaxWidth().height(height) else Modifier.size(AppTheme.touchTargetMin))
             .alpha(if (enabled) 1f else DISABLED_ICON_ALPHA)
-            .then(if (takesCursor) Modifier else Modifier.focusProperties { canFocus = false })
+            .then(
+                when {
+                    takesCursor -> Modifier
+                    keyboardReachable ->
+                        Modifier
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        pointerDown = event.changes.any { it.pressed }
+                                    }
+                                }
+                            }
+                            .focusProperties { canFocus = !pointerDown }
+                    else -> Modifier.focusProperties { canFocus = false }
+                },
+            )
             .then(if (frame != null) Modifier.border(AppTheme.workoutScreenDropFrame, frame, shape) else Modifier)
             .then(if (focused) Modifier.border(AppTheme.todayRing, AppTheme.focus, shape) else Modifier)
             .hoverable(source)

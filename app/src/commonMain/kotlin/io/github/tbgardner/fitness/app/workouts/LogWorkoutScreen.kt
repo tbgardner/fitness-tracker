@@ -104,6 +104,7 @@ import io.github.tbgardner.fitness.app.ui.BottomStrip
 import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ClosesOnBack
+import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.IconButton
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.LocalBackOrder
@@ -916,6 +917,7 @@ private fun ExerciseEntry(
                 if (changingRest) RestTimeChangeRow(name, restTime, onRestTime)
             }
             if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
+            if (!look.twoLines) SetColumnHeadings(entry.exercise.bodyweight, look)
             // One line high in every state, so that the sets don't move when the answer arrives (FLC-042); a date doesn't reserve
             // the room of the longer first-time line (CP-010/US-1.AC-5). What only keeps the place is not in the accessibility tree.
             // The line stays in the previous-performance column, and wraps there (DES-002 §3.2, D-8).
@@ -1003,6 +1005,17 @@ private fun ExerciseEntry(
                 )
             }
         }
+    }
+}
+
+/** The headings "Previous", "Reps" and "kg" over the three columns, hidden from the accessibility tree (ARCH-005 §3.2 stays). */
+@Composable
+private fun SetColumnHeadings(bodyweight: Boolean, look: SetLook) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(look.columnGap)) {
+        ColumnHeading("Previous", Modifier.weight(look.previous))
+        ColumnHeading("Reps", Modifier.weight(look.reps))
+        ColumnHeading(if (bodyweight) "+ kg" else "kg", Modifier.weight(look.weight))
+        Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
     }
 }
 
@@ -1118,7 +1131,7 @@ private fun SetRow(
         if (timeBetween != null) {
             BasicText(
                 timeBetween,
-                modifier = Modifier.padding(bottom = AppTheme.workoutScreenCardGap).onSizeChanged { timeHeight = it.height },
+                modifier = Modifier.onSizeChanged { timeHeight = it.height }.padding(bottom = AppTheme.workoutScreenCardGap),
                 style = AppTheme.small.toTextStyle(AppTheme.textSecondary),
             )
         }
@@ -1180,9 +1193,9 @@ private fun SetRow(
                     state = set.drop,
                     tint = if (set.drop) AppTheme.workoutScreenIconPrimary else AppTheme.workoutScreenIconFill,
                     iconSize = AppTheme.workoutScreenIconDrop,
-                    // Pressing it must not take the cursor from the field being edited, or leaving that field would add the next
-                    // set under the set the user is marking (CP-005/US-2).
+                    // The keyboard reaches it and a press must not take the cursor from the field being edited (CP-005/US-2, NFR-2).
                     takesCursor = false,
+                    keyboardReachable = true,
                     frame = if (set.drop) AppTheme.workoutScreenIconPrimary else null,
                 )
             } else {
