@@ -510,6 +510,8 @@ internal fun WorkoutDraft.toStored(kind: DraftKind = DraftKind.NEW, original: Dr
             )
         },
         status = DraftStatus.EDITING,
+        // Only a new workout remembers the open exercise; a saved one starts as an overview (ARCH-010 D-4).
+        openExerciseId = if (kind == DraftKind.NEW) openEntry?.exercise?.id else null,
     )
 }
 
@@ -538,6 +540,13 @@ internal fun restore(stored: StoredDraft, timeZone: TimeZone, saved: PerformedAt
             }
         }
         draft.exercises += entry
+    }
+    // A draft of an earlier build has no open exercise: it opens its last one (ARCH-010 D-4).
+    if (stored.kind == DraftKind.NEW) {
+        val open = stored.openExercise
+        draft.openEntry = draft.exercises.getOrNull(stored.exercises.indexOf(open))
+    } else {
+        draft.openOnlyExercise()
     }
     return draft
 }

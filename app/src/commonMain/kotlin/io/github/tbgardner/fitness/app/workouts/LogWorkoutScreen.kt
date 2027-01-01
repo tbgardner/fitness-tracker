@@ -2,10 +2,12 @@
 
 package io.github.tbgardner.fitness.app.workouts
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -31,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,6 +51,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -58,7 +63,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -66,9 +73,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
@@ -108,9 +117,11 @@ import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.IconButton
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.LocalBackOrder
+import io.github.tbgardner.fitness.app.ui.LocalScreenScroll
 import io.github.tbgardner.fitness.app.ui.LocalTopBarControls
 import io.github.tbgardner.fitness.app.ui.LocalViewportHeight
 import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.app.ui.MuscleGroupDot
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
@@ -347,7 +358,11 @@ internal fun LogWorkoutScreen(
         // With a wrong set the screen moves to it; every other reason is in one alert, over the set (D-9).
         alerting = problems.any { it != WorkoutProblem.InvalidSet }
         if (WorkoutProblem.InvalidSet in problems) {
-            draft.exercises.flatMap { it.sets }.firstOrNull { it.repsError || it.weightError }?.let { toSet = ScrollToSet(it) }
+            // The exercise with the first wrong set opens, and the screen moves to the set (CP-010/US-8.AC-5, Q-TASK-16-2).
+            draft.exercises.firstOrNull { entry -> entry.sets.any { it.repsError || it.weightError } }?.let { entry ->
+                draft.openEntry = entry
+                toSet = ScrollToSet(entry.sets.first { it.repsError || it.weightError })
+            }
         }
         if (problems.isEmpty()) {
             val moment = draft.performedAt()
@@ -378,6 +393,7 @@ internal fun LogWorkoutScreen(
         draft.dateTime = saved.dateTime
         draft.exercises.clear()
         draft.exercises.addAll(saved.exercises)
+        draft.openOnlyExercise()
         otherFailed = false
         held = false
     }
@@ -547,7 +563,11 @@ internal fun LogWorkoutScreen(
     // The row stands under a set of an exercise of this workout; without one (its exercise was removed) the bar stands in for it.
     fun rowExists(): Boolean {
         val rest = restKeeper?.rest ?: return false
-        return rest.workoutId == draft.id && draft.exercises.any { it.exercise.id == rest.exerciseId && it.sets.isNotEmpty() }
+        // The row of a closed exercise is out of sight: the bar stands in for it (ARCH-010 D-4).
+        return rest.workoutId == draft.id &&
+            draft.exercises.any {
+                it.exercise.id == rest.exerciseId && it.sets.isNotEmpty() && (wide || draft.openEntry === it)
+            }
     }
     val restBar: @Composable (Modifier) -> Unit = { modifier ->
         if (restKeeper != null && restShown) RestBar(restKeeper, restSight, rowExists(), modifier)
@@ -606,6 +626,9 @@ internal fun LogWorkoutScreen(
             timesBetween = timesShown?.getOrNull(draft.exercises.indexOf(entry)).orEmpty(),
             previous = previous(apiClient, draft, entry, excludeWorkoutId),
             firstTime = firstTime,
+            closed = !wide && draft.openEntry !== entry,
+            wideLayout = wide,
+            onOpen = { draft.openEntry = entry },
             opened = opened?.takeIf { it.entry === entry },
             toSet = toSet?.takeIf { request -> entry.sets.any { it === request.set } },
             full = (full as? Full.Exercise)?.entry === entry,
@@ -631,6 +654,8 @@ internal fun LogWorkoutScreen(
             onRemove = {
                 changed()
                 draft.exercises.remove(entry)
+                // The open exercise is removed: the others stay closed (CP-010/US-8, edge cases).
+                if (draft.openEntry === entry) draft.openEntry = null
             },
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
             onLeaveSet = { set ->
@@ -639,7 +664,9 @@ internal fun LogWorkoutScreen(
                 val questionAsked = confirmingDiscard || confirmingDiscardChanges || confirmingDelete
                 if (!questionAsked) finishSetAndStartRest(entry, set)
                 // Not while the workout is being left by going back: the field loses its focus as the screen goes.
-                if (backOrder?.leaving != true && !questionAsked && draft.addNextSet(entry, set)) changed()
+                // Not when the exercise was closed with the cursor in it: the user didn't leave the field to go on in this exercise.
+                val shown = wide || draft.openEntry === entry
+                if (backOrder?.leaving != true && !questionAsked && shown && draft.addNextSet(entry, set)) changed()
                 // A field was left: what was entered is written at once (ARCH-005 D-5).
                 kept?.let {
                     it.track(draft)
@@ -872,6 +899,9 @@ private fun ExerciseEntry(
     timesBetween: List<String?>,
     previous: PreviousState,
     firstTime: String,
+    closed: Boolean,
+    wideLayout: Boolean,
+    onOpen: () -> Unit,
     opened: Opened?,
     toSet: ScrollToSet?,
     full: Boolean,
@@ -895,14 +925,42 @@ private fun ExerciseEntry(
             addSet.bringIntoView()
         }
     }
+    // The card's top in the window, and where it was when the user tapped it: after the exercises change, the screen scrolls by what
+    // the card moved, so that the name that was tapped stays where it is (CP-010/US-8.AC-2). Scrolling is instant: nothing slides.
+    val scroll = LocalScreenScroll.current
+    var top by remember { mutableFloatStateOf(0f) }
+    var anchor by remember { mutableStateOf<Float?>(null) }
+    val card = remember { BringIntoViewRequester() }
+    LaunchedEffect(closed) {
+        val was = anchor
+        if (!closed && was != null) {
+            anchor = null
+            withFrameNanos {}
+            scroll?.scrollBy(top - was)
+            // Then no further than the open exercise needs to be in sight; the name stays in sight with it.
+            card.bringIntoView()
+        }
+    }
+    val place = Modifier.onGloballyPositioned { top = it.positionInRoot().y }.bringIntoViewRequester(card)
+    if (closed) {
+        ClosedExercise(entry, place) {
+            anchor = top
+            onOpen()
+        }
+        return
+    }
     // Closed again when the rest time goes away, as when the rest timer is turned off.
     var changingRest by remember(restTime == null) { mutableStateOf(false) }
     val fontScale = LocalDensity.current.fontScale
     // The card's own width decides between the wide and the narrow values of the theme (UXD-010-theme `workout_screen.narrow_below`).
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth().then(place)) {
         val narrow = maxWidth < AppTheme.workoutScreenNarrowBelow
         val look = SetLook(narrow, twoLines = fontScale >= TWO_LINES_FROM_FONT_SCALE)
-        Card(padding = if (narrow) AppTheme.workoutScreenCardNarrowPadding else AppTheme.workoutScreenCardPadding) {
+        Card(
+            // An open exercise says so in the phone layout, where the others can be closed (ARCH-010 §3.2).
+            modifier = if (wideLayout) Modifier else Modifier.semantics { stateDescription = EXPANDED },
+            padding = if (narrow) AppTheme.workoutScreenCardNarrowPadding else AppTheme.workoutScreenCardPadding,
+        ) {
             if (restTime == null) {
                 CardTitle(name)
             } else {
@@ -1007,6 +1065,79 @@ private fun ExerciseEntry(
         }
     }
 }
+
+/**
+ * A closed exercise (UXD-010 §3): its name, the muscle group's dot, the number of its sets and the sets as text, and an arrow down.
+ * The whole card is the button. Opening it changes nothing in the workout (ARCH-010 D-4). The text is one line, cut with "…"; a screen
+ * reader reads all of it. With large text the sets stand on two lines (UXD-010 §5).
+ */
+@Composable
+private fun ClosedExercise(entry: ExerciseDraft, modifier: Modifier, onOpen: () -> Unit) {
+    val name = entry.exercise.name
+    val line = closedExerciseLine(entry)
+    val twoLines = LocalDensity.current.fontScale >= TWO_LINES_FROM_FONT_SCALE
+    val shape = RoundedCornerShape(AppTheme.cornerLarge)
+    val latest by rememberUpdatedState(onOpen)
+    Row(
+        modifier.fillMaxWidth()
+            .background(AppTheme.surface, shape)
+            .border(1.dp, AppTheme.border, shape)
+            .clip(shape)
+            .heightIn(min = AppTheme.touchTargetMin)
+            // As [DiscardButton]: a press must not take the focus from the field being edited, or leaving that field would add the
+            // next set under it and move the card away from the press (CP-005/US-2). The keyboard still reaches it through the focus.
+            .onKeyEvent { event ->
+                val presses = event.key == Key.Enter || event.key == Key.Spacebar
+                if (presses && event.type == KeyEventType.KeyUp) latest()
+                presses
+            }
+            .focusable()
+            .pointerInput(Unit) { detectTapGestures { latest() } }
+            .padding(AppTheme.workoutScreenClosedExercisePadding)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = COLLAPSED
+                onClick {
+                    latest()
+                    true
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.workoutScreenClosedExerciseGap),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MuscleGroupDot(entry.exercise.mainMuscleGroup)
+                CardTitle(name)
+            }
+            BasicText(
+                line,
+                maxLines = if (twoLines) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+                style = AppTheme.small.toTextStyle(AppTheme.textSecondary).copy(fontSize = AppTheme.workoutScreenClosedExerciseSetsSize),
+            )
+        }
+        Image(
+            AppIcon.ArrowDown.image,
+            contentDescription = null,
+            modifier = Modifier.size(AppTheme.workoutScreenIconBar),
+            colorFilter = ColorFilter.tint(AppTheme.workoutScreenClosedExerciseIcon),
+        )
+    }
+}
+
+/** "2 sets · 10 × 82.5, 8 × 92.5", "1 set · 8 reps" or "No sets yet" (ARCH-010 §3.2): only the sets that are filled in and valid. */
+internal fun closedExerciseLine(entry: ExerciseDraft): String {
+    val sets = entry.setsToSave().mapNotNull { it.toSet() }
+    if (sets.isEmpty()) return "No sets yet"
+    return "${sets.size} ${if (sets.size == 1) "set" else "sets"} · " + sets.joinToString(", ") { setText(it.reps, it.weightKg) }
+}
+
+/** The state of a closed exercise's card (ARCH-010 §3.2). */
+private const val COLLAPSED = "Collapsed"
+
+/** The state of an open exercise (ARCH-010 §3.2). */
+private const val EXPANDED = "Expanded"
 
 /** The headings "Previous", "Reps" and "kg" over the three columns, hidden from the accessibility tree (ARCH-005 §3.2 stays). */
 @Composable
