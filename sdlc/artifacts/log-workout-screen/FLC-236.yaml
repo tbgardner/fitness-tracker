@@ -4,7 +4,7 @@ id: FLC-236
 version: 1
 type: maintenance          # one acceptance test starts from another state of its case; no product, artifact or case changes
 title: "Start tc_6_3_3 on a phone where only the drop hint was shown"
-status: draft                 # draft | in_review | approved | done | rejected
+status: approved                 # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-010/Q-TASK-34-1]
 origin: >
   PLAN-010/TASK-34's Q-TASK-34-1: the test of TST-010 TC-6.3.3 (OtherHintsUiTest.kt:111-141) asks for the hint about drop sets, while the
@@ -85,7 +85,7 @@ task:
     - "Q-TASK-34-1 is closed on PLAN-010/TASK-34's change request as resolved by FLC-236"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-02 }   # always
   # pm: not needed for maintenance
 
 links:
