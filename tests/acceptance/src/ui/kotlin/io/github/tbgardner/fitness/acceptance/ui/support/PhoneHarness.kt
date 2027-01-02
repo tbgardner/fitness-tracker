@@ -27,6 +27,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -272,7 +273,8 @@ fun ComposeUiTest.swipeSet(exercise: String, set: Int, distance: Dp = SwipeDista
     val row = drawnBounds(
         hasSetTextAction() and (hasText(WorkoutTexts.reps(exercise, set)) or hasContentDescription(WorkoutTexts.reps(exercise, set))),
     )
-    onRoot().performTouchInput {
+    // The first root is the app's; a hint or the name of an icon that is shown is a popup with a root of its own.
+    onAllNodes(isRoot())[0].performTouchInput {
         val y = (row.top + row.bottom).toPx() / 2
         val startX = (window.right - SwipeDistance.EDGE - 8.dp).toPx()
         swipe(start = Offset(startX, y), end = Offset(startX - distance.toPx(), y))
