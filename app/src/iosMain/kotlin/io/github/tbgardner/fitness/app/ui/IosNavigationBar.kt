@@ -30,6 +30,7 @@ import platform.UIKit.UIMenuElementAttributesDisabled
 import platform.UIKit.UINavigationBar
 import platform.UIKit.UINavigationBarAppearance
 import platform.UIKit.UINavigationItem
+import platform.UIKit.UIScrollView
 import platform.UIKit.UITextAlignmentCenter
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIView
@@ -37,6 +38,8 @@ import platform.UIKit.accessibilityLabel
 import platform.UIKit.backgroundColor
 import platform.UIKit.tintColor
 import platform.darwin.NSObject
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 // ARCH-010 D-1: the iPhone's top bar is a UINavigationBar with iOS's own bar buttons, symbols and menu, described by a [TopBarSpec].
 
@@ -121,6 +124,8 @@ internal class IosNavigationBar {
     /** Follows [next]: rebuilds the parts only when what they show changed, so that an open menu stays open. */
     fun show(next: TopBarSpec) {
         spec = next
+        // Once the bar is in its window: with reduced transparency iOS draws a line at the edge of the clock area (TASK-1 runbook).
+        dispatch_async(dispatch_get_main_queue()) { view.window?.let(::hideTopEdgeEffects) }
         val now = next.signature()
         if (now == signature) return
         signature = now
@@ -223,4 +228,10 @@ internal class IosNavigationBar {
             label = null
         }
     }
+}
+
+/** Hides the top edge effect of every scroll view under [view] (iOS 26 and later), the line that reduced transparency draws. */
+private fun hideTopEdgeEffects(view: UIView) {
+    if (prominentAvailable && view is UIScrollView) view.topEdgeEffect.hidden = true
+    view.subviews.forEach { hideTopEdgeEffects(it as UIView) }
 }
