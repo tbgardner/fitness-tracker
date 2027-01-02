@@ -1,0 +1,151 @@
+id: REV-TASK-34-r1
+type: review
+task: PLAN-010/TASK-34
+change_request: "pull request #1307"
+commit: "93d9de514e0915c4333cd12cb4f10ace79a9708f"
+round: 1
+date: 2027-01-02
+packet: "fcb4e68df9070d7ac988b5b2b1be09b330852858b92863f76b2bfaf64855f7ce"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-6.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:209-234 (candidate waits while its bubble covers the row with the cursor; the screen scrolls for a bubble above the keyboard bar)"
+        - "Hints.kt:235 (one active hint at a time; candidate only when place.active == null)"
+        - "OtherHintsUiTest.tst_010_tc_6_3_3 (judged by reading; pipeline job pending)"
+    - id: CP-010/US-6.AC-6
+      verdict: met
+      evidence:
+        - "Hints.kt:190-206 (firstSetFilled only for a first set seen empty on this screen, phone layout)"
+        - "LogWorkoutScreen.kt:749 (firstSet is null in the wide layout)"
+        - "LogWorkoutScreen.kt:1500-1522,1545 (anchor at the first set's row; the first drag closes the hint)"
+        - "OtherHintsUiTest.tst_010_tc_6_6_1, tst_010_tc_6_6_2"
+    - id: CP-010/US-6.AC-7
+      verdict: unclear
+      evidence:
+        - "KeyboardBar.kt:89-101 (HintedIcon at add and next icons)"
+        - "LogWorkoutScreen.kt:1270-1278 (add-set hint at the plus when no bar is shown)"
+        - "OtherHintsUiTest.tst_010_tc_6_7_1, tst_010_tc_6_7_2, tst_010_tc_6_7_3"
+        - "See F-2: when the set entered first is also the last set of its exercise, the add-set hint can come before the next-field hint"
+  test_cases:
+    - id: TC-6.3.3
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_3_3: phoneWhereOnlyTheDropHintWasShown, short phone, 8 sets; asserts no shown hint overlaps the field, the field is in sight, '8' arrives (as corrected by FLC-236). Level ui. No time-of-day dependence (SetClock RestNow.AT)."
+    - id: TC-6.6.1
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_6_1: asserts the exact swipe text at set 1 (assertHintAt), gone after swipeSet, kept in store (assertHintKept), not again after set 2 is filled. Level ui."
+    - id: TC-6.6.2
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_6_2: 1280-wide window, fills set 1, asserts no swipe hint and that Swipe is not stored."
+    - id: TC-6.7.1
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_1 via enterSet1AndSet3: saved Back Squat with 3 sets; next-field text at the next icon at set 1; add-set text at the add icon at set 3."
+    - id: TC-6.7.2
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_2: after TC-6.7.1, Pull Up sets 1 and 3; neither hint shown again."
+    - id: TC-6.7.3
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_3: 1280-wide window, cursor in set 3 of 3; add-set hint at plusBox; next-field hint not shown and not stored."
+  architecture_conformance:
+    - id: D-7
+      verdict: not_met
+      evidence:
+        - "Order, never two, blocked states, stored on appearing: shared/hint/HintRule.kt hintToShow; Hints.kt:235; LogWorkoutScreen.kt:732-748"
+        - "Drawn over the screen, scroll so the field isn't covered, else wait: Hints.kt:209-234"
+        - "First swipe closes the swipe hint: LogWorkoutScreen.kt:1522"
+        - "Moment of 'close keyboard' deviates: see F-1 (Hints.kt:179-207)"
+    - id: CP-010/BR-3
+      verdict: met
+      evidence:
+        - "Hints only on the link icon, the keyboard bar's icons, the plus below the sets and the swipe: KeyboardBar.kt:89-101, LogWorkoutScreen.kt:1270-1278, 1500-1545, 1663-1687; none on back, save, menus, bin or Add exercise"
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-7 'close keyboard' moment; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:179-207"
+      text: >-
+        D-7 says the close-keyboard hint comes when "the keyboard opens again after 'next field' and 'add set' were shown".
+        UXD-010 §5 says "the next time the keyboard opens after those". In the code, `closedAfter` is set by any close after
+        the first opening on this screen and is never reset. `keyboardOpenedAgain = barShown && closedAfter` then stays true
+        for every later frame in which the bar is shown. Scenario: the keyboard opens at set 1 (next field shown), the user
+        closes the keyboard, then taps the last set, so the keyboard opens again and add set is shown. When that hint is
+        closed, the close-keyboard hint appears at once, in the same opening of the keyboard, not at the next one. The other
+        way round: if next field and add set were shown in an earlier visit to the screen, the first opening on a new visit
+        doesn't bring the hint. The user has to close the keyboard and open it a second time. CloseKeyboardHintTest only
+        starts from a store where both were already shown, so it misses both paths. The DoD item "a ui test shows the hint
+        about closing the keyboard at its moment" is therefore not fully proven.
+      suggestion: >-
+        Track an opening of the keyboard (a false→true edge of keyboardOpen) that happens after NextField and AddSet are both
+        in `place.shown`, for example by recording the shown set at each opening edge. Don't use a sticky `closedAfter`. Add
+        unit tests for both scenarios: both hints shown during the same opening, and both shown in an earlier screen visit.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "CP-010/US-6.AC-7 / D-7 order; Hints.kt:200-207, LogWorkoutScreen.kt:1270-1278"
+      text: >-
+        `cursorInLastSet` doesn't depend on the keyboard. On a phone, a field gets the cursor some frames before the
+        keyboard's height becomes > 0, because the keyboard animates in. During those frames `fieldHasCursorWithBar` is false.
+        If the set with the cursor is also the last set of its exercise, the rule returns AddSet. This is the usual first use:
+        a new exercise with its one empty set. `addOnBar` is false, so the plus below the sets is the anchor, and the
+        LaunchedEffect at Hints.kt:235 shows AddSet and stores it. The hint at the next icon then comes only after it. AC-7
+        says "first a hint at the next icon", and D-7 gives next field before add set when both moments are there. The ui
+        tests open the keyboard at a set that isn't the last (TC-6.6.1, TC-6.7.1), or have no keyboard at all (TC-6.7.3), so
+        they don't catch it. Judged by reading. The end-to-end run with a new device (DoD) is where it would show.
+      suggestion: >-
+        On the phone layout, where a keyboard bar is expected, let the add-set moment at the plus wait until the keyboard has
+        settled, or give NextField priority while a keyboard is about to open. Keep the plus anchor for layouts without a
+        keyboard (wide, hardware keyboard). Add a ui or unit test with one set whose field gets the cursor before the
+        keyboard height is reported.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "Hints.kt:119-124, 211-234"
+      text: >-
+        `rowAt` raises `layoutVersion` whenever the row with the cursor moves, including during ordinary scrolling, so the
+        scroll LaunchedEffect restarts every frame of a scroll. This is harmless but wasteful. Also, a bubble that is already
+        on the screen and covers the field where scrolling can't help stays there. D-7 asks that it wait.
+      suggestion: "Raise layoutVersion only after a scroll the effect started; consider hiding (not closing) an on-screen bubble that covers the field and can't be cleared."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fix tests/acceptance/src/ui/.../support/PhoneHarness.kt:277"
+      text: >-
+        The change is to acceptance_support only: swipeSet touches the first root, not onRoot(). It changes no test, data or
+        assertion, and doesn't make TC-6.6.1 easier to pass. It relies on the app's root being first in the list of roots.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "SA-7 (arrow at the middle of the anchor, bubble right-aligned and kept in the window, swipe anchor is the whole row)"
+      text: "These are layout details inside the task's paths. They match SA-7, and the swipe anchor matches UXD-010 §3 'under the first set'."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

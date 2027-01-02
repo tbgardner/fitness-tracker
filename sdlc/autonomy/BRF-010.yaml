@@ -745,3 +745,48 @@ entries:
     TC-6.3.3 passes; Q-TASK-34-1 is closed on PLAN-010/TASK-34''s change request as resolved by FLC-236'
   link: '#1305 merged (96ebc6c)'
   status: to_confirm
+- id: D-59
+  at: '2027-01-02T02:25:23Z'
+  kind: decision
+  subject: PLAN-010/TASK-34
+  text: '(standing answer) SA-7: arrow at the middle of the anchor; bubble right-aligned to its anchor and kept inside the
+    window; the swipe hint''s anchor is the whole row; the add-set hint at the plus waits up to 600 ms for the keyboard on
+    a phone'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1307
+  status: to_confirm
+- id: D-60
+  at: '2027-01-02T02:25:23Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-34
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/PhoneHarness.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1307
+  status: to_confirm
+  risk: sensitive code
+- id: D-61
+  at: '2027-01-02T02:25:23Z'
+  kind: decision
+  subject: PLAN-010/TASK-34
+  text: 'Q-TASK-34-1: ### Q-TASK-34-1 (status: open, blocking: yes, needs_change_in: [acceptance_tests]) TC-6.3.3 can''t pass
+    with any implementation that follows D-7 and US-6.AC-2. The test starts a new user and builds 8 sets with the plus (`OtherHintsUiTest.kt`,
+    `startWorkoutWith(squat, 8)`). It then waits for the drop hint after the sets are added (`waitForHint(HintTexts.DROP)`).
+    The drop hint comes at once when set 2 appears, and the bubble sits exactly over the plus. I measured the bubble at 506–594
+    dp and the plus at 506–554 dp. The next tap on the plus closes the hint, and the tap is swallowed by the bubble, — decided:
+    Correct the acceptance test tst_010_tc_6_3_3 in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/hints/OtherHintsUiTest.kt
+    so that it matches TC-6.3.3, which asks only for "a hint" while the last visible set is entered: (1) line 114: replace
+    `Phone.withoutHints()` with `phoneWhereOnlyTheDropHintWasShown()` (the helper TC-6.6.1 already uses), and update the Given
+    comment on line 113 to "a phone on which only the hint about drop sets was shown, on a short phone, 8 sets of Back Squat";
+    (2) delete line 117 `waitForHint(HintTexts.DROP)`; (3) delete line 121, the assertion that `hintBox(HintTexts.DROP)` doesn''t
+    overlap the reps field, because that hint is no longer on screen. Keep everything else as it is: the assertion that the
+    last visible set is not set 8; the tap on the field and the opened keyboard; `assertCursorIn`; the assertion that `hintsShown()`
+    is not empty (now the hint of the keyboard bar''s next icon, US-6.AC-7); the check that no shown hint overlaps the field;
+    `assertFieldInSight`; and the typing of "8" with its `assertEquals`. TASK-34''s implementation keeps the drop hint under
+    the link icon as UXD-010 says, with no delay and no move above the icon.. Why: The test can''t pass against the approved
+    behaviour. The drop hint must come at once with set 2, and the first tap closes it for good (US-6.AC-2, UXD-010 §98).
+    So 8 sets built with the plus on a fresh device can never be followed by the drop hint on screen. The case itself doesn''t
+    name the drop hint, so after this correction the test still checks everything TC-6.3.3 says. Rejected: Option B (hold
+    the drop hint back until the plus is free and the link icon is in sight) goes against "at once" and "as soon as one is
+    there" in US-6.AC-2. It would change approved behaviour to fit a test. Moving the bubble above the icon goes against UXD-010
+    and still fails, because the next tap closes the hint for good.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1307
+  status: to_confirm
+  risk: unsettled question
