@@ -16,7 +16,7 @@ from run_worktrees import drop_worktree, worktree_path
 OWNED_BRANCHES = (('task/', 'sdlc/run task TASK-n'), ('flc/', 'sdlc/run flc FLC-nnn'), ('records/PLAN-', 'sdlc/run records TASK-n'),
                   ('close/', 'sdlc/run close TASK-n'), ('confirm/', 'sdlc/run confirm TASK-n'), ('approve/', 'sdlc/run approve ARTIFACT'),
                   ('done/', 'sdlc/run done FLC-nnn'), ('revise/', 'sdlc/run revise TASK-n'), ('accept/', 'sdlc/run accept MS-n'),
-                  ('draft/', 'sdlc/run draft STEP BRF-nnn'), ('digest/', 'sdlc/run digest BRF-nnn'),
+                  ('draft/', 'sdlc/run draft STEP BRF-nnn'), ('pace/', 'sdlc/run pace BRF-nnn'), ('digest/', 'sdlc/run digest BRF-nnn'),
                   ('answer/', 'sdlc/run answer ARTIFACT'), ('consolidate/', 'sdlc/run consolidate CP-nnn'),
                   ('revert/', 'sdlc/run watch TASK-n'), ('retire/', 'sdlc/run retire'), ('release/', 'sdlc/run release'))
 

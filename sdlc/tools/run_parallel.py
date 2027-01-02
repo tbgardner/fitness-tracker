@@ -6,6 +6,7 @@ import glob, hashlib, os, re, shlex, shutil, yaml
 from run_core import (BASE, BRIEF, BRIEF_FILE, CFG, HALT, LANDED, MAIN, PARALLEL, REMOTE, ROOT, _auto_save, _auto_state,
     _await_head, _wait_pipeline, brief_branch, card_version, conflicted, failure_logs, flc_block, main_news, pend_digest, platform, progress,
     report, run_agent, runner_only, sh, write_tmp)
+from sdlc_lib import PACES
 
 LAND = 'sdlc/run parallel land'
 FIXES = 2     # how often an agent may repair what bringing the protected branch in broke
@@ -75,6 +76,8 @@ def _not_ready(brief):
     status = (yaml.safe_load(front.group(1)) or {}).get('status') if front else None
     if status != 'approved':
         out.append(f"{brief} is {status or 'not there'} on {MAIN}: a Brief is approved before it gets a branch")
+    elif (yaml.safe_load(front.group(1)) or {}).get('pace') not in PACES:
+        out.append(f'how {brief} is built is not chosen: `sdlc/run pace {brief} fast` or `standard` (Brief rule 9)')
     return out
 
 
@@ -400,7 +403,7 @@ def _landed():
                f'{BRIEF} out of parallel_briefs in sdlc/run.yaml')
 
 
-def _land(brief):
+def _land(brief, by_agent=False):
     from run_auto import _auto_next   # what is left to do is `auto`'s knowledge, and it comes after this module
     if not BRIEF or brief not in (None, BRIEF):
         report('nothing: a parallel Brief lands from its own folder.', ok=False)
@@ -413,12 +416,14 @@ def _land(brief):
         report(f'nothing: `{LAND}` runs from {BASE}.', nxt=f'`git checkout {BASE}`', ok=False)
     sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE])
     nx = _auto_next(BRIEF)
-    if nx[0] != 'stop' or LAND not in str(nx[3]):
+    alone = nx[0] == 'run' and nx[2][:2] == ['parallel', 'land']   # autonomy.auto_release: nobody is asked
+    if not alone and (nx[0] != 'stop' or LAND not in str(nx[3])):
         report(f'nothing: {BRIEF} is not ready to land. Next: {nx[1]}', found=nx[2] if nx[0] == 'stop' else [],
                nxt=(nx[3] if nx[0] == 'stop' else None) or f'`sdlc/run auto {BRIEF}`', ok=False)
-    for line in nx[2]:
+    found = [] if alone else nx[2]
+    for line in found:
         print(f'  {line}')
-    if input(f'\nMerge {BRIEF} into {MAIN}? [y/N] ').strip().lower() != 'y':
+    if not (alone and by_agent) and input(f'\nMerge {BRIEF} into {MAIN}? [y/N] ').strip().lower() != 'y':
         report(f'nothing: {BRIEF} stays on {BASE}.', ok=False)
     path = next(iter(glob.glob(os.path.join(ROOT, 'sdlc', 'artifacts', '*', f'{BRIEF}.md'))), None)
     front = re.match(r'---\n(.*?)\n---\n', open(path, encoding='utf-8').read(), re.S) if path else None
@@ -427,7 +432,7 @@ def _land(brief):
     cr = plat.find_change_request(BASE)
     if not cr:
         body = write_tmp(f'{BRIEF} is finished: every task is merged into `{BASE}`, and it holds all of `{MAIN}`.\n\n' +
-                         '\n'.join(f'- {l}' for l in nx[2]) + f'\n\n**Merge it with a merge commit, never squashed**: `sdlc/run` reads the finished '
+                         '\n'.join(f'- {l}' for l in found or ['every case passes on dev']) + f'\n\n**Merge it with a merge commit, never squashed**: `sdlc/run` reads the finished '
                          f'tasks from the commit titles.\n\nOpened by `{LAND}`.\n')
         cr = plat.open_change_request(BASE, MAIN, title, body)
         os.unlink(body)
@@ -439,7 +444,7 @@ def _land(brief):
         report(f"{BRIEF} is not merged: the pipeline of {cr['url']} failed.", found=[f'{n}: {r}' for n, r, _ in checks if r not in ('success', 'skipped', 'neutral')],
                nxt=f"`sdlc/run rerun {cr['number']}` for a runner problem, else a fast-lane change on {BASE}; then {again}", ok=False)
     if main_news():
-        report(f'{BRIEF} is not merged: {MAIN} moved on in the meantime.', nxt=f'`sdlc/run auto {BRIEF}`: it brings that in and tests it; then {again}', ok=False)
+        report(f'{BRIEF} is not merged: {MAIN} moved on in the meantime.', nxt=f'`sdlc/run auto {BRIEF}`: it brings that in and tests it; then {again}', ok=by_agent)
     try:
         plat.merge_change_request(cr['number'], f"{title} (#{cr['number']})", cr['sha'], method='merge')
     except RuntimeError as e:
@@ -472,4 +477,4 @@ def cmd_parallel(a):
     finished one; without a word, an overview.
 
     Stops: always. `sync` ends with exit code 5, which stops the whole run, when the merge can't be made to work."""
-    {'start': _start, 'sync': _sync, 'land': _land, None: lambda _: _overview()}[a.what](a.brief)
+    {'start': _start, 'sync': _sync, 'land': lambda b: _land(b, getattr(a, 'by_agent', False)), None: lambda _: _overview()}[a.what](a.brief)

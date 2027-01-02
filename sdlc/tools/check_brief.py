@@ -9,11 +9,12 @@ Checks:
   3b. Every goal is served by at least one capability.
   4. Every metric has a baseline (or `unknown`), a target and a measurement method.
   5. Vague words in goals and metrics (warnings, as the list says: flag, not auto-fail).
+  5a. `pace` is fast or standard; missing is a warning where Briefs run hands-off (rule 9).
   6. `status: approved` ⇒ no open question and `approved_by` set.
 An approved Brief only gets warnings: the rules came after it, so fix them in its next version.
 Exit code 1 on any error."""
-import argparse, os, re, sys
-from sdlc_lib import find_root, find_artifact, front_matter, artifact_meta
+import argparse, os, re, sys, yaml
+from sdlc_lib import find_root, PACES, front_matter, artifact_meta
 from md_rules import plain, section, rows, open_questions, vague, empty, report
 
 
@@ -35,6 +36,13 @@ def main():
             err.append(f'{bid}: related {r} does not exist (rule 1)')
     if related and fm.get('changes') is None:
         err.append(f'{bid}: has `related` but no `changes`; list what it changes in them, or `changes: []` (rule 7)')
+
+    run_yaml = os.path.join(root, 'sdlc', 'run.yaml')
+    cfg = (yaml.safe_load(open(run_yaml, encoding='utf-8')) if os.path.isfile(run_yaml) else None) or {}
+    if fm.get('pace') and fm['pace'] not in PACES:
+        err.append(f'{bid}: `pace` is {fm["pace"]!r}, not fast or standard (rule 9)')
+    elif not fm.get('pace') and (cfg.get('autonomy') or {}).get('mode') == 'hands_off':
+        warn.append(f'{bid}: no `pace`: ask the PM to choose, fast or standard, before the approval (rule 9)')
 
     goals = dict(re.findall(r'<a id="g-\d+"></a>\*\*(G-\d+):?\*\*:?\s*(.*)', text))
     if not goals:

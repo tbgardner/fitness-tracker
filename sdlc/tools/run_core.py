@@ -2,7 +2,7 @@
 and the helpers the steps share: git, the platform and agent adapters, task state, reports, timings, bookkeeping
 change requests, usage entries, and the autonomous run mode's settings and digest file."""
 import contextlib, datetime, glob, importlib.util, json, os, re, subprocess, sys, tempfile, threading, time, yaml
-from sdlc_lib import (REVERT_RE, brief_of, case_owners, case_ref_in_name, find_root, first_design, map_task_id, renumbering_commits,
+from sdlc_lib import (brief_pace, REVERT_RE, brief_of, case_owners, case_ref_in_name, find_root, first_design, map_task_id, renumbering_commits,
     renumberings, resolve_case, retired_cases, task_from_title)
 
 
@@ -734,6 +734,12 @@ def hands_off_for(subject):
     return autonomy_for(subject) if str(AUTO.get('mode') or '') == 'hands_off' else None
 
 
+def fast(subject):
+    """Whether the PM chose the fast pace for the Brief of `subject` (Brief rule 9): with it come a second try for tasks set aside, one
+    round of tests on dev at the end, and production without a human where autonomy.auto_release names how."""
+    return bool(hands_off_for(subject)) and brief_pace(ROOT, subject) == 'fast'
+
+
 def ai_gate_allowed(aid, subject=None):
     """The Brief whose autonomous run lets the AI gate approve `aid`, or None (a human gate)."""
     kind = aid.split('-')[0]
@@ -816,14 +822,20 @@ def tasks_aside(brief):
         if brief else {}
 
 
-def set_aside(brief, task, reason, found=None, url=None, plan_id=None):
-    """Hands-off run mode: leave this task for the end of the run, with what it waits for (`sdlc/run aside`)."""
+def set_aside(brief, task, reason, found=None, url=None, plan_id=None, yours=False):
+    """Hands-off run mode: leave this task for the end of the run, with what it waits for (`sdlc/run aside`).
+    `yours`: only the human may decide it, so autonomy.second_try doesn't start it again."""
     st = _auto_state(brief)
     st.setdefault('aside', {})[f'{plan_id or PLAN_ID}/{task}'] = {
-        'reason': reason, 'found': [str(x) for x in found or []], 'url': url,
+        'reason': reason, 'found': [str(x) for x in found or []], 'url': url, **({'yours': True} if yours else {}),
         'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
     _auto_save(brief, st)
     progress(f'{task} is set aside for the end of the run: {reason}')
+
+
+def second_notes(task):
+    """What an agent gets to read when the run starts a task once more that it had set aside (autonomy.second_try)."""
+    return os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{task}.second-try.md')
 
 
 def pend_digest(brief, entries):

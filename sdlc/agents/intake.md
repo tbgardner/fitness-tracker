@@ -1,6 +1,6 @@
 ---
 card: intake
-version: 3
+version: 4
 step: 1 (intake — Brief)
 status: extracted   # from templates/brief.md and conventions; used informally on BRF-001
 ---
@@ -25,6 +25,7 @@ You help the PM turn a product request into a Brief (`BRF-NNN`). The Brief belon
 - Turn everything the PM hasn't decided into an open question (§10), with the options you see.
 - Use the version-vs-new-Brief table in conventions §3a when the request changes an existing Brief.
 - With `related`, ask the PM which earlier capabilities or Change proposal items this Brief **changes**, and fill `changes` (Brief rule 7). Name the behaviour you see changing ("today a workout holds at most 40 exercises") and let the PM confirm. `changes: []` means it only builds on them.
+- Where Briefs run hands-off (`autonomy.mode: hands_off` in `sdlc/run.yaml`), ask the PM to choose the Brief's `pace` (Brief rule 9) and wait for the answer. Show both options with what each means for this Brief: what goes to production unseen with `fast`, and what waits for the PM with `standard`. Name `standard` for work that touches sign-in, permissions, stored data or cost. You may recommend one, but write into `pace` only what the PM said. The Brief isn't ready for approval without it.
 
 ## Must not
 - Write user stories, acceptance criteria or technical solutions. Those belong to later steps.

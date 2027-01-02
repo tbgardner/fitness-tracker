@@ -8,7 +8,7 @@ from run_core import (ASIDE, AUTO, AUTO_DIR, BASE, BRIEF, CFG, GATE_DIR, HALT, P
     drop_lock, lock_holder, take_lock,
     agent_error, autonomy_for, hands_off_for, load_state, merged_tasks, open_tasks, over_cost, pending_digest, platform, report, resolve_plan, role_for, set_aside, sh,
     still_running, tasks_aside)
-from run_gates import (STEP_ROLE, _approved, _artifact_file, _artifact_meta, _chain, _gate_findings_text, _open_qids,
+from run_gates import (PACE_MEANS, STEP_ROLE, _approved, _artifact_file, _artifact_meta, _chain, _gate_findings_text, _open_qids,
     _open_questions)
 from run_revise import _revision_waits
 from run_questions import _outside_blockers
@@ -17,7 +17,7 @@ from run_task import _step
 from run_handsoff import digest_change, hands_off_next, notify
 from run_parallel import brief_folder, to_paste
 from run_worktrees import kept_lines, leftovers, owes_records, start_blockers
-from sdlc_lib import consolidation, dropped_tasks
+from sdlc_lib import brief_pace, consolidation, dropped_tasks
 
 
 # ---------------------------------------------------------------- wave (one start signal for a Plan wave)
@@ -448,6 +448,9 @@ def _auto_next(brief):
         return ('stop', f"{brief} is {bm.get('status')}: the Brief's gate is the PM's.", [],
                 f'answer its open questions (`sdlc/run answer {brief} --answer "Q-n: …"` or --accept-recommendations); '
                 f'`sdlc/run approve {brief} --as "Name (PM)"`; then `sdlc/run auto {brief}`')
+    if hands_off_for(brief) and not brief_pace(ROOT, brief) and not ('PLAN' in ch and _started(ch['PLAN'][0], _merged_of(ch['PLAN'][0]))):
+        return ('stop', f'how {brief} is built is not chosen yet.', [f'{k}: {v}' for k, v in PACE_MEANS.items()],
+                f'`sdlc/run pace {brief} fast` or `sdlc/run pace {brief} standard`; then `sdlc/run auto {brief}`')
     if 'CP' not in ch:
         return ('run', 'Draft the Change proposal (proposal agent)', ['draft', 'proposal', brief], {})
     sid, sm = ch['CP']
@@ -488,6 +491,11 @@ def _auto_next(brief):
     if pm.get('status') != 'approved':
         return _gate_step(brief, pid, pm, 'plan')
     return _auto_tasks(brief, pid)
+
+
+def _merged_of(pid):
+    path = _artifact_file(pid)
+    return merged_tasks(yaml.safe_load(open(path, encoding='utf-8')), path)
 
 
 def _started(pid, merged):
@@ -868,7 +876,7 @@ def cmd_auto(a):
         if effects.get('drafted'):
             st.setdefault('drafted', {})[effects['drafted']] = True
         _auto_save(a.brief, st)
-        if args[:2] == ['parallel', 'sync'] or args[0] == 'devtest' and BASE != MAIN:   # it may have brought the protected branch in,
+        if args[:2] in (['parallel', 'sync'], ['parallel', 'land']) or args[0] == 'devtest' and BASE != MAIN:   # it may have brought the protected branch in,
             # so run.yaml and sdlc/run itself may be new
             log.close()
             _restart(a.brief)

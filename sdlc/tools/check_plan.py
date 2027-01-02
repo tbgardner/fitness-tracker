@@ -13,7 +13,7 @@ no agent task, has its runbook) or `when: final` (no agent task depends on it, i
 for a person once they have started. Its agent tasks say `review: two_ai` where a human would review (Review rule 6).
 Exit code 1 on any error."""
 import os, re, sys, yaml
-from sdlc_lib import FIRST_TASK, REVIEW_MODES, effective_review, run_mode, find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
+from sdlc_lib import FIRST_TASK, REVIEW_MODES, effective_review, brief_pace, run_mode, find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
 plan_p, spec_p, des_p, api_p, tst_p = sys.argv[1:6]
 plan = yaml.safe_load(open(plan_p)); S, D = open(spec_p).read(), open(des_p).read()
 api = yaml.safe_load(open(api_p)); tst = yaml.safe_load(open(tst_p))
@@ -39,13 +39,17 @@ def ancestors(n, seen=None):
     return seen
 dependents = {n: {m for m in tasks if n in ancestors(m)} for n in tasks}
 impl_of, writer_of = {}, {}
+plan_root = find_root(os.path.dirname(os.path.abspath(plan_p)))
+SIZES = ('S', 'M')   # Plan rule 6: L only where no human reviews it and the PM chose the fast pace
+if run_mode(plan_root, plan['id']) == 'hands_off' and (brief_pace(plan_root, plan['id']) == 'fast' or plan.get('status') == 'approved'):
+    SIZES += ('L',)      # an approved Plan keeps its tasks when the PM changes the pace later
 for t in plan['tasks']:
     i = t['implements']; tid = t['id']
     used['ac'] |= set(t['covers']); used['op'] |= set(i['operations']); used['ap'] |= set(i['access_patterns'])
     used['br'] |= set(i['rules']); used['nfr'] |= set(t['verifies_nfr']); used['comp'] |= set(t['components'])
     if not (t['covers'] or any(i.values()) or t['verifies_nfr'] or t.get('tests') or t.get('writes_tests')
             or t.get('harness_for') or t.get('retires_tests')): err.append(f'orphan {tid}')
-    if t['size'] not in ('S', 'M') or t['executor'] not in ('agent', 'human'): err.append(f'size/executor {tid}')
+    if t['size'] not in SIZES or t['executor'] not in ('agent', 'human'): err.append(f'size/executor {tid}')
     for ref, pool, name in [(t['covers'], acs, 'AC'), (i['operations'], ops, 'op'), (i['access_patterns'], aps, 'AP'),
                             (i['rules'], brs, 'BR'), (i['decisions'], decs, 'D'), (t['verifies_nfr'], nfrs, 'NFR'),
                             (t['components'], comps, 'COMP'), (t.get('tests', []) + t.get('writes_tests', []), cases, 'case')]:
@@ -125,7 +129,6 @@ for t in plan['tasks']:
         err.append(f"{t['id']}: verify is a human task's list of commands (Plan rule 19)")
     if t.get('review') not in (None, *REVIEW_MODES):
         err.append(f"{t['id']}: review must be one of {', '.join(REVIEW_MODES)} (Review rule 6)")
-plan_root = find_root(os.path.dirname(os.path.abspath(plan_p)))
 if run_mode(plan_root, plan['id']) == 'hands_off':
     human = {t['id']: t.get('when') for t in plan['tasks'] if t['executor'] == 'human'}
     last_ms = plan['milestones'][-1]['id']

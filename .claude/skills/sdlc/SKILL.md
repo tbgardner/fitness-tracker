@@ -55,6 +55,9 @@ Checkers are `python3 sdlc/tools/<name>.py`; run each with `-h` for its argument
    and decisions to confirm. Use the git platform's CLI or API (`adapters.platform` in `sdlc/run.yaml` names it).
 
 ## 3. Approval
+Before a Brief is approved in a product whose `sdlc/run.yaml` has `autonomy.mode: hands_off`, the PM has chosen its `pace`, fast or
+standard (Brief rule 9): ask, and never fill it in yourself.
+
 Only a human approves, by saying so (in the change request or in the conversation). Then, on the same branch, set
 `status: approved`, `approved_by` and `approved_at` in the artifact's front matter (and in its theme file for a UX
 design), bump nothing else, run the checkers again, and let the human merge. Log the approver's minutes when they

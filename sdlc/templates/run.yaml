@@ -37,11 +37,20 @@ autonomy:
                                 # levels: [e2e]       the levels it runs. A case of them with its code merged and no result there
                                 #                     holds the round back too, like one that fails (L-098). Without it: not checked
                                 # dev_only: <file>    the project's list of cases that need dev: "TST-001/TC-1.2.3  <why>" per line
+  dev_tests_at: milestone       # for every Brief; one with `pace: fast` has `end` anyway. milestone: after each one | end: one round for all milestones after the last task, local tests included
+                                # (L-103). Faster, but what only dev shows comes up late
+  second_try: false             # for every Brief; one with `pace: fast` has it anyway. true: at the end, each task set aside starts once more with fresh agents that read what stopped it,
+                                # before you are asked. Not for what only you may decide
   dev_rerun_max: 3              # a dev test run with more failed tests than this isn't run again before the fixes
   watch_later: []               # workflows the run doesn't wait for after a merge, by the name the platform shows, e.g. [deploy]:
                                 # looked at with the next task, before the tests on dev and before the run ends
   review_during_pipeline: false # true: the AI review of a change runs while its pipeline does, and counts once that has passed
   # prod_deploy: <the command or link that deploys to production>   # shown at the end; no agent runs it
+  # auto_release: { workflow: <deploy workflow>, inputs: {} }   # only for Briefs with `pace: fast` (Brief rule 9). Without it a human
+                                # lands the Brief and deploys it. With it, a Brief
+                                # that is built completely and whose cases all pass on dev lands and goes to production by itself; you read
+                                # the digest, try it and sign it off afterwards. The workflow must run the tests on dev before it deploys
+                                # to production, and stop when one fails. Your constitution has to allow it (L-104)
   notify: true                  # a macOS notification when `auto` stops
 
 # Briefs built at the same time (hands-off mode only; orchestrator card: Parallel Briefs): each on its branch epic/BRF-nnn and in a

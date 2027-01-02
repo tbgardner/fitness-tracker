@@ -5,6 +5,7 @@
 # - Every Change proposal AC, API operation, access pattern, business rule and NFR must be covered by at
 #   least one task. A task that covers nothing upstream is not allowed (scope creep).
 # - One task = one change request (pull/merge request), reviewable in under an hour: size S or M. Split anything bigger.
+#   In the Plan of a fast Brief (`pace: fast`): few, large tasks, size L allowed (planning card: Few, large tasks).
 # - Order: walking skeleton first (one thin end-to-end path deployed), then features, then
 #   hardening (NFR verification). No launch in a Plan (Plan rule 18): no store-release milestone, no task that submits
 #   to a store or launches; releasing is its own step (`sdlc/run release`), when the PM decides.
