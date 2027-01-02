@@ -606,3 +606,14 @@
 {"at": "2027-01-01T23:57:15Z", "subject": "TASK-33", "phase": "agent", "name": "reviewer", "seconds": 62.3, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "work": "review", "round": 2, "result": "pass"}
 {"at": "2027-01-02T00:07:32Z", "subject": "TASK-33", "phase": "pipeline_wait", "name": "#1301", "seconds": 616.2, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "result": "pass"}
 {"at": "2027-01-02T00:18:19Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after b1888a4", "seconds": 638.4, "brief": "BRF-010", "task": "PLAN-010/TASK-33"}
+{"at": "2027-01-02T00:19:26Z", "subject": "Records: PLAN-010/TASK-33 (#1302)", "phase": "pipeline_wait", "name": "#1302", "seconds": 59.0, "brief": "BRF-010", "task": "PLAN-010/TASK-33", "result": "pass"}
+{"at": "2027-01-02T00:25:25Z", "subject": "TASK-35", "phase": "agent", "name": "coder", "seconds": 347.8, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "work": "implementation", "result": "pass"}
+{"at": "2027-01-02T00:26:29Z", "subject": "TASK-35", "phase": "agent", "name": "coder", "seconds": 63.5, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "work": "answers", "result": "pass"}
+{"at": "2027-01-02T00:26:31Z", "subject": "TASK-35", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "result": "pass"}
+{"at": "2027-01-02T00:26:38Z", "subject": "TASK-35", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.3, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "result": "pass"}
+{"at": "2027-01-02T00:26:40Z", "subject": "TASK-35", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 2.1, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "result": "pass"}
+{"at": "2027-01-02T00:26:42Z", "subject": "TASK-35", "phase": "push", "name": "git push", "seconds": 1.9, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "result": "pass"}
+{"at": "2027-01-02T00:28:31Z", "subject": "TASK-35", "phase": "agent", "name": "reviewer", "seconds": 105.5, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "work": "review", "round": 1, "result": "pass"}
+{"at": "2027-01-02T00:30:05Z", "subject": "TASK-35", "phase": "agent", "name": "reviewer", "seconds": 93.6, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "work": "review", "round": 1, "result": "pass"}
+{"at": "2027-01-02T00:36:06Z", "subject": "TASK-35", "phase": "pipeline_wait", "name": "#1303", "seconds": 360.7, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "result": "pass"}
+{"at": "2027-01-02T00:48:17Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 02cf36f", "seconds": 723.0, "brief": "BRF-010", "task": "PLAN-010/TASK-35"}
