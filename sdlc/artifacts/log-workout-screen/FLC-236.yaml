@@ -1,0 +1,93 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-010/TASK-34's Q-TASK-34-1.
+
+id: FLC-236
+version: 1
+type: maintenance          # one acceptance test starts from another state of its case; no product, artifact or case changes
+title: "Start tc_6_3_3 on a phone where only the drop hint was shown"
+status: approved                 # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-010/Q-TASK-34-1]
+origin: >
+  PLAN-010/TASK-34's Q-TASK-34-1: the test of TST-010 TC-6.3.3 (OtherHintsUiTest.kt:111-141) asks for the hint about drop sets, while the
+  case asks only for "a hint" while the last visible set is entered. The human's answer is to correct the test: start with
+  phoneWhereOnlyTheDropHintWasShown() instead of Phone.withoutHints(), update the Given comment, delete waitForHint(HintTexts.DROP) and
+  delete the assertion that the drop hint doesn't overlap the reps field, because that hint is no longer on screen. Everything else stays.
+  TASK-34 keeps the drop hint under the link icon as UXD-010 says, with no delay and no move above the icon.
+
+  The hint shown in the test is now the one of the keyboard bar's next icon (CP-010/US-6.AC-7), which comes when the cursor is in the field.
+
+  Measured with the ui tests in headless Chrome on 2027-01-02. On TASK-34's commit 28c0165c without this change, the test fails with
+  "set 8 of Back Squat is on the screen. Expected <true>, actual <false>"; on its commit 20a79a62, which holds the same version of this
+  file as this change, it passes, and so do the other 5 tests of the class. On epic/BRF-010 at 51609bed the test fails before this change
+  with the same message as on 28c0165c, and after it with "a hint is shown while the user enters set 5", because the hint of the next
+  icon doesn't exist before TASK-34. The case is pending there, as before this change, and pending cases don't fail the pipeline. With
+  this change, 5 of 423 ui tests fail there: TC-6.3.3, TC-6.6.1 and TC-6.7.1 to TC-6.7.3, all of them TASK-34's.
+
+  The approved artifacts the test is adapted to: TST-010 TC-6.3.3 ("A hint is shown while the user enters the last visible set"),
+  CP-010/US-6.AC-3 and US-6.AC-7, ARCH-010 D-7 (the moments of the hints) and UXD-010 §3 and §5 (where the bubbles stand). The case stays:
+  its given, when and then. The check that no shown hint covers the field stays too; it covers every hint on the screen. Only the
+  comparison with the drop hint, made before the cursor is in the field, goes.
+created: 2027-01-02
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-6.AC-3]   # what the case verifies; it doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-010/TC-6.3.3]   # given, when, then stay
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: the Given of one test
+
+artifact_changes: []
+
+task:
+  id: FLC-236/TASK-1
+  title: "Start tc_6_3_3 on a phone where only the drop hint was shown"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes an acceptance test, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-010/TC-6.3.3]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-010/US-6.AC-3"
+    - "CP-010/US-6.AC-7"
+    - "ARCH-010 §4 D-7"
+    - "UXD-010 §3"
+    - "UXD-010 §5"
+    - "TST-010 TC-6.3.3"
+    - "PLAN-010/TASK-34"
+  change: >
+    One file: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/hints/OtherHintsUiTest.kt, and in it only the test
+    `tst_010_tc_6_3_3 a hint shown while the last visible set is entered doesn't cover its field, and what is typed arrives`.
+
+    (1) The Given comment becomes "Given a phone on which only the hint about drop sets was shown, on a short phone, 8 sets of Back Squat",
+    and in the line below it Phone.withoutHints() becomes phoneWhereOnlyTheDropHintWasShown(). (2) The line waitForHint(HintTexts.DROP) is
+    deleted. (3) The assertion that hintBox(HintTexts.DROP) doesn't overlap the reps field is deleted.
+
+    Every other line stays: the assertion that the last visible set is not set 8, tapField and showKeyboard, assertCursorIn, the assertion
+    that hintsShown() is not empty, the check that no shown hint overlaps the field, assertFieldInSight, the typing of "8" with its
+    assertEquals, the imports (all still used) and all other tests. The helpers themselves don't change.
+  definition_of_done:
+    - "The diff is what `change` says; no other check, case or data is removed"
+    - "On TASK-34's commit 28c0165c the test of TC-6.3.3 fails before the change and passes after it"
+    - "Without TASK-34's work, no ui test fails except those of cases that are pending until TASK-34 is merged"
+    - "ktlintCheck and the existing unit tests pass; sdlc validators pass"
+    - "On PLAN-010/TASK-34, after this change is merged, the test of TC-6.3.3 passes"
+    - "Q-TASK-34-1 is closed on PLAN-010/TASK-34's change request as resolved by FLC-236"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-02 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

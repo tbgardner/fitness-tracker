@@ -1,0 +1,51 @@
+id: GATE-FLC-236-v1-r2
+type: gate
+artifact: FLC-236
+version: 1
+part: null
+round: 2
+date: 2027-01-02
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Second reviewer, because the change edits an existing acceptance test. I checked the record against the FLC rules
+  (conventions Fast lane 1–6) and the fast-lane template. I checked its change (git diff origin/epic/BRF-010...HEAD) against
+  TST-010 TC-6.3.3, CP-010/US-6.AC-3, the earlier test and the human''s answer to PLAN-010/Q-TASK-34-1 as the record quotes
+  it. The diff makes exactly the three edits the `change` field names, in one test. The test still asserts the case''s whole
+  given and then, after the cursor is in the field. The one check that goes compared the drop hint with a field the user wasn''t
+  entering yet, which the case doesn''t ask for. The test doesn''t check less than its approved case. It touches no cost,
+  account, secret, identity, permission, infrastructure, email or stored data. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/hints/OtherHintsUiTest.kt:111-141
+  text: 'Compared with the earlier test, the drop hint is no longer on screen in this test, so this test no longer checks
+    the drop hint''s place against a reps field. The case doesn''t ask for that. It asks for "a hint shown while the user
+    enters the last visible set". By TC-6.3.2 (and CP-010/US-6.AC-3, one hint at a time), the drop hint goes when a field
+    is tapped, so it is never the hint shown while a field is entered. The hint of the keyboard bar''s next icon (US-6.AC-7)
+    is. The new Given meets the case''s given better than the old one did. The case''s then is still asserted: hintsShown()
+    is not empty (so the test can''t pass with no hint), no shown hint overlaps the field, assertFieldInSight, and the typed
+    "8" arrives. The human''s answer to Q-TASK-34-1 chose this edit. Not a reduction of the approved case.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/OtherHintsScreens.kt:25
+  text: 'Same as GATE-FLC-236-v1-r1/G-1: the KDoc of phoneWhereOnlyTheDropHintWasShown() doesn''t list TC-6.3.3 among its
+    users. It is a comment only. The record keeps the helpers unchanged on purpose.
+
+    '
+  fix: Optional, in a later test or harness change.
+earlier_findings:
+- id: GATE-FLC-236-v1-r1/G-1
+  resolved: false
+  evidence: 'A note that doesn''t block. It is still open because the record keeps the helper file unchanged on purpose. It
+    is repeated here as G-2.
+
+    '
+needs_human: null

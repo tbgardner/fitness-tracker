@@ -1,0 +1,33 @@
+id: GATE-FLC-236-v1-r1
+type: gate
+artifact: FLC-236
+version: 1
+part: null
+round: 1
+date: 2027-01-02
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against the FLC rules (conventions Fast lane 1–6) and the fast-lane template, and its change
+  (git diff origin/epic/BRF-010...HEAD) against the human''s answer to PLAN-010/Q-TASK-34-1 as the record states it, and against
+  TST-010 TC-6.3.3 and CP-010/US-6.AC-3. The diff touches one test in OtherHintsUiTest.kt and makes exactly the three edits
+  the `change` field names. The test still checks the whole case: a hint is shown while set `last` is entered, no shown hint
+  covers the field, the field is in sight, and the typed "8" arrives. Only a check the case doesn''t ask for goes: the drop
+  hint compared with the field before the cursor is in it. No artifact, product code, cost, account, secret, identity or stored
+  data is touched. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/OtherHintsScreens.kt:25
+  text: 'The KDoc of phoneWhereOnlyTheDropHintWasShown() lists the cases that use it (TC-6.6.1, TC-6.6.2, TC-6.7.1 to TC-6.7.3)
+    and now leaves out TC-6.3.3. The record says on purpose that the helpers don''t change, and the fast-lane agent lists
+    it under Noticed. It is a comment only and doesn''t block.
+
+    '
+  fix: 'Optional, in a later harness or test change: add TC-6.3.3 to that comment.'
+earlier_findings: []
+needs_human: null
