@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -73,6 +74,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
@@ -86,7 +88,9 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.auth.rememberNoticeReport
@@ -126,6 +130,7 @@ import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.IconButton
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.LocalBackOrder
+import io.github.tbgardner.fitness.app.ui.LocalOpenMenus
 import io.github.tbgardner.fitness.app.ui.LocalScreenScroll
 import io.github.tbgardner.fitness.app.ui.LocalSwipeRows
 import io.github.tbgardner.fitness.app.ui.LocalTopBarControls
@@ -152,6 +157,7 @@ import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.calculation.setText
+import io.github.tbgardner.fitness.shared.hint.HintScreen
 import io.github.tbgardner.fitness.shared.rest.isCurrent
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -719,62 +725,85 @@ internal fun LogWorkoutScreen(
         focusIn = FocusSet(target, next.reps)
     }
 
+    // The hints (ARCH-010 D-7): the first link icon is the one of set 2 of the first open exercise with two sets or more.
+    val hintPlace = remember { HintPlace() }
+    val openMenus = LocalOpenMenus.current
+    val firstLink = firstLinkSet(draft, wide)
+    HintEffects(
+        hintPlace,
+        HintScreen(
+            linkIconShown = firstLink != null,
+            blocked = (lastRemoval != null && undoPossible) ||
+                alerting ||
+                held ||
+                openMenus.count > 0 ||
+                confirmingDelete ||
+                confirmingDiscard ||
+                confirmingDiscardChanges,
+        ),
+        firstLink,
+        watch.inSet?.set,
+        watch.anywhere,
+    )
+
     val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
-        ExerciseEntry(
-            entry,
-            timesBetween = timesShown?.getOrNull(draft.exercises.indexOf(entry)).orEmpty(),
-            previous = previous(apiClient, draft, entry, excludeWorkoutId),
-            firstTime = firstTime,
-            closed = !wide && draft.openEntry !== entry,
-            wideLayout = wide,
-            onOpen = { draft.openEntry = entry },
-            opened = opened?.takeIf { it.entry === entry },
-            toSet = toSet?.takeIf { request -> entry.sets.any { it === request.set } },
-            focusIn = focusIn?.takeIf { request -> entry.sets.any { it === request.set } },
-            watch = watch,
-            full = (full as? Full.Exercise)?.entry === entry,
-            // The rest time stands next to the exercise only in a current workout with the rest timer on (CP-006/US-6.AC-9).
-            restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
-            onRestTime = { seconds -> restKeeper?.setRestTime(entry.exercise.id, seconds) },
-            restSlot = if (restKeeper != null && restOffered && restKeeper.timerOn) {
-                { number -> RestRowSlot(restKeeper, restSight, draft.id, entry.exercise.id, number, entry.sets.size) }
-            } else {
-                null
-            },
-            onChange = ::changed,
-            // A set marked as a drop while it is empty: the rest ends (ARCH-006 D-1, CP-006/US-2.AC-7).
-            onDropMarked = { number -> restKeeper?.dropMarked(draft.id, entry.exercise.id, number) },
-            enabled = !saving && !locked,
-            onRemoveSet = { set ->
-                changed()
-                val number = entry.sets.indexOf(set) + 1
-                val line = removedLineOf(set)
-                val rest = restKeeper?.rest?.takeIf { it.workoutId == draft.id && it.exerciseId == entry.exercise.id }
-                val removed = entry.removeSet(set)
-                // The row of a rest after a set below stays under its set (UXD-006 §5); the rest itself goes on.
-                restKeeper?.setRemoved(draft.id, entry.exercise.id, number)
-                // The last removal is kept for "Undo" (ARCH-010 D-5); the one before it is final. An empty set gets no line.
-                lastRemoval = if (removed != null && line != null) {
-                    LastRemoval(entry, removed, line, rest?.startedAt, rest?.setNumber, clock.now())
+        CompositionLocalProvider(LocalHintPlace provides hintPlace) {
+            ExerciseEntry(
+                entry,
+                timesBetween = timesShown?.getOrNull(draft.exercises.indexOf(entry)).orEmpty(),
+                previous = previous(apiClient, draft, entry, excludeWorkoutId),
+                firstTime = firstTime,
+                closed = !wide && draft.openEntry !== entry,
+                wideLayout = wide,
+                onOpen = { draft.openEntry = entry },
+                opened = opened?.takeIf { it.entry === entry },
+                toSet = toSet?.takeIf { request -> entry.sets.any { it === request.set } },
+                focusIn = focusIn?.takeIf { request -> entry.sets.any { it === request.set } },
+                watch = watch,
+                full = (full as? Full.Exercise)?.entry === entry,
+                // The rest time stands next to the exercise only in a current workout with the rest timer on (CP-006/US-6.AC-9).
+                restTime = if (restKeeper != null && restOffered && restKeeper.timerOn) restKeeper.restTimeOf(entry.exercise.id) else null,
+                onRestTime = { seconds -> restKeeper?.setRestTime(entry.exercise.id, seconds) },
+                restSlot = if (restKeeper != null && restOffered && restKeeper.timerOn) {
+                    { number -> RestRowSlot(restKeeper, restSight, draft.id, entry.exercise.id, number, entry.sets.size) }
                 } else {
                     null
-                }
-            },
-            onRemove = {
-                changed()
-                // The exercise is kept for "Undo" (ARCH-010 D-5); the removal before it is final.
-                val removed = draft.removeExercise(entry)
-                lastRemoval = removed?.let {
-                    LastRemoval(entry, null, removedExerciseLine(entry), null, null, clock.now(), it)
-                }
-            },
-            // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
-            onLeaveSet = { set -> leaveSet(entry, set) },
-            onAddSet = {
-                changed()
-                if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
-            },
-        )
+                },
+                onChange = ::changed,
+                // A set marked as a drop while it is empty: the rest ends (ARCH-006 D-1, CP-006/US-2.AC-7).
+                onDropMarked = { number -> restKeeper?.dropMarked(draft.id, entry.exercise.id, number) },
+                enabled = !saving && !locked,
+                onRemoveSet = { set ->
+                    changed()
+                    val number = entry.sets.indexOf(set) + 1
+                    val line = removedLineOf(set)
+                    val rest = restKeeper?.rest?.takeIf { it.workoutId == draft.id && it.exerciseId == entry.exercise.id }
+                    val removed = entry.removeSet(set)
+                    // The row of a rest after a set below stays under its set (UXD-006 §5); the rest itself goes on.
+                    restKeeper?.setRemoved(draft.id, entry.exercise.id, number)
+                    // The last removal is kept for "Undo" (ARCH-010 D-5); the one before it is final. An empty set gets no line.
+                    lastRemoval = if (removed != null && line != null) {
+                        LastRemoval(entry, removed, line, rest?.startedAt, rest?.setNumber, clock.now())
+                    } else {
+                        null
+                    }
+                },
+                onRemove = {
+                    changed()
+                    // The exercise is kept for "Undo" (ARCH-010 D-5); the removal before it is final.
+                    val removed = draft.removeExercise(entry)
+                    lastRemoval = removed?.let {
+                        LastRemoval(entry, null, removedExerciseLine(entry), null, null, clock.now(), it)
+                    }
+                },
+                // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
+                onLeaveSet = { set -> leaveSet(entry, set) },
+                onAddSet = {
+                    changed()
+                    if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
+                },
+            )
+        }
     }
     val discardWorkout: @Composable () -> Unit = {
         if (kept != null && barControls == null && !wide) {
@@ -901,6 +930,10 @@ internal fun LogWorkoutScreen(
     if (barControls != null) BottomStrip(bottomAbove) else BottomBar(above = bottomAbove, content = saveButton)
     savedWorkoutButtons()
 }
+
+/** The set whose link icon is the first on the screen: set 2 of the first open exercise with two sets or more (ARCH-010 D-7). */
+private fun firstLinkSet(draft: WorkoutDraft, wide: Boolean): SetDraft? =
+    draft.exercises.firstOrNull { (wide || draft.openEntry === it) && it.sets.size >= 2 }?.sets?.get(1)
 
 /** The width of the "Rest timer" card next to the date in the wide workout screen (UXD-006 §3). */
 private val WideRestCardWidth = 240.dp
@@ -1449,8 +1482,13 @@ private fun SetRow(
     var whole by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val offset = if (swipeable) dragged ?: if (rows.open === set) revealPx else 0f else 0f
     val binName = ScreenLabels.removeSet(exerciseName, number)
+    val hints = LocalHintPlace.current
+    DisposableEffect(hints, set) { onDispose { hints?.rows?.remove(set) } }
     Box(
-        Modifier.fillMaxWidth().onGloballyPositioned { whole = it }
+        Modifier.fillMaxWidth().onGloballyPositioned {
+            whole = it
+            hints?.rows?.set(set, IntRect(it.positionInWindow().round(), it.size))
+        }
             // The row that slides out of its place is cut at the card's padding; a row at rest draws its drop line beyond its bounds.
             .then(if (offset > 0f) Modifier.clipToBounds() else Modifier)
             // On the box that stays in its place: what the finger does is measured from it, and the row moves.
@@ -1602,25 +1640,33 @@ private fun SetRow(
             // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
             val dropIcon: @Composable () -> Unit = {
                 if (number >= 2) {
-                    IconButton(
-                        AppIcon.Link,
-                        ScreenLabels.dropOf(exerciseName, number),
-                        {
-                            set.drop = !set.drop
-                            // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
-                            if (set.drop && set.isEmpty) onDropMarked(number)
-                            onChange()
+                    // The hint about drop sets stands at the first link icon (ARCH-010 D-7).
+                    Box(
+                        Modifier.onGloballyPositioned {
+                            if (hints != null && hints.anchorSet === set) hints.anchor = IntRect(it.positionInWindow().round(), it.size)
                         },
-                        enabled = enabled,
-                        state = set.drop,
-                        tint = if (set.drop) AppTheme.workoutScreenIconPrimary else AppTheme.workoutScreenIconFill,
-                        iconSize = AppTheme.workoutScreenIconDrop,
-                        // The keyboard reaches it and a press must not take the cursor from the field being edited (CP-005/US-2, NFR-2).
-                        takesCursor = false,
-                        keyboardReachable = true,
-                        frame = if (set.drop) AppTheme.workoutScreenIconPrimary else null,
-                        shownName = ScreenLabels.DROP_SET,
-                    )
+                    ) {
+                        IconButton(
+                            AppIcon.Link,
+                            ScreenLabels.dropOf(exerciseName, number),
+                            {
+                                set.drop = !set.drop
+                                // Only the mark on an empty set ends the rest; a finished set's mark changes no rest (CP-006/US-2.AC-7).
+                                if (set.drop && set.isEmpty) onDropMarked(number)
+                                onChange()
+                            },
+                            enabled = enabled,
+                            state = set.drop,
+                            tint = if (set.drop) AppTheme.workoutScreenIconPrimary else AppTheme.workoutScreenIconFill,
+                            iconSize = AppTheme.workoutScreenIconDrop,
+                            // The keyboard reaches it and a press must not take the cursor from the field being edited (CP-005/US-2, NFR-2).
+                            takesCursor = false,
+                            keyboardReachable = true,
+                            frame = if (set.drop) AppTheme.workoutScreenIconPrimary else null,
+                            shownName = ScreenLabels.DROP_SET,
+                        )
+                        if (hints != null && hints.anchorSet === set) HintBubble(hints)
+                    }
                 } else {
                     Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
                 }

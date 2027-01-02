@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -200,11 +201,23 @@ fun Modifier.closesOnEscape(open: Boolean, onClose: () -> Unit): Modifier = onPr
     escape
 }
 
+/** How many menus are open; while one is, no hint is shown (ARCH-010 D-7). */
+class OpenMenus {
+    var count by mutableIntStateOf(0)
+}
+
+val LocalOpenMenus = compositionLocalOf { OpenMenus() }
+
 /** The menu that the app draws itself (theme `workout_screen.menu`): entries with an icon and words, under the icon that opened it. */
 @Composable
 internal fun BarMenu(entries: List<TopBarMenuEntry>, above: Boolean = false, onClose: () -> Unit) {
     val shape = RoundedCornerShape(AppTheme.workoutScreenMenuRadius)
     val below = with(LocalDensity.current) { AppTheme.touchTargetMin.roundToPx() }
+    val open = LocalOpenMenus.current
+    DisposableEffect(open) {
+        open.count++
+        onDispose { open.count-- }
+    }
     AppPopup(if (above) AboveAnchor else AlignedToAnchor(Alignment.TopEnd, IntOffset(0, below)), onDismissRequest = onClose) {
         Box(
             Modifier.width(AppTheme.workoutScreenMenuWidth)

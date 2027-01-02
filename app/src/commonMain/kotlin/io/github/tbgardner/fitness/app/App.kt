@@ -44,7 +44,9 @@ import io.github.tbgardner.fitness.app.ui.DrawnAlert
 import io.github.tbgardner.fitness.app.ui.DrawnTopBar
 import io.github.tbgardner.fitness.app.ui.LocalAlertPresenter
 import io.github.tbgardner.fitness.app.ui.LocalKeyboardHeight
+import io.github.tbgardner.fitness.app.ui.LocalOpenMenus
 import io.github.tbgardner.fitness.app.ui.LocalTopBar
+import io.github.tbgardner.fitness.app.ui.OpenMenus
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.TopBar
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
@@ -129,6 +131,7 @@ fun App(
         LocalTimerStore provides timerStore,
         LocalRestAlert provides restAlert,
         LocalHintStore provides hintStore,
+        LocalOpenMenus provides remember { OpenMenus() },
         LocalTopBar provides topBar,
         LocalAlertPresenter provides alert,
         LocalKeyboardHeight provides keyboard,

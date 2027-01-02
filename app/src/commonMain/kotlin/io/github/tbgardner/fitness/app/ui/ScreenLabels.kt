@@ -36,6 +36,9 @@ object ScreenLabels {
     const val SEARCH_EXERCISES = "Search exercises"
     const val SAVE_WORKOUT = "Save workout"
 
+    /** The text of the hint about drop sets (ARCH-010 §3.2). */
+    const val HINT_DROP = "Drop set. Links this set to the one above, when you go on with less weight and no rest."
+
     /** The names of the icons of the keyboard bar (ARCH-010 §3.2). */
     const val KEYBOARD_ADD_SET = "Add set"
     const val KEYBOARD_NEXT_FIELD = "Next field"
