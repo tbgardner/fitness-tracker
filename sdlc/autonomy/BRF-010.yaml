@@ -692,3 +692,29 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1301
   status: to_confirm
   risk: unsettled question
+- id: D-54
+  at: '2027-01-02T00:48:22Z'
+  kind: decision
+  subject: PLAN-010/TASK-35
+  text: '(standing answer) SA-7: the SF Symbol for each `AppIcon`, and the look of the hold label (13 pt, dark, about 0.9
+    opaque, below the touched button).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1303
+  status: to_confirm
+- id: D-55
+  at: '2027-01-02T00:48:22Z'
+  kind: decision
+  subject: PLAN-010/TASK-35
+  text: '(agent) **Q-TASK-35-1** (status: answered, blocking: no): the runbook asks for no thin line below the clock with
+    Reduce Transparency. Options: (a) leave it and check by hand; (b) hide `topEdgeEffect` in this task. Picked (b). It is
+    inside the task''s paths, the runbook names it as this task''s job, it is guarded to iOS 26 and later, and it is cheap
+    to remove. Commit `9eb17061`. The PM should still check on an iPhone with Reduce Transparency.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1303
+  status: to_confirm
+- id: D-56
+  at: '2027-01-02T00:48:22Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-35
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1303
+  status: to_confirm
+  risk: sensitive code
