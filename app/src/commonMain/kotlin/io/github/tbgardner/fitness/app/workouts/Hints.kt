@@ -4,10 +4,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,14 +18,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -36,7 +42,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -48,10 +56,13 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.window.PopupPositionProvider
 import io.github.tbgardner.fitness.app.LocalHintStore
 import io.github.tbgardner.fitness.app.ui.AppIcon
 import io.github.tbgardner.fitness.app.ui.AppPopup
+import io.github.tbgardner.fitness.app.ui.LocalKeyboardHeight
+import io.github.tbgardner.fitness.app.ui.LocalScreenScroll
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
@@ -69,8 +80,10 @@ internal val LocalHintPlace = compositionLocalOf<HintPlace?> { null }
 /** The words of a hint (ARCH-010 §3.2). */
 private fun textOf(hint: Hint): String = when (hint) {
     Hint.Drop -> ScreenLabels.HINT_DROP
-    // The other hints are shown by later tasks of PLAN-010.
-    else -> ""
+    Hint.NextField -> ScreenLabels.HINT_NEXT_FIELD
+    Hint.AddSet -> ScreenLabels.HINT_ADD_SET
+    Hint.Swipe -> ScreenLabels.HINT_SWIPE
+    Hint.CloseKeyboard -> ScreenLabels.HINT_CLOSE_KEYBOARD
 }
 
 /**
@@ -84,15 +97,53 @@ internal class HintPlace {
     /** The hint on the screen: it counts as shown from the moment it appears. */
     var active by mutableStateOf<Hint?>(null)
 
-    /** The set whose link icon is the first on the screen, and where that icon stands. */
+    /** The set whose link icon is the first on the screen. */
     var anchorSet by mutableStateOf<SetDraft?>(null)
-    var anchor by mutableStateOf<IntRect?>(null)
+
+    /** The set the hint about swiping stands at: the first set of the workout. */
+    var swipeSet by mutableStateOf<SetDraft?>(null)
+
+    /** The exercise with the cursor, whose plus below the sets the hint about adding a set points at when no keyboard bar is there. */
+    var plusEntry by mutableStateOf<ExerciseDraft?>(null)
+
+    /** The hint about adding a set stands at the add icon of the keyboard bar (else at the plus below the sets). */
+    var addOnBar by mutableStateOf(false)
+
+    /** Where the thing each hint points at stands in the window; a hint whose anchor isn't on the screen waits. */
+    var anchors by mutableStateOf<Map<Hint, IntRect>>(emptyMap())
+        private set
+
+    fun anchorAt(hint: Hint, rect: IntRect) {
+        if (anchors[hint] != rect) anchors = anchors + (hint to rect)
+    }
+
+    fun anchorGone(hint: Hint) {
+        if (hint in anchors) anchors = anchors - hint
+    }
+
+    /** The bubble stands above its anchor, its arrow down: the icons of the keyboard bar. Else under it, the arrow up. */
+    fun above(hint: Hint): Boolean = when (hint) {
+        Hint.NextField, Hint.CloseKeyboard -> true
+        Hint.AddSet -> addOnBar
+        Hint.Drop, Hint.Swipe -> false
+    }
 
     /** Where the rows of the sets stand; read only when a hint is about to appear, so no state. */
     val rows = HashMap<SetDraft, IntRect>()
 
+    /** The set whose field has the cursor; when its row moves, the test whether a bubble covers it is made again. */
+    var cursorSet: SetDraft? = null
+
+    fun rowAt(set: SetDraft, rect: IntRect) {
+        val before = rows.put(set, rect)
+        if (before != rect && set === cursorSet) layoutVersion++
+    }
+
     /** A field of the screen has the cursor (and so the focus): then the scene's Escape handler hears the key. */
     var fieldHasCursor by mutableStateOf(false)
+
+    /** Counts the scrolls that the screen did to get a field out from under a bubble, so that the test is made again. */
+    var layoutVersion by mutableIntStateOf(0)
 
     /** The height of the bubble as last drawn; an estimate until then. */
     var bubbleHeight by mutableStateOf(0)
@@ -104,21 +155,83 @@ internal class HintPlace {
 
 /**
  * Decides which hint is on the screen (ARCH-010 D-7): reads the store once, asks the rule when nothing is shown, and stores the hint as
- * it appears. [cursorSet] is the set whose field has the cursor; a bubble that would cover it waits.
+ * it appears. [screen] holds the moments that the workout screen knows; the ones that come from the cursor, the keyboard and the first
+ * set are added here. [cursor] is the field that has the cursor; a bubble that would cover its row waits, or the screen scrolls so that
+ * the row stands above it. [firstSet] is the first set of the workout, in the phone layout (`null` in the wide one).
  */
 @Composable
-internal fun HintEffects(place: HintPlace, screen: HintScreen, anchorSet: SetDraft?, cursorSet: SetDraft?, anyCursor: Boolean) {
+internal fun HintEffects(
+    place: HintPlace,
+    screen: HintScreen,
+    anchorSet: SetDraft?,
+    cursor: SetField?,
+    anyCursor: Boolean,
+    firstSet: SetDraft?,
+) {
     val store = LocalHintStore.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val scroll = LocalScreenScroll.current
+    val keyboardOpen = LocalKeyboardHeight.current() > 0.dp
     LaunchedEffect(store) { place.shown = store.read() }
+
+    // The keyboard opens again: it was open, was closed, and is open now (ARCH-010 D-7, "close keyboard").
+    var wasOpen by remember { mutableStateOf(false) }
+    var closedAfter by remember { mutableStateOf(false) }
+    SideEffect {
+        if (keyboardOpen) {
+            wasOpen = true
+        } else if (wasOpen) {
+            closedAfter = true
+        }
+    }
+    // The first set was filled in on this screen: a set that was filled when the screen opened (a saved workout) doesn't count.
+    val filled = firstSet != null && firstSet.isComplete
+    var seenEmpty by remember { mutableStateOf<SetDraft?>(null) }
+    SideEffect {
+        if (firstSet != null && !filled) seenEmpty = firstSet
+    }
+    val barShown = keyboardOpen && anyCursor
     SideEffect {
         place.anchorSet = anchorSet
+        place.cursorSet = cursor?.set
+        place.swipeSet = firstSet
         place.fieldHasCursor = anyCursor
+        place.addOnBar = barShown && cursor != null
+        place.plusEntry = cursor?.entry
     }
+    val moments = screen.copy(
+        fieldHasCursorWithBar = barShown && cursor != null,
+        cursorInLastSet = cursor != null && cursor.entry.sets.lastOrNull() === cursor.set,
+        firstSetFilled = filled && seenEmpty === firstSet,
+        keyboardOpenedAgain = barShown && closedAfter,
+    )
     val shown = place.shown
-    val candidate = if (shown == null || place.active != null) null else hintToShow(shown, screen)
-    val waiting = candidate != null && covers(place, density.density, cursorSet)
+    val candidate = if (shown == null || place.active != null) null else hintToShow(shown, moments)
+    // It waits until the thing it points at is on the screen, and while it would cover the field with the cursor.
+    val covered = candidate != null && covers(place, density.density, candidate, cursor?.set)
+    val waiting = candidate != null && (place.anchors[candidate] == null || covered)
+    // A bubble above the keyboard bar that would cover the field: the screen scrolls so that the field stands above it, where it can.
+    // Also while it is on the screen: the keyboard and the screen's own scrolling move the field under it.
+    val onScreen = place.active
+    val coveredOnScreen = onScreen != null && covers(place, density.density, onScreen, cursor?.set)
+    val toClear = onScreen ?: candidate
+    LaunchedEffect(toClear, covered || coveredOnScreen, place.layoutVersion) {
+        if (toClear != null && (covered || coveredOnScreen) && place.above(toClear) && scroll != null) {
+            val row = cursor?.set?.let { place.rows[it] }
+            val anchor = place.anchors[toClear]
+            if (row != null && anchor != null) {
+                val bubbleTop = anchor.top - bubbleHeightOf(place, density.density)
+                val moved = scroll.scrollBy((row.bottom - bubbleTop).toFloat())
+                if (moved != 0f) {
+                    // After the rows have been laid out again.
+                    withFrameNanos {}
+                    withFrameNanos {}
+                    place.layoutVersion++
+                }
+            }
+        }
+    }
     LaunchedEffect(candidate, waiting) {
         if (candidate != null && !waiting) {
             place.active = candidate
@@ -130,22 +243,45 @@ internal fun HintEffects(place: HintPlace, screen: HintScreen, anchorSet: SetDra
     if (screen.blocked && place.active != null) SideEffect { place.close() }
 }
 
-/** Whether the bubble under the first link icon would cover the row of the set whose field has the cursor. */
-private fun covers(place: HintPlace, density: Float, cursorSet: SetDraft?): Boolean {
+private fun bubbleHeightOf(place: HintPlace, density: Float): Int =
+    if (place.bubbleHeight > 0) place.bubbleHeight else (ESTIMATED_HEIGHT * density).toInt()
+
+/** Whether the bubble of [hint] would cover the row of the set whose field has the cursor. */
+private fun covers(place: HintPlace, density: Float, hint: Hint, cursorSet: SetDraft?): Boolean {
     val row = cursorSet?.let { place.rows[it] } ?: return false
-    val anchor = place.anchor ?: return false
-    val height = (if (place.bubbleHeight > 0) place.bubbleHeight else (ESTIMATED_HEIGHT * density).toInt())
+    val anchor = place.anchors[hint] ?: return false
+    val height = bubbleHeightOf(place, density)
     val width = (AppTheme.workoutScreenHintWidth.value * density).toInt()
-    val bubble = IntRect(anchor.right - width, anchor.bottom, anchor.right, anchor.bottom + height)
+    val left = maxOf(0, anchor.right - width)
+    val bubble = if (place.above(hint)) {
+        IntRect(left, anchor.top - height, left + width, anchor.top)
+    } else {
+        IntRect(left, anchor.bottom, left + width, anchor.bottom + height)
+    }
     return bubble.overlaps(row)
 }
 
 private val ESTIMATED_HEIGHT = 96.dp.value
 
-/** The bubble of the hint on the screen, drawn over it under the first link icon; place it inside the box of that icon. */
+/**
+ * Reports where [hint]'s anchor stands, while this is in the composition: the box that this modifier is on is what the bubble points at.
+ */
+internal fun Modifier.hintAnchor(place: HintPlace?, hint: Hint): Modifier =
+    if (place == null) this else this.onGloballyPositioned { place.anchorAt(hint, IntRect(it.positionInWindow().round(), it.size)) }
+
+/** Takes the anchor of [hint] from the screen when the thing it points at leaves. */
 @Composable
-internal fun HintBubble(place: HintPlace) {
-    val hint = place.active ?: return
+internal fun HintAnchorLifetime(place: HintPlace?, hint: Hint, key: Any?) {
+    DisposableEffect(place, hint, key) { onDispose { place?.anchorGone(hint) } }
+}
+
+/**
+ * The bubble of [hint] while it is the one on the screen, drawn over the screen at its anchor: place it inside the box of the thing it
+ * points at. Under the anchor with the arrow up, or above it with the arrow down (see [HintPlace.above]).
+ */
+@Composable
+internal fun HintBubble(place: HintPlace, hint: Hint = Hint.Drop) {
+    if (place.active != hint) return
     val text = textOf(hint)
     if (text.isEmpty()) return
     // Escape closes the hint also when no field has the focus (the scene's handler hears keys only while something has it): a passive
@@ -162,25 +298,40 @@ internal fun HintBubble(place: HintPlace) {
             .clearAndSetSemantics {},
     )
     LaunchedEffect(hint) { if (!place.fieldHasCursor) escape.requestFocus() }
-    AppPopup(remember { UnderAnchor(0) }, onDismissRequest = place::close) {
+    val above = place.above(hint)
+    val position = remember(above) { NearAnchor(above) }
+    AppPopup(position, onDismissRequest = place::close) {
         Column(
-            // The arrow at the icon, under the last 24 dp of the bubble's right edge: the middle of the 48 dp icon.
             Modifier.width(AppTheme.workoutScreenHintWidth).onSizeChanged { place.bubbleHeight = it.height },
             horizontalAlignment = Alignment.End,
         ) {
             val arrowColour = AppTheme.workoutScreenHintFill
-            Box(
-                Modifier.padding(end = 16.dp).size(AppTheme.workoutScreenHintArrow, AppTheme.workoutScreenHintArrow / 2)
-                    .drawBehind {
+            // The arrow stands at the middle of the anchor, as far as the bubble reaches (it is kept inside the window).
+            val arrow: @Composable () -> Unit = {
+                Box(
+                    Modifier.fillMaxWidth().height(AppTheme.workoutScreenHintArrow / 2).drawBehind {
+                        val width = AppTheme.workoutScreenHintArrow.toPx()
+                        val middle = position.arrowMiddle.intValue.toFloat().coerceIn(
+                            width / 2 + 8.dp.toPx(),
+                            size.width - width / 2 - 8.dp.toPx(),
+                        )
                         val path = Path().apply {
-                            moveTo(0f, size.height)
-                            lineTo(size.width / 2, 0f)
-                            lineTo(size.width, size.height)
+                            if (above) {
+                                moveTo(middle - width / 2, 0f)
+                                lineTo(middle + width / 2, 0f)
+                                lineTo(middle, size.height)
+                            } else {
+                                moveTo(middle - width / 2, size.height)
+                                lineTo(middle, 0f)
+                                lineTo(middle + width / 2, size.height)
+                            }
                             close()
                         }
                         drawPath(path, arrowColour)
                     },
-            )
+                )
+            }
+            if (!above) arrow()
             Row(
                 Modifier
                     .width(AppTheme.workoutScreenHintWidth)
@@ -208,12 +359,18 @@ internal fun HintBubble(place: HintPlace) {
                     colorFilter = ColorFilter.tint(AppTheme.workoutScreenHintText),
                 )
             }
+            if (above) arrow()
         }
     }
 }
 
-/** Under the anchor, its right edge in line with the anchor's; kept inside the window. */
-private class UnderAnchor(private val gap: Int) : PopupPositionProvider {
+/**
+ * Under the anchor (or above it), its right edge in line with the anchor's; kept inside the window. [arrowMiddle] is where the anchor's
+ * middle is in the bubble, for the arrow.
+ */
+private class NearAnchor(private val above: Boolean) : PopupPositionProvider {
+    val arrowMiddle = mutableIntStateOf(0)
+
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -221,7 +378,10 @@ private class UnderAnchor(private val gap: Int) : PopupPositionProvider {
         popupContentSize: IntSize,
     ): IntOffset {
         val x = (anchorBounds.right - popupContentSize.width).coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width))
-        val y = (anchorBounds.bottom + gap).coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height))
+        val wanted = if (above) anchorBounds.top - popupContentSize.height else anchorBounds.bottom
+        val y = wanted.coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height))
+        val middle = anchorBounds.center.x - x
+        if (arrowMiddle.intValue != middle) arrowMiddle.intValue = middle
         return IntOffset(x, y)
     }
 }

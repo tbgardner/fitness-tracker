@@ -39,6 +39,12 @@ object ScreenLabels {
     /** The text of the hint about drop sets (ARCH-010 §3.2). */
     const val HINT_DROP = "Drop set. Links this set to the one above, when you go on with less weight and no rest."
 
+    /** The texts of the other hints (ARCH-010 §3.2). */
+    const val HINT_NEXT_FIELD = "Next field. From reps to weight, then on to the next set or exercise."
+    const val HINT_ADD_SET = "Add set. Adds one more set to this exercise."
+    const val HINT_SWIPE = "Swipe to remove. Pull a set to the left and it\u2019s gone."
+    const val HINT_CLOSE_KEYBOARD = "Set done. Closes the keyboard and, with the rest timer on, starts your rest."
+
     /** The names of the icons of the keyboard bar (ARCH-010 §3.2). */
     const val KEYBOARD_ADD_SET = "Add set"
     const val KEYBOARD_NEXT_FIELD = "Next field"

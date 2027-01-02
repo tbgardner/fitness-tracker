@@ -22,6 +22,7 @@ import io.github.tbgardner.fitness.app.ui.IconButton
 import io.github.tbgardner.fitness.app.ui.LocalKeyboardHeight
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
+import io.github.tbgardner.fitness.shared.hint.Hint
 
 /** The field of a set that has the cursor: [reps] tells which of its two. */
 internal data class SetField(val entry: ExerciseDraft, val set: SetDraft, val reps: Boolean)
@@ -66,6 +67,7 @@ internal fun KeyboardBar(
     onClose: () -> Unit,
     onNext: (SetField) -> Unit = {},
     nextEnabled: (SetField) -> Boolean = { true },
+    hints: HintPlace? = null,
 ) {
     val keyboardOpen = LocalKeyboardHeight.current() > 0.dp
     if (!keyboardOpen || !watch.anywhere) return
@@ -84,14 +86,34 @@ internal fun KeyboardBar(
         ) {
             if (field != null) {
                 Box(Modifier.weight(1f)) {
-                    KeyboardBarIcon(AppIcon.Plus, ScreenLabels.KEYBOARD_ADD_SET) { onAddSet(field) }
+                    HintedIcon(hints, Hint.AddSet) {
+                        KeyboardBarIcon(AppIcon.Plus, ScreenLabels.KEYBOARD_ADD_SET) { onAddSet(field) }
+                    }
                 }
             }
             if (field != null) {
-                KeyboardBarIcon(AppIcon.NextField, ScreenLabels.KEYBOARD_NEXT_FIELD, enabled = nextEnabled(field)) { onNext(field) }
+                HintedIcon(hints, Hint.NextField) {
+                    KeyboardBarIcon(AppIcon.NextField, ScreenLabels.KEYBOARD_NEXT_FIELD, enabled = nextEnabled(field)) { onNext(field) }
+                }
             }
-            KeyboardBarIcon(AppIcon.CloseKeyboard, ScreenLabels.KEYBOARD_CLOSE, onClick = onClose)
+            HintedIcon(hints, Hint.CloseKeyboard) {
+                KeyboardBarIcon(AppIcon.CloseKeyboard, ScreenLabels.KEYBOARD_CLOSE, onClick = onClose)
+            }
         }
+    }
+}
+
+/** An icon of the bar that a hint points at (ARCH-010 D-7): the bubble is drawn above it. */
+@Composable
+private fun HintedIcon(hints: HintPlace?, hint: Hint, icon: @Composable () -> Unit) {
+    if (hints == null) {
+        icon()
+        return
+    }
+    HintAnchorLifetime(hints, hint, null)
+    Box(Modifier.hintAnchor(hints, hint)) {
+        icon()
+        HintBubble(hints, hint)
     }
 }
 

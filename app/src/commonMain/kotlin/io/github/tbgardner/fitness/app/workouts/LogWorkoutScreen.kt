@@ -157,6 +157,7 @@ import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.calculation.setText
+import io.github.tbgardner.fitness.shared.hint.Hint
 import io.github.tbgardner.fitness.shared.hint.HintScreen
 import io.github.tbgardner.fitness.shared.rest.isCurrent
 import kotlinx.coroutines.launch
@@ -742,8 +743,10 @@ internal fun LogWorkoutScreen(
                 confirmingDiscardChanges,
         ),
         firstLink,
-        watch.inSet?.set,
+        watch.inSet,
         watch.anywhere,
+        // Swiping is for the phone layout (CP-010/US-6.AC-6): the wide layout has a bin in every row.
+        firstSet = if (wide) null else draft.exercises.firstOrNull()?.sets?.firstOrNull(),
     )
 
     val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
@@ -924,6 +927,7 @@ internal fun LogWorkoutScreen(
                 onClose = { focusManager.clearFocus() },
                 onNext = ::goNext,
                 nextEnabled = { nextField(draft, it) != null },
+                hints = hintPlace,
             )
         }
     }
@@ -1263,7 +1267,15 @@ private fun ExerciseEntry(
                 }
             }
             if (full) Message(Res.string.workout_error_too_many_sets, isError = true)
-            Column(modifier = Modifier.bringIntoViewRequester(addSet)) {
+            // The hint about adding a set stands here when no keyboard bar is shown (ARCH-010 D-7).
+            val hints = LocalHintPlace.current
+            val plusHint = hints != null && hints.plusEntry === entry && !hints.addOnBar
+            if (plusHint) HintAnchorLifetime(hints, Hint.AddSet, entry)
+            Column(
+                modifier = Modifier.bringIntoViewRequester(addSet)
+                    .then(if (plusHint) Modifier.hintAnchor(hints, Hint.AddSet) else Modifier),
+            ) {
+                if (plusHint && hints != null) HintBubble(hints, Hint.AddSet)
                 val shape = RoundedCornerShape(AppTheme.workoutScreenAddSetRadius)
                 val label = ScreenLabels.addSet(name)
                 IconButton(
@@ -1484,10 +1496,14 @@ private fun SetRow(
     val binName = ScreenLabels.removeSet(exerciseName, number)
     val hints = LocalHintPlace.current
     DisposableEffect(hints, set) { onDispose { hints?.rows?.remove(set) } }
+    // The hint about swiping stands at the first set of the workout (ARCH-010 D-7).
+    val swipeHint = swipeable && hints != null && hints.swipeSet === set
+    if (swipeHint) HintAnchorLifetime(hints, Hint.Swipe, set)
     Box(
         Modifier.fillMaxWidth().onGloballyPositioned {
             whole = it
-            hints?.rows?.set(set, IntRect(it.positionInWindow().round(), it.size))
+            hints?.rowAt(set, IntRect(it.positionInWindow().round(), it.size))
+            if (swipeHint) hints?.anchorAt(Hint.Swipe, IntRect(it.positionInWindow().round(), it.size))
         }
             // The row that slides out of its place is cut at the card's padding; a row at rest draws its drop line beyond its bounds.
             .then(if (offset > 0f) Modifier.clipToBounds() else Modifier)
@@ -1500,7 +1516,11 @@ private fun SetRow(
                     val start = whole?.takeIf { it.isAttached }?.localToRoot(at)
                     edge == null || start == null || edge - start.x >= with(density) { AppTheme.workoutScreenSwipeEdge.toPx() }
                 },
-                onDrag = { dragged = it },
+                onDrag = {
+                    dragged = it
+                    // The first swipe closes the hint about swiping (ARCH-010 D-7).
+                    if (swipeHint && hints?.active == Hint.Swipe) hints.close()
+                },
                 onRelease = { far ->
                     dragged = null
                     when {
@@ -1522,6 +1542,7 @@ private fun SetRow(
                 },
             ),
     ) {
+        if (swipeHint && hints != null) HintBubble(hints, Hint.Swipe)
         if (swipeable) {
             Box(Modifier.matchParentSize()) {
                 Box(
@@ -1641,11 +1662,9 @@ private fun SetRow(
             val dropIcon: @Composable () -> Unit = {
                 if (number >= 2) {
                     // The hint about drop sets stands at the first link icon (ARCH-010 D-7).
-                    Box(
-                        Modifier.onGloballyPositioned {
-                            if (hints != null && hints.anchorSet === set) hints.anchor = IntRect(it.positionInWindow().round(), it.size)
-                        },
-                    ) {
+                    val isAnchor = hints != null && hints.anchorSet === set
+                    if (isAnchor) HintAnchorLifetime(hints, Hint.Drop, set)
+                    Box(if (isAnchor) Modifier.hintAnchor(hints, Hint.Drop) else Modifier) {
                         IconButton(
                             AppIcon.Link,
                             ScreenLabels.dropOf(exerciseName, number),
@@ -1665,7 +1684,7 @@ private fun SetRow(
                             frame = if (set.drop) AppTheme.workoutScreenIconPrimary else null,
                             shownName = ScreenLabels.DROP_SET,
                         )
-                        if (hints != null && hints.anchorSet === set) HintBubble(hints)
+                        if (isAnchor && hints != null) HintBubble(hints, Hint.Drop)
                     }
                 } else {
                     Spacer(Modifier.width(AppTheme.workoutScreenSetRowDrop))
