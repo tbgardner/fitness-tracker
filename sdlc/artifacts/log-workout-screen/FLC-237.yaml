@@ -4,7 +4,7 @@ id: FLC-237
 version: 1
 type: maintenance          # a helper of the end-to-end tests; no product, artifact or case changes
 title: "Close each hint that follows another in the end-to-end tests"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-010/Q-TASK-15-902]
 origin: >
   PLAN-010/TASK-15's Q-TASK-15-902, raised by sdlc/run: on dev, on epic/BRF-010 at 801a42c (run 53243256128), both rows of TST-010
@@ -94,7 +94,7 @@ task:
     - "Q-TASK-15-902 is closed on PLAN-010/TASK-15's change request as resolved by FLC-237"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-02 }   # always
   # pm: not needed for maintenance
 
 links:

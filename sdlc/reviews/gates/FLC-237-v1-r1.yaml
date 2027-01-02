@@ -1,0 +1,42 @@
+id: GATE-FLC-237-v1-r1
+type: gate
+artifact: FLC-237
+version: 1
+part: null
+round: 1
+date: 2027-01-02
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3 (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked the record against Fast lane rules 1-6, the fastlane card''s Musts and the template, and judged its diff
+  (git diff origin/epic/BRF-010...HEAD) as the review agent would. Type maintenance fits: only the acceptance-test helper
+  closeHint() changes, in WorkoutScreenJourney.kt and AndroidApp.kt, inside the acceptance_tests component the task names;
+  no test, case, data or assertion of TC-3.1.2 changes. The new loop follows ARCH-010 D-7 (one hint at a time, the next may
+  follow at once, a shown hint is stored and never comes back), so the helper checks no less than before. Eligibility holds,
+  artifact_changes is empty, pm stays commented out, review is two_ai as the hands-off mode asks. No cost, account, secret,
+  identity or data concern. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: tests/acceptance/src/e2e/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ios/IosApp.kt:146
+  text: 'The iOS helper closeHint() keeps the old pattern (a matcher for any hint, then wait until none is shown), so it can
+    meet the same failure when one hint follows another. The blackbox Android helper (BlackboxApp.kt:317) waits only for the
+    tapped bubble''s text and is not affected the same way. Out of this record''s scope: Q-TASK-15-902 names only the Android
+    and the web rows of TC-3.1.2.
+
+    '
+  fix: 'None here. For the orchestrator: a later fast-lane change if the iOS run shows the same failure.'
+- id: G-2
+  severity: note
+  where: WorkoutScreenJourney.kt closeHint()
+  text: 'In the browser, every call that closes a hint waits up to 500 ms more for a next one. This is bounded, the record
+    states it with its reason, and a hint that comes later is closed by the next step''s call, so nothing is missed.
+
+    '
+  fix: None.
+earlier_findings: []
+needs_human: null

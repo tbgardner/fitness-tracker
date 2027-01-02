@@ -790,3 +790,21 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1307
   status: to_confirm
   risk: unsettled question
+- id: D-62
+  at: '2027-01-02T05:06:45Z'
+  kind: gate_approval
+  subject: FLC-237 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second review, on my own. I checked the record against Fast
+    lane rules 1-6 and the template, and judged its diff (git diff origin/epic/BRF-010...HEAD) as the review agent would,
+    looking hardest at the changed test support code. The code change is limited to closeHint() and the way it finds a hint,
+    in WorkoutScreenJourney.kt and AndroidApp.kt. Both files are in acceptance_tests / acceptance_support, and review: two_ai
+    is what the hands-off mode asks for. No test body, case, data or assertion changes. TC-3.1.2 keeps its given, when and
+    then, both rows included. The helper does not check less than before. The old one closed one hint and waited until none
+    was shown. The new one closes each hint in turn, as ARCH-010 D-7 allows (one at a time, the next may follow at once).
+    It still ends only when no hint is shown, and it adds a check that fails when a closed hint comes back. Its exact-name
+    matching is the same as the old anchored pattern. The loop is bounded: five hints at most, and a repeat fails. The browser
+    smoke test of the helper still holds. There is no security, cost, account, secret or stored-data concern. Approved.'
+  link: sdlc/reviews/gates/FLC-237-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-15
