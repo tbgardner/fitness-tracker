@@ -837,3 +837,15 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-26
+- id: D-65
+  at: '2027-01-02T08:13:18Z'
+  kind: flc_done
+  subject: FLC-238
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no test,
+    case, data or assertion is changed; Against the local stand-in, with the first look after the tap 1 s later (not committed),
+    TC-4.1.3 fails before the change at closeHint() and passes after it; without that second it passes after the change too;
+    No other blackbox test fails because of the change; ktlintCheck and the existing unit tests pass; sdlc validators pass;
+    On dev, after this change is merged, TC-4.1.3 passes, or fails for another reason; Q-TASK-26-902 is closed on PLAN-010/TASK-26''s
+    change request as resolved by FLC-238'
+  link: '#1314 merged (f6cf7a7)'
+  status: to_confirm
