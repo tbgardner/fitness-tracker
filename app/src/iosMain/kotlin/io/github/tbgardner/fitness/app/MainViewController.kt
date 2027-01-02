@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import io.github.tbgardner.fitness.app.rest.RestAlertHost
+import io.github.tbgardner.fitness.app.ui.IosTopBar
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import platform.UIKit.UIColor
 import platform.UIKit.UIUserInterfaceStyle
@@ -18,7 +19,7 @@ import platform.UIKit.overrideUserInterfaceStyle
  */
 @Suppress("ktlint:standard:function-naming")
 fun MainViewController(): UIViewController = ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) {
-    MobileApp(remember { WebAuthenticationSheet() }, RestAlertHost.alert, RestAlertHost.openWorkout)
+    MobileApp(remember { WebAuthenticationSheet() }, RestAlertHost.alert, RestAlertHost.openWorkout, remember { IosTopBar() })
 }.apply {
     overrideUserInterfaceStyle = UIUserInterfaceStyle.UIUserInterfaceStyleDark
     view.backgroundColor = AppTheme.background.toUIColor()
