@@ -734,3 +734,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-34
+- id: D-58
+  at: '2027-01-02T01:36:46Z'
+  kind: flc_done
+  subject: FLC-236
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no other
+    check, case or data is removed; On TASK-34''s commit 28c0165c the test of TC-6.3.3 fails before the change and passes
+    after it; Without TASK-34''s work, no ui test fails except those of cases that are pending until TASK-34 is merged; ktlintCheck
+    and the existing unit tests pass; sdlc validators pass; On PLAN-010/TASK-34, after this change is merged, the test of
+    TC-6.3.3 passes; Q-TASK-34-1 is closed on PLAN-010/TASK-34''s change request as resolved by FLC-236'
+  link: '#1305 merged (96ebc6c)'
+  status: to_confirm
