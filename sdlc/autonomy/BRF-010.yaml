@@ -657,3 +657,38 @@ entries:
     as resolved by FLC-235'
   link: '#1299 merged (130ae64)'
   status: to_confirm
+- id: D-52
+  at: '2027-01-02T00:18:24Z'
+  kind: decision
+  subject: PLAN-010/TASK-33
+  text: (standing answer) SA-7 — `HintPlace`, `OpenMenus`, bubble below the icon with a fixed arrow offset, the passive focus
+    target for Escape
+  link: https://github.com/tbgardner/fitness-tracker/pull/1301
+  status: to_confirm
+- id: D-53
+  at: '2027-01-02T00:18:24Z'
+  kind: decision
+  subject: PLAN-010/TASK-33
+  text: 'Q-TASK-33-1: - **Q-TASK-33-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): TC-6.2.3''s logout
+    example (`IconsAndHintsUiTest.kt:245`, `signOut()` then `waitForText(AuthTexts.LOG_IN)` at line 246) cannot pass. The
+    device holds an unfinished workout, so "Log out" opens the question "Log out and discard your workout?" and the login
+    screen never appears. This follows CP-005 and the existing tests (`RestPrivacyAndDeletionUiTest.kt:142`, `UnsavedChangesUiTest.kt:287`).
+    Options: - **(a)** Change the test to press "Log out and discard" before waiting for "Log in". The hint store is untouched
+    — decided: Option (a). Correct the test only. In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/icons/IconsAndHintsUiTest.kt,
+    in `tst_010_tc_6_2_3 the hint about drop sets is not shown again after the user logs out and another one logs in`, replace
+    `signOut()` at line 245 with the steps the other CP-005 tests already use, in this order: `chooseLogOut()`, then `assertShownText(UnsavedTexts.LOG_OUT_HEADING)`,
+    then `pressDialogButton(UnsavedTexts.LOG_OUT_AND_DISCARD)`. These helpers are in support/UnsavedChangesScreens.kt and
+    support/HistoryScreens.kt; add the imports. Keep `waitForText(AuthTexts.LOG_IN)` and everything after it as they are:
+    the second user logs in, `startWorkoutWith(squat, 3)`, and both assertions (the hint about drop sets is not shown, and
+    no hint is shown). Don''t change the case''s data, the assertions or the given `shownAndClosedOnce(...)`. Put a one-line
+    comment saying that logging out with an unfinished workout asks this question first, per CP-005. TASK-33 stays blocked
+    until this correction is merged.. Why: TC-6.2.3''s given only says the hint about drop sets was shown and closed, and
+    its event is "the user logs out and another one logs in". With an unfinished workout on the device, CP-005 makes "Log
+    out and discard" part of logging out. So the case is unchanged, and the test still checks everything the case says: the
+    hint store isn''t touched, and the hint isn''t shown for the second user. Rejected: (b) would change the given of an approved
+    TST-010 case, which needs a new Test design version for something the test can fix by itself, and it is the bigger change.
+    Changing the app so logging out asks nothing is out: that goes against CP-005 and the existing tests at RestPrivacyAndDeletionUiTest.kt:142
+    and UnsavedChangesUiTest.kt:287.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1301
+  status: to_confirm
+  risk: unsettled question
