@@ -275,9 +275,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
     fun press(text: String) {
         closeHint()
         retryWhenStale {
-            val button = device.waitToFind(By.text(text), TIMEOUT)
-                ?: device.waitToFind(By.desc(text), SHORT_TIMEOUT)
-                ?: failWithScreen("no button $text")
+            // Text and label at once: an icon has only a label, and waiting for its text first takes the whole wait (FLC-242).
+            val button = waitToFindAny(listOf(By.text(text), By.desc(text)), TIMEOUT) ?: failWithScreen("no button $text")
             button.click()
         }
         device.waitForIdle()
@@ -470,7 +469,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
     /** Presses the button [text] of a form: closes the keyboard, which covers the form's lower part, and scrolls down to it. */
     fun pressInForm(text: String) {
         closeKeyboard()
-        scrollDownTo(By.text(text))
+        scrollDownTo(By.text(text), By.desc(text))
         press(text)
     }
 

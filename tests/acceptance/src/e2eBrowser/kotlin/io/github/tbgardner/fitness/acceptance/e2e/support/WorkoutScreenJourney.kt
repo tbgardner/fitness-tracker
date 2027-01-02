@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.PlaywrightException
 import com.microsoft.playwright.options.AriaRole
 import java.util.regex.Pattern
 
@@ -60,6 +61,15 @@ private const val NEXT_HINT_POLL_MS = 100.0
 /** The words of the hint on the screen, or null when there is none. */
 private fun Visitor.shownHint(): String? = WorkoutScreenText.HINTS.firstOrNull { button(it).count() > 0 }
 
+/** Clicks the bubble that says [text]; false when it went by itself before the click, with the thing it points at (D-7). */
+private fun Visitor.clickHint(text: String): Boolean = try {
+    button(text).clickByMouse()
+    true
+} catch (e: PlaywrightException) {
+    if (button(text).count() > 0) throw e
+    false
+}
+
 /**
  * Closes the hint when one is shown, by a click on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
  * else), and waits until it is gone. The next hint can follow at once, when its moment is there already (D-7): it is closed the same
@@ -72,8 +82,8 @@ fun Visitor.closeHint(): Boolean {
     var hint = shownHint()
     while (hint != null) {
         val shown: String = hint
-        check(closed.add(shown)) { "the hint was closed and is shown again: $shown" }
-        button(shown).clickByMouse()
+        check(shown !in closed) { "the hint was closed and is shown again: $shown" }
+        if (clickHint(shown)) closed += shown
         waitUntil("the hint is closed: $shown") { button(shown).count() == 0 }
         var waited = 0.0
         hint = shownHint()
@@ -110,12 +120,16 @@ fun Visitor.openExercise(exercise: String) {
 
 /**
  * Clicks [entry] of a menu: the menu is opened first with the icon named [menu] when [entry] is not shown, as on the new screen; on
- * the screen of today the entry is a button and is clicked at once.
+ * the screen of today the entry is a button and is clicked at once. Both are found by their whole name: "More" alone is the workout's
+ * menu, "More for Back Squat" an exercise's, which comes first in the wide layout.
  */
 fun Visitor.clickInMenu(entry: String, menu: String = WorkoutScreenText.MORE) {
     closeHint()
-    if (button(entry).count() == 0) click(menu)
-    click(entry)
+    if (button(entry).count() == 0) {
+        button(menu).clickByMouse()
+        closeHint()
+    }
+    button(entry).clickByMouse()
 }
 
 fun Visitor.discardWorkout() = clickInMenu(WorkoutScreenText.DISCARD_WORKOUT)
