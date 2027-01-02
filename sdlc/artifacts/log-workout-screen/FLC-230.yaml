@@ -5,7 +5,7 @@ id: FLC-230
 version: 1
 type: bug                  # the web no longer says whether a set is a drop; the tests are right
 title: "Say again on the web whether a set is a drop"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2027-01-01: #1258 merged (3a01f93), proven on dev by run 53192174611
 resolves_questions: []
 origin: >
   The dev run of BRF-010's second milestone (53096038948, 2027-01-01): both browser rows of TST-005 TC-5.2.1 fail. FLC-203 had seen the same
