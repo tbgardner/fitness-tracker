@@ -1,0 +1,118 @@
+id: REV-TASK-34-r2
+type: review
+task: PLAN-010/TASK-34
+change_request: "pull request #1307"
+commit: "c5de42cae729d2fba6740443bf473e26ccf2ced7"
+round: 2
+date: 2027-01-02
+packet: "fcb4e68df9070d7ac988b5b2b1be09b330852858b92863f76b2bfaf64855f7ce"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-6.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:225-228 (a candidate waits without an anchor or while it would cover the row with the cursor)"
+        - "Hints.kt:237-257 (the screen scrolls a bubble above the bar clear of the field; a bubble on the screen that can't be cleared is hidden, not closed); Hints.kt:310 (a hidden bubble isn't drawn)"
+        - "Hints.kt:226 (a candidate only while place.active == null: one at a time)"
+        - "OtherHintsUiTest.tst_010_tc_6_3_3 (judged by reading; job: Acceptance gate, ui)"
+    - id: CP-010/US-6.AC-6
+      verdict: met
+      evidence:
+        - "Hints.kt:196-201,221 (firstSetFilled only for a first set seen empty on this screen)"
+        - "LogWorkoutScreen.kt:749 (firstSet is null in the wide layout)"
+        - "LogWorkoutScreen.kt:1500-1524,1546 (anchor at the first set's row; the first drag closes the hint)"
+        - "OtherHintsUiTest.tst_010_tc_6_6_1, tst_010_tc_6_6_2"
+    - id: CP-010/US-6.AC-7
+      verdict: met
+      evidence:
+        - "KeyboardBar.kt:89-101 (HintedIcon at the add and next icons)"
+        - "Hints.kt:211-223 (cursorInLastSet waits for the bar, or for 600 ms when a keyboard is expected, so next field comes first; resolves F-2)"
+        - "LogWorkoutScreen.kt:750 (keyboardExpected = !wide); LogWorkoutScreen.kt:1271-1279 (add-set anchor at the plus without a bar)"
+        - "CloseKeyboardHintTest.theHintAboutTheNextFieldComesBeforeTheOneAboutAddingASetWhenTheKeyboardComesAfterTheCursor and whenTheOthersAreShownInTheSameOpening... (one set, the last one: NextField, then AddSet)"
+        - "OtherHintsUiTest.tst_010_tc_6_7_1, tst_010_tc_6_7_2, tst_010_tc_6_7_3"
+  test_cases:
+    - id: TC-6.3.3
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_3_3, as corrected by FLC-236: phoneWhereOnlyTheDropHintWasShown, short phone, 8 sets. It asserts that no shown hint overlaps the field, that the field is in sight and that '8' arrives. Level ui; the test has a fixed clock. This round didn't change it."
+    - id: TC-6.6.1
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_6_1: the exact swipe text at set 1; gone after swipeSet; kept in the store; not shown again. Level ui."
+    - id: TC-6.6.2
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_6_2: 1280-wide window; set 1 filled; no swipe hint, and Swipe is not stored."
+    - id: TC-6.7.1
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_1: Back Squat with 3 sets; the next-field text at the next icon at set 1; the add-set text at the add icon at set 3. The keyboard opens at set 1, which isn't the last set, so the new wait doesn't change this path."
+    - id: TC-6.7.2
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_2: after TC-6.7.1, sets of another exercise; neither hint is shown again."
+    - id: TC-6.7.3
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_3: 1280-wide window; cursor in the last set; the add-set hint is at plusBox; no next-field hint, shown or stored. keyboardExpected = false in the wide layout (LogWorkoutScreen.kt:750), so the hint comes without the 600 ms wait."
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "Order, never two at once, blocked states, stored when it appears: shared/hint/HintRule.kt hintToShow; Hints.kt:226,259-268"
+        - "Close keyboard: openingCounts is decided at each opening edge from place.shown, and it resets when the keyboard closes (Hints.kt:186-195); resolves F-1"
+        - "Drawn over the screen; scrolls so the field isn't covered; otherwise the hint waits (hidden): Hints.kt:237-257,310; resolves F-3"
+        - "The first swipe closes the swipe hint: LogWorkoutScreen.kt:1522-1524"
+    - id: CP-010/BR-3
+      verdict: met
+      evidence:
+        - "Hints only at the link icon, the keyboard bar's icons, the plus below the sets and the swipe: KeyboardBar.kt:89-101, LogWorkoutScreen.kt:1271-1279,1500-1546,1666-1688. Back, save, the menus, the bin and 'Add exercise' have none."
+  findings:
+    - id: F-6
+      severity: note
+      about: "Hints.kt:186-195, the opening edge before the store has been read"
+      text: >-
+        place.shown is null until LaunchedEffect(store) has read the store. If the keyboard is already open in the first
+        frame of a visit, that opening counts as not following the other hints, and wasOpen is set. The close-keyboard hint
+        then comes at the next opening. This is within D-7's wording and unlikely in practice. It is information only.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Hints.kt:211-219, KEYBOARD_SETTLES_MILLIS = 600"
+      text: >-
+        On a phone with a hardware keyboard, or one whose soft keyboard takes longer than 600 ms, the add-set hint comes at
+        the plus after the wait. The first case matches the CP's edge case 'no on-screen keyboard'. The wait is a timing
+        choice under SA-7 that the change request lists. The end-to-end run with a new device (DoD) is where a slow keyboard
+        would show.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fix tests/acceptance/src/ui/.../support/PhoneHarness.kt:276-277"
+      text: "Unchanged since r1. It changes support code only and makes no case easier to pass."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

@@ -628,3 +628,27 @@
 {"at": "2027-01-02T01:22:46Z", "subject": "FLC-236", "phase": "agent", "name": "gate-reviewer", "seconds": 67.1, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "fastlane", "result": "pass"}
 {"at": "2027-01-02T01:24:49Z", "subject": "FLC-236", "phase": "agent", "name": "gate-reviewer", "seconds": 122.2, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "fastlane", "result": "pass"}
 {"at": "2027-01-02T01:36:37Z", "subject": "FLC-236/TASK-1: Start tc_6_3_3 on a phone where only the drop hint was shown (#1305)", "phase": "pipeline_wait", "name": "#1305", "seconds": 699.7, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:37:48Z", "subject": "Mark FLC-236 done (#1306)", "phase": "pipeline_wait", "name": "#1306", "seconds": 59.4, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:38:12Z", "subject": "TASK-34", "phase": "agent", "name": "coder", "seconds": 18.5, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "answers", "result": "pass"}
+{"at": "2027-01-02T01:38:14Z", "subject": "TASK-34", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:38:22Z", "subject": "TASK-34", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.5, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:38:23Z", "subject": "TASK-34", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 1.6, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:38:25Z", "subject": "TASK-34", "phase": "local_check", "name": "screen (ui) tests, none too slow", "seconds": 1.4, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "fail"}
+{"at": "2027-01-02T01:41:20Z", "subject": "TASK-34", "phase": "agent", "name": "coder", "seconds": 175.0, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "fix", "result": "pass"}
+{"at": "2027-01-02T01:41:22Z", "subject": "TASK-34", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:41:30Z", "subject": "TASK-34", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.7, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:41:30Z", "subject": "TASK-34", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.6, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:44:10Z", "subject": "TASK-34", "phase": "local_check", "name": "screen (ui) tests, none too slow", "seconds": 159.5, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:44:12Z", "subject": "TASK-34", "phase": "push", "name": "git push", "seconds": 1.9, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:45:55Z", "subject": "TASK-34", "phase": "agent", "name": "reviewer", "seconds": 98.0, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "review", "round": 1, "result": "pass"}
+{"at": "2027-01-02T01:55:07Z", "subject": "TASK-34", "phase": "pipeline_wait", "name": "#1307", "seconds": 552.3, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:59:21Z", "subject": "TASK-34", "phase": "agent", "name": "coder", "seconds": 249.5, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "fix", "round": 2, "result": "pass"}
+{"at": "2027-01-02T01:59:22Z", "subject": "TASK-34", "phase": "local_check", "name": "change stays inside its Plan task", "seconds": 0.1, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:59:30Z", "subject": "TASK-34", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.7, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:59:31Z", "subject": "TASK-34", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.6, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T02:02:10Z", "subject": "TASK-34", "phase": "local_check", "name": "screen (ui) tests, none too slow", "seconds": 158.9, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T02:02:11Z", "subject": "TASK-34", "phase": "push", "name": "git push", "seconds": 1.8, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T02:03:02Z", "subject": "TASK-34", "phase": "agent", "name": "reviewer", "seconds": 46.8, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "review", "round": 2, "result": "pass"}
+{"at": "2027-01-02T02:04:03Z", "subject": "TASK-34", "phase": "agent", "name": "reviewer", "seconds": 60.4, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "review", "round": 2, "result": "pass"}
+{"at": "2027-01-02T02:13:49Z", "subject": "TASK-34", "phase": "pipeline_wait", "name": "#1307", "seconds": 585.4, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T02:25:18Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after d793069", "seconds": 680.2, "brief": "BRF-010", "task": "PLAN-010/TASK-34"}
