@@ -1,0 +1,104 @@
+id: REV-TASK-12-r1
+type: review
+task: PLAN-010/TASK-12
+change_request: "pull request #1232"
+commit: "f2ad17aae149bd799796e83ad54027acca15d33f"
+round: 1
+date: 2026-12-31
+packet: "98b0cb9b3940e221b77cc75ec53423df03134708433da8563c0a65ea96496276"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_5_5_1 the plus below the sets is named Add set to Back Squat and adds a third, empty set`"
+        - "Back Squat with 2 sets; button named WorkoutTexts.addSet = 'Add set to <exercise>' (support/WorkoutScreens.kt:72), found by contentDescription + click action (SetsWithoutNumbersScreens.kt hasButtonNamed); asserts 3 sets, set 3 shown with empty reps and weight"
+        - "Judged by reading; the pipeline's ui job runs it. Expected to fail until the feature lands (hand-over)."
+    - id: TC-6.5.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_6_5_1 a screen reader reads the link icon of set 2 as a button, first off, then on`"
+        - "Name asserted equal to 'Back Squat set 2 is a drop of set 1' (DropTexts.dropOf, support/CardAndDropScreens.kt:65); Role.Button and off before, on after (SetsWithoutNumbersScreens.kt assertLinkIconIsAButton); starts with Phone.withoutHints() as the strategy wants for US-6 and closes the drop hint by a tap"
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_1_1 the sets of a saved workout are shown in the order they were entered, without a number`"
+        - "Data 5 × 100, 5 × 105, 5 × 110; saved, reopened from the day view, exercise opened; order by values and by field tops; no number (assertNoNumberAtSet, pixel strip left of the previous performance, which per UXD-010 §5 is the row's first item); a field read as 'Back Squat set 2 reps' that holds the reps of set 2"
+    - id: TC-9.2.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_2_1 on a phone 440 dp wide …` and `tst_010_tc_9_2_1 on a phone 360 dp wide …`: one test per example row (PhoneScreen.LARGE_WIDTH 440, SMALL_WIDTH 360, support/PhoneHarness.kt:64,66)"
+        - "Sets 8 × 60 and 6 × 40; after the first tap: previous performance further right, more lime pixels in the gap to set 1, drop on, all four field boxes the same; after the second tap: previous box, lime count, off state and field boxes as at first (tapTheLinkIconTwice)"
+    - id: TC-9.2.2
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_2_2 the first set of an exercise with one set has no link icon`: one set; assertNoDropControl(set 1) and no drop control anywhere"
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_3_1 a saved workout says 3 20 since the last set at set 2 and 3 30 since the last set at set 3, nothing at set 1`"
+        - "Set clock, finish times +200 s and +210 s from RestNow.AT, rest timer seeded on; texts SetTimeTexts.sinceTheLastSet = ARCH-010 §3.2; placement between rows checked by timeBetweenSetsOf (support/SetTimeScreens.kt, label above this row and below the previous row)"
+    - id: TC-9.3.2
+      verdict: proven
+      evidence:
+        - "SetsWithoutNumbersUiTest.`tst_010_tc_9_3_2 the first set of Dumbbell Fly shows 3 10 since the last set of Back Squat`: saved workout with Back Squat at 18:06:50 last and Dumbbell Fly at 18:10:00 (setTime in fixed UTC+2, support/SetTimeScreens.kt:56); asserts '3:10 since the last set of Back Squat'"
+  architecture_conformance:
+    - id: "ARCH-010 §3.2"
+      verdict: met
+      evidence:
+        - "Words used: 'Add set to <exercise name>', '<exercise name> set <n> is a drop of set <n − 1>', '<m:ss> since the last set', 'since the last set of <exercise name>', 'Hint, drop' text (SetsWithoutNumbersScreens.kt SetsWithoutNumbersTexts.DROP_HINT), field names 'Back Squat set 2 reps'"
+  findings:
+    - id: F-1
+      severity: minor
+      about: TC-5.5.1
+      text: "The given 'without the keyboard' is not asserted; the test relies on startWorkoutWith leaving no field focused."
+      suggestion: "Assert that no keyboard bar icon ('Next field', 'Close keyboard') is in the tree before choosing the plus."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "SetsWithoutNumbersScreens.kt assertNoNumberAtSet, isTextInk, isLime"
+      text: "The 'no number' check looks only at a 32 dp strip left of the previous performance. The colour limits are tuned to today's theme. If the feature moves the previous performance to the very left edge, the strip is clipped to nothing and passes trivially. That is still correct, but it proves little."
+      suggestion: "Optionally also assert that no node of the set's row has a text that is only a digit."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: Q-TASK-12-1
+      text: "The question is listed under 'Decided by the agent (to confirm)' without a standing answer. It needs none: the test follows the approved TC-6.5.1 and CP-010/US-6.AC-5 ('that it is a button'). ARCH-010 §3.2 'with an on/off state, as today' does not contradict it."
+      suggestion: "Drop it from the decided list, or record it as a note."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TST-006 TC-7.2.1, TC-7.3.1, TC-7.3.2"
+      text: "These cases still assert 'since set <n>', which ARCH-010 §3.2 replaces. They are outside this task's retire list and will fail once US-9.AC-3 is built, unless a later task or an FLC updates them. The author noticed this too."
+      suggestion: "Orchestrator: plan the update before the implementing task of US-9.AC-3 merges."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "edited existing tests"
+      text: "Every edited existing test was compared with its case and its earlier version. TST-006 'neither the calendar's day view …' is unchanged apart from its name and comment. SetTimeTexts.ANY also matches the new wording, so the check isn't weaker. SetTimesTest and LogWorkoutTest are renamed only; their data and assertions are unchanged. The TST-004/005/007 edits touch only screenshot and visitor labels and comments. The removed TST-005 TC-5.1.1 and TST-006 TC-7.1.1 are covered by TC-9.2.1, TC-9.2.2 and TC-9.3.1. No test checks less."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

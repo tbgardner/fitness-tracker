@@ -63,7 +63,7 @@ import kotlin.test.fail
 class ProviderSignInE2eTest {
     @Test
     fun `tst_004_tc_4_3_1 cancelling on the provider's page leads back to the screen the visitor started from with no account`() =
-        e2eTest("TC-4.3.1") { _, newVisitor ->
+        e2eTest("TST-004_TC-4.3.1") { _, newVisitor ->
             // examples: (provider, started from the sign-up screen)
             val rows = listOf(
                 StandInProvider.GOOGLE to false,
@@ -74,7 +74,7 @@ class ProviderSignInE2eTest {
             for ((provider, fromSignUp) in rows) {
                 val row = "${provider.label.lowercase()}-from-${if (fromSignUp) "sign-up" else "login"}"
                 // Given a visitor on the login (or sign-up) screen who chose Google (or Apple)
-                val visitor = newVisitor("TC-4.3.1-$row")
+                val visitor = newVisitor("TST-004_TC-4.3.1-$row")
                 visitor.seeLoginScreen()
                 if (fromSignUp) {
                     visitor.click(Texts.SIGN_UP)

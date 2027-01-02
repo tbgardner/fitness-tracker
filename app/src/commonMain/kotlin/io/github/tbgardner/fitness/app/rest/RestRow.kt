@@ -60,8 +60,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import io.github.tbgardner.fitness.app.LocalClock
+import io.github.tbgardner.fitness.app.ui.AlignedToAnchor
+import io.github.tbgardner.fitness.app.ui.AppPopup
 import io.github.tbgardner.fitness.app.ui.rememberReducedMotion
 import io.github.tbgardner.fitness.app.ui.theme.AppTextStyle
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
@@ -428,7 +429,8 @@ private fun RestButton(label: String, enabled: Boolean, onTap: () -> Unit, toolt
     ) {
         content()
         if (hovered && tooltip != null) {
-            Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -with(LocalDensity.current) { TOOLTIP_LIFT.roundToPx() })) {
+            val lift = with(LocalDensity.current) { TOOLTIP_LIFT.roundToPx() }
+            AppPopup(AlignedToAnchor(Alignment.TopCenter, IntOffset(0, -lift))) {
                 BasicText(
                     tooltip,
                     modifier = Modifier.background(

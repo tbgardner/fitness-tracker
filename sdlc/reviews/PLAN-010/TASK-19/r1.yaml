@@ -1,0 +1,97 @@
+id: REV-TASK-19-r1
+type: review
+task: PLAN-010/TASK-19
+change_request: "pull request #1251"
+commit: "e1d086ea43507acba1e3ad9d1638cef43901a1b7"
+round: 1
+date: 2027-01-01
+packet: "b503d7dcfabb8638a8b700a3e437b65303818afd48fbad0d3ef776d558f005bd"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass              # check_change.py run by the reviewer on origin/epic/BRF-010...e1d086e: "9 changed paths, type mobile / change checks passed"
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-1.AC-3
+      verdict: met
+      evidence:
+        - "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/MainViewController.kt:20 (OnFocusBehavior.DoNothing: the host view no longer moves the screen)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/KeyboardInsets.kt:22-26 (safeDrawing without ime, union the app's keyboard height; consumed, so it is not counted twice)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:116-118 and app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:152 (the frame and the shell use it)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:126 (Android and iOS: the height from WindowInsets.ime, as before)"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/topbar/TopBarAndAlertUiTest.kt:152 tst_010_tc_3_1_1 ... scrolled to the middle with the keyboard open"
+        - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/KeyboardRoomTest.kt:67-130 (seven screens with a field: every field inside the window and above a 300 dp keyboard)"
+        - "The parts about the keyboard bar (no gap between the workout and the keyboard bar) are proven by TC-1.3.1, which PLAN-010 gives to TASK-28. Behaviour on a real iPhone is a check by hand (ARCH-010 D-2 Consequences). The reviewer judged the tests by reading only; the pipeline job :acceptance:uiTest runs them."
+    - id: CP-010/US-3.AC-1
+      verdict: met
+      evidence:
+        - "The top bar stays outside the scrolling area; the room for the keyboard is taken below it (KeyboardInsets.kt:22-26 adds bottom padding only, getTop = 0 at KeyboardInsets.kt:30)"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/topbar/TopBarAndAlertUiTest.kt:120-153 tst_010_tc_3_1_1 (three examples: the top and the end without the keyboard, the middle with it; the only save button in the top bar; saved once, as entered)"
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "TopBarAndAlertUiTest.tst_010_tc_3_1_1 the only save button is the check mark in the top bar, scrolled to the top without the keyboard (line 144)"
+        - "TopBarAndAlertUiTest.tst_010_tc_3_1_1 the only save button is the check mark in the top bar, scrolled to the end without the keyboard (line 148)"
+        - "TopBarAndAlertUiTest.tst_010_tc_3_1_1 the only save button is the check mark in the top bar, scrolled to the middle with the keyboard open (line 152)"
+        - "Written by the test task; level ui; 6 exercises and a filled set; asserts the only save button is in the top bar, one create call, and the workout as entered (lines 133-139); no fixed hour or date dependence in the case's steps. The coder reports these pass; the reviewer judged by reading. The pipeline job :acceptance:uiTest runs them."
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "Host view does nothing: MainViewController.kt:20 ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing })"
+        - "The app alone keeps the keyboard's height free, on every screen (the sign-in screens through ScreenFrame, the signed-in shell): Controls.kt:118, SignedInShell.kt:152, KeyboardInsets.kt:22-26"
+        - "Android unchanged: App.kt:126 takes the height from WindowInsets.ime, and the ime insets are left out of safeDrawing, so the padding is the same as safeDrawingPadding before"
+        - "Web: KeyboardHeight.kt:20-24 browserKeyboardHeight (0 without a touch screen, 0 below 100 px); BrowserKeyboard.wasmJs.kt:13-44 reads visualViewport and '(pointer: coarse)'; Main.kt:16 passes it to App"
+        - "Unit tests: app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/BrowserKeyboardHeightTest.kt:14-27 (a moving address bar is no keyboard, a mouse device has no keyboard, 100 px, offsetTop)"
+        - "The top bar never moves: the padding is at the bottom only (KeyboardInsets.kt:30)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:99-101"
+      text: "The KDoc of App still says of hintStore, topBar, alert and keyboardHeight that no screen uses them yet. keyboardHeight is now used by ScreenFrame and SignedInShell through safeDrawingAndKeyboardPadding."
+      suggestion: "Change the sentence so that it no longer says keyboardHeight is unused."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "ARCH-010 D-2 (web), BrowserKeyboard.wasmJs.kt:19"
+      text: "When a phone browser pans the visible part down the page (visualViewport.offsetTop > 0), the code correctly leaves that distance out of the keyboard height. But the top of the canvas, with the top bar, then lies above what is visible. Only a real phone browser can show whether that happens with Compose's hidden input field, and whether 'the top bar never moves' holds on the web."
+      suggestion: "Add the phone browser to the check by hand of D-2's Consequences."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "BrowserKeyboard.wasmJs.kt:33-42"
+      text: "The visualViewport listeners are never removed (onDispose {}). This is harmless while rememberBrowserKeyboardHeight is called once, at the root in Main.kt. A second caller would add listeners that are never removed."
+      suggestion: "Optional: remove the listeners in onDispose, or say in the KDoc that it is meant for the root only."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "App.kt:126 with OnFocusBehavior.DoNothing"
+      text: "On iOS the room still comes from WindowInsets.ime. This relies on Compose Multiplatform reporting the keyboard's insets while the host view does nothing. The first task's trial (runbooks/TASK-1.md, 'The keyboard') saw the expected result with the same setting, but only an iPhone can show it for this build. The change request says so."
+      suggestion: "None; the check by hand covers it."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "app/src/commonTest (reviewer's own run)"
+      text: "The reviewer could not run KeyboardRoomTest and BrowserKeyboardHeightTest. :app:iosSimulatorArm64Test doesn't compile because of existing test names with ',' (BackOrderTest.kt:18, BackOrderTest.kt:43, TimeBetweenSetsTest.kt:30). These files are not part of this change. The tests were judged by reading; the pipeline's app unit-test job is the evidence."
+      suggestion: "None for this task."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -85,6 +85,8 @@ class ComeBackE2eTest {
 
     @Test
     fun tst_005_tc_1_1_1_afterPRsInTheNavigationTheButtonSaysContinueWorkoutAndTheWorkoutIsAsEntered() = comeBackCase("prs") { app ->
+        // The open workout has no navigation (CP-010/US-1): the user goes back first, and the workout stays as a draft (FLC-231).
+        app.goBack()
         app.press(HistoryTexts.PRS)
         app.press(HistoryTexts.CALENDAR)
     }

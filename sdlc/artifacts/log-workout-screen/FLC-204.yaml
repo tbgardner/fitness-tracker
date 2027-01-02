@@ -1,0 +1,101 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-010/TASK-25's Q-TASK-25-1.
+
+id: FLC-204
+version: 1
+type: maintenance          # two acceptance tests adapted to the approved ARCH-010 D-6; no product, artifact or case changes
+title: "Reach the bin of a set with a short swipe in tc_5_5_1 and tc_5_6_1"
+status: done                                  # draft | in_review | approved | done | rejected — done 2027-01-01: #1271 merged (7c4af83)
+resolves_questions: [PLAN-010/Q-TASK-25-1]
+origin: >
+  PLAN-010/TASK-25's Q-TASK-25-1 (needs_change_in acceptance_tests): TASK-25 puts the bin of a set behind its row, where a swipe to the
+  left uncovers it. The older ui test tst_005_tc_5_5_1 (DropSetUiTest) presses the hidden bin of set 2 with no swipe, and the click
+  reaches the link icon that is drawn over it. tst_005_tc_5_6_1 presses the hidden bin of set 1 and passes only because a first set has
+  no link icon.
+
+  The human's answer: Option A. Each of the two tests swipes the set a little with swipeSet, checks with assertBinShown that the bin is
+  drawn, then presses it. The "When" comments and the class comment say so. Every Given and Then line and every assertion stays, and
+  TASK-25's app code stays as it is.
+
+  The approved artifacts the tests are adapted to: ARCH-010 D-6 (the bin lies behind the row, and a swipe let go from 40 dp on stays open
+  on it) and CP-010/US-4.AC-1. TST-010 TC-4.1.1 takes the same steps.
+
+  Two points where the change differs from the answer's letter, for the reviewer:
+
+  (1) The text button of today is accepted too. This change merges before TASK-25, and until then the app has no bin but a text button
+  "Remove <exercise> set <n>" under each set. assertBinShown alone fails there. A private helper in DropSetUiTest,
+  assertBinOrTextButtonShown, lets exactly that state through: no node has the name as its accessibility label, and one node has it as
+  its text. In every other state it calls assertBinShown. In TASK-25 the bin is in the accessibility tree of every set, so it must be
+  drawn there. That the app has the swipe and the bin is required by TST-010 TC-4.1.1, which accepts nothing else. Once TASK-25 is merged,
+  the helper can give way to assertBinShown.
+
+  (2) The saved workout is opened in a window of 440 dp, a phone, and no longer in the whole test root of 1024 dp. swipeSet starts 32 dp
+  from the window's right edge. In the wide root that is x = 992, while the row of a set ends at 792, so the swipe misses the row. There
+  the mouse also rests on "Add exercise" after the workout was opened, and its name label is a second root, on which swipeSet fails.
+  startHistoryApp gets an optional widthDp for this; its other callers don't pass it and keep their window.
+
+  Measured on 2027-01-01 with :acceptance:wasmJsBrowserTest and the class DropSetUiTest, at epic/BRF-010 35898788, with and without the
+  app folder of TASK-25's commit 6bb621ab (a local copy, not committed). With TASK-25, tests unchanged: tc_5_5_1 fails with "the sets of
+  Lat Pulldown. Expected <2>, actual <3>"; the other three pass. The answer's lines alone, without TASK-25: tc_5_5_1 and tc_5_6_1 fail.
+  With this change all four tests pass, without TASK-25 and with it. With TASK-25 and a row that never stays open, tc_5_5_1 and tc_5_6_1
+  fail with "the bin "Remove Lat Pulldown set 2" is drawn" (or set 1).
+created: 2027-01-01
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-4.AC-1]   # what the tests now agree with; it doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-005/TC-5.5.1, TST-005/TC-5.6.1]   # given, when, then stay
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the swipe and the bin are ARCH-010 D-6, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test class and one helper file
+
+artifact_changes: []
+
+task:
+  id: FLC-204/TASK-1
+  title: "Reach the bin of a set with a short swipe in tc_5_5_1 and tc_5_6_1"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-005/TC-5.5.1, TST-005/TC-5.6.1]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-010/US-4"
+    - "ARCH-010 §4 D-6"
+    - "PLAN-010/TASK-25"
+  change: >
+    Two files under tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/.
+    1. drops/DropSetUiTest.kt: in tst_005_tc_5_5_1, swipeSet(lat, 2, SwipeDistance.SHORT) and assertBinOrTextButtonShown(2) come before
+    pressControl(DropTexts.removeSet(lat, 2)), which stays; in tst_005_tc_5_6_1 the same for set 1. Their "When" comments read "When the
+    user swipes set <n> a little and taps its bin". The new private helper assertBinOrTextButtonShown(set) returns when no node has the
+    content description "Remove Lat Pulldown set <n>" and exactly one has it as its text, and calls assertBinShown(lat, set) otherwise;
+    its KDoc says until when it is needed. openSavedDropSet, which only these two tests use, passes widthDp = PhoneScreen.LARGE_WIDTH to
+    startHistoryApp. The class comment says that on a phone the bin is reached with a short swipe (ARCH-010 D-6). Six imports are new.
+    2. support/HistoryScreens.kt: startHistoryApp gets the parameter widthDp: Int? = null and passes it to setAppContent, whose default
+    is null too. Its KDoc says so.
+    Every other line stays: the tests' names, data, Given and Then lines and assertions.
+  definition_of_done:
+    - "The four tests of DropSetUiTest pass in :acceptance:uiTest without TASK-25's work"
+    - "With TASK-25's work, tc_5_5_1 failed before the change, and all four pass after it"
+    - "With TASK-25's work, tc_5_5_1 and tc_5_6_1 fail when a short swipe doesn't leave the bin open"
+    - "ktlintCheck and the existing tests pass; sdlc validators pass"
+    - "On PLAN-010/TASK-25's branch, with this change merged in, its agent reruns DropSetUiTest with :acceptance:wasmJsBrowserTest, the four tests pass, and it reports it"
+    - "Q-TASK-25-1 is closed on PLAN-010/TASK-25's change request as resolved by FLC-204"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2027-01-01 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

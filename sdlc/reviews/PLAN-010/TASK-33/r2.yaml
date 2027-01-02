@@ -1,0 +1,101 @@
+id: REV-TASK-33-r2
+type: review
+task: PLAN-010/TASK-33
+change_request: "pull request #1301"
+commit: "ba2b19f02213df84698f9c54e21ea37e32c8caa2"
+round: 2
+date: 2027-01-02
+packet: "dc0a073c8204202b88155a069771421d2fb5aa25d17b10d4a802eb80b9b634a9"
+agents:
+  author: "coder@8 (packet f60e190a282b5cd384f18511d3ddaa170de49133e6820371b34c501a179b3f9b)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-6.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:935 (firstLinkSet), :731-747 (HintEffects with linkIconShown = firstLink != null)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:110-127 (store read, shared hintToShow, stored as it appears)"
+        - "tst_010_tc_6_2_1, tst_010_tc_6_2_2, both tst_010_tc_6_2_3 tests (IconsAndHintsUiTest); job 'Acceptance gate (unit, contract, ui, infra)'"
+    - id: CP-010/US-6.AC-3
+      verdict: met
+      evidence:
+        - "Hints.kt:121 (no candidate while a hint is active), Hints.kt:122,132-139 (waits when the bubble would cover the row with the cursor)"
+        - "Hints.kt:194 (the whole bubble is one clickable that only closes); app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/AppPopup.kt:73 (a press beside closes it and still reaches what is under it)"
+        - "tst_010_tc_6_3_1, tst_010_tc_6_3_2 (IconsAndHintsUiTest)"
+  test_cases:
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_2_1 opening an unfinished workout with 3 sets shows at once the hint about drop sets at the link icon of set 2 (IconsAndHintsUiTest.kt:175). Unchanged since round 1. Judged by reading; pipeline job pending."
+    - id: TC-6.2.2
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_2_2 the first hint of a new workout is the one about drop sets, when set 2 appears (IconsAndHintsUiTest.kt:191). When the hint appears a field has the cursor (watch.anywhere), so the new Escape target does not take the focus. Judged by reading."
+    - id: TC-6.2.3
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_2_3 ... after the app is closed and opened (IconsAndHintsUiTest.kt:224), and ... after the user logs out and another one logs in (IconsAndHintsUiTest.kt:241, as corrected by FLC-235). HintStore has no clear. Judged by reading."
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_3_1 a tap on the middle of the hint closes it and presses nothing under it (IconsAndHintsUiTest.kt:273). The Escape target added in this round is a Box with no size and no semantics, not a field, so 'no field has the cursor' still holds. Judged by reading."
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_3_2 a tap on the reps field of set 1 beside the hint closes it and puts the cursor there, never two hints (IconsAndHintsUiTest.kt:296). The field takes the focus from the Escape target. Judged by reading."
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "The rule is the shared hintToShow (Hints.kt:121). Stored when it appears: Hints.kt:123-127."
+        - "None while blocked: LogWorkoutScreen.kt:736-743. An active hint closes: Hints.kt:130."
+        - "Drawn over the screen in AppPopup: Hints.kt:165. The cross is out of the accessibility tree: Hints.kt:212."
+        - "Escape closes it: Hints.kt:153-164 (a passive target when no field has the focus) and AppPopup.kt:67-72 (the scene's handler when a field has it). Proven by HintEscapeTest (both tests)."
+    - id: AP-1
+      verdict: met
+      evidence:
+        - "Read in Hints.kt:114; one add per hint in Hints.kt:126. The store is read once per screen rather than once per app start: minor F-3, still open."
+    - id: CP-010/BR-3
+      verdict: met
+      evidence:
+        - "Only the link icon gets a hint (Hints.kt:70-74)."
+  findings:
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:133-139"
+      text: "Carried over from round 1, not acted on. covers() leaves out the arrow's height and the coerceIn that UnderAnchor applies near the window's edges."
+      suggestion: "Share the calculation with UnderAnchor."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "ARCH-010/AP-1, Hints.kt:114"
+      text: "Carried over from round 1, not acted on. The store is read each time the workout screen opens. AP-1 says once when the app starts."
+      suggestion: "Read it once in App(), or note why a read per screen is kept."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Hints.kt:153-164"
+      text: "The Escape target requests the focus whenever no field has the cursor. If a keyboard user had moved the focus to a button, for example the menu icon, when the hint appears, the focus moves to this target. The target has no size and its own semantics are cleared, but `focusable()` sits before `clearAndSetSemantics` in the same chain, so whether a screen reader can still reach an empty focusable node is worth a check in AccessibilityTest. In the usual case (the hint appears as the screen opens, or while a field is being entered), nothing that had the focus loses it."
+      suggestion: "Request the focus only when nothing has it, for example by checking a focus state from the screen instead of fieldHasCursor."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-7]

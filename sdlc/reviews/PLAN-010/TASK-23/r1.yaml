@@ -1,0 +1,116 @@
+id: REV-TASK-23-r1
+type: review
+task: PLAN-010/TASK-23
+change_request: "pull request #1264"
+commit: "5935789e40a42c963d76476e6fd25782ba7493a0"
+round: 1
+date: 2027-01-01
+packet: "70d547a5bc39a6ad79c6fa2913a0b0ced85fe65c7b18ab5139808bda9b67c07b"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:128 `tst_010_tc_5_1_1 next goes from the reps to the weight and on to the reps of set 2, with the keyboard open all the time`"
+        - "The Given is set up at :132-145: 6 earlier sets with derivePrevious, a new workout, and 5 typed into the reps of set 1. The Then is asserted at :147-160: cursor in the weight of set 1, then in the reps of set 2; set 2 appeared; the field is between the top bar and the keyboard bar (assertFieldInSight)."
+        - "The DoD item 'keyboard open all the time' is asserted as a cursor in a field after every step and in the 12 frames after each press (KeyboardBarScreens.kt:81-95)."
+        - "Judged by reading. The author ran it locally and it fails on the missing icon 'Next field'."
+    - id: TC-5.1.2
+      verdict: not_proven
+      evidence:
+        - "KeyboardBarUiTest.kt:165 `tst_010_tc_5_1_2 ...`. It asserts 3:00 under set 1 (:178-179), which covers the Then."
+        - "The press at :175 uses the default keyboardStaysOpen = true, which also asserts a cursor in a field for 12 frames. The case doesn't state that: see F-1."
+    - id: TC-5.2.1
+      verdict: not_proven
+      evidence:
+        - "KeyboardBarUiTest.kt:185 `tst_010_tc_5_2_1 ...`. It uses a saved workout with 3 × Back Squat and Lat Pulldown below it, then asserts 4 sets, an empty set 4, the cursor in its reps, the field in sight and Lat Pulldown unchanged (:200-206)."
+        - "The press at :197 adds the unstated check that the cursor stays in a field frame by frame: see F-1. Also see F-2."
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:209 `tst_010_tc_5_2_2 ...`. It starts from 50 saved sets with the cursor in the reps of set 1, then asserts 50 sets and WorkoutTexts.TOO_MANY_SETS (:221-222). It passes keyboardStaysOpen = false (:218)."
+    - id: TC-5.3.1
+      verdict: not_proven
+      evidence:
+        - "KeyboardBarUiTest.kt:228 `tst_010_tc_5_3_1 ...`. The Given is Back Squat with 50 sets, Lat Pulldown filled, and Dumbbell Fly with 8 reps and no weight. It asserts that Fly opens, Squat closes and the cursor is in the weight of Fly set 1 (:250-252)."
+        - "The press at :247 adds the unstated frame-by-frame check. This is exactly where the open exercise changes, so the focused field leaves composition: see F-1."
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:256 `tst_010_tc_5_3_2 ...`. The cursor is in the weight of set 50 of the only exercise. It asserts that 'Next field' is shown and Disabled (KeyboardBarScreens.kt:74-76). This is the reading of D-3: 'Without one, the icon is disabled'."
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:273 `tst_010_tc_5_4_1 ...`. It asserts no cursor, no bar (keyboardBarBox and all three icons gone) and reps 5 (:285-287)."
+    - id: TC-5.4.2
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:291 `tst_010_tc_5_4_2 ...`. 'Date and time' is a text field, so putCursorIn works (WorkoutScreens.kt:66). It asserts 'Close keyboard' is present and 'Next field' and 'Add set' are absent. named() matches the exact name (WorkoutControls.kt:44), so 'Add set to …' is not counted."
+    - id: TC-5.4.3
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:305 `tst_010_tc_5_4_3 ...`. The window is WindowWidth.WIDER = 1280 (UiHarness.kt:77) with no on-screen keyboard. It asserts no bar icon, and that Tab moves the cursor from the reps to the weight. It already passes, which the DoD allows where the behaviour exists."
+    - id: TC-5.4.4
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:358 and :362. There is one test per example (weight, reps). The Given is at :334-340: rest timer on, 5 × 100, the cursor in the field of the example, no rest. It asserts no cursor, no bar, 3:00 under set 1 and 5 × 100 (:349-353)."
+    - id: TC-5.4.5
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:366 `tst_010_tc_5_4_5 ...`. It uses Pull-Up with 8 reps and no weight, then asserts that a rest runs under Pull-Up set 1 (:380-381)."
+    - id: TC-5.4.6
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:399, :413 and :427, one test per example."
+        - "Examples 1 and 2 assert no cursor, no bar, no rest row and no rest alert (closeAndSeeNoRestStart :385-396)."
+        - "Example 3 asserts 2:50 before and after on a set clock. A second rest would show 3:00 and fail. See note F-3."
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-5.1.2, TC-5.2.1, TC-5.3.1 (KeyboardBarUiTest.kt:175, :197, :247; KeyboardBarScreens.kt:81)"
+      text: "chooseBarIcon defaults to keyboardStaysOpen = true, which asserts a cursor in a set field in each of 12 frames after the press. Only TC-5.1.1's Then (and the DoD item for it) states that the keyboard stays open. The Thens of TC-5.1.2, TC-5.2.1 and TC-5.3.1 don't, so these three tests assert an expectation their cases don't state. In TC-5.3.1 the risk is real: Back Squat closes and its focused field leaves composition before Dumbbell Fly's field can take the cursor. An implementation that meets every part of TC-5.3.1's Then can then fail this test in one frame, for a reason the case doesn't give."
+      suggestion: "Pass keyboardStaysOpen = false at KeyboardBarUiTest.kt:175, :197 and :247. Keep the frame-by-frame check for TC-5.1.1 only."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-5.2.1 (KeyboardBarUiTest.kt:194)"
+      text: "The Given says set 1 'is being corrected', but the test only puts the cursor in the reps of set 1 and types nothing. Its assertions still hold, so this doesn't change what the test proves."
+      suggestion: "Optionally type a new value (for example 6) into the reps of set 1 before the press, so the Given reads as written."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-5.4.6 example 3 (KeyboardBarUiTest.kt:427)"
+      text: "The author removed the check that the rest row stands under set 2 (described in the hand-over). The unchanged 2:50 on a set clock still shows that no second rest started and that the running one went on. If the rest moved under set 1 with the same time left, this test would not see it. The case's 'goes on unchanged' is mostly covered."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Hand-over, noticed"
+      text: "The hand-over notes that no ui test saves screenshots to build/evidence/<case-id>/. That problem is older than this change and outside its scope. It's for the orchestrator."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

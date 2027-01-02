@@ -1,0 +1,93 @@
+id: REV-TASK-32-r2
+type: review
+task: PLAN-010/TASK-32
+change_request: "pull request #1297"
+commit: "355ac7b28bf2245a6b1d73932bee749e2c02bb08"
+round: 2
+date: 2027-01-02
+packet: "010ab175e9204e718630871fdba5aca7856da9518a81e6214e520304a528a130"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-6.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:849-863: the wide bottom right has the icon WideMenu 'More' and the filled check mark 'Save workout'. They replace the buttons with words 'Discard workout' and 'Save workout'."
+        - "LogWorkoutScreen.kt:780,796,804: 'Discard workout', 'Discard changes' and 'Delete workout' are not drawn as buttons in the wide layout. Their words stay on the menu entries built at LogWorkoutScreen.kt:469-493, which BR-2 allows."
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExercisePicker.kt:91-98,122: the plus 'Create exercise' stands next to the list title and replaces the PrimaryButton."
+        - "IconsAndHintsUiTest: the three tst_010_tc_6_1_1 tests (ui level job, pending)."
+    - id: CP-010/US-6.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/IconButton.kt:142-145: onLongClick only sets held. IconButton.kt:160: NameLabel(shownName) is shown while held or hovered."
+        - "LogWorkoutScreen.kt:1622: the link icon shows 'Drop set'. Its accessibility name stays '<exercise> set <n> is a drop of set <n − 1>'."
+        - "IconsAndHintsUiTest: the three tst_010_tc_6_4_1 tests (ui level job, pending)."
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/icons/IconsAndHintsUiTest.kt:130,143,156: one tst_010_tc_6_1_1 test per example (new workout on a phone, saved workout with changes on a phone, the same at 1280 px). An earlier task wrote them, and this change does not edit them."
+        - "The harness fix in IconsAndHintsScreens.kt (buttonsOfTheScreen) changes only how a node's position is measured. It uses the unclipped position and size instead of boundsInRoot, which is empty for a card scrolled out of sight. It still excludes only the picker column under the search field. With boundsInRoot, a card scrolled out of sight was measured as an empty box, fell outside the search-column filter and was counted as a button with words: those are the 45 false hits the hand-over reports. The assertion and the rule are unchanged."
+        - "No clock or date is used. Result: ui level job (pending)."
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:313, 333, 362: one tst_010_tc_6_4_1 test per example (the link icon of set 2 shows 'Drop set'; 'Add exercise'; 'Save workout' on mouse hover at 1280 px). They use Back Squat with 2 sets, and each asserts that the name is shown and that the action does not happen."
+        - "Not edited by this change. Result: ui level job (pending)."
+  architecture_conformance:
+    - id: D-10
+      verdict: met
+      evidence:
+        - "Every new icon uses the shared IconButton (LogWorkoutScreen.kt:852-862, 919-928; ExercisePicker.kt:95). It gives the icon a name, a tooltip and a focus ring, and the menu icons don't take the cursor."
+        - "The sizes come from the theme's workout_screen.wide block. The save icon's box has workoutScreenWideSaveWidth (72 dp) at LogWorkoutScreen.kt:851, and with wide = true the IconButton fills that width at workoutScreenWideHeight (IconButton.kt:109). The menu icon has workoutScreenWideMenuWidth and workoutScreenWideHeight at LogWorkoutScreen.kt:918,927. The values are at Theme.kt:288-290."
+    - id: CP-010/BR-2
+      verdict: met
+      evidence:
+        - "Words remain only on the menu entries (TopBar.kt BarMenu; LogWorkoutScreen.kt:469-493). No button with words is left in the wide workout or in the wide exercise list: LogWorkoutScreen.kt:780,796,804 and ExercisePicker.kt:122."
+    - id: "ARCH-010 §3.2"
+      verdict: met
+      evidence:
+        - "'More' (TOP_BAR_MENU_NAME) and 'Save workout' at the wide bottom right: LogWorkoutScreen.kt:853,921."
+        - "'Create exercise' next to the list title 'Add exercise': ExercisePicker.kt:93-95 and LogWorkoutScreen.kt:871."
+        - "Holding the link icon shows 'Drop set': LogWorkoutScreen.kt:1622."
+  definition_of_done:
+    - "TC-6.1.1 and TC-6.4.1 pass: see test_cases (ui level job, pending)."
+    - "The replaced buttons are gone and the names follow ARCH-010 §3.2: see the AC-1 and §3.2 evidence."
+    - "Accessibility scan: the ui helpers call scanAccessibility after each click in the 1280 px cases. The 360 dp scan with 200% text is the existing PhoneHarnessAppSmokeTest. On phones this task changes only the link icon's tooltip and whether the menu icons are reachable by keyboard."
+    - "Escape closes a menu: AppPopupTest.escapeClosesTheMenu, TopBar.kt:196-201 and AppPopup.kt:65-72."
+    - "Pipeline, lint, existing tests and sdlc validators: pending (pr-pipeline)."
+  findings:
+    - id: F-5
+      severity: note
+      about: "Harness fix, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/AuthScreens.kt:76-79"
+      text: "As second reviewer I checked every acceptance test that uses the widened button() matcher (text or exact accessibility name) in an assertion: NavigationBarUiTest.kt:166, LoginUiTest.kt:42,64, ProviderButtonsUiTest.kt:123,149,150,170 and ProviderHarnessSmokeTest.kt:20. Their cases say that the button 'is shown' or 'is offered', not that it shows words. hasContentDescription matches exactly, not a substring, and these screens have no icon with those names. So no case becomes easier to pass, and no test, data or assertion changed."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/AppPopup.kt:65-66"
+      text: "The new comment is accurate. PopupsInTheScene is used only on the web (wasmJsMain Main.kt:16). On Android and iOS, AppPopup falls back to Compose's Popup (AppPopup.kt:113-116), where only the menus' own closesOnEscape handles Escape."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2]

@@ -1,0 +1,114 @@
+id: REV-TASK-35-r1
+type: review
+task: PLAN-010/TASK-35
+change_request: "pull request #1303"
+commit: "9eb17061f6d4b2fa927cb6f74f6a4ceef08d5cae"
+round: 1
+date: 2027-01-02
+packet: "d83a40b0505a247015959500d3396ce2b8e751ecbbf2a968c3d3f25b189fc83d"
+agents:
+  author: "coder@8 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass              # check_change.py sdlc/artifacts/log-workout-screen/PLAN-010.yaml TASK-35, run by the reviewer on origin/epic/BRF-010...9eb1706: "change checks passed", 5 paths, all COMP-2
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-7.AC-1
+      verdict: met
+      evidence:
+        - "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/ui/IosTopBar.kt:32-37: a UINavigationBar in UIKitView with placedAsOverlay = true; content padded by the reported height (TopBar.kt:269-273)"
+        - "IosNavigationBar.kt:103-112: configureWithOpaqueBackground, theme bar colour, set for standard, scrollEdge, compact and compactScrollEdge"
+        - "IosNavigationBar.kt:149-158: iOS bar buttons from UIAction with SF Symbols; the main action is UIBarButtonItemStyleProminent, tinted accent, on iOS 26 and later"
+        - "IosNavigationBar.kt:163-176: menu is a UIMenu of UIActions"
+        - "IosNavigationBarTest.theBarIsOpaqueInTheThemesColourInEveryState, theBarHasBackTheTitleAndAtTheRightTheMenuNextToSave, theMenuHasTheEntriesWithTheirWordsAndStates (pipeline iOS job; author ran them on Xcode 27.3)"
+        - "The glass itself is checked by hand and by screenshots (ARCH-010 D-1, §8); TASK-1 runbook: glass seen with an opaque bar"
+    - id: CP-010/US-7.AC-2
+      verdict: met
+      evidence:
+        - "IosNavigationBar.kt:73-81, 152-157: the same code; below iOS 26 the save button falls back to the plain style, tinted lime; same items in the same places"
+        - "IosNavigationBarTest.theBarHasBackTheTitleAndAtTheRightTheMenuNextToSave (order is independent of the OS version)"
+        - "The flat look on iOS 16 to 18 is checked by hand or by screenshots (ARCH-010 §8); judged by reading only"
+    - id: CP-010/US-7.AC-3
+      verdict: met
+      evidence:
+        - "The bar uses system bar buttons and menus with no custom blur, so iOS applies Reduce Transparency itself (ARCH-010 D-1)"
+        - "IosNavigationBar.kt:128, 233-236: hides topEdgeEffect on the window's scroll views on iOS 26 and later, the line the TASK-1 runbook asks this task to remove"
+        - "Checked by hand on the iPhone (runbook TASK-1); judged by reading only"
+  test_cases: []           # the task's tests and writes_tests are empty
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "Overlay: IosTopBar.kt:36 placedAsOverlay = true; handed in at start: MainViewController.kt:22, MobileApp.kt:34,69; shared code keeps DrawnTopBar as default (App.kt:122, TopBar.kt:259)"
+        - "Solid: IosNavigationBar.kt:103-112; tint and title from UXD-010-theme workout_screen.top_bar.ios (Theme.kt:246-249)"
+        - "Buttons and symbols: IosNavigationBar.kt:47-60, 146-176; prominent lime save IosNavigationBar.kt:151-158"
+        - "Height: IosNavigationBar.kt:122, IosTopBar.kt:30-31"
+        - "Holding: one UILongPressGestureRecognizer with cancelsTouchesInView, IosNavigationBar.kt:115-118; names back and action only, not the menu, IosNavigationBar.kt:144; IosNavigationBarTest.backAndSaveShowTheirNameWhenHeldButTheMenuDoesNot"
+        - "Own background kept, per the TASK-1 outcome (a)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/iosTest/kotlin/io/github/tbgardner/fitness/app/ui/IosNavigationBarTest.kt:109-121"
+      text: "theBarIsOpaqueInTheThemesColourInEveryState only asserts that each appearance has a backgroundColor. It checks neither that the colour is the theme's bar colour nor that the background is opaque, which its name claims."
+      suggestion: "Compare backgroundColor with AppTheme.workoutScreenTopBarIosBackground.toUIColor() (for example with isEqual or by reading its components), and assert that the alpha is 1."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/ui/IosNavigationBar.kt:62 and MainViewController.kt:28"
+      text: "Color.toUIColor() now exists twice in iosMain: a private one in MainViewController and an internal one in IosNavigationBar."
+      suggestion: "Keep the internal one and remove the private copy in MainViewController."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "IosNavigationBar.kt:128"
+      text: "Every call to show() (every UIKitView update, that is, every recomposition of the bar) queues a walk of the whole window's view tree to hide topEdgeEffect, even when nothing changed. This is cheap today because Compose has few UIViews, but the work is not needed."
+      suggestion: "Run it once after the bar reaches a window (for example a flag set after the first time it finds a window), or from didMoveToWindow."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "IosNavigationBar.kt:233-236"
+      text: "hideTopEdgeEffects hides the edge effect on every UIScrollView in the window, not only the one Compose puts over the screen, and it runs only once a bar has been shown. This matches the runbook's intent because the bar is opaque. Screens without the bar keep iOS's edge effect until a bar has been shown once."
+      suggestion: "PM: check on the iPhone with Reduce Transparency, as the change request says."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "IosNavigationBar.kt:115-118, 188-200 (D-1 holding)"
+      text: "Finding the held button relies on the bar's internal button views giving back the item's accessibilityLabel (the author noted this). The recogniser with cancelsTouchesInView also covers the menu button. It should not stop iOS opening the menu on a hold, but only a device can show it."
+      suggestion: "Check by hand on iOS 26+ and on iOS 16-18: holding back or save shows the name and doesn't tap; holding More opens the menu."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "MobileApp / safe-area padding (Controls.kt:119)"
+      text: "The bar sits below the safe area, so the strip behind the clock keeps the app background (#0E1013), not the bar colour (#14171B), as the author noted. UXD-010 doesn't say whether the bar's colour runs under the clock. This is for the screenshot check, not a finding."
+      suggestion: "Compare on a device or in screenshots. If it should extend, that is a design question for the PM."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "IosNavigationBar.kt:171 (menu entries)"
+      text: "Entries that remove for good use iOS's destructive style, which is the system red, not the theme's error colour #FF8A80. This follows D-1 ('the menu opens as iOS's own menu'), and UXD-010 §3's 'error colour' is read here as the platform's."
+      suggestion: "None. Seen in the screenshot check."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Decided by standing answer / Q-TASK-35-1"
+      text: "SA-7 (SF Symbol choice, hold-label look) matches §2a SA-7: it is internal to the task, and the label follows UXD-010 §5 'a small dark label'. Q-TASK-35-1 is not a real open choice: the TASK-1 runbook in the packet tells this task to remove the line, so option (b) follows the sources."
+      suggestion: "None."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

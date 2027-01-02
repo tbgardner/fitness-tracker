@@ -1,0 +1,1068 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-010
+type: autonomy_digest
+brief: BRF-010
+entries:
+- id: D-1
+  at: '2026-12-30T23:59:51Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-2
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/1190
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-2
+  at: '2026-12-31T09:08:57Z'
+  kind: decision
+  subject: PLAN-010/TASK-5
+  text: '(standing answer) SA-1: "OK" is the string resource `alert_ok`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1197
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-3
+  at: '2026-12-31T09:08:57Z'
+  kind: decision
+  subject: PLAN-010/TASK-5
+  text: '(standing answer) SA-7: names stay 1.5 s after the finger lets go; the drawn icons are my own simple line drawings.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1197
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-4
+  at: '2026-12-31T09:08:57Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52884670255
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-5
+  at: '2026-12-31T12:40:23Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-7
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/ExercisePickerUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drafts/UnfinishedWorkoutUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/EditWorkoutUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestStartsByItselfUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/unsaved/UnsavedChangesUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/LogWorkoutUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1212
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-6
+  at: '2026-12-31T15:29:31Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/52972309467
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-7
+  at: '2026-12-31T16:39:11Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-9
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1225
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-8
+  at: '2026-12-31T18:19:57Z'
+  kind: decision
+  subject: PLAN-010/TASK-12
+  text: '(agent) **Q-TASK-12-1** (status: answered, blocking: no): Should TC-6.5.1 require the Button role for the link icon?
+    The app uses a Switch role today, and ARCH-010 §3.2 says "with an on/off state, as today". Options: (a) keep the Button
+    role as the approved case reads, so the implementing task changes the role; (b) relax the test to accept Switch. Pick:
+    (a). The approved Test design says "a button", and the task may not weaken an assertion. Switching to (b) would need a
+    new Test design version. If you prefer (b), the Test design should change first.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1232
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-9
+  at: '2026-12-31T18:19:57Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-12
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/DaysSetsE2eTest.kt,
+    tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/ProviderSignInBlackboxE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/DaysSetsE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/RememberedLoginE2eTest.kt, tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/setTimes/SetTimesTest.kt,
+    tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/workouts/LogWorkoutTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drops/DropSetUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/login/RememberedLoginUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/settimes/SetTimesUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1232
+  status: confirmed
+  risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-10
+  at: '2026-12-31T19:44:28Z'
+  kind: decision
+  subject: PLAN-010/TASK-14
+  text: '(standing answer) SA-1: the title "Edit workout" is added as `ScreenLabels.EDIT_WORKOUT`. It is already in ARCH-010
+    §3.2, so there is no new text.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1235
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-11
+  at: '2026-12-31T19:44:28Z'
+  kind: decision
+  subject: PLAN-010/TASK-14
+  text: '(standing answer) SA-7 (other choices, internal): The names `BackOrder`, `BackLevel`, `ClosesOnBack` and `SlideIn`
+    are my own. The `slidesInFromRight` expect/actual is true only on iOS. A new `BackOrder` is made for each workout that
+    is opened.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1235
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-12
+  at: '2026-12-31T19:44:28Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-14
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1235
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-13
+  at: '2026-12-31T20:32:08Z'
+  kind: gate_approval
+  subject: FLC-200 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer (the change edits an existing acceptance-test
+    file). I checked the record against the Fast lane rules and its change (git diff origin/epic/BRF-010...HEAD). Type maintenance
+    fits: no behaviour, artifact or case changes, every eligibility item holds, size S, review two_ai. The diff touches only
+    WorkoutControlsSmokeTest.kt, inside acceptance_tests and acceptance_support. It deletes one assertion, adds none, and
+    rewords the KDoc and one comment, exactly as the record says. The test has no case, so no approved case can lose coverage.
+    The deleted line asserted the old screen state ("no menu"), which CP-010/US-3.AC-3 and ARCH-010 §3.2 replace. TC-3.3.1
+    checks what the menu offers. The test''s other steps, data and assertions are unchanged. I ran it myself: :acceptance:uiTest
+    and :acceptance:ktlintCheck pass, and WorkoutControlsSmokeTest gives 2/2, report 2026-12-31T20:29Z. No security, cost,
+    account, secret or stored-data concern. Approved.'
+  link: sdlc/reviews/gates/FLC-200-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-15
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-14
+  at: '2026-12-31T20:44:46Z'
+  kind: flc_done
+  subject: FLC-200
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: WorkoutControlsSmokeTest passes in :acceptance:uiTest
+    without TASK-15''s work; The diff of the test file is the deleted line, the KDoc and the one comment; ktlintCheck and
+    the existing tests pass; sdlc validators pass; On PLAN-010/TASK-15''s branch, with this change merged in, its agent re-runs
+    :acceptance:uiTest and WorkoutControlsSmokeTest passes; Q-TASK-15-1 is closed on PLAN-010/TASK-15''s change request as
+    resolved by FLC-200'
+  link: '#1237 merged (e90218e)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-15
+  at: '2026-12-31T21:20:41Z'
+  kind: decision
+  subject: PLAN-010/TASK-15
+  text: 'Q-TASK-15-1: - **Q-TASK-15-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): `tests/acceptance/src/ui/.../support/WorkoutControlsSmokeTest.kt:60`
+    asserts `openWorkoutMenu()` is false ("the screen of today has no menu"). This task builds that menu, so the test now
+    fails: "the screen of today has no menu. Expected false, actual true". It was the only existing test I changed behaviour
+    under. - Option A: a fast-lane change drops that line, or turns it into "the menu is there". Then `pressRemoveExercise`
+    and `pressDeleteWorkout` in the same test go through the menu, as `pressInBarMenuOrScr — decided: Fast-lane change in
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControlsSmokeTest.kt: (1) delete
+    line 60, `assertEquals(false, openWorkoutMenu(), "the screen of today has no menu")`, and add no assertion in its place
+    (do not replace it with assertTrue(openWorkoutMenu()): that leaves the bar''s menu open over the screen before pressRemoveExercise);
+    (2) update the KDoc (lines 33-35) and the comment on line 56 to say that on the workout screen "Discard workout" and "Delete
+    workout" are entries of the top bar''s menu and "Remove <exercise>" is the exercise''s control, and that the helpers press
+    each one wherever the screen has it. Keep the rest of both tests, their data and their other assertions unchanged. After
+    the change, TASK-15''s agent re-runs :acceptance:uiTest and confirms that WorkoutControlsSmokeTest passes on its branch..
+    Why: Line 60 is not an approved case. It records how the screen looked before TASK-15, and TASK-15 is meant to make it
+    false. With the line gone, the test still proves what its KDoc states (the helpers press the controls wherever the screen
+    has them), and now through the real top-bar menu. Rejected: Turning the line into "the menu is there": openWorkoutMenu()
+    opens the menu and leaves it open, so the next helper would run under it. Option B (retire the test): loses the only check
+    of the helpers on the real workout screen. Fixing it inside TASK-15 as a harness fix: the rule forbids changing what a
+    test asserts. A later task: the pipeline stays red until this is fixed.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1239
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-16
+  at: '2026-12-31T22:11:14Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-17
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/CardAndDropScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1241
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-17
+  at: '2026-12-31T22:51:42Z'
+  kind: gate_approval
+  subject: FLC-201 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: I am the second reviewer. I checked the record against Fast
+    lane rules 1–7, the fastlane card''s Musts and the template. I checked the diff (origin/epic/BRF-010...HEAD) line by line
+    against `task.change`. I compared both tests with their approved cases, TST-001/TC-4.5.1 and TC-10.1.2 in sdlc/features/workout-logging/tests.yaml,
+    and with what they checked before. The diff only adds lines: in each file three imports, one comment and `if (hasControl(TopBarTexts.OK))
+    pressAlertOk()`, at the places the record names. Every earlier assertion, name, data item and step is still there. The
+    added call presses "OK" only, and only when that button is shown, so neither test checks less than its case. It touches
+    tests/acceptance/src/** only: no support file, no infrastructure, identity, cost, secret, production or stored data. I
+    ran :acceptance:ktlintCheck and :acceptance:uiTest myself on this branch, without TASK-16: both tests pass. Approve.'
+  link: sdlc/reviews/gates/FLC-201-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-16
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-18
+  at: '2026-12-31T23:05:01Z'
+  kind: flc_done
+  subject: FLC-201
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: tc_4_5_1 and tc_10_1_2 pass in :acceptance:uiTest
+    without TASK-16''s work; With TASK-16''s work, both failed before the change and pass after it; The diff of the test files
+    only adds lines: in each file three imports, one comment and the guarded call; ktlintCheck and the existing tests pass;
+    sdlc validators pass; On PLAN-010/TASK-16''s branch, with this change merged in, its agent re-runs :acceptance:uiTest
+    and both tests pass; Q-TASK-16-1 is closed on PLAN-010/TASK-16''s change request as resolved by FLC-201'
+  link: '#1243 merged (fc0f68f)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-19
+  at: '2027-01-01T00:13:27Z'
+  kind: decision
+  subject: PLAN-010/TASK-16
+  text: 'Q-TASK-16-1: - **Q-TASK-16-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): two older acceptance
+    tests assume the inline messages and fail now. - `LogWorkoutUiTest` `tc_4_5_1` (`LogWorkoutUiTest.kt:62`): after the first
+    save it expects to carry on with the alert up, and its check "(b) a message names the missing set" fails. - `EditWorkoutUiTest`
+    `tc_10_1_2` (`EditWorkoutUiTest.kt:70`): after the alert for the date in the future, `openScreen("Calendar")` times out
+    because the alert is still open. - Option A: a fast-lane change adds `pressAlertOk()` after each blocked save in both
+    test — decided: Option A, as a fast-lane change to the acceptance tests. No assertion, case data or check changes; only
+    one call to the existing helper `pressAlertOk()` (tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/TopBarScreens.kt:128)
+    is added, plus its import. (1) LogWorkoutUiTest.kt, `tc_4_5_1`: right after the three (a) checks (the `assertOnWorkoutScreen()`
+    that follows "(a) nothing was sent to the API") and before `addExercise(FakeExercises.BENCH_PRESS)`, add `pressAlertOk()`.
+    The (b) part stays as it is. (2) EditWorkoutUiTest.kt, `tc_10_1_2`: right after the first `assertMessageShownAs(HistoryTexts.FUTURE_DATE)`
+    and its "nothing was sent to the API for a date in the future" check, before `openScreen(HistoryTexts.CALENDAR)`, add
+    `pressAlertOk()`. Nothing goes after the 101-reps save: that is a wrong set, which shows no alert (D-9). Nothing goes
+    after the last FUTURE_DATE check either, because the test ends there. Add `import io.github.tbgardner.fitness.acceptance.ui.support.pressAlertOk`
+    to both files. TASK-16''s code stays as it is.. Why: CP-010/US-3.AC-4 and ARCH-010 D-9 (both approved) say these reasons
+    now come in an alert that "OK" closes. The tests only need to close the alert before they go on, as the user would. Every
+    check of the cases stays, so the tests check no less than their cases say. Rejected: Option B (leave the tests failing):
+    the pipeline stays red, and the tests contradict approved behaviour. Changing TASK-16''s code to keep inline messages:
+    that goes against US-3.AC-4 and D-9.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1245
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-20
+  at: '2027-01-01T00:13:27Z'
+  kind: decision
+  subject: PLAN-010/TASK-16
+  text: 'Q-TASK-16-2: - **Q-TASK-16-2** (status: open, blocking: no): US-8.AC-5 says the wrong set''s exercise "opens". The
+    app doesn''t collapse exercises yet, since TASK-24 ("Keep only the current exercise open") builds that. I only scroll
+    to the set. When TASK-24 lands, a save that fails on a wrong set should also open that exercise. It can use the same `ScrollToSet`
+    request in `LogWorkoutScreen.kt` as its hook. Suggested follow-up: add this to TASK-24''s description, which needs a new
+    Plan version. — decided: TASK-16 keeps what it does: it scrolls to the wrong set and shows its message, through the `ScrollToSet`
+    request in LogWorkoutScreen.kt. Opening that set''s exercise belongs to TASK-24. TASK-24''s approved description already
+    says "A failed save opens the exercise with the wrong set", and it already covers CP-010/US-8.AC-5. So no new Plan version
+    is needed. TASK-24''s agent should use the same `ScrollToSet` request as its hook, so that a failed save first opens the
+    exercise and then scrolls to the set. (TASK-24 does it). Why: Exercises only close once TASK-24 lands, so until then the
+    wrong set''s exercise is always open. The Plan already gives US-8.AC-5 to TASK-24, which hasn''t started. Rejected: Making
+    TASK-16 build opening and closing exercises: scope creep into TASK-24. A new Plan version to add it to TASK-24''s description:
+    not needed, because the description already says it.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1245
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-21
+  at: '2027-01-01T02:00:20Z'
+  kind: gate_approval
+  subject: FLC-202 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second review, done on my own. I checked the record against
+    the Fast lane rules, the fastlane@3 card and the template, and I read the diff (the record, then three files in tests/acceptance/src/ui/**)
+    line by line against `change`. The type is maintenance, no artifact changes, and `pm` is left out. Eligibility holds.
+    I compared each changed test with its approved case (TST-006 TC-7.3.1, 7.3.2, 7.5.1, 7.6.1; TST-005 TC-2.9.1) and with
+    what it checked before. None checks less: each still accepts the case''s exact old text, and the only other text it accepts
+    is the one approved CP-010/US-9.AC-3 requires. The human chose this in the answer to Q-TASK-18-1. The button check keeps
+    its role, shape, colour-distance and 8-pixel checks. No security, data, cost or account impact. I ran :acceptance:ktlintCheck
+    and the whole :acceptance:uiTest at HEAD 28c750ca. ktlint passes. The five tests pass. TST-010 TC-9.3.1 still fails, only
+    on the old words. Approve.'
+  link: sdlc/reviews/gates/FLC-202-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-18
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-22
+  at: '2027-01-01T02:15:17Z'
+  kind: flc_done
+  subject: FLC-202
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The five tests pass in :acceptance:uiTest
+    without TASK-18''s work; With TASK-18''s work, the five failed before the change and pass after it; With TASK-18''s work,
+    tc_2_9_1 fails when the icon of "Add set" or of "Add exercise" isn''t drawn; TST-010 TC-9.3.1 still accepts only "<m:ss>
+    since the last set"; ktlintCheck and the existing tests pass; sdlc validators pass; On PLAN-010/TASK-18''s branch, with
+    this change merged in, its agent re-runs the pipeline and the five tests pass; Q-TASK-18-1 is closed on PLAN-010/TASK-18''s
+    change request as resolved by FLC-202'
+  link: '#1248 merged (f05a116)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-23
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: '(standing answer) SA-7: two-line layout from font scale 1.3 (previous performance above, fields and link icon below;
+    no column headings in that layout).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-24
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: '(standing answer) SA-7: plus and "Add exercise" also carry their name as text; needed by older tests that find "Add
+    exercise" by text.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-25
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: '(standing answer) SA-7: the date and first-time line stay in the previous column; the first-time line may wrap, so
+    buttons below may move down (CP-010/US-1.AC-5).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-26
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: '(standing answer) SA-7: the drop line is an L-shape with a rounded corner.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-27
+  at: '2027-01-01T02:46:32Z'
+  kind: decision
+  subject: PLAN-010/TASK-18
+  text: 'Q-TASK-18-1: - **Q-TASK-18-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests], changes_artifact:
+    [PLAN-010]): CP-010/US-9.AC-3 and US-5.AC-5 change the words, so five approved acceptance tests fail and PLAN-010 retires
+    none of them: SetTimesUiTest tst_006_tc_7_3_1, 7_3_2, 7_5_1, 7_6_1 (expect "<m:ss> since set <n>") and SetRowsUiTest tst_005_tc_2_9_1
+    (expects the word "Add set" beside the plus). Evidence: they fail here and in the pipeline with "Expected <3:20 since
+    set 1>, actual <3:20 since the last set>" and "only 0 pixels there differ". Options: (a) a test task rewrites them with
+    the — decided: A fast-lane maintenance change (like FLC-200/FLC-201) adapts the five acceptance tests to the approved
+    CP-010/US-9.AC-3, US-5.AC-5 and ARCH-010 §3.2. No assertion gets weaker, and no case data or step changes. (1) tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/settimes/SetTimesUiTest.kt:
+    replace every SetTimeTexts.sinceSet(time, n) with SetTimeTexts.sinceTheLastSet(time), at lines 104, 105, 216, 239 and
+    302 and any other use in tst_006_tc_7_3_1, 7_3_2, 7_5_1 and 7_6_1. Leave sinceLastSetOf (line 262) as it is; ARCH-010
+    §3.2 keeps it. Update the comments and test names that quote "since set <n>" (lines 65, 196, 214, 238, 301, 323) to the
+    new words, with the case IDs unchanged. In SetTimeScreens.kt, update the KDoc at lines 32 and 116 to ARCH-010 §3.2 and
+    delete sinceSet once nothing uses it. (2) tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetRowScreens.kt,
+    the helper used by tst_005_tc_2_9_1: keep the button-shape check and the rule of at least 8 pixels that differ from the
+    button''s colour. For a button with no words (the "Add set" icon, whose accessible name is "Add set to <exercise name>"),
+    count those pixels inside the button''s box, less the 6 px inset, instead of in the strips beside the words. "Add exercise",
+    which still has words, keeps the beside-the-words check. The test still checks that an empty set 2 appears after "Add
+    set" is chosen. TASK-18''s code stays as it is. After the change merges, TASK-18 merges the protected branch and re-runs
+    the pipeline.. Why: CP-010/US-9.AC-3 replaces the wording of CP-006/US-7.AC-1, and ARCH-010 §3.2 says the new words replace
+    "since set <n>". What the five cases check (set times are kept; "Add set" has a plus icon and the shape of a button) still
+    holds, so only their words and the way the icon is found change. FLC-200 and FLC-201 set the precedent, and this needs
+    no new Plan version. Rejected: (a) A new test task and (b) adding the cases to an existing task''s retires_tests both
+    need a new PLAN-010 version and keep the pipeline red longer. TASK-12 has already run, and none of the later test tasks
+    (TASK-20 to 23, 30, 31) covers these cases. Retiring them would also drop case IDs whose checks still hold.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1247
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-28
+  at: '2027-01-01T04:55:08Z'
+  kind: gate_approval
+  subject: FLC-203 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1–6, the fastlane
+    card''s Musts and the template. I checked the diff (origin/epic/BRF-010...HEAD) against the record''s `change`, line by
+    line, and judged it as the reviewer would (What to check 4–7). It is a `bug` with a failing case (TST-010/TC-3.1.2 browser
+    row) and names the AC and NFRs it breaks (CP-010/US-3.AC-1, CP-010/NFR-2, CP-001/NFR-7). The eligibility checks hold.
+    The diff stays in COMP-2 and COMP-3, neither of which has `review: human`. It changes no test, case or artifact, does
+    what the five points of `change` say and nothing more, and keeps Compose''s Popup on Android and iOS. The change adds
+    no cost, account, secret, identity, permission or data change. I could not run AppPopupTest here because this worktree
+    has no Android SDK. I judged it by reading, and the task''s two AI reviews and the pipeline run it. Approved. Two minor
+    notes below do not block.'
+  link: sdlc/reviews/gates/FLC-203-v1-r1.yaml
+  status: confirmed
+  task: TASK-15
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-29
+  at: '2027-01-01T05:09:35Z'
+  kind: flc_done
+  subject: FLC-203
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The browser row of TST-010 TC-3.1.2 failed
+    before the change and passes after it, with the test unchanged; Against the local stand-in the web e2e tests that failed
+    in the same run pass, except the two rows of TST-005 TC-5.2.1; AppPopupTest passes, no existing test fails that passed
+    before; ktlintCheck and the sdlc validators pass; The next local test run of TASK-15''s milestone has TC-3.1.2 passing
+    on the web and on Android; Q-TASK-15-901 is closed on PLAN-010/TASK-15''s change request as resolved by FLC-203'
+  link: '#1253 merged (13d0a86)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-30
+  at: '2027-01-01T07:17:57Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-2
+  text: 'MS-2 on dev: no result: TC-1.1.1, TC-1.1.2, TC-1.1.3, TC-1.4.1, TC-1.5.1, TC-1.5.2, TC-1.6.1, TC-2.1.1, TC-2.1.2,
+    TC-2.1.3, TC-2.1.4, TC-2.2.2, TC-2.3.1, TC-2.3.2, TC-2.4.1, TC-3.1.1, TC-3.1.3, TC-3.2.1, TC-3.3.1, TC-3.3.2, TC-3.3.3,
+    TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.4.4, TC-5.5.1, TC-6.5.1, TC-9.1.1, TC-9.2.1, TC-9.2.2, TC-9.3.1, TC-9.3.2. Fixed on
+    the way: FLC-203'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53096038948
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-31
+  at: '2027-01-01T11:09:05Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-24
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/CardAndDropScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetRowScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1269
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-32
+  at: '2027-01-01T11:51:16Z'
+  kind: gate_approval
+  subject: FLC-204 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, on my own. I checked the maintenance record
+    FLC-204 against Fast lane rules 1-6 and its eligibility, and judged its change (git diff origin/epic/BRF-010...HEAD: DropSetUiTest.kt
+    and support/HistoryScreens.kt) against the approved cases TST-005/TC-5.5.1 and TC-5.6.1 and what the tests checked before.
+    Both tests keep their names, data, Given and every Then assertion. Only the When step changes: a short swipe (SwipeDistance.SHORT,
+    60 dp, below D-6''s 180 dp removal distance), a check that the bin is drawn, then the same pressControl as before. That
+    is stricter than before, never weaker: the text-button allowance applies only when no node carries the bin''s content
+    description, the state before PLAN-010/TASK-25, and otherwise assertBinShown must pass. The 440 dp window only affects
+    openSavedDropSet, which only these two tests use; startHistoryApp''s other callers keep their default. The diff stays
+    in acceptance_tests paths. No cost, account, secret, identity, permission or stored-data change. ktlintCheck of :acceptance
+    passes here. Approved.'
+  link: sdlc/reviews/gates/FLC-204-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-25
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-33
+  at: '2027-01-01T12:07:37Z'
+  kind: flc_done
+  subject: FLC-204
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The four tests of DropSetUiTest pass
+    in :acceptance:uiTest without TASK-25''s work; With TASK-25''s work, tc_5_5_1 failed before the change, and all four pass
+    after it; With TASK-25''s work, tc_5_5_1 and tc_5_6_1 fail when a short swipe doesn''t leave the bin open; ktlintCheck
+    and the existing tests pass; sdlc validators pass; On PLAN-010/TASK-25''s branch, with this change merged in, its agent
+    reruns DropSetUiTest with :acceptance:wasmJsBrowserTest, the four tests pass, and it reports it; Q-TASK-25-1 is closed
+    on PLAN-010/TASK-25''s change request as resolved by FLC-204'
+  link: '#1271 merged (7c4af83)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-34
+  at: '2027-01-01T12:55:54Z'
+  kind: decision
+  subject: PLAN-010/TASK-25
+  text: (standing answer) Q-TASK-25-2 — SA-7 — the 40 dp "stays open" distance is a private constant in `LogWorkoutScreen.kt`.
+    The exercise menu reuses the top bar's `BarMenu`, now `internal`.
+  link: https://github.com/tbgardner/fitness-tracker/pull/1273
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-35
+  at: '2027-01-01T12:55:54Z'
+  kind: decision
+  subject: PLAN-010/TASK-25
+  text: 'Q-TASK-25-1: - **Q-TASK-25-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): the older PLAN-005
+    test `DropSetUiTest.kt:106` opens a saved drop set on a phone. It then presses "Remove Lat Pulldown set 2" with a plain
+    click at the bin''s centre, with no swipe. - Under D-6 the bin lies behind the row. That centre sits under the set''s
+    link icon, so the click toggles the drop and removes nothing. - Set 1 has no link icon, so the same test for set 1 (`tst_005_tc_5_6_1`)
+    still passes. - **Option A:** change the test to swipe the row a little first (`swipeSet`), or to press the bin by its
+    clic — decided: Option A, as a fast-lane change to the acceptance tests. In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drops/DropSetUiTest.kt,
+    in `tst_005_tc_5_5_1` (line 111), replace `pressControl(DropTexts.removeSet(lat, 2))` with: `swipeSet(lat, 2, SwipeDistance.SHORT)`,
+    then `assertBinShown(lat, 2)`, then `pressControl(DropTexts.removeSet(lat, 2))`. Make the same change in `tst_005_tc_5_6_1`
+    (line 127) for set 1, so it no longer relies on a tap reaching a hidden bin. Add the imports for `swipeSet`, `SwipeDistance`
+    and `assertBinShown` from the ui support package. Change the "When" comment to "When the user swipes set N a little and
+    taps its bin". Keep every Given and Then line and every assertion as it is. In the class comment, say that the bin is
+    reached with a short swipe on a phone (ARCH-010 D-6). The app code of TASK-25 stays as it is. When the change is merged,
+    the coder reruns `DropSetUiTest` with `:acceptance:wasmJsBrowserTest` and reports it.. Why: D-6 puts the bin behind the
+    row and says tests keep finding it by its name. The old test''s plain tap where the bin is now under the link icon no
+    longer counts as a user action. A short swipe and a tap is how the user removes a set now, and the newer TC-4.1.x tests
+    already do it with the same helpers. The case and its assertions don''t change, so it checks no less. Rejected: Option
+    B (a tap on a hidden bin removes the set): this goes against D-6, where the bin is hidden until the swipe. It would also
+    remove a set when someone taps the link icon or the row by mistake. Option A''s other form, `pressByAction`, would also
+    work, but it presses the bin as a screen reader does. TC-4.7.2 already proves that path, and the touch path is closer
+    to what the old case did.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1273
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-36
+  at: '2027-01-01T15:53:22Z'
+  kind: gate_approval
+  subject: FLC-232 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second review, hands-off mode. I checked the record against
+    Fast lane rules 1-7 and its eligibility, and its change (git diff origin/epic/BRF-010...HEAD): the record plus one edit
+    in WorkoutPhoneBlackboxE2eTest.kt. At line 88, seeAboveKeyboard("Next field") becomes seeAboveKeyboard("Add set") and
+    seeAboveKeyboard("Close keyboard"), as `change` says. Nothing else in the test or in BlackboxApp.kt changed. Compared
+    with the approved case TST-010 TC-1.3.3, whose "then" is the field and the keyboard bar above the keyboard, and with the
+    old check (one icon of the bar), the new test checks more, not less. It now needs both end icons above the keyboard. The
+    names match ARCH-010 §3.2 line 77 and D-3, UXD-010 §3 lines 58 and 108, and PLAN-010/TASK-28 (bar with "Add set" and "Close
+    keyboard"; "Next field" follows in TASK-29). There is no security, stored-data, cost, account or identity impact: the
+    test uses the same fixed example.com account as before. Approve.'
+  link: sdlc/reviews/gates/FLC-232-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-28
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-37
+  at: '2027-01-01T16:03:52Z'
+  kind: flc_done
+  subject: FLC-232
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff of the test is exactly the replacement
+    in `change`; :acceptance-android-blackbox:assembleDebug compiles the test without TASK-28''s work; ktlintCheck and the
+    existing unit tests pass; sdlc validators pass; On PLAN-010/TASK-28''s branch, with this change merged in, TC-1.3.3 passes
+    on an Android emulator, or fails for another reason than a missing "Next field", and its agent reports it; where its agent
+    can''t run it, the run against dev after the merge shows it; Q-TASK-28-1 is closed on PLAN-010/TASK-28''s change request
+    as resolved by FLC-232'
+  link: '#1282 merged (c24308f)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-38
+  at: '2027-01-01T16:27:36Z'
+  kind: decision
+  subject: PLAN-010/TASK-28
+  text: '(agent) **Q-TASK-28-2 (F-2), status: answered, blocking: no.** What meets "The iOS tests of the app cover it too"?
+    Options: (a) rename the comma-named tests and run `KeyboardBarTest` on the iOS simulator, plus widen the iOS job''s filter;
+    (b) the test in `commonTest` is enough. Pick: (a) for what lies inside this task''s paths. I renamed the six tests (only
+    their names changed) and ran `:app:iosSimulatorArm64Test --tests ''*KeyboardBarTest*''`: 4 of 4 passed. The pipeline''s
+    iOS job filter is outside the task''s paths: see Q-TASK-28-3.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1281
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-39
+  at: '2027-01-01T16:27:36Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-28
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RemovingSetsScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestHarness.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1281
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-40
+  at: '2027-01-01T16:27:36Z'
+  kind: decision
+  subject: PLAN-010/TASK-28
+  text: 'Q-TASK-28-1: - **Q-TASK-28-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): The Android e2e
+    test of TC-1.3.3 (`WorkoutPhoneBlackboxE2eTest.kt:88`, with `BlackboxApp.kt:415-417`) finds the keyboard bar by "Next
+    field", which TASK-29 adds, so it fails on the device job until TASK-29 is merged. Options: (a) recommended: the test
+    finds the bar by "Close keyboard", as the ui helpers do (`RoomForSetsScreens.kt:75`), a one-line fast-lane change at `WorkoutPhoneBlackboxE2eTest.kt:88`
+    and the helper it calls; (b) `changes_artifact: [PLAN-010]`: TC-1.3.3 moves from TASK-28''s `tests` to TASK-29 — decided:
+    Fast-lane change to the acceptance tests. In tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/WorkoutPhoneBlackboxE2eTest.kt,
+    in tst_010_tc_1_3_3_theWeightOfTheLastOf8SetsAndTheKeyboardBarAreAboveThePhonesKeyboard, replace line 88 `app.seeAboveKeyboard("Next
+    field")` with the two lines `app.seeAboveKeyboard("Add set")` and `app.seeAboveKeyboard("Close keyboard")`. These are
+    the icons at the bar''s left and right ends (ARCH-010 D on the keyboard bar; PLAN-010/TASK-28 description). Keep every
+    other line of the test. Do not change the helper BlackboxApp.seeAboveKeyboard (BlackboxApp.kt:415-417): it already takes
+    any icon name. Do not change the uses of "Next field" at lines 155 and 157, which belong to TASK-29''s case. TC-1.3.3
+    stays in TASK-28''s tests.. Why: TC-1.3.3 needs the field and the keyboard bar above the keyboard and names no icon. "Next
+    field" is TASK-29''s icon, so the test fails for a reason the case doesn''t state. Checking both end icons proves the
+    whole bar is above the keyboard, so the test checks no less than the approved case, and the Plan keeps its version. Rejected:
+    (a) as proposed, with "Close keyboard" alone: it also works, but it checks only the right end of the bar. (b) moving TC-1.3.3
+    to TASK-29: it needs a new Plan version and delays proof of CP-010/US-1.AC-3, which PLAN-010/TASK-28 covers, for no reason
+    the case gives.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1281
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-41
+  at: '2027-01-01T18:37:44Z'
+  kind: gate_approval
+  subject: FLC-233 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against conventions (Fast lane rules 1-6),
+    the fastlane card''s Musts and the template, and judged its change (git diff origin/epic/BRF-010...HEAD) as the reviewer
+    would. type bug: it names the broken item (CP-010/US-2''s edge case "closes the keyboard first", ARCH-010 D-3 "takes the
+    cursor out of the field") and an existing case that fails before the fix (TST-010/TC-1.3.3); no test changes. Eligibility
+    holds: Android-only view setup, no API, data model, decision, NFR or constitution change, size S. The diff is two files
+    under app/src/androidMain/** (COMP-2), does what `change` says line by line, and the definition of done is checkable.
+    No cost, account, secret, identity or data concern. Approved.'
+  link: sdlc/reviews/gates/FLC-233-v1-r1.yaml
+  status: confirmed
+  task: TASK-28
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-42
+  at: '2027-01-01T18:47:00Z'
+  kind: flc_done
+  subject: FLC-233
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: TC-1.3.3 failed on an Android emulator
+    against the local stand-in before the change (af2d251) and passes after it, with the test unchanged; No Android end-to-end
+    test fails against the local stand-in that passed before; Tab and the arrow keys still go from the frame to the first
+    field or button of the screen (tried by adb on the login screen); ktlintCheck, :app:lintDebug and the existing unit tests
+    pass; sdlc validators pass; Q-TASK-28-901 is closed on PLAN-010/TASK-28''s change request (#1281) as resolved by FLC-233'
+  link: '#1288 merged (c5ec7d1)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-43
+  at: '2027-01-01T19:21:59Z'
+  kind: gate_approval
+  subject: FLC-234 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second, independent review of FLC-234 v1 and its change (git
+    diff origin/epic/BRF-010...HEAD: the record, BlackboxApp.kt +6, WorkoutPhoneBlackboxE2eTest.kt +8/-4). I checked the Fast
+    lane rules 1, 2 and 5, the template''s fields and eligibility, and compared the changed test with TST-010 TC-5.1.3 and
+    CP-010/US-5.AC-1. The test keeps its name, account, data, Given, When, Then, the presses on "Next field", the check that
+    set n+1 appears, the save, seeSavedSets and both screenshots. The only change is a wait, before each value is typed, until
+    the field AC-1 names (reps of set n, then weight of set n) has the focus, with no tap. That makes the test check more,
+    not less, and removes the race the record describes. No security, stored-data, cost, account, secret or platform change.
+    Approve.'
+  link: sdlc/reviews/gates/FLC-234-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-29
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-44
+  at: '2027-01-01T19:30:45Z'
+  kind: flc_done
+  subject: FLC-234
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no check,
+    case or data is removed; TC-5.1.3 failed on an Android emulator against the local stand-in before the change (af2d251
+    and b2baf96) and passes after it, in repeated runs, with the app unchanged; The other three tests of WorkoutPhoneBlackboxE2eTest
+    still pass there; ktlintCheck and the existing unit tests pass; sdlc validators pass; Q-TASK-29-901 is closed on PLAN-010/TASK-29''s
+    change request (#1286) as resolved by FLC-234'
+  link: '#1290 merged (df087a5)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-45
+  at: '2027-01-01T21:40:25Z'
+  kind: decision
+  subject: PLAN-010/TASK-30
+  text: 'Q-TASK-30-1: - **Q-TASK-30-1:** Should the closed exercise card (a button with the exercise name, ARCH-010 §3.2)
+    count as a button with words in TC-6.1.1? - Option A (picked): leave the card out, with the navigation bar and the wide
+    picker. No artifact changes. ARCH-010 §3.2 makes the card a button with words, and BR-2 lets earlier screens follow in
+    a Brief of their own. - Option B: count the card. That needs a new Test design version (`changes_artifact: [TST-010]`),
+    so it is not decided here. - The human can overrule in review. If they choose B, a follow-up test task and a TST-010 change
+    are needed. The r — decided: Option A. In TC-6.1.1 the closed exercise card (and the open card''s header, found by its
+    Collapsed/Expanded state) does not count as a button that breaks the rule. It stays left out, as in support/IconsAndHintsScreens.kt:121-132
+    at commit afee2f7. The navigation bar or rail and the wide picker column also stay left out, as they are now. The test
+    code does not change. In the change request description, the task''s agent moves Q-TASK-30-1 from "Decided by the agent
+    (to confirm)" to Open questions as answered: status answered, blocking no, answer "Decided (hands-off): option A; no artifact
+    change". F-4 is then resolved with no code change.. Why: ARCH-010 §3.2 (line 76) and UXD-010 (line 60) are approved and
+    make the closed card one button that shows the exercise name and its sets as text. TC-6.1.1 allows buttons whose words
+    show a value. So counting the card would fail a screen built exactly as approved. Option A stays inside the approved artifacts
+    and changes nothing. Rejected: Option B (count the card): it needs a new TST-010 version. It would also go against ARCH-010
+    §3.2 and UXD-010, which give the card its words on purpose.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1293
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-46
+  at: '2027-01-01T21:40:25Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-3
+  text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.3.1, TC-2.5.1, TC-4.1.1, TC-4.1.2, TC-4.1.4, TC-4.2.1, TC-4.2.2, TC-4.2.3,
+    TC-4.3.1, TC-4.3.2, TC-4.4.1, TC-4.5.1, TC-4.5.2, TC-4.5.3, TC-4.5.4, TC-4.5.5, TC-4.6.1, TC-4.7.1, TC-4.7.2, TC-4.8.1,
+    TC-5.1.1, TC-5.1.2, TC-5.2.1, TC-5.2.2, TC-5.3.1, TC-5.3.2, TC-5.4.1, TC-5.4.2, TC-5.4.3, TC-5.4.4, TC-5.4.5, TC-5.4.6,
+    TC-8.1.1, TC-8.1.2, TC-8.2.1, TC-8.3.1, TC-8.4.1, TC-8.4.2, TC-8.5.1, TC-8.6.1. Fixed on the way: FLC-233, FLC-234'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53192174611
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-47
+  at: '2027-01-01T22:09:22Z'
+  kind: decision
+  subject: PLAN-010/TASK-31
+  text: '(standing answer) SA-7: "at the icon" and "at that set" mean the bubble spans the target''s middle and stands within
+    24 dp of it.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1295
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-48
+  at: '2027-01-01T22:09:22Z'
+  kind: decision
+  subject: PLAN-010/TASK-31
+  text: '(standing answer) SA-7: the cursor moves by requesting focus in the 1280 dp window, where a pointer can''t reach
+    everything.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1295
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-49
+  at: '2027-01-01T23:09:16Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-32
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/AuthScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/IconsAndHintsScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetRowScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WideWorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1297
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-50
+  at: '2027-01-01T23:29:54Z'
+  kind: gate_approval
+  subject: FLC-235 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: I reviewed this on my own as the second reviewer, because
+    the change edits an existing acceptance test. I checked the record against the fast-lane rules, the template and its change
+    (git diff origin/epic/BRF-010...HEAD). The diff touches the record and one ui test. In that test, signOut() becomes chooseLogOut(),
+    assertShownText(UnsavedTexts.LOG_OUT_HEADING) and pressDialogButton(UnsavedTexts.LOG_OUT_AND_DISCARD), with a comment
+    that cites CP-005/US-1.AC-6. Compared with TST-010 TC-6.2.3 and with the old test, it checks no less. Its given, when,
+    then, data and both assertions stay. The accessibility scans the old signOut() ran still run, and the test now also checks
+    that the question is shown. No security, stored-data, cost, account or secret concern. Approve.'
+  link: sdlc/reviews/gates/FLC-235-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-33
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-51
+  at: '2027-01-01T23:41:29Z'
+  kind: flc_done
+  subject: FLC-235
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no check,
+    case or data is removed; On TASK-33''s commit b6034076 the logout test of TC-6.2.3 fails before the change ("Log in" is
+    not shown) and passes after it; Without TASK-33''s work, no ui test fails except those of cases that are pending until
+    TASK-33 and later tasks are merged; ktlintCheck and the existing unit tests pass; sdlc validators pass; On PLAN-010/TASK-33,
+    after this change is merged, both tests of TC-6.2.3 pass; Q-TASK-33-1 is closed on PLAN-010/TASK-33''s change request
+    as resolved by FLC-235'
+  link: '#1299 merged (130ae64)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-52
+  at: '2027-01-02T00:18:24Z'
+  kind: decision
+  subject: PLAN-010/TASK-33
+  text: (standing answer) SA-7 — `HintPlace`, `OpenMenus`, bubble below the icon with a fixed arrow offset, the passive focus
+    target for Escape
+  link: https://github.com/tbgardner/fitness-tracker/pull/1301
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-53
+  at: '2027-01-02T00:18:24Z'
+  kind: decision
+  subject: PLAN-010/TASK-33
+  text: 'Q-TASK-33-1: - **Q-TASK-33-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): TC-6.2.3''s logout
+    example (`IconsAndHintsUiTest.kt:245`, `signOut()` then `waitForText(AuthTexts.LOG_IN)` at line 246) cannot pass. The
+    device holds an unfinished workout, so "Log out" opens the question "Log out and discard your workout?" and the login
+    screen never appears. This follows CP-005 and the existing tests (`RestPrivacyAndDeletionUiTest.kt:142`, `UnsavedChangesUiTest.kt:287`).
+    Options: - **(a)** Change the test to press "Log out and discard" before waiting for "Log in". The hint store is untouched
+    — decided: Option (a). Correct the test only. In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/icons/IconsAndHintsUiTest.kt,
+    in `tst_010_tc_6_2_3 the hint about drop sets is not shown again after the user logs out and another one logs in`, replace
+    `signOut()` at line 245 with the steps the other CP-005 tests already use, in this order: `chooseLogOut()`, then `assertShownText(UnsavedTexts.LOG_OUT_HEADING)`,
+    then `pressDialogButton(UnsavedTexts.LOG_OUT_AND_DISCARD)`. These helpers are in support/UnsavedChangesScreens.kt and
+    support/HistoryScreens.kt; add the imports. Keep `waitForText(AuthTexts.LOG_IN)` and everything after it as they are:
+    the second user logs in, `startWorkoutWith(squat, 3)`, and both assertions (the hint about drop sets is not shown, and
+    no hint is shown). Don''t change the case''s data, the assertions or the given `shownAndClosedOnce(...)`. Put a one-line
+    comment saying that logging out with an unfinished workout asks this question first, per CP-005. TASK-33 stays blocked
+    until this correction is merged.. Why: TC-6.2.3''s given only says the hint about drop sets was shown and closed, and
+    its event is "the user logs out and another one logs in". With an unfinished workout on the device, CP-005 makes "Log
+    out and discard" part of logging out. So the case is unchanged, and the test still checks everything the case says: the
+    hint store isn''t touched, and the hint isn''t shown for the second user. Rejected: (b) would change the given of an approved
+    TST-010 case, which needs a new Test design version for something the test can fix by itself, and it is the bigger change.
+    Changing the app so logging out asks nothing is out: that goes against CP-005 and the existing tests at RestPrivacyAndDeletionUiTest.kt:142
+    and UnsavedChangesUiTest.kt:287.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1301
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-54
+  at: '2027-01-02T00:48:22Z'
+  kind: decision
+  subject: PLAN-010/TASK-35
+  text: '(standing answer) SA-7: the SF Symbol for each `AppIcon`, and the look of the hold label (13 pt, dark, about 0.9
+    opaque, below the touched button).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1303
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-55
+  at: '2027-01-02T00:48:22Z'
+  kind: decision
+  subject: PLAN-010/TASK-35
+  text: '(agent) **Q-TASK-35-1** (status: answered, blocking: no): the runbook asks for no thin line below the clock with
+    Reduce Transparency. Options: (a) leave it and check by hand; (b) hide `topEdgeEffect` in this task. Picked (b). It is
+    inside the task''s paths, the runbook names it as this task''s job, it is guarded to iOS 26 and later, and it is cheap
+    to remove. Commit `9eb17061`. The PM should still check on an iPhone with Reduce Transparency.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1303
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-56
+  at: '2027-01-02T00:48:22Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-35
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/1303
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-57
+  at: '2027-01-02T01:24:49Z'
+  kind: gate_approval
+  subject: FLC-236 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, because the change edits an existing acceptance
+    test. I checked the record against the FLC rules (conventions Fast lane 1–6) and the fast-lane template. I checked its
+    change (git diff origin/epic/BRF-010...HEAD) against TST-010 TC-6.3.3, CP-010/US-6.AC-3, the earlier test and the human''s
+    answer to PLAN-010/Q-TASK-34-1 as the record quotes it. The diff makes exactly the three edits the `change` field names,
+    in one test. The test still asserts the case''s whole given and then, after the cursor is in the field. The one check
+    that goes compared the drop hint with a field the user wasn''t entering yet, which the case doesn''t ask for. The test
+    doesn''t check less than its approved case. It touches no cost, account, secret, identity, permission, infrastructure,
+    email or stored data. Approve.'
+  link: sdlc/reviews/gates/FLC-236-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-34
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-58
+  at: '2027-01-02T01:36:46Z'
+  kind: flc_done
+  subject: FLC-236
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no other
+    check, case or data is removed; On TASK-34''s commit 28c0165c the test of TC-6.3.3 fails before the change and passes
+    after it; Without TASK-34''s work, no ui test fails except those of cases that are pending until TASK-34 is merged; ktlintCheck
+    and the existing unit tests pass; sdlc validators pass; On PLAN-010/TASK-34, after this change is merged, the test of
+    TC-6.3.3 passes; Q-TASK-34-1 is closed on PLAN-010/TASK-34''s change request as resolved by FLC-236'
+  link: '#1305 merged (96ebc6c)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-59
+  at: '2027-01-02T02:25:23Z'
+  kind: decision
+  subject: PLAN-010/TASK-34
+  text: '(standing answer) SA-7: arrow at the middle of the anchor; bubble right-aligned to its anchor and kept inside the
+    window; the swipe hint''s anchor is the whole row; the add-set hint at the plus waits up to 600 ms for the keyboard on
+    a phone'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1307
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-60
+  at: '2027-01-02T02:25:23Z'
+  kind: review_mode
+  subject: PLAN-010/TASK-34
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/PhoneHarness.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1307
+  status: confirmed
+  risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-61
+  at: '2027-01-02T02:25:23Z'
+  kind: decision
+  subject: PLAN-010/TASK-34
+  text: 'Q-TASK-34-1: ### Q-TASK-34-1 (status: open, blocking: yes, needs_change_in: [acceptance_tests]) TC-6.3.3 can''t pass
+    with any implementation that follows D-7 and US-6.AC-2. The test starts a new user and builds 8 sets with the plus (`OtherHintsUiTest.kt`,
+    `startWorkoutWith(squat, 8)`). It then waits for the drop hint after the sets are added (`waitForHint(HintTexts.DROP)`).
+    The drop hint comes at once when set 2 appears, and the bubble sits exactly over the plus. I measured the bubble at 506–594
+    dp and the plus at 506–554 dp. The next tap on the plus closes the hint, and the tap is swallowed by the bubble, — decided:
+    Correct the acceptance test tst_010_tc_6_3_3 in tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/hints/OtherHintsUiTest.kt
+    so that it matches TC-6.3.3, which asks only for "a hint" while the last visible set is entered: (1) line 114: replace
+    `Phone.withoutHints()` with `phoneWhereOnlyTheDropHintWasShown()` (the helper TC-6.6.1 already uses), and update the Given
+    comment on line 113 to "a phone on which only the hint about drop sets was shown, on a short phone, 8 sets of Back Squat";
+    (2) delete line 117 `waitForHint(HintTexts.DROP)`; (3) delete line 121, the assertion that `hintBox(HintTexts.DROP)` doesn''t
+    overlap the reps field, because that hint is no longer on screen. Keep everything else as it is: the assertion that the
+    last visible set is not set 8; the tap on the field and the opened keyboard; `assertCursorIn`; the assertion that `hintsShown()`
+    is not empty (now the hint of the keyboard bar''s next icon, US-6.AC-7); the check that no shown hint overlaps the field;
+    `assertFieldInSight`; and the typing of "8" with its `assertEquals`. TASK-34''s implementation keeps the drop hint under
+    the link icon as UXD-010 says, with no delay and no move above the icon.. Why: The test can''t pass against the approved
+    behaviour. The drop hint must come at once with set 2, and the first tap closes it for good (US-6.AC-2, UXD-010 §98).
+    So 8 sets built with the plus on a fresh device can never be followed by the drop hint on screen. The case itself doesn''t
+    name the drop hint, so after this correction the test still checks everything TC-6.3.3 says. Rejected: Option B (hold
+    the drop hint back until the plus is free and the link icon is in sight) goes against "at once" and "as soon as one is
+    there" in US-6.AC-2. It would change approved behaviour to fit a test. Moving the bubble above the icon goes against UXD-010
+    and still fails, because the next tap closes the hint for good.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/1307
+  status: confirmed
+  risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-62
+  at: '2027-01-02T05:06:45Z'
+  kind: gate_approval
+  subject: FLC-237 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second review, on my own. I checked the record against Fast
+    lane rules 1-6 and the template, and judged its diff (git diff origin/epic/BRF-010...HEAD) as the review agent would,
+    looking hardest at the changed test support code. The code change is limited to closeHint() and the way it finds a hint,
+    in WorkoutScreenJourney.kt and AndroidApp.kt. Both files are in acceptance_tests / acceptance_support, and review: two_ai
+    is what the hands-off mode asks for. No test body, case, data or assertion changes. TC-3.1.2 keeps its given, when and
+    then, both rows included. The helper does not check less than before. The old one closed one hint and waited until none
+    was shown. The new one closes each hint in turn, as ARCH-010 D-7 allows (one at a time, the next may follow at once).
+    It still ends only when no hint is shown, and it adds a check that fails when a closed hint comes back. Its exact-name
+    matching is the same as the old anchored pattern. The loop is bounded: five hints at most, and a repeat fails. The browser
+    smoke test of the helper still holds. There is no security, cost, account, secret or stored-data concern. Approved.'
+  link: sdlc/reviews/gates/FLC-237-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-15
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-63
+  at: '2027-01-02T05:15:29Z'
+  kind: flc_done
+  subject: FLC-237
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no test,
+    case, data or assertion is changed; Against the local stand-in, both rows of TC-3.1.2 fail before the change at closeHint()
+    and pass after it; No other end-to-end test that uses the helper fails because of the change; ktlintCheck and the existing
+    unit tests pass; sdlc validators pass; On dev, after this change is merged, both rows of TC-3.1.2 pass, or fail for another
+    reason; Q-TASK-15-902 is closed on PLAN-010/TASK-15''s change request as resolved by FLC-237'
+  link: '#1311 merged (f37bd66)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-64
+  at: '2027-01-02T08:04:34Z'
+  kind: gate_approval
+  subject: FLC-238 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: As the second reviewer, I judged the record on its own, against
+    Fast lane rules 1–6, and judged its change (git diff origin/epic/BRF-010...HEAD) as the review agent would. I looked hardest
+    at the existing acceptance-support code it changes. It is a maintenance record with no artifact changes, and every eligibility
+    check holds. The diff touches the record and BlackboxApp.kt (acceptance_tests / acceptance_support) and nothing else.
+    In BlackboxApp.kt it changes only closeHint(), adds three private helpers and adds two constants, as `change` says. No
+    test, case (TST-010 TC-4.1.3), data or assertion changes. The suite checks no less than before: every failure the old
+    helper had is still there ("tapped and is still shown", with the same 10 s limit), and it adds one more, a hint that comes
+    back. That failure matches ARCH-010 D-7 ("closing the app doesn''t bring it back", "never two at once"). No blackbox test
+    asserts that a second hint is absent or present, so closing the hint that follows makes no assertion pass more easily.
+    It involves no cost, secret, account, identity or permission change, stored data or approved-artifact change.'
+  link: sdlc/reviews/gates/FLC-238-v1-r2.yaml
+  status: confirmed
+  risk: changed tests
+  task: TASK-26
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-65
+  at: '2027-01-02T08:13:18Z'
+  kind: flc_done
+  subject: FLC-238
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no test,
+    case, data or assertion is changed; Against the local stand-in, with the first look after the tap 1 s later (not committed),
+    TC-4.1.3 fails before the change at closeHint() and passes after it; without that second it passes after the change too;
+    No other blackbox test fails because of the change; ktlintCheck and the existing unit tests pass; sdlc validators pass;
+    On dev, after this change is merged, TC-4.1.3 passes, or fails for another reason; Q-TASK-26-902 is closed on PLAN-010/TASK-26''s
+    change request as resolved by FLC-238'
+  link: '#1314 merged (f6cf7a7)'
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-66
+  at: '2027-01-02T10:20:48Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-4
+  text: 'MS-4 on dev: no result: TC-1.3.1, TC-6.1.1, TC-6.2.1, TC-6.2.2, TC-6.2.3, TC-6.3.1, TC-6.3.2, TC-6.3.3, TC-6.4.1,
+    TC-6.6.1, TC-6.6.2, TC-6.7.1, TC-6.7.2, TC-6.7.3'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53243256128
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-67
+  at: '2027-01-02T10:20:48Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53243256128
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-68
+  at: '2027-01-02T10:20:48Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-2
+  text: 'MS-2 on dev: no result: TC-1.1.1, TC-1.1.2, TC-1.1.3, TC-1.4.1, TC-1.5.1, TC-1.5.2, TC-1.6.1, TC-2.1.1, TC-2.1.2,
+    TC-2.1.3, TC-2.1.4, TC-2.2.2, TC-2.3.1, TC-2.3.2, TC-2.4.1, TC-3.1.1, TC-3.1.3, TC-3.2.1, TC-3.3.1, TC-3.3.2, TC-3.3.3,
+    TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.4.4, TC-5.5.1, TC-6.5.1, TC-9.1.1, TC-9.2.1, TC-9.2.2, TC-9.3.1, TC-9.3.2. Fixed on
+    the way: FLC-237'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53257876053
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-69
+  at: '2027-01-02T10:20:48Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53257876053
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-70
+  at: '2027-01-02T10:20:48Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-3
+  text: 'MS-3 on dev: no result: TC-1.2.1, TC-1.3.1, TC-2.5.1, TC-4.1.1, TC-4.1.2, TC-4.1.4, TC-4.2.1, TC-4.2.2, TC-4.2.3,
+    TC-4.3.1, TC-4.3.2, TC-4.4.1, TC-4.5.1, TC-4.5.2, TC-4.5.3, TC-4.5.4, TC-4.5.5, TC-4.6.1, TC-4.7.1, TC-4.7.2, TC-4.8.1,
+    TC-5.1.1, TC-5.1.2, TC-5.2.1, TC-5.2.2, TC-5.3.1, TC-5.3.2, TC-5.4.1, TC-5.4.2, TC-5.4.3, TC-5.4.4, TC-5.4.5, TC-5.4.6,
+    TC-8.1.1, TC-8.1.2, TC-8.2.1, TC-8.3.1, TC-8.4.1, TC-8.4.2, TC-8.5.1, TC-8.6.1. Fixed on the way: FLC-238'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53275827072
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-71
+  at: '2027-01-02T10:20:48Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-1
+  text: 'MS-1 on dev: every case passes'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53275827072
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-72
+  at: '2027-01-02T10:20:48Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-2
+  text: 'MS-2 on dev: no result: TC-1.1.1, TC-1.1.2, TC-1.1.3, TC-1.4.1, TC-1.5.1, TC-1.5.2, TC-1.6.1, TC-2.1.1, TC-2.1.2,
+    TC-2.1.3, TC-2.1.4, TC-2.2.2, TC-2.3.1, TC-2.3.2, TC-2.4.1, TC-3.1.1, TC-3.1.3, TC-3.2.1, TC-3.3.1, TC-3.3.2, TC-3.3.3,
+    TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.4.4, TC-5.5.1, TC-6.5.1, TC-9.1.1, TC-9.2.1, TC-9.2.2, TC-9.3.1, TC-9.3.2'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53275827072
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
+- id: D-73
+  at: '2027-01-02T10:20:48Z'
+  kind: dev_tests
+  subject: PLAN-010/MS-4
+  text: 'MS-4 on dev: no result: TC-1.3.1, TC-6.1.1, TC-6.2.1, TC-6.2.2, TC-6.2.3, TC-6.3.1, TC-6.3.2, TC-6.3.3, TC-6.4.1,
+    TC-6.6.1, TC-6.6.2, TC-6.7.1, TC-6.7.2, TC-6.7.3'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/53275827072
+  status: confirmed
+  risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'

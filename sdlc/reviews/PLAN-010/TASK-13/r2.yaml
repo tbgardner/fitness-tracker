@@ -1,0 +1,96 @@
+id: REV-TASK-13-r2
+type: review
+task: PLAN-010/TASK-13
+change_request: "pull request #1223"
+commit: "d9825ed64050d2bc8ffe466adc4cde12cf5964bd"
+round: 2
+date: 2026-12-31
+packet: "00054538073fa5dd7010475b7b3d1ebfc8b42f88668da187b5bd648a26c0e518"
+agents:
+  author: "implementation-test@8 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-010-TC-1.3.2.md: unchanged since round 1. Given/When/Then from the case; the iPhone settings; steps 2-6 cover top, middle, end and the Log in, Sign up, Create exercise and Delete account fields; one record column for each of the three checks of 'then'"
+        - "Manual case: judged by reading"
+    - id: TC-1.3.3
+      verdict: proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_1_3_3_theWeightOfTheLastOf8SetsAndTheKeyboardBarAreAboveThePhonesKeyboard (WorkoutPhoneBlackboxE2eTest.kt:73)"
+        - "Given 'scrolled to its end': app.scrollToEnd() (:79). It scrolls the package's scrollable down until UiObject2.scroll returns false, meaning nothing can scroll further, and fails after 30 scrolls (BlackboxApp.kt:451-461). Then see(weight(8)) (:80)"
+        - "When: openKeyboardOn(weight(8)) (:84). Then: seeFieldAboveKeyboard(weight(8)) and seeAboveKeyboard(\"Next field\") (:87-88)"
+        - "Not run by the author: judged by reading"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_2_2_1_theBackButtonFirstClosesTheKeyboardAndThenShowsCalendarWithContinueWorkout (WorkoutPhoneBlackboxE2eTest.kt:94): unchanged since round 1"
+        - "Not run by the author: judged by reading"
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "Android: e2eAndroid SaveWorkoutE2eTest.tst_010_tc_3_1_2_aSavedWorkoutOfBackSquat5x100And5x105OpenedAgainHasBothSetsInThisOrderAndroid. The day is now taken before startNewWorkout (:37) and used for selectDay (:57)"
+        - "Web, 400 px wide: e2eBrowser SaveWorkoutE2eTest 'tst_010_tc_3_1_2 … 400 px wide'. The day is taken before startNewWorkout (:30) and used for dayCell (:47)"
+        - "Not run by the author: judged by reading"
+    - id: TC-4.1.3
+      verdict: proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_4_1_3_aSetSwipedFarToTheLeftAndTakenBackWithUndoIsInTheSavedWorkout (:119). The day is captured at :122 and passed to seeSavedSets (:137, helper :57-70)"
+        - "Not run by the author: judged by reading"
+    - id: TC-5.1.3
+      verdict: proven
+      evidence:
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_5_1_3_threeSetsEnteredWithOnlyTheKeyboardAndTheNextIconAreInTheSavedWorkout (:143). The day is captured at :146 and passed to seeSavedSets (:165)"
+        - "Not run by the author: judged by reading"
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-010-TC-7.1.1.md: the 'Continue workout' check (step 6) and the Dark appearance pass (step 7, record row 7) are now marked as extra observations that don't decide the result"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-010-TC-7.2.1.md: step 3 and record row 3 ('no set can be read through the bar', Light and Dark) are now marked as extra observations that don't decide the result. Both examples (iOS 16, iOS 18) have their own column"
+    - id: TC-7.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TST-010-TC-7.3.1.md: unchanged since round 1. Reduce Transparency off then on, compared with an Apple app, 'everything else as before' (step 6); record table"
+  architecture_conformance: []
+  findings:
+    - id: F-6
+      severity: note
+      about: "manual/TST-010-TC-7.1.1.md:47-48"
+      text: "Step 6 still says to look whether 'the workout is as it was left'. TC-7.1.1's 'then' only says 'the swipe goes back'. The record row for step 6 checks only the swipe, so this sentence doesn't decide the result."
+      suggestion: "Optional: move 'the workout is as it was left' into the extra observation in brackets."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "BlackboxApp.kt:451-461"
+      text: "scrollToEnd scrolls the first scrollable node of the app's package. That is the workout list on this screen. If a horizontal scroller ever comes first, scroll(DOWN) returns false at once, and the following see(weight(8)) would still only check that the field is visible. The emulator run of the post-deployment job will show this."
+      suggestion: "None needed now."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-4

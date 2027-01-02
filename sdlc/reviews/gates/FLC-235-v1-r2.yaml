@@ -1,0 +1,62 @@
+id: GATE-FLC-235-v1-r2
+type: gate
+artifact: FLC-235
+version: 1
+part: null
+round: 2
+date: 2027-01-02
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I reviewed this on my own as the second reviewer, because the change edits an existing acceptance test. I checked
+  the record against the fast-lane rules, the template and its change (git diff origin/epic/BRF-010...HEAD). The diff touches
+  the record and one ui test. In that test, signOut() becomes chooseLogOut(), assertShownText(UnsavedTexts.LOG_OUT_HEADING)
+  and pressDialogButton(UnsavedTexts.LOG_OUT_AND_DISCARD), with a comment that cites CP-005/US-1.AC-6. Compared with TST-010
+  TC-6.2.3 and with the old test, it checks no less. Its given, when, then, data and both assertions stay. The accessibility
+  scans the old signOut() ran still run, and the test now also checks that the question is shown. No security, stored-data,
+  cost, account or secret concern. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.change / IconsAndHintsUiTest.kt:245-251
+  text: 'Compared with what the test checked before. The old signOut() (UiHarness.kt:313) clicked Profile, clicked "Log out"
+    and ran scanAccessibility(). The new steps run the same scans: chooseLogOut() does it through pressControl (HistoryScreens.kt:368-373),
+    and pressDialogButton (UnsavedChangesScreens.kt:107-114) does it after the dialog. So no accessibility check is lost.
+    assertShownText adds a check of the question''s heading. The texts match ARCH-005 §3.2 line 88 and UXD-005 ("Log out and
+    discard your workout?", "Log out and discard"). TC-6.2.3''s example "the user logs out and another one logs in" and its
+    then ("The hint isn''t shown again") are checked exactly as before: waitForText(LOG_IN), logInAs the second user, startWorkoutWith(squat,
+    3), and the two assertions. The test doesn''t check less than its approved case.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: stored data / security
+  text: 'Pressing "Log out and discard" throws away the test''s unfinished workout, on the fake client of the ui level. This
+    is test data on the stand-in, not user data, and the approved app asks for it (CP-005/US-1.AC-6). The hint''s "shown"
+    state that the case checks is kept on the device, so it is not affected by throwing the workout away. If logging out did
+    wipe that state, this is exactly the fault the case should catch. No identity, permission or production path changes.
+
+    '
+  fix: None needed.
+- id: G-3
+  severity: note
+  where: packet
+  text: 'The packet points to the earlier round at .sdlc/gates/FLC-235-v1-r1.yaml. The file is at .sdlc/gate/FLC-235-v1-r1.yaml,
+    where I read it and where I wrote this record, as the packet asks.
+
+    '
+  fix: None for the author; the orchestrator may want to align the path.
+earlier_findings:
+- id: GATE-FLC-235-v1-r1/G-1
+  resolved: true
+  evidence: 'A note; I agree: the change matches option (a) as `origin` quotes it, and the texts match ARCH-005 §3.2.'
+- id: GATE-FLC-235-v1-r1/G-2
+  resolved: true
+  evidence: 'A note; I agree: review two_ai and components [acceptance_tests] match the only test path changed; no support
+    helper changes.'
+needs_human: null

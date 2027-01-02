@@ -1,0 +1,96 @@
+id: REV-TASK-9-r2
+type: review
+task: PLAN-010/TASK-9
+change_request: "pull request #1225"
+commit: "a614371f466df68a978502484fd6a72e820adf88"
+round: 2
+date: 2026-12-31
+packet: "794d904c9aa733e9cbb4c2d661ea7e1dcd74cf51a908a1541d889535030ee3bb"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / model not stated in the hand-over)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt: five `tst_010_tc_1_1_1 ...` tests, one per screen in the examples (new workout, saved workout, exercise picker, exercise's details, Create exercise). Each checks navigationBarShown() with the keyboard closed and open (assertNoNavigationBar). Unchanged since round 1."
+        - "Judged by reading. The pipeline job :acceptance:uiTest runs it."
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt `tst_010_tc_1_1_2 going back from a new workout opened from Calendar shows Calendar with the navigation bar`: after pressBackIcon() it now calls assertCalendarShown() (SaveInBackgroundScreens.kt:87). That helper checks for the calendar's day cells, which only the Calendar screen has. Then assertBarAtBottom(). This resolves F-1."
+    - id: TC-1.1.3
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt `tst_010_tc_1_1_3 at 1280 px a workout keeps the navigation rail at the left`: window 1280 dp wide, startNewWorkout, assertBarAtLeft. Unchanged."
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt `tst_010_tc_1_2_1 ...`: 440 × 956, 8 sets, set 4 tapped, keyboard open. It counts the sets fully between the top bar and the keyboard bar at three scroll positions, and again after scrolling each composed set into view with performScrollTo. It then asserts that the best count is at least 7. This resolves F-4."
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt: three `tst_010_tc_1_3_1 ...` tests (the top with the reps of set 1, the end with the weight of set 8, the middle with the weight of set 5). keyboardLeavesRoomForField checks three things: the field lies between the bars, the top bar's box hasn't moved, and the keyboard bar ends within 1 dp of the keyboard's top. Unchanged."
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt `tst_010_tc_1_4_1 at 360 dp 10, 102 point 5 and the previous performance are drawn in full, numbers in the middle`: maxLines = 1 is gone. The previous performance is now only checked as drawn in full, plus assertColumnsFullyVisible. This resolves F-2."
+        - "RoomForSetsScreens.kt inkOf: a pixel now counts as ink only when its red, green and blue are each above 0.78. The text colour #F2F4F5 passes. The accent cursor #C8F03C (blue 0.24) and the accent focus outline don't, so the blinking cursor can no longer move the measured edges. The 3 dp centring tolerance stays. This resolves F-3."
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt `tst_010_tc_1_5_1 ...`: '24 December' must be drawn in full on at most 1 line. The gap down to set 1 must be shorter than one line of the date (SA-7 reading, listed in the hand-over). The clock and time zone are fixed. Unchanged."
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt `tst_010_tc_1_5_2 ...`: 360 dp, no earlier workout. 'First time logging this exercise' must be drawn in full, with no line limit, and lie inside the window. Unchanged."
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "RoomForSetsUiTest.kt: three `tst_010_tc_1_6_1 ...` tests at 440, 412 and 360 dp. marginsAt measures the pixels at the height of set 1 and allows at most 16 dp (+0.5) at each side. Unchanged."
+  architecture_conformance:
+    - id: "ARCH-010 §3.2"
+      verdict: met
+      evidence:
+        - "Controls are found by the §3.2 names 'Back', 'Close keyboard', 'Add exercise', 'Create exercise' and 'Save workout' (RoomForSetsScreens.kt KeyboardBarTexts, topBarBox, keyboardBarBox)"
+    - id: "retires_tests TST-002/TC-2.8.1, TST-002/TC-2.8.2"
+      verdict: met
+      evidence:
+        - "NavigationBarUiTest.kt: both tests are removed, together with the imports only they used. The wide-layout picker check is kept in its own test, `tst_010 at 1280 px the exercise picker beside the workout keeps the navigation rail at the left`"
+    - id: "DoD: sizes measured on the drawn screen"
+      verdict: met
+      evidence:
+        - "RoomForSetsScreens.kt measures only bounds, text layouts and pixels. No theme value is read."
+    - id: "Scope: test task, COMP-11 paths only"
+      verdict: met
+      evidence:
+        - "The diff touches only tests/acceptance/src/ui/** and no implementation code. The round-2 changes are in RoomForSetsUiTest.kt and RoomForSetsScreens.kt only."
+  findings:
+    - id: F-7
+      severity: note
+      about: "TC-1.2.1, RoomForSetsUiTest.kt (atSets) and RoomForSetsScreens.kt scrollFieldIntoView"
+      text: "The list of composed sets is taken once, before any of them is scrolled to. In a lazy list, scrolling could dispose a set's row before its turn, and then onNode(...).performScrollTo() would fail with 'no node'. performScrollTo also needs a parent with a scroll action. Both risks would cause a false failure, not a false pass, and at 440 × 956 with 8 sets they are unlikely. Worth checking when the implementing task lands."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]

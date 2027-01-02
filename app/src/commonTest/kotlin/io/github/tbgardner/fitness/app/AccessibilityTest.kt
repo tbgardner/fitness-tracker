@@ -164,9 +164,11 @@ class AccessibilityTest {
         waitForNode(hasText("5 × 100"))
         onNode(descriptionIs("Workout 18:30"), useUnmergedTree = true).performClick()
         waitForIdle()
-        waitForNode(hasText("Save workout") and hasClickAction())
+        waitForNode((hasText("Save workout") or hasContentDescription("Save workout")) and hasClickAction())
         scan("opened workout")
-        press("Remove Bench Press")
+        // Its only exercise is open; it is removed from its menu (ARCH-010 §3.2).
+        press("More for Bench Press")
+        press("Remove exercise")
         scan("opened workout without exercises")
         // A save with no exercise left is blocked and offers the delete instead (US-10.AC-3).
         press("Save workout")
@@ -258,7 +260,11 @@ class AccessibilityTest {
                     config.getOrNull(SemanticsProperties.EditableText)?.text.let { listOfNotNull(it) }
                 ).joinToString(" ").trim()
             val where = "$screen: '${name.ifEmpty { "<no name>" }}'"
-            if (name.isEmpty()) findings += "$where has no name for a screen reader"
+            // What the control is, so that a failure on another machine names it: its place, its size and what its semantics hold.
+            val what = "at ${node.positionInRoot} size ${node.size}, children ${node.children.size}, " +
+                "keys ${config.map { it.key.name }}, in the unmerged tree: " +
+                node.children.map { child -> child.config.map { it.key.name } }
+            if (name.isEmpty()) findings += "$where has no name for a screen reader ($what)"
             val isField = config.contains(SemanticsActions.SetText)
             if (!isField && config.getOrNull(SemanticsProperties.Role) == null) findings += "$where has no role"
             val width = with(screenDensity) { node.size.width.toDp() }
@@ -282,7 +288,7 @@ class AccessibilityTest {
     }
 
     private fun ComposeUiTest.press(text: String) {
-        onNode(hasText(text) and hasClickAction()).performClick()
+        onNode((hasText(text) or hasContentDescription(text)) and hasClickAction()).performClick()
         waitForIdle()
     }
 

@@ -1,0 +1,25 @@
+# PLAN-010/TASK-1, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-1
+type: human_task_confirm
+task: PLAN-010/TASK-1
+date: '2026-12-30'
+plan_version: 3
+runbook: sdlc/artifacts/log-workout-screen/runbooks/TASK-1.md
+definition_of_done:
+- item: The Outputs table of runbooks/TASK-1.md is filled in and on the branch of
+    this Brief
+  confirmed: true
+- item: 'The differences between ARCH-010 and main are settled: none, or a new approved
+    version of the documents'
+  confirmed: true
+- item: It is written down whether Apple's bar shows the glass with a background of
+    its own or needs the colour drawn behind it
+  confirmed: true
+- item: The trial code is not merged
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-30T23:28:44Z'

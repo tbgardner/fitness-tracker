@@ -1,0 +1,42 @@
+id: GATE-FLC-204-v1-r1
+type: gate
+artifact: FLC-204
+version: 1
+part: null
+round: 1
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/agents/fastlane.md)
+outcome: approve
+summary: 'I checked the maintenance record FLC-204 against Fast lane rules 1-5, its eligibility and its change (diff origin/epic/BRF-010...HEAD:
+  DropSetUiTest.kt and support/HistoryScreens.kt). It follows the human''s answer to PLAN-010/Q-TASK-25-1 (Option A). It adapts
+  tst_005_tc_5_5_1 and tst_005_tc_5_6_1 to the approved ARCH-010 v3 D-6 by swiping the set a little and checking that the
+  bin is drawn before it is pressed. The names, data, Given and Then lines and assertions of TST-005/TC-5.5.1 and TC-5.6.1
+  stay, so neither test checks less than its case. The diff stays in acceptance_tests paths. There is no cost, account, secret,
+  identity or data change. The record names and explains its two departures from the answer''s letter (the temporary text-button
+  allowance and the 440 dp window), and both stay inside the parents. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: DropSetUiTest.kt assertBinOrTextButtonShown / FLC-204 task.definition_of_done
+  text: 'The text-button allowance exists only until PLAN-010/TASK-25 merges. The KDoc says so, but no definition-of-done
+    item or follow-up removes it afterwards. It can''t hide a missing bin: TST-010/TC-4.1.1 requires the bin. It is still
+    dead tolerance once TASK-25 lands.
+
+    '
+  fix: 'Optional: TASK-25''s agent or a later fast-lane change replaces the helper with assertBinShown once TASK-25 is merged.'
+- id: G-2
+  severity: note
+  where: FLC-204 definition_of_done items 2, 3 and 5
+  text: 'These items depend on TASK-25''s app code. The origin records the local runs with a copy of commit 6bb621ab, and
+    item 5 has TASK-25''s agent rerun the class on its branch. So they can be met, but only after the merge. ''sdlc/run done''
+    must wait for item 5.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null

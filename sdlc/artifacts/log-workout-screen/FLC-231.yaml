@@ -1,0 +1,87 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (not by `sdlc/run flc`) while BRF-010's run goes on: its number is
+# far from the run's next one, so that the two can't take the same.
+
+id: FLC-231
+version: 1
+type: maintenance          # four steps of the end-to-end tests; no product, artifact or case changes
+title: "Repair four faulty steps of the end-to-end tests"
+status: done                  # draft | in_review | approved | done | rejected — done 2027-01-01: #1262 merged (56588ef), proven on dev by run 53192174611
+resolves_questions: []
+origin: >
+  The dev runs of BRF-010's first two milestones (52972309467, 2026-12-31, and 53096038948, 2027-01-01). Four of their failures come from the
+  tests. The run itself doesn't repair them: after a milestone it looks only at the cases of PLAN-010.
+
+  1. TST-005 TC-1.1.1 on Android looks for "PRs" while the workout is open. Since PLAN-010 the open workout has no navigation (CP-010/US-1).
+  2. TST-002 TC-6.1.1 on the web waits for a set of Barbell Row that was never added. In its screenshot only the top line of that
+  exercise's "Add set", one pixel high, shows above the bar of "Save workout". Compose cuts an element's box at the edge of what is visible,
+  so the click helper took that line for the whole button and clicked on it.
+  3. TST-004 TC-2.1.1 and TC-2.2.1 on Android fail with StaleObjectException at the same press, after four tries. A new try doesn't
+  empty the kept copy of the screen, so it can find the same old element again. That this is the cause is likely, not proven.
+  4. WorkoutPhoneHarnessSmokeBlackboxE2eTest, the far swipe (no case id): the swipe meant to last half a second took four, because
+  UiDevice.swipe counts steps and each takes the emulator about 40 ms; and it went across the notification's title, not its whole row.
+  The probe is unfit too: on the Android 14 emulator, by adb with the same way and speed, and with three others, no swipe took a
+  notification away. TST-010 TC-4.1.3 uses the same helper.
+
+  Measured on 2027-01-01 on GitHub's machines against the local stand-in. Before: TST-005 TC-1.1.1 on Android and the far swipe fail. After:
+  both pass, and all 78 web end-to-end tests pass (with FLC-230). In the full Android run TST-010 TC-1.3.3, 4.1.3 and 5.1.3 fail, as
+  before, because their parts of the app aren't built yet; TST-003 TC-7.2.1 can pass only on dev; TST-001 TC-3.1.1 failed once and passed
+  when run again. TST-002 TC-6.1.1 passed against the stand-in before the change too, so only dev can prove that part.
+created: 2027-01-01
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-005/TC-1.1.1, TST-002/TC-6.1.1, TST-004/TC-2.1.1, TST-004/TC-2.2.1, TST-010/TC-4.1.3]   # given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one step in a test, three helpers and a smoke test
+
+artifact_changes: []
+
+task:
+  id: FLC-231/TASK-1
+  title: "Repair four faulty steps of the end-to-end tests"
+  type: test
+  executor: agent
+  size: S
+  review: human              # written outside the run, so no AI review has read it
+  covers: []
+  tests: [TST-005/TC-1.1.1, TST-002/TC-6.1.1, TST-004/TC-2.1.1, TST-004/TC-2.2.1]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-010/US-1"
+    - "UXD-010 §4"
+    - "TST-005 TC-1.1.1, TST-002 TC-6.1.1, TST-004 TC-2.1.1 and TC-2.2.1, TST-010 TC-4.1.3"
+  change: >
+    Under tests/acceptance/src/:
+    1. e2eAndroid, ComeBackE2eTest: goes back from the workout before it opens "PRs", as a user must.
+    2. e2eBrowser, MouseClick.kt: a control whose box ends at the window's edge or is lower than a control is, is scrolled to the middle
+    before the click. One that doesn't move is clicked where it is, as before.
+    3. e2eAndroidBlackbox, BlackboxApp: a try after a StaleObjectException reads the screen anew, and the screen is saved when the last one fails.
+    4. e2eAndroidBlackbox, PhoneInput: a swipe is made by the clock, across the whole row, from 40 dp off the screen's edge, where Android's own back
+    gesture doesn't take it. swipeSetLeft and the smoke test use the same function.
+    5. WorkoutPhoneHarnessSmokeBlackboxE2eTest: the swipe is proven on a screen of the test's own (SwipeProbeActivity, new, and its entry in
+    the test app's manifest), which keeps the touches it gets: one finger, down and lifted, from at least 24 dp off the edge, across at
+    least 80% of the width, in at most 1.5 s. This replaces "the notification is gone".
+    No assertion of a case is removed or changed.
+  definition_of_done:
+    - "Against the local stand-in the far swipe's smoke test and TST-005 TC-1.1.1 on Android failed before the change and pass after it"
+    - "Against the local stand-in no end-to-end test fails that passed before"
+    - "In the next round on dev TST-002 TC-6.1.1, TST-004 TC-2.1.1 and TC-2.2.1 pass"
+    - "The pull request's pipeline passes"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2027-01-01 }   # always
+
+links:
+  reviews: []
+  release: null

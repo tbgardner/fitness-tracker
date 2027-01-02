@@ -14,7 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -249,8 +249,10 @@ fun ComposeUiTest.startNewWorkout() {
  * addition (the limit message) never opens the picker, or leaves it open; the caller asserts on the result.
  */
 fun ComposeUiTest.addExercise(name: String) {
-    reveal(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction(), "the \"${WorkoutTexts.ADD_EXERCISE}\" button")
-    scrollToAndClick(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction())
+    // A button with words today, an icon with a name after UXD-010 (ARCH-010 §3.2): found by either.
+    val button = (hasText(WorkoutTexts.ADD_EXERCISE) or hasContentDescription(WorkoutTexts.ADD_EXERCISE)) and hasClickAction()
+    reveal(button, "the \"${WorkoutTexts.ADD_EXERCISE}\" button")
+    scrollToAndClick(button)
     if (onAllNodes(labelled(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().isNotEmpty()) {
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextClearance()
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextInput(name)
@@ -279,7 +281,13 @@ internal fun ComposeUiTest.scrollToAndClick(matcher: SemanticsMatcher) {
         if (SemanticsActions.ScrollBy in parent.config) scrolls = true
         parent = parent.parent
     }
-    (if (scrolls) node.performScrollTo() else node).performClick()
+    val target = if (scrolls) node.performScrollTo() else node
+    // A window higher than the test root (an iPhone's 956 dp in a 768 dp root) has its lower part outside the root, where no touch can
+    // start, and a scroller with nothing left to scroll counts a node there as in view. The button is pressed by its action then.
+    // (With a popup shown there is a second root: the first is the app's.)
+    val rootBottom = onAllNodes(isRoot())[0].fetchSemanticsNode().boundsInRoot.bottom
+    val centre = target.fetchSemanticsNode().boundsInRoot.center.y
+    if (centre >= rootBottom) target.performSemanticsAction(SemanticsActions.OnClick) else target.performClick()
     waitForIdle()
 }
 
@@ -299,7 +307,8 @@ fun ComposeUiTest.valueOf(label: String): String =
     onNode(labelled(label)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
 fun ComposeUiTest.saveWorkout() {
-    scrollToAndClick(hasText(WorkoutTexts.SAVE_WORKOUT) and hasClickAction())
+    // The button with words today, the icon "Save workout" of the top bar after UXD-010 (ARCH-010 §3.2).
+    scrollToAndClick((hasText(WorkoutTexts.SAVE_WORKOUT) or hasContentDescription(WorkoutTexts.SAVE_WORKOUT)) and hasClickAction())
 }
 
 /** A text of the screen that is not a button or a field: a message. The number of nodes whose text contains [part]. */
@@ -314,7 +323,8 @@ fun ComposeUiTest.assertMessageShownAs(text: String) {
 }
 
 /** How many of [exercises] have an entry: each entry has its "Add set to <name>" button, found by scrolling when needed. */
-fun ComposeUiTest.entryCount(exercises: List<String>): Int = exercises.count { reachable(addSetMatcher(it)) }
+fun ComposeUiTest.entryCount(exercises: List<String>): Int =
+    exercises.count { reachable(addSetMatcher(it)) || reachable(closedCardMatcher(it)) }
 
 fun ComposeUiTest.assertEntryCountOf(exercise: String, expected: Int) {
     val shown = onAllNodes(addSetMatcher(exercise)).fetchSemanticsNodes().size
@@ -337,5 +347,10 @@ fun ComposeUiTest.assertFieldShown(label: String, shown: Boolean = true) {
 }
 
 fun ComposeUiTest.assertOnWorkoutScreen() {
-    onNodeWithText(WorkoutTexts.SAVE_WORKOUT).assertExists("the log-workout screen is still shown")
+    assertTrue(
+        onAllNodes(
+            hasText(WorkoutTexts.SAVE_WORKOUT) or hasContentDescription(WorkoutTexts.SAVE_WORKOUT),
+        ).fetchSemanticsNodes().isNotEmpty(),
+        "the log-workout screen is still shown",
+    )
 }

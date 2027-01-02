@@ -3,9 +3,12 @@
 package io.github.tbgardner.fitness.acceptance.ui.support
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -121,7 +124,9 @@ const val TEST_WINDOW_TAG = "Test window"
  * - [uriHandler]: what opens a link (the sign-up screen's "Read the notice"); null leaves the platform's own;
  * - [draftStore]: the store of workout drafts (PLAN-005/TASK-5); null gives the app a new in-memory one for this composition;
  * - [timerStore] and [restAlert] (PLAN-006/TASK-6): the timer store, in memory when null, and the rest alert, one that is not available
- *   (the web) when null.
+ *   (the web) when null;
+ * - [phone] (PLAN-010/TASK-6): the keyboard's height, the text size, the screen reader, the way back and the hint store; null gives
+ *   the app a phone of this composition with every hint shown and no keyboard.
  */
 fun ComposeUiTest.setAppContent(
     cognito: CognitoClient,
@@ -137,11 +142,12 @@ fun ComposeUiTest.setAppContent(
     timerStore: TimerStore? = null,
     restAlert: RestAlert? = null,
     lifecycleOwner: LifecycleOwner? = null,
+    phone: Phone? = null,
 ) {
     setContent {
         AppWindow(
             cognito, api, widthDp, allowWide, clock, timeZone, appearance, heightDp, uriHandler, draftStore, timerStore, restAlert,
-            lifecycleOwner,
+            lifecycleOwner, phone,
         )
     }
 }
@@ -163,24 +169,32 @@ internal fun AppWindow(
     timerStore: TimerStore? = null,
     restAlert: RestAlert? = null,
     lifecycleOwner: LifecycleOwner? = null,
+    phone: Phone? = null,
 ) {
     val system = if (appearance == DeviceAppearance.Light) SystemTheme.Light else SystemTheme.Dark
     val handler = uriHandler ?: LocalUriHandler.current
     // The lifecycle a case moves (DeviceLifecycle), when it gives one; else the platform's own.
     val owner = lifecycleOwner ?: LocalLifecycleOwner.current
+    val device = phone ?: remember { Phone() }
     CompositionLocalProvider(LocalSystemTheme provides system, LocalUriHandler provides handler, LocalLifecycleOwner provides owner) {
-        if (widthDp == null) {
-            AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert)
-        } else {
-            Box(Modifier.fillMaxSize()) {
-                // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
-                // there, not centred, so that its left part (the rail) can be reached by a click.
-                val height = heightDp?.let { Modifier.requiredHeight(it.dp) } ?: Modifier
-                Box(
-                    Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(height)
-                        .testTag(TEST_WINDOW_TAG),
-                ) {
-                    AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert)
+        WithPhone(device) {
+            if (widthDp == null) {
+                AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert, device)
+            } else {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
+                    // there, not centred, so that its left part (the rail) can be reached by a click.
+                    // A window higher than the root (an iPhone's 956 dp in a 768 dp root) is moved up by half of the overflow, at most
+                    // 20 dp: the top bar can then be reached by a click, and the bottom bar of a window a little too high still can.
+                    val cut = minOf(((heightDp?.dp ?: 0.dp) - maxHeight).coerceAtLeast(0.dp) / 2, 20.dp)
+                    val height =
+                        heightDp?.let { Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredHeight(it.dp) } ?: Modifier
+                    Box(
+                        Modifier.offset(y = -cut).wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(height)
+                            .testTag(TEST_WINDOW_TAG),
+                    ) {
+                        AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore, timerStore, restAlert, device)
+                    }
                 }
             }
         }
@@ -202,6 +216,7 @@ private fun AppUnderTest(
     draftStore: DraftStore?,
     timerStore: TimerStore?,
     restAlert: RestAlert?,
+    phone: Phone,
 ) {
     val store = draftStore ?: remember { InMemoryDraftStore() }
     val timers = timerStore ?: remember { InMemoryTimerStore() }
@@ -214,6 +229,9 @@ private fun AppUnderTest(
         draftStore = store,
         timerStore = timers,
         restAlert = restAlert ?: UnavailableRestAlert,
+        hintStore = phone.hints,
+        keyboardHeight = phone.keyboard,
+        openWorkoutRequest = phone.openWorkout,
         providerSignIn = (cognito as? FakeCognitoClient)?.providerSignIn ?: ProviderSignInLauncher.Unavailable,
     )
 }

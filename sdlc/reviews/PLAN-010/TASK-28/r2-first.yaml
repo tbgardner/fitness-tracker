@@ -1,0 +1,118 @@
+id: REV-TASK-28-r2
+type: review
+task: PLAN-010/TASK-28
+change_request: "pull request #1281"
+commit: "6c83c5501720af0ac98e2c2e25468d8a3a655fa8"
+round: 2
+date: 2027-01-01
+packet: "c86014abd04251dda3d88df0caaddc75adeed9179eeb29c78d9f774883ba783d"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-1.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/KeyboardBar.kt:62-84 (a 48 dp bar, placed in bottomAbove, LogWorkoutScreen.kt:856-861)"
+        - "RoomForSetsUiTest tst_010_tc_1_2_1 (pipeline job: Acceptance tests, ui)"
+    - id: CP-010/US-1.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:856-861 (the bar in the bottom slot, on the keyboard)"
+        - "RoomForSetsUiTest tst_010_tc_1_3_1 (3 examples)"
+        - "WorkoutPhoneBlackboxE2eTest.tst_010_tc_1_3_3_…:87-89 (Android device job)"
+    - id: CP-010/US-4.AC-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:857-860 (the undo line, then the rest bar, then the keyboard bar, in one Column)"
+        - "RemovingExerciseUiTest tst_010_tc_4_5_1"
+    - id: CP-010/US-5.AC-2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:355-367 addSetFromKeyboard; LogWorkoutScreen.kt:1024-1030 puts the cursor in the new reps after one frame"
+        - "KeyboardBarUiTest tst_010_tc_5_2_1, tst_010_tc_5_2_2"
+    - id: CP-010/US-5.AC-4
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:860 onClose = focusManager.clearFocus(), the same path as KeyboardActions(onDone) in ui/Controls.kt; the set is finished by leaveWhenFocusLost"
+        - "KeyboardBar.kt:80-83 (in Date and time only Close keyboard); KeyboardBar.kt:63-64 (no bar without an on-screen keyboard)"
+        - "KeyboardBarUiTest tst_010_tc_5_4_1 to tst_010_tc_5_4_6; KeyboardBarTest (commonTest, 4 tests)"
+  test_cases:
+    - id: TC-1.2.1
+      verdict: proven
+      evidence: ["RoomForSetsUiTest tst_010_tc_1_2_1: 440 × 956, 8 sets, set 4 being entered, asserts at least 7 fully visible; level ui. Judged by reading; pipeline pending"]
+    - id: TC-1.3.1
+      verdict: proven
+      evidence: ["RoomForSetsUiTest tst_010_tc_1_3_1 × 3 (top/reps 1, end/weight 8, middle/weight 5): the field between the top bar and the keyboard bar, the top bar unmoved, the bar directly on the keyboard; level ui"]
+    - id: TC-1.3.3
+      verdict: proven
+      evidence: ["WorkoutPhoneBlackboxE2eTest.tst_010_tc_1_3_3_theWeightOfTheLastOf8SetsAndTheKeyboardBarAreAboveThePhonesKeyboard:84-89, after FLC-232: taps weight(8), asserts the field and the bar icons 'Add set' and 'Close keyboard' above the keyboard, both drawn by this task; level e2e. Not run here: the Android device job runs it"]
+    - id: TC-4.5.1
+      verdict: proven
+      evidence: ["RemovingExerciseUiTest tst_010_tc_4_5_1: a set removed with the keyboard open; entering goes on; the line covers neither the field nor the bar"]
+    - id: TC-5.2.1
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_2_1: 3 filled sets, set 1 being corrected, Lat Pulldown below; asserts an empty set 4, the cursor in its reps, the field in sight, Lat Pulldown unchanged"]
+    - id: TC-5.2.2
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_2_2: 50 sets; asserts still 50 and today's message"]
+    - id: TC-5.4.1
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_4_1: 5 in the reps; asserts the keyboard and bar are gone and the reps are still 5"]
+    - id: TC-5.4.2
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_4_2: the cursor in Date and time; only Close keyboard"]
+    - id: TC-5.4.3
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_4_3: a window 1280 wide; no bar, and Tab goes from reps to weight"]
+    - id: TC-5.4.4
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_4_4 × 2 (weight, reps): the keyboard closed, 3:00 under set 1, the set still 5 × 100"]
+    - id: TC-5.4.5
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_4_5: Pull-Up, 8 reps without weight; the rest starts"]
+    - id: TC-5.4.6
+      verdict: proven
+      evidence: ["KeyboardBarUiTest tst_010_tc_5_4_6 × 3: only the keyboard closes; no rest starts; a running rest goes on unchanged"]
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "KeyboardBar.kt:62-84: drawn only with an on-screen keyboard and a cursor; Add set at the left, Close keyboard at the right edge; only Close keyboard in Date and time"
+        - "KeyboardBar.kt:88-98: takesCursor = false"
+        - "LogWorkoutScreen.kt:860: Close keyboard = focusManager.clearFocus(), the one path that Done uses; no second way to start a rest"
+        - "LogWorkoutScreen.kt:355-367: Add set at the end of the exercise with the cursor; with 50 sets today's message"
+        - "ScreenLabels.kt: the names 'Add set' and 'Close keyboard', as in ARCH-010 §3.2"
+        - "Next field is TASK-29"
+  findings:
+    - id: F-7
+      severity: note
+      about: ".github/workflows/pr-pipeline.yml:272,292 (iOS job); Q-TASK-28-3"
+      text: "The proof for the DoD item 'The iOS tests of the app cover it too' is the author's local run of :app:iosSimulatorArm64Test --tests '*KeyboardBarTest*' (4 of 4 passed). The pipeline's iOS job still runs only '*IosRestAlertTest', and only on workflow_dispatch, so no pipeline run repeats it. The workflow is outside this task's paths. Q-TASK-28-3 (status: open, blocking: no, needs_change_in: [the pipeline's owner]) proposes the fast-lane change. The six renames in BackOrderTest, TimeBetweenSetsTest, UndoRemovedExerciseTest and UndoRemovedSetTest change only the test names, not their bodies. Nothing else in the repository refers to those names."
+      suggestion: "Take Q-TASK-28-3 as a fast-lane change, so that the iOS job also runs KeyboardBarTest."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3
+  - F-4

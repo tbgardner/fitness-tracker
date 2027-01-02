@@ -1,0 +1,79 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-010/TASK-15's Q-TASK-15-1.
+
+id: FLC-200
+version: 1
+type: maintenance          # one harness smoke test without a case id; no product, artifact or case changes
+title: "Let the smoke test of the workout controls accept the top bar's menu"
+status: done                        # draft | in_review | approved | done | rejected — done 2026-12-31: #1237 merged (e90218e)
+resolves_questions: [PLAN-010/Q-TASK-15-1]
+origin: >
+  PLAN-010/TASK-15's Q-TASK-15-1: WorkoutControlsSmokeTest.kt:60 (ui level, PLAN-010/TASK-6, no case id) asserts that the workout screen
+  has no menu. TASK-15 moves "Discard workout", "Discard changes" and "Delete workout" into the menu of the top bar, so the assertion
+  can't hold with it. The test lies in tests/acceptance/src, which TASK-15 may not change.
+
+  The answer: delete that line and add no assertion in its place, and update the KDoc and the comment above it. An
+  assertTrue(openWorkoutMenu()) instead would leave the bar's menu open over the screen before pressRemoveExercise.
+
+  The approved artifacts the test is adapted to: CP-010/US-3.AC-3 (the menu of the top bar offers "Discard workout" and "Delete workout"),
+  ARCH-010 §3.2 (they are entries of the top bar's menu) and §8 (the helpers open the menu first), UXD-010 §3. The deleted line checked
+  only that the old screen has no menu, which these replace. What the menu offers is checked by TST-010 TC-3.3.1. The test has no case;
+  its steps, its data and its other assertions stay.
+
+  This change merges before TASK-15. The helpers press an entry of the menu when the screen has one and the screen's button when it
+  doesn't (WorkoutControls.kt), so without the deleted line the test accepts both states.
+created: 2026-12-31
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-3.AC-3]   # what the test now agrees with; it doesn't change
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one assertion and two comments in one file
+
+artifact_changes: []
+
+task:
+  id: FLC-200/TASK-1
+  title: "Let the smoke test of the workout controls accept the top bar's menu"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes an acceptance test, hands-off run mode (Review rule 6)
+  covers: []
+  tests: []                  # a harness smoke test, no case id
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-010/US-3"
+    - "ARCH-010 §3.2, §8"
+    - "PLAN-010/TASK-6, PLAN-010/TASK-15"
+  change: >
+    Only tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControlsSmokeTest.kt:
+    1. Line 60, assertEquals(false, openWorkoutMenu(), "the screen of today has no menu"), is deleted. No assertion takes its place.
+    2. The class's KDoc (lines 33-35) and the comment on line 56 say that on the workout screen "Discard workout" and "Delete workout" are
+    entries of the top bar's menu and "Remove <exercise>" is the exercise's control, and that the helpers press each one wherever the
+    screen has it.
+    The rest of both tests, their data and their other assertions are unchanged.
+  definition_of_done:
+    - "WorkoutControlsSmokeTest passes in :acceptance:uiTest without TASK-15's work"
+    - "The diff of the test file is the deleted line, the KDoc and the one comment"
+    - "ktlintCheck and the existing tests pass; sdlc validators pass"
+    - "On PLAN-010/TASK-15's branch, with this change merged in, its agent re-runs :acceptance:uiTest and WorkoutControlsSmokeTest passes"
+    - "Q-TASK-15-1 is closed on PLAN-010/TASK-15's change request as resolved by FLC-200"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@4, claude-opus-5-5)", at: 2026-12-31 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

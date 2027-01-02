@@ -14,7 +14,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.HistoryTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.NavigationTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.ScriptedCognitoClient
 import io.github.tbgardner.fitness.acceptance.ui.support.WindowWidth
-import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.assertBarAtBottom
 import io.github.tbgardner.fitness.acceptance.ui.support.assertBarAtLeft
 import io.github.tbgardner.fitness.acceptance.ui.support.assertEntriesAtLeast48dp
@@ -34,9 +33,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.privacyCheckbox
 import io.github.tbgardner.fitness.acceptance.ui.support.scanAccessibility
 import io.github.tbgardner.fitness.acceptance.ui.support.seedPersonalRecord
 import io.github.tbgardner.fitness.acceptance.ui.support.signOut
-import io.github.tbgardner.fitness.acceptance.ui.support.startNewWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.startSignedIn
-import io.github.tbgardner.fitness.acceptance.ui.support.wideWorkoutLayoutShown
 import io.github.tbgardner.fitness.shared.auth.SessionState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -224,39 +221,5 @@ class NavigationBarUiTest {
         startSignedIn(WindowWidth.JUST_BELOW_WIDE, allowWide = true)
         // Then the bar is at the bottom of the screen, not on the left
         assertBarAtBottom()
-    }
-
-    @Test
-    fun `tst_002_tc_2_8_1 at 400 px the exercise picker shows no bar and Cancel brings it back`() = runComposeUiTest {
-        // Given a logged-in user in a window 400 px wide on Log workout
-        startSignedIn(WindowWidth.PHONE)
-        startNewWorkout()
-        assertBarAtBottom()
-
-        // When they choose "Add exercise"
-        click(WorkoutTexts.ADD_EXERCISE)
-        // Then the exercise picker is shown with no navigation bar
-        assertShownText(HistoryTexts.CANCEL)
-        assertTrue(!navigationBarShown(), "no navigation bar is shown on the exercise picker")
-
-        // When they choose "Cancel"
-        click(HistoryTexts.CANCEL)
-        // Then Log workout is shown with the navigation bar at the bottom
-        assertShownText(WorkoutTexts.ADD_EXERCISE)
-        assertBarAtBottom()
-    }
-
-    @Test
-    fun `tst_002_tc_2_8_2 at 1280 px the exercise picker keeps the rail on the left`() = runComposeUiTest {
-        // Given a logged-in user in a browser window 1280 px wide (allowWide), on Log workout
-        startSignedIn(WindowWidth.WIDER, allowWide = true)
-        startNewWorkout()
-
-        // When the workout is shown (the exercise picker is open at the right, UXD-005 layout A)
-        // Until PLAN-005/TASK-34 builds that layout, "Add exercise" opens the picker (FLC-091)
-        if (!wideWorkoutLayoutShown()) click(WorkoutTexts.ADD_EXERCISE)
-        // Then the exercise picker is shown and the bar stays on the left side
-        assertTrue(wideWorkoutLayoutShown(), "the exercise picker is shown")
-        assertBarAtLeft()
     }
 }

@@ -27,6 +27,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.assertNoTimeBetweenSets
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoTimesBetweenSetsOnScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertTimeBetweenSets
+import io.github.tbgardner.fitness.acceptance.ui.support.assertTimeSinceTheLastSet
 import io.github.tbgardner.fitness.acceptance.ui.support.backSquatOf
 import io.github.tbgardner.fitness.acceptance.ui.support.dumbbellFlyOf
 import io.github.tbgardner.fitness.acceptance.ui.support.fill
@@ -60,9 +61,9 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
- * See the time between sets afterwards (CP-006/US-7; TST-006 TC-7.1.1, TC-7.1.3, TC-7.2.1, TC-7.3.1, TC-7.3.2, TC-7.4.1, TC-7.5.1 and
+ * See the time between sets afterwards (CP-006/US-7; TST-006 TC-7.2.1, TC-7.3.1, TC-7.3.2, TC-7.4.1, TC-7.5.1 and
  * TC-7.6.1, level ui), on the shared screens with a faked API that keeps rest settings per account, a set clock (2026-12-28 18:00,
- * UTC+2) and in-memory stores that outlive the app's composition. The words are those of ARCH-006 §3.2: "<m:ss> since set <n>" and
+ * UTC+2) and in-memory stores that outlive the app's composition. The words are those of ARCH-010 §3.2: "<m:ss> since the last set" and
  * "<m:ss> since the last set of <exercise name>". Until the implementing tasks of PLAN-006 are merged these tests fail because the
  * behaviour is missing. A case with examples is one test per example row, each with the case ID in its name.
  *
@@ -99,46 +100,18 @@ class SetTimesUiTest {
         waitForField(firstLift.reps(1))
     }
 
-    /** A current workout with Back Squat, 3 sets, in which set 1 is finished at 18:00:00, set 2 at 18:03:20 and set 3 at 18:06:50. */
-    private fun ComposeUiTest.finishThreeSets(clock: SetClock) {
-        startWorkoutWith(squat, 3)
-        finishSet(squat, 1, "5", "100")
-        moveClock(clock, 200.seconds)
-        finishSet(squat, 2, "5", "105")
-        moveClock(clock, 210.seconds)
-        finishSet(squat, 3, "5", "110")
-    }
-
     private fun ComposeUiTest.assertSquatTimesOfTc711() {
         assertNoTimeBetweenSets(squat, 1)
-        assertTimeBetweenSets(squat, 2, SetTimeTexts.sinceSet("3:20", 1))
-        assertTimeBetweenSets(squat, 3, SetTimeTexts.sinceSet("3:30", 2))
+        assertTimeSinceTheLastSet(squat, 2, "3:20")
+        assertTimeSinceTheLastSet(squat, 3, "3:30")
     }
 
     // ---- US-7.AC-1 -------------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `tst_006_tc_7_1_1 a saved workout says 3 20 since set 1 at set 2 and 3 30 since set 2 at set 3 and nothing at set 1`() =
+    fun `tst_006 neither the calendar's day view nor the previous performance of Back Squat shows a time between sets`() =
         runComposeUiTest {
-            // Given a current workout with the rest timer on, in which the user finished set 1 of Back Squat at 18:00:00, set 2 at
-            // 18:03:20 and set 3 at 18:06:50
-            val clock = SetClock(RestNow.AT)
-            val api = api()
-            openApp(api, clock)
-            finishThreeSets(clock)
-
-            // When they save the workout and open it again
-            saveAndWait(api)
-            openSavedWorkout()
-
-            // Then set 2 says "3:20 since set 1", set 3 says "3:30 since set 2", and set 1 says nothing
-            assertSquatTimesOfTc711()
-        }
-
-    @Test
-    fun `tst_006_tc_7_1_3 neither the calendar's day view nor the previous performance of Back Squat shows a time between sets`() =
-        runComposeUiTest {
-            // Given a saved workout of 2026-12-28 with set times, as in TC-7.1.1
+            // Given a saved workout of 2026-12-28 with set times: Back Squat 5 × 100, 5 × 105 and 5 × 110 at 18:00:00, 18:03:20 and 18:06:50
             val api = api().also {
                 it.derivePrevious = true
                 it.workouts += savedWorkoutOfTc711("7c1f0c5e-0b8e-4c52-9a3f-2f6b1f0c5e71")
@@ -201,7 +174,7 @@ class SetTimesUiTest {
     // ---- US-7.AC-3 -------------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `tst_006_tc_7_3_1 correcting the weight of set 2 at 18 05 keeps its set time and it still says 3 20 since set 1`() =
+    fun `tst_006_tc_7_3_1 correcting the weight of set 2 at 18 05 keeps its set time and it still says 3 20 since the last set`() =
         runComposeUiTest {
             // Given a current workout with the rest timer on, in which set 1 of Back Squat was finished at 18:00:00 and set 2 at 18:03:20
             val clock = SetClock(RestNow.AT)
@@ -219,9 +192,9 @@ class SetTimesUiTest {
             saveAndWait(api)
             openSavedWorkout()
 
-            // Then set 2 has the new weight and says "3:20 since set 1"
+            // Then set 2 has the new weight and says "3:20 since the last set"
             assertEquals("107.5", weightOf(squat, 2), "the new weight of set 2")
-            assertTimeBetweenSets(squat, 2, SetTimeTexts.sinceSet("3:20", 1))
+            assertTimeSinceTheLastSet(squat, 2, "3:20")
         }
 
     @Test
@@ -243,8 +216,8 @@ class SetTimesUiTest {
         saveAndWait(api)
         openSavedWorkout()
 
-        // Then set 2 says "3:20 since set 1": the set times were kept with the unfinished workout
-        assertTimeBetweenSets(squat, 2, SetTimeTexts.sinceSet("3:20", 1))
+        // Then set 2 says "3:20 since the last set": the set times were kept with the unfinished workout
+        assertTimeSinceTheLastSet(squat, 2, "3:20")
     }
 
     // ---- US-7.AC-4 -------------------------------------------------------------------------------------------------------------
@@ -272,7 +245,7 @@ class SetTimesUiTest {
 
     // ---- US-7.AC-5 -------------------------------------------------------------------------------------------------------------
 
-    private suspend fun ComposeUiTest.dropAndSet3At(set3: Instant, expected: String?) {
+    private suspend fun ComposeUiTest.dropAndSet3At(set3: Instant, time: String?) {
         // Given a saved workout with Lat Pulldown: set 1 finished at 18:00:00, a drop at 18:00:40, and set 3 at [set3]
         val api = api().also {
             it.workouts += savedWorkoutWithSetTimes(
@@ -292,22 +265,22 @@ class SetTimesUiTest {
 
         // Then the drop shows no time. Set 3 is as shown
         assertNoTimeBetweenSets(lat, 2)
-        if (expected == null) assertNoTimeBetweenSets(lat, 3) else assertTimeBetweenSets(lat, 3, expected)
+        if (time == null) assertNoTimeBetweenSets(lat, 3) else assertTimeSinceTheLastSet(lat, 3, time)
     }
 
     @Test
     fun `tst_006_tc_7_5_1 a drop shows no time and set 3 at 19 15 40, 75 minutes later, shows no time`() = runComposeUiTest {
-        dropAndSet3At(setTime(19, 15, 40), expected = null)
+        dropAndSet3At(setTime(19, 15, 40), time = null)
     }
 
     @Test
     fun `tst_006_tc_7_5_1 a drop shows no time and set 3 at 19 00 41, 60 01 later, shows no time`() = runComposeUiTest {
-        dropAndSet3At(setTime(19, 0, 41), expected = null)
+        dropAndSet3At(setTime(19, 0, 41), time = null)
     }
 
     @Test
-    fun `tst_006_tc_7_5_1 a drop shows no time and set 3 at 19 00 40, 60 00 later, shows 60 00 since set 2`() = runComposeUiTest {
-        dropAndSet3At(setTime(19, 0, 40), expected = SetTimeTexts.sinceSet("60:00", 2))
+    fun `tst_006_tc_7_5_1 a drop shows no time and set 3 at 19 00 40, 60 00 later, shows 60 00 since the last set`() = runComposeUiTest {
+        dropAndSet3At(setTime(19, 0, 40), time = "60:00")
     }
 
     // ---- US-7.AC-6 -------------------------------------------------------------------------------------------------------------
@@ -328,7 +301,7 @@ class SetTimesUiTest {
             saveAndWait(api)
             openSavedWorkout()
 
-            // Then sets 2 and 3 say "3:20 since set 1" and "3:30 since set 2" as before, and set 4 shows no time
+            // Then sets 2 and 3 say "3:20 since the last set" and "3:30 since the last set" as before, and set 4 shows no time
             assertEquals("107.5", weightOf(squat, 2), "the new weight of set 2")
             assertEquals("100", weightOf(squat, 4), "the weight of set 4")
             assertSquatTimesOfTc711()

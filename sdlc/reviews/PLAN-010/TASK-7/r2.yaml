@@ -1,0 +1,96 @@
+id: REV-TASK-7-r2
+type: review
+task: PLAN-010/TASK-7
+change_request: "pull request #1212"
+commit: "241a894c24acb429d6a2e08c4f7a99e68d76003f"
+round: 2
+date: 2026-12-31
+packet: "10b72b105427d1f325f831db4448d044f91edbe403de8d5587481aa4c6eeaa08"
+agents:
+  author: "implementation-test@8 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-010 §8 (How tests reach it)"
+      verdict: not_met
+      evidence:
+        - "WorkoutControls.kt:96-115: Discard workout, Discard changes, Delete workout and Remove <exercise> open the menu first when there is one"
+        - "WorkoutControls.kt:132-136: setValue opens a closed exercise first; SetRowScreens.kt:65-67 and CardAndDropScreens.kt:219-230 read through it"
+        - "WorkoutControls.kt:143-149 and UnsavedChangesUiTest.kt:136: tst_005_tc_1_5_2 now checks Discard changes through a helper (F-1 resolved)"
+        - "WorkoutControls.kt:152-157 and NavigationBarUiTest.kt:241,245: tst_002_tc_2_8_1 now checks and leaves the picker through helpers (F-1 resolved)"
+        - "Not met because of F-5: UnsavedChangesUiTest.kt:366 sends a question's button, which CP-010 doesn't move, through the menu helper"
+    - id: CP-010/NFR-3
+      verdict: met
+      evidence:
+        - "The changed ui tests run on the shared screens; :acceptance:uiTest in the pull-request pipeline (pending for 241a894; passed for a1ee9d8)"
+  findings:
+    - id: F-5
+      severity: major
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/unsaved/UnsavedChangesUiTest.kt:366; tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt:143-149"
+      text: >-
+        In `tst_005_tc_1_10_1 a first change in another saved workout asks to save or discard the other changes first`,
+        "Discard changes" is a button of the question "Save your other changes first?" (UnsavedTexts.OTHER_CHANGES_HEADING,
+        waited for at line 364). It is not the workout screen's control, and CP-010 and ARCH-010 §3.2 don't move it. This commit
+        still swaps the call to assertDiscardChangesOffered(). Once the screen has "More", that helper presses "More" on the
+        workout of 2026-12-10 behind the question. It then accepts any pressable "Discard changes" node, and the menu entry of
+        the top bar counts as one. So the check no longer proves that the question offers "Discard changes" (TC-1.10.1 then:
+        "asked to save or discard"). A question without that button would pass. This weakens an assertion, which the definition
+        of done forbids. The menu also stays open (KDoc at WorkoutControls.kt:139-141), and the test goes on with
+        pressDialogButton(CANCEL) and openScreen(PRS). An open menu can swallow the press on "PRs". The change request lists
+        the change in tst_005_tc_1_5_2 but not this one, so the DoD item "the change request lists every test that changed and
+        why" isn't met either. On the screen of today, nothing differs (no "More", so it falls back to assertButtonShown).
+      suggestion: >-
+        Put back assertButtonShown(UnsavedTexts.DISCARD_CHANGES) at UnsavedChangesUiTest.kt:366. The question's button
+        doesn't move, so it needs no helper (like SAVE_CHANGES and CANCEL next to it). Keep assertDiscardChangesOffered() only
+        for the workout screen's control (tst_005_tc_1_5_2). Then make the change request's list of changed tests match the diff.
+      waits_on: null
+    - id: F-6
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt:152-157"
+      text: >-
+        assertExercisePickerShown() accepts "Cancel" or any pressable "Back". After CP-010, the workout screen's own top bar has
+        an icon named "Back" (ARCH-010 §3.2). So once that bar exists, the helper passes even if "Add exercise" didn't open the
+        picker. In tst_002_tc_2_8_1 the next line still catches that, because the workout screen at 400 px shows the
+        navigation bar. So the test is not weaker today, but the helper doesn't prove what its name says.
+      suggestion: "Also match something only the picker has, for example its search field (WorkoutTexts.SEARCH_EXERCISES) or its title \"Add exercise\" in the top bar."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt:128"
+      text: "Carried over from round 1: in the picker, pressBackIcon() could also match the muscle group chip \"Back\" once TASK-32 gives the picker its top bar. That would be a loud failure, not a false pass."
+      suggestion: "When TASK-32 lands, match the icon by its content description alone."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Changes since round 1, against what each test checked before"
+      text: >-
+        tst_005_tc_1_5_2: assertDiscardChangesOffered() is assertButtonShown(DISCARD_CHANGES) on today's screen, and once the
+        screen has "More" it checks the menu entry. That keeps what TC-1.5.2 asserts. tst_002_tc_2_8_1: assertShownText(CANCEL)
+        became assertExercisePickerShown(). Today it needs a pressable "Cancel", which is no looser than the old text check.
+        No test name, case data or other assertion changed in a1ee9d8..241a894. Nothing touches tokens, stored data or a paid
+        service. I judged this by reading the code; the ui results for 241a894 are pending.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1

@@ -35,7 +35,7 @@ private const val PULL_UP = "weighted-pull-up"
  */
 class SetTimesTest {
     @Test
-    fun tst_006_tc_7_1_2_aSavedWorkoutKeepsTheSetTimesOfItsSetsForAnotherSession() = apiTest {
+    fun tst_006_aSavedWorkoutKeepsTheSetTimesOfItsSetsForAnotherSession() = apiTest {
         // Given an account without workouts (the fixed account's fixture removes them)
         val day = dayBeforeToday(8)
         val times = listOf("18:00:00", "18:03:20", "18:06:50").map { Instant.parse("${day}T${it}Z") }

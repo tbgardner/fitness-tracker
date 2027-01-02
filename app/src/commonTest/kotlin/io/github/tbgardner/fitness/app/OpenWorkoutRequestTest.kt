@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.app.rest.OpenWorkoutRequest
@@ -95,7 +96,7 @@ class OpenWorkoutRequestTest {
         show(request)
         waitFor(hasText("Continue workout") and hasClickAction())
         request.request()
-        waitFor(hasText("Add exercise"))
+        waitFor((hasText("Add exercise") or hasContentDescription("Add exercise")))
         onAllNodes(hasText("Continue workout") and hasClickAction()).assertCountEquals(0)
         assertFalse(request.pending)
     }
@@ -104,7 +105,7 @@ class OpenWorkoutRequestTest {
     fun `a tap that started the app opens the workout once the screens are shown`() = runComposeUiTest {
         val request = OpenWorkoutRequest().also { it.request() }
         show(request)
-        waitFor(hasText("Add exercise"))
+        waitFor((hasText("Add exercise") or hasContentDescription("Add exercise")))
         assertFalse(request.pending)
     }
 
@@ -114,7 +115,7 @@ class OpenWorkoutRequestTest {
         show(request, withWorkout = false)
         waitFor(hasText("Log workout") and hasClickAction())
         waitForIdle()
-        onAllNodes(hasText("Add exercise")).assertCountEquals(0)
+        onAllNodes((hasText("Add exercise") or hasContentDescription("Add exercise"))).assertCountEquals(0)
         assertFalse(request.pending)
     }
 

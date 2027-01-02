@@ -9,17 +9,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.calendar.CalendarScreen
@@ -32,9 +34,20 @@ import io.github.tbgardner.fitness.app.resources.delete_account_warning
 import io.github.tbgardner.fitness.app.rest.LocalOpenWorkoutRequest
 import io.github.tbgardner.fitness.app.rest.LocalRestKeeper
 import io.github.tbgardner.fitness.app.rest.RestOverBar
+import io.github.tbgardner.fitness.app.ui.BackOrder
+import io.github.tbgardner.fitness.app.ui.LocalBackOrder
+import io.github.tbgardner.fitness.app.ui.LocalSwipeRows
+import io.github.tbgardner.fitness.app.ui.LocalTopBarControls
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.ScreenWithTopBar
+import io.github.tbgardner.fitness.app.ui.SlideIn
 import io.github.tbgardner.fitness.app.ui.StartButton
+import io.github.tbgardner.fitness.app.ui.SwipeRows
+import io.github.tbgardner.fitness.app.ui.TopBarControls
+import io.github.tbgardner.fitness.app.ui.TopBarSpec
+import io.github.tbgardner.fitness.app.ui.closesSwipedRows
+import io.github.tbgardner.fitness.app.ui.safeDrawingAndKeyboardPadding
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.workouts.LogOutConfirmation
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
@@ -52,6 +65,7 @@ import org.jetbrains.compose.resources.stringResource
  * name leaves the workout being logged.
  * The confirmation of account deletion, started on the profile, is shown alone until it is cancelled or accepted.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SignedInShell(
     apiClient: FitnessApiClient,
@@ -70,6 +84,8 @@ internal fun SignedInShell(
     // The day of a workout the keeper found saved at the start, once the device's drafts are read.
     var recoveredUsed by remember { mutableStateOf(false) }
     var openedWorkout by remember { mutableStateOf<String?>(null) }
+    // The screen the workout was opened from, which going back returns to (ARCH-010 D-8): Calendar, but PRs after "Rest over" there.
+    var cameFrom by remember { mutableStateOf(HomeScreen.Calendar) }
     // The sets of the workouts the calendar has shown, kept until a save or a deletion changes them (ARCH-005 D-7).
     val dayWorkouts = remember { DayWorkoutCache() }
     // An exercise screen (picker, details, create) is shown over Log workout: the phone's bar is left out (SPEC-002/US-2.AC-8).
@@ -136,7 +152,7 @@ internal fun SignedInShell(
         }
         return
     }
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(AppTheme.background).safeDrawingPadding()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(AppTheme.background).safeDrawingAndKeyboardPadding()) {
         val mode = layoutModeFor(allowWide, maxWidth)
         val navigation: @Composable () -> Unit = {
             Navigation(mode, shown) { screen ->
@@ -149,7 +165,8 @@ internal fun SignedInShell(
             }
         }
         // "Rest over" opens the workout as "Continue workout" does (UXD-006 §4).
-        val openWorkout = {
+        val openWorkout = { from: HomeScreen ->
+            cameFrom = from
             shown = HomeScreen.Calendar
             returnedTo = null
             recoveredUsed = true
@@ -157,12 +174,30 @@ internal fun SignedInShell(
             coversNavigation = false
             loggingWorkout = true
         }
+        val workoutShown = loggingWorkout || openedWorkout != null
+        // A new one for each workout that is opened.
+        val backOrder = remember(workoutShown) { BackOrder() }
+        // What the workout screen puts in its bar: "Save workout" and the menu (PLAN-010/TASK-15).
+        val barControls = remember(workoutShown) { TopBarControls() }
+        // The workout is left, nothing else: what it holds is written when the screen goes (the same as choosing "Calendar").
+        val leaveWorkout = {
+            shown = cameFrom
+            returnedTo = null
+            recoveredUsed = true
+            loggingWorkout = false
+            openedWorkout = null
+            coversNavigation = false
+        }
+        LaunchedEffect(workoutShown) { if (!workoutShown) cameFrom = HomeScreen.Calendar }
+        // On phones the workout has its own top bar and no navigation bar; the wide layout keeps its rail (CP-010/US-1.AC-1).
+        val phoneWorkout = workoutShown && mode != LayoutMode.Wide
+        BackHandler(enabled = phoneWorkout) { backOrder.goBack(leaveWorkout) }
         // The tap on a rest alert opens the unfinished workout; with none left (it was saved or discarded) it opens nothing.
         val request = LocalOpenWorkoutRequest.current
         LaunchedEffect(request?.pending) {
             if (request?.pending == true) {
                 request.consume()
-                if (keeper.hasUnfinished) openWorkout()
+                if (keeper.hasUnfinished) openWorkout(HomeScreen.Calendar)
             }
         }
         val screen: @Composable (Modifier) -> Unit = { modifier ->
@@ -273,15 +308,49 @@ internal fun SignedInShell(
                     // The workout screen uses up to 1200 dp of the window, at the left of it (ARCH-005 D-9).
                     val workoutScreen = shown == HomeScreen.Calendar && (loggingWorkout || openedWorkout != null)
                     val wideWorkout = mode == LayoutMode.Wide && workoutScreen
-                    ScreenFrame(
-                        insets = false,
-                        maxWidth = when {
-                            wideWorkout -> WideWorkoutColumn
-                            mode == LayoutMode.Wide -> WideColumn
-                            else -> PhoneColumn
-                        },
-                        alignStart = wideWorkout,
-                    ) { content() }
+                    val frame: @Composable () -> Unit = {
+                        ScreenFrame(
+                            insets = false,
+                            maxWidth = when {
+                                wideWorkout -> WideWorkoutColumn
+                                // The workout uses the width of the phone, with the frame's 8 dp at each side (ARCH-010 D-10).
+                                workoutScreen -> PhoneWorkoutColumn
+                                mode == LayoutMode.Wide -> WideColumn
+                                else -> PhoneColumn
+                            },
+                            alignStart = wideWorkout,
+                        ) { content() }
+                    }
+                    if (phoneWorkout) {
+                        // An exercise screen over the workout puts its own title and icon in the bar (PLAN-010/TASK-17).
+                        val title = if (loggingWorkout) ScreenLabels.LOG_WORKOUT else ScreenLabels.EDIT_WORKOUT
+                        // The row of a set that is open on its bin closes when anything else is touched (ARCH-010 D-6).
+                        val swipedRows = remember { SwipeRows() }
+                        CompositionLocalProvider(
+                            LocalBackOrder provides backOrder,
+                            LocalTopBarControls provides barControls,
+                            LocalSwipeRows provides swipedRows,
+                        ) {
+                            Box(Modifier.closesSwipedRows(swipedRows)) {
+                                SlideIn {
+                                    val cover = barControls.cover
+                                    ScreenWithTopBar(
+                                        TopBarSpec(
+                                            cover?.title ?: title,
+                                            onBack = { backOrder.goBack(leaveWorkout) },
+                                            action = if (cover != null) cover.action else barControls.action,
+                                            menu = if (cover != null) emptyList() else barControls.menu,
+                                            menuEnabled = barControls.menuEnabled,
+                                        ),
+                                    ) {
+                                        frame()
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        frame()
+                    }
                 }
                 // Only on Calendar, PRs and Profile: not in the workout, nor in a saved workout opened from the calendar (UXD-006 §3).
                 val restOverShown = restKeeper != null && !loggingWorkout && openedWorkout == null
@@ -295,7 +364,7 @@ internal fun SignedInShell(
                                 end = 16.dp,
                                 bottom = if (onCalendar) AboveStartButton else 16.dp,
                             ).width(AppTheme.restTimerRowWideBarWidth),
-                            onOpen = openWorkout,
+                            onOpen = { openWorkout(shown) },
                         )
                     }
                 }
@@ -327,9 +396,9 @@ internal fun SignedInShell(
             Column(Modifier.fillMaxSize()) {
                 screen(Modifier.weight(1f).fillMaxWidth())
                 if (restKeeper != null && !loggingWorkout && openedWorkout == null && !coversNavigation) {
-                    RestOverBar(restKeeper, onOpen = openWorkout)
+                    RestOverBar(restKeeper, onOpen = { openWorkout(shown) })
                 }
-                if (!coversNavigation) navigation()
+                if (!coversNavigation && !phoneWorkout) navigation()
             }
         }
     }
@@ -339,6 +408,9 @@ internal fun SignedInShell(
 private val AboveStartButton = 100.dp
 
 private val PhoneColumn = 400.dp
+
+/** The widest the workout and exercise screens get below the wide layout: a browser window (ARCH-010 D-10). */
+private val PhoneWorkoutColumn = 600.dp
 private val WideColumn = 560.dp
 
 /** The content of the wide workout screen is at most this wide (ARCH-005 D-9). */

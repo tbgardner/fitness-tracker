@@ -1,0 +1,33 @@
+id: GATE-FLC-200-v1-r1
+type: gate
+artifact: FLC-200
+version: 1
+part: null
+round: 1
+date: 2026-12-31
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against the FLC rules (conventions: Fast lane 1-6) and its change (git diff origin/epic/BRF-010...HEAD).
+  Type maintenance fits: one harness smoke test without a case id, no product, artifact or case change; every eligibility
+  check holds and the task is size S. The diff touches only WorkoutControlsSmokeTest.kt (acceptance_tests, a test task) and
+  does exactly what the record says: it deletes the assertion that the workout screen has no menu, adds none, and rewords
+  the KDoc and the one comment. The deleted line asserted the pre-CP-010/US-3.AC-3 state, which ARCH-010 §3.2 replaces; the
+  helpers in WorkoutControls.kt:95-115 fall back to today''s buttons when there is no "More", so the test passes before and
+  after TASK-15, and the definition of done can be met. No cost, account, secret, identity or data concern. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: WorkoutControlsSmokeTest.kt:53
+  text: 'The test''s name still says "the helpers press today''s buttons", while the KDoc now describes the workout screen
+    with the top bar''s menu. The record keeps the rest of the test unchanged, so this is no finding against it; a later test
+    task may rename it.
+
+    '
+  fix: None needed for this record.
+earlier_findings: []
+needs_human: null

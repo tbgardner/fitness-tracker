@@ -27,7 +27,7 @@ class TimeBetweenSetsTest {
     }
 
     @Test
-    fun `shows since set n and since the last set of another exercise`() {
+    fun `shows since the last set and since the last set of another exercise`() {
         val draft = WorkoutDraft(start, TimeZone.UTC)
         val squat = ExerciseDraft(exercise("s", "Back Squat")).also { draft.exercises += it }
         val fly = ExerciseDraft(exercise("f", "Dumbbell Fly")).also { draft.exercises += it }
@@ -37,7 +37,7 @@ class TimeBetweenSetsTest {
         fly.set(600)
         assertEquals(
             listOf(
-                listOf(null, "3:20 since set 1", "3:30 since set 2"),
+                listOf(null, "3:20 since the last set", "3:30 since the last set"),
                 listOf("3:10 since the last set of Back Squat"),
             ),
             draft.timesBetweenSetsShown(),

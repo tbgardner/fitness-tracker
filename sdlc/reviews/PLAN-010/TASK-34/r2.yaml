@@ -1,0 +1,121 @@
+id: REV-TASK-34-r2
+type: review
+task: PLAN-010/TASK-34
+change_request: "pull request #1307"
+commit: "c5de42cae729d2fba6740443bf473e26ccf2ced7"
+round: 2
+date: 2027-01-02
+packet: "fcb4e68df9070d7ac988b5b2b1be09b330852858b92863f76b2bfaf64855f7ce"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-6.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:225-257 (a candidate waits while it would cover the row with the cursor; the screen scrolls for a bubble above the bar; a bubble already on the screen that can't be cleared is hidden until it can be, HintBubble returns early on place.hidden)"
+        - "Hints.kt:227 (one hint at a time: a candidate only when place.active == null)"
+        - "OtherHintsUiTest.tst_010_tc_6_3_3 (pipeline job 'Acceptance tests (compile all levels, helper, ui)'; judged by reading)"
+    - id: CP-010/US-6.AC-6
+      verdict: met
+      evidence:
+        - "Hints.kt:196-201,223 (firstSetFilled only for a first set seen empty on this screen)"
+        - "LogWorkoutScreen.kt:749 (firstSet is null in the wide layout)"
+        - "LogWorkoutScreen.kt:1500-1546 (anchor at the first set's row; the first drag closes the swipe hint)"
+        - "OtherHintsUiTest.tst_010_tc_6_6_1, tst_010_tc_6_6_2"
+    - id: CP-010/US-6.AC-7
+      verdict: met
+      evidence:
+        - "KeyboardBar.kt:89-101 (hints at the add and next icons)"
+        - "Hints.kt:211-223 (on a phone, cursorInLastSet waits for the bar or for KEYBOARD_SETTLES_MILLIS, so next field comes first; wide layout: keyboardExpected=false, settled at once)"
+        - "LogWorkoutScreen.kt:750, 1270-1279 (plus anchor when no bar)"
+        - "OtherHintsUiTest.tst_010_tc_6_7_1, tst_010_tc_6_7_2, tst_010_tc_6_7_3"
+  test_cases:
+    - id: TC-6.3.3
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_3_3 (as corrected by FLC-236, not edited by this diff): phoneWhereOnlyTheDropHintWasShown, a short phone, 8 sets; asserts that a hint is shown, no shown hint overlaps the field, the field is in sight and '8' arrives. Level ui. Clock fixed."
+    - id: TC-6.6.1
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_6_1: exact swipe text at set 1, gone after swipeSet, stored, not shown again. Level ui."
+    - id: TC-6.6.2
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_6_2: 1280-wide window, set 1 filled, no swipe hint shown or stored."
+    - id: TC-6.7.1
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_1: Back Squat with 3 sets; next-field text at the next icon at set 1; add-set text at the add icon at set 3. At set 3 the bar is shown, so the 600 ms wait doesn't apply."
+    - id: TC-6.7.2
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_2: after TC-6.7.1, another exercise; neither hint comes again."
+    - id: TC-6.7.3
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.tst_010_tc_6_7_3: 1280-wide window, last set; add-set hint at the plus (keyboardExpected=false, so no wait); next-field hint neither shown nor stored."
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "Order, never two, none while blocked, stored on appearing: shared/hint/HintRule.kt hintToShow; Hints.kt:227,259-267"
+        - "Close-keyboard moment: Hints.kt:186-195; openingCounts is set only on an opening edge after NextField and AddSet were both shown, and reset on close (resolves F-1)"
+        - "Drawn over the screen; scroll so the field isn't covered, else wait or hide: Hints.kt:229-257, 310"
+        - "First swipe closes the swipe hint: LogWorkoutScreen.kt:1520-1524"
+    - id: CP-010/BR-3
+      verdict: met
+      evidence:
+        - "Hints only at the link icon, the keyboard bar's icons, the plus below the sets and the swipe: KeyboardBar.kt:89-101, LogWorkoutScreen.kt:1270-1279, 1500-1546, 1663-1688. None on back, save, the menus, the bin or Add exercise."
+  findings:
+    - id: F-6
+      severity: minor
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/workouts/CloseKeyboardHintTest.kt:140-148"
+      text: >-
+        The new test theHintAboutTheNextFieldComesBeforeTheOneAboutAddingASetWhenTheKeyboardComesAfterTheCursor would also
+        pass without the F-2 fix. Its content has no ExerciseEntry, so there is no plus anchor. Without the keyboard, the
+        AddSet candidate waits anyway, because anchors[AddSet] is null, and the assertion 'place.active == null' holds. Once
+        the bar is shown, the rule gives NextField first with or without the fix. The fix in Hints.kt:211-223 is right when
+        read, but no test proves it.
+      suggestion: "Add a plus anchor (or call place.anchorAt(Hint.AddSet, …)) in that test, so that without the wait AddSet would become active at 100 ms."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Hints.kt:191-192"
+      text: >-
+        If the keyboard is already open before the store read sets place.shown, that opening doesn't count for the
+        close-keyboard hint. The hint then comes at the next opening. This is unlikely, because the store is read in the
+        first frame, and harmless.
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Second-reviewer checks: harness fix, acceptance tests, security, data, cost"
+      text: >-
+        This diff edits no acceptance test. TC-6.3.3's correction came through FLC-236. The only acceptance-side change is
+        PhoneHarness.swipeSet, which now uses onAllNodes(isRoot())[0] in place of onRoot(). That is acceptance_support code.
+        It changes no test, case data or assertion, and doesn't make TC-6.6.1 easier to pass. The change has no server,
+        token, stored-data or paid-service part. The hint list is local to the device, as D-7 says.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
