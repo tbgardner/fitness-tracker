@@ -670,3 +670,13 @@
 {"at": "2027-01-02T05:05:27Z", "subject": "FLC-237", "phase": "agent", "name": "gate-reviewer", "seconds": 64.0, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "work": "fastlane", "result": "pass"}
 {"at": "2027-01-02T05:06:45Z", "subject": "FLC-237", "phase": "agent", "name": "gate-reviewer", "seconds": 77.4, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "work": "fastlane", "result": "pass"}
 {"at": "2027-01-02T05:15:20Z", "subject": "FLC-237/TASK-1: Close each hint that follows another in the end-to-end tests (#1311)", "phase": "pipeline_wait", "name": "#1311", "seconds": 506.7, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "result": "pass"}
+{"at": "2027-01-02T05:16:26Z", "subject": "Mark FLC-237 done (#1312)", "phase": "pipeline_wait", "name": "#1312", "seconds": 53.4, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "result": "pass"}
+{"at": "2027-01-02T06:04:35Z", "subject": "PLAN-010/MS-2", "phase": "local_check", "name": "local tests", "seconds": 2882.0, "brief": "BRF-010", "result": "fail"}
+{"at": "2027-01-02T06:05:21Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 9ae7c10", "seconds": 43.7, "brief": "BRF-010"}
+{"at": "2027-01-02T07:15:36Z", "subject": "PLAN-010/MS-2", "phase": "dev_tests", "name": "deploy", "seconds": 4204.2, "brief": "BRF-010", "number": "53257876053", "result": "fail"}
+{"at": "2027-01-02T08:02:21Z", "subject": "TASK-26", "phase": "agent", "name": "fastlane", "seconds": 2733.5, "brief": "BRF-010", "task": "PLAN-010/TASK-26", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T08:02:36Z", "subject": "FLC-238", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.4, "brief": "BRF-010", "task": "PLAN-010/TASK-26", "result": "pass"}
+{"at": "2027-01-02T08:02:36Z", "subject": "FLC-238", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.7, "brief": "BRF-010", "task": "PLAN-010/TASK-26", "result": "pass"}
+{"at": "2027-01-02T08:03:35Z", "subject": "FLC-238", "phase": "agent", "name": "gate-reviewer", "seconds": 52.8, "brief": "BRF-010", "task": "PLAN-010/TASK-26", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T08:04:34Z", "subject": "FLC-238", "phase": "agent", "name": "gate-reviewer", "seconds": 57.8, "brief": "BRF-010", "task": "PLAN-010/TASK-26", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T08:13:09Z", "subject": "FLC-238/TASK-1: Close each hint that follows another in the blackbox tests (#1314)", "phase": "pipeline_wait", "name": "#1314", "seconds": 506.8, "brief": "BRF-010", "task": "PLAN-010/TASK-26", "result": "pass"}

@@ -308,6 +308,28 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         return waitToFindAny(fieldSelectors(label) + listOf(editText.text(label), editText.desc(label)), 0)
     }
 
+    /** The bubble of the hint with exactly these words, now on the screen, or null; the screen is read anew, without waiting. */
+    private fun hintNow(text: String): UiObject2? {
+        dropKeptScreen()
+        return device.findObject(By.text(text)) ?: device.findObject(By.desc(text))
+    }
+
+    /** The words of the hint on the screen, or null when there is none; the screen is read anew, without waiting. */
+    private fun shownHint(): String? = retryWhenStaleValue {
+        dropKeptScreen()
+        device.findObject(By.text(HINT_TEXT))?.text ?: device.findObject(By.desc(HINT_TEXT))?.contentDescription
+    }
+
+    /** The words of the next hint after one was closed, or null when none comes within [NEXT_HINT]. */
+    private fun nextHint(): String? {
+        val deadline = System.currentTimeMillis() + NEXT_HINT
+        while (true) {
+            shownHint()?.let { return it }
+            if (System.currentTimeMillis() >= deadline) return null
+            Thread.sleep(HINT_POLL)
+        }
+    }
+
     /**
      * Closes the hint when one is shown, by a tap on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
      * else), and waits until it is gone. The next hint can follow at once, when its moment is there already (D-7): it is closed the
@@ -320,33 +342,17 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         var hint = shownHint()
         while (hint != null) {
             val shown: String = hint
-            if (shown in closed) failWithScreen("the hint was closed and is shown again: $shown")
-            // By the time of the click it can be gone already, with the thing it points at: then it wasn't closed here.
-            retryWhenStale {
-                hintBubble(shown)?.let {
-                    it.click()
-                    closed += shown
-                }
-            }
+            if (!closed.add(shown)) failWithScreen("the hint was closed and is shown again: $shown")
+            retryWhenStale { hintNow(shown)?.click() }
             val deadline = System.currentTimeMillis() + TIMEOUT
-            device.waitForIdle()
-            hint = shownHint()
-            while (hint == shown) {
-                if (System.currentTimeMillis() > deadline) failWithScreen("the hint was tapped and is still shown: $shown")
+            while (hintNow(shown) != null) {
+                if (System.currentTimeMillis() >= deadline) failWithScreen("the hint was tapped and is still shown: $shown")
                 Thread.sleep(HINT_POLL)
-                hint = shownHint()
             }
+            device.waitForIdle()
+            hint = nextHint()
         }
         return closed.isNotEmpty()
-    }
-
-    private fun hintBubble(text: String): UiObject2? = device.findObject(By.text(text)) ?: device.findObject(By.desc(text))
-
-    /** The words of the hint on the screen, or null when there is none. */
-    private fun shownHint(): String? {
-        dropKeptScreen()
-        if (!device.hasObject(By.text(HINT_TEXT)) && !device.hasObject(By.desc(HINT_TEXT))) return null
-        return WorkoutScreenText.HINTS.firstOrNull { hintBubble(it) != null }
     }
 
     /** True when the button or label [text] is on the screen now (no wait). */
@@ -780,7 +786,6 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         private const val DEFAULT_BROWSER = "com.android.chrome"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
-        private const val HINT_POLL = 100L
 
         /** The browser's first start, its questions and the page. */
         private const val BROWSER_TIMEOUT = 30_000L
@@ -794,6 +799,11 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         private const val TYPE_ATTEMPTS = 3
         private const val STALE_WAIT = 300L
         private const val KILL_POLL = 200L
+
+        /** How long the next hint is waited for after one was closed: its window opens a moment after the other one's has gone. */
+        private const val NEXT_HINT = 500L
+        private const val HINT_POLL = 100L
+
         private const val SCROLLS = 6
         private const val MAX_SCROLLS_TO_END = 30
         private const val SCROLL_PERCENT = 0.3f
