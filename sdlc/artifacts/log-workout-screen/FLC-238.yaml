@@ -1,0 +1,101 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-010/TASK-26's Q-TASK-26-902.
+
+id: FLC-238
+version: 1
+type: maintenance          # a helper of the end-to-end tests; no product, artifact or case changes
+title: "Close each hint that follows another in the blackbox tests"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-010/Q-TASK-26-902]
+origin: >
+  PLAN-010/TASK-26's Q-TASK-26-902, raised by sdlc/run: on dev, on epic/BRF-010 at 9ae7c10 (run 53257876053), TST-010 TC-4.1.3 fails.
+  The decision: find out whether the code or the test is wrong against the approved case, and fix that one; a test may never check less
+  than its case.
+
+  The test is wrong, in the helper closeHint() of the blackbox suite, which every step calls first. It is the fault that FLC-237 repaired in
+  the browser and the Android suite; the blackbox suite has its own copy of the helper, which that change left as it was. It taps the hint
+  on the screen and then waits until no hint at all is shown. By ARCH-010 D-7 the next hint comes at once when its moment is there
+  already. In this case set 1 is filled in when the hint about drop sets is closed, so the one about swiping follows, over the row of set 2.
+
+  Whether the test passes depends on the moment of its first look. In the phone's log of a passing run on the local emulator the window of
+  the first hint goes at 07:21:39.271 and the work on the next one starts at 07:21:39.302; the helper looked between the two, saw no hint and
+  went on. On 2027-01-02, against the local stand-in: without a change the case passes; with that first look 1 s later, as on a slower
+  machine, it fails with "the hint was tapped and is still shown", and its last screen shows the hint about swiping. With the change and
+  the same second added, it passes.
+
+  In the whole blackbox suite with the change, 22 of 35 tests pass, all four of TST-010 among them. The 13 that fail are the same 13 as in the
+  run's own local tests of 2027-01-02, before this change: 12 wait for a page in the browser, and TST-006 TC-3.6.2 finds another rest time.
+
+  Not proven: that this is the failure on dev. The question holds no failure message, and the results of the dev run could not be read
+  here. Only the next dev run can show it.
+
+  The approved artifacts the helper is adapted to: ARCH-010 D-7 (the order and the moments of the hints; "the end-to-end tests on real apps
+  close the hint when it appears"), CP-010/US-6.AC-2, US-6.AC-3, US-6.AC-6 and US-6.AC-7, and TST-010's strategy for e2e ("Hints appear
+  there as for a new user"). TC-4.1.3 stays: its given, when and then, its data and every assertion.
+created: 2027-01-02
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-010/US-4.AC-1]   # what the case verifies; it doesn't change
+  rules: []
+  nfrs: []
+  test_cases: [TST-010/TC-4.1.3]   # given, when, then stay
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one helper in one file
+
+artifact_changes: []
+
+task:
+  id: FLC-238/TASK-1
+  title: "Close each hint that follows another in the blackbox tests"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # changes the acceptance tests' support code, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-010/TC-4.1.3]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "CP-010/US-4.AC-1"
+    - "CP-010/US-6.AC-2"
+    - "CP-010/US-6.AC-3"
+    - "CP-010/US-6.AC-6"
+    - "CP-010/US-6.AC-7"
+    - "ARCH-010 §4 D-7"
+    - "TST-010 TC-4.1.3"
+    - "PLAN-010/TASK-26"
+    - "FLC-237"
+  change: >
+    One file, and in it only the helper closeHint() and what it uses to find a hint. No test and no assertion changes.
+
+    tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/BlackboxApp.kt: closeHint()
+    taps the bubble of the hint on the screen and waits until this hint is gone, with the same limit of 10 s as before. Then it looks for
+    the next hint for up to 500 ms, because the window of the next one opens a moment after the other one's has gone, and closes it the same
+    way, until none is left. New and private: shownHint() gives the words of the hint on the screen or null, hintNow(text) its bubble or
+    null, nextHint() the words of the one that follows or null; and the two times NEXT_HINT (500 ms) and HINT_POLL (100 ms). Each look
+    reads the screen anew.
+
+    A hint that is shown again after it was closed in the same call fails the test. closeHint() still tells whether there was a hint, and
+    still doesn't wait for a first one to come. The comment says this.
+  definition_of_done:
+    - "The diff is what `change` says; no test, case, data or assertion is changed"
+    - "Against the local stand-in, with the first look after the tap 1 s later (not committed), TC-4.1.3 fails before the change at closeHint() and passes after it; without that second it passes after the change too"
+    - "No other blackbox test fails because of the change"
+    - "ktlintCheck and the existing unit tests pass; sdlc validators pass"
+    - "On dev, after this change is merged, TC-4.1.3 passes, or fails for another reason"
+    - "Q-TASK-26-902 is closed on PLAN-010/TASK-26's change request as resolved by FLC-238"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
