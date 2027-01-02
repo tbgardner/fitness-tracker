@@ -5,7 +5,7 @@ id: FLC-242
 version: 1
 type: maintenance          # steps of the end-to-end tests; no product, artifact or case changes
 title: "Find icons at once and close hints safely in the end-to-end tests"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2027-01-02: #1313 merged (48709ed), proven on dev by run 53275827072
 resolves_questions: []
 origin: >
   The dev round after BRF-010's last agent task (53243256128, 2027-01-02) failed. FLC-237 repaired closeHint() for the browser and for
