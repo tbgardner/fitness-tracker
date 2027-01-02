@@ -275,9 +275,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
     fun press(text: String) {
         closeHint()
         retryWhenStale {
-            val button = device.waitToFind(By.text(text), TIMEOUT)
-                ?: device.waitToFind(By.desc(text), SHORT_TIMEOUT)
-                ?: failWithScreen("no button $text")
+            // Text and label at once: an icon has only a label, and waiting for its text first takes the whole wait (FLC-242).
+            val button = waitToFindAny(listOf(By.text(text), By.desc(text)), TIMEOUT) ?: failWithScreen("no button $text")
             button.click()
         }
         device.waitForIdle()
@@ -311,18 +310,43 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
 
     /**
      * Closes the hint when one is shown, by a tap on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
-     * else), and waits until it is gone. Tells whether there was one. It does not wait for one to come: every step of this class
-     * calls it first, so a hint that has appeared never stands between the user and the control.
+     * else), and waits until it is gone. The next hint can follow at once, when its moment is there already (D-7): it is closed the
+     * same way, until none is left. A closed hint never comes back, so one that does fails the test. Tells whether there was one. It
+     * does not wait for a first one to come: every step of this class calls it first, so a hint that has appeared never stands between
+     * the user and the control.
      */
     fun closeHint(): Boolean {
+        val closed = mutableSetOf<String>()
+        var hint = shownHint()
+        while (hint != null) {
+            val shown: String = hint
+            if (shown in closed) failWithScreen("the hint was closed and is shown again: $shown")
+            // By the time of the click it can be gone already, with the thing it points at: then it wasn't closed here.
+            retryWhenStale {
+                hintBubble(shown)?.let {
+                    it.click()
+                    closed += shown
+                }
+            }
+            val deadline = System.currentTimeMillis() + TIMEOUT
+            device.waitForIdle()
+            hint = shownHint()
+            while (hint == shown) {
+                if (System.currentTimeMillis() > deadline) failWithScreen("the hint was tapped and is still shown: $shown")
+                Thread.sleep(HINT_POLL)
+                hint = shownHint()
+            }
+        }
+        return closed.isNotEmpty()
+    }
+
+    private fun hintBubble(text: String): UiObject2? = device.findObject(By.text(text)) ?: device.findObject(By.desc(text))
+
+    /** The words of the hint on the screen, or null when there is none. */
+    private fun shownHint(): String? {
         dropKeptScreen()
-        val bubble = By.text(HINT_TEXT)
-        val shown = device.findObject(bubble) ?: device.findObject(By.desc(HINT_TEXT)) ?: return false
-        retryWhenStale { shown.click() }
-        val gone = device.wait(androidx.test.uiautomator.Until.gone(bubble), TIMEOUT) == true
-        if (!gone) failWithScreen("the hint was tapped and is still shown")
-        device.waitForIdle()
-        return true
+        if (!device.hasObject(By.text(HINT_TEXT)) && !device.hasObject(By.desc(HINT_TEXT))) return null
+        return WorkoutScreenText.HINTS.firstOrNull { hintBubble(it) != null }
     }
 
     /** True when the button or label [text] is on the screen now (no wait). */
@@ -439,7 +463,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
     /** Presses the button [text] of a form: closes the keyboard, which covers the form's lower part, and scrolls down to it. */
     fun pressInForm(text: String) {
         closeKeyboard()
-        scrollDownTo(By.text(text))
+        scrollDownTo(By.text(text), By.desc(text))
         press(text)
     }
 
@@ -756,6 +780,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         private const val DEFAULT_BROWSER = "com.android.chrome"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
+        private const val HINT_POLL = 100L
 
         /** The browser's first start, its questions and the page. */
         private const val BROWSER_TIMEOUT = 30_000L
