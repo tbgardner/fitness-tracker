@@ -69,6 +69,7 @@ import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.hint.Hint
 import io.github.tbgardner.fitness.shared.hint.HintScreen
 import io.github.tbgardner.fitness.shared.hint.hintToShow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // The hints of the workout screen (ARCH-010 D-7, CP-010/US-6). The rule that picks the hint is the shared module's `hintToShow`; this
@@ -136,11 +137,17 @@ internal class HintPlace {
 
     fun rowAt(set: SetDraft, rect: IntRect) {
         val before = rows.put(set, rect)
-        if (before != rect && set === cursorSet) layoutVersion++
+        if (before != rect && set === cursorSet && watching) layoutVersion++
     }
 
     /** A field of the screen has the cursor (and so the focus): then the scene's Escape handler hears the key. */
     var fieldHasCursor by mutableStateOf(false)
+
+    /** A hint is on the screen or about to be: a moving row with the cursor is worth a new test whether it is covered. */
+    var watching = false
+
+    /** The hint on the screen covers the field with the cursor and can't be scrolled clear of it: it is not drawn until it can be. */
+    var hidden by mutableStateOf(false)
 
     /** Counts the scrolls that the screen did to get a field out from under a bubble, so that the test is made again. */
     var layoutVersion by mutableIntStateOf(0)
@@ -167,6 +174,7 @@ internal fun HintEffects(
     cursor: SetField?,
     anyCursor: Boolean,
     firstSet: SetDraft?,
+    keyboardExpected: Boolean = true,
 ) {
     val store = LocalHintStore.current
     val scope = rememberCoroutineScope()
@@ -175,15 +183,15 @@ internal fun HintEffects(
     val keyboardOpen = LocalKeyboardHeight.current() > 0.dp
     LaunchedEffect(store) { place.shown = store.read() }
 
-    // The keyboard opens again: it was open, was closed, and is open now (ARCH-010 D-7, "close keyboard").
+    // The keyboard opens again (ARCH-010 D-7, "close keyboard"): an opening, after the hints about the next field and about adding a set
+    // were shown, in this visit or an earlier one. It counts for that opening only.
     var wasOpen by remember { mutableStateOf(false) }
-    var closedAfter by remember { mutableStateOf(false) }
+    var openingCounts by remember { mutableStateOf(false) }
     SideEffect {
-        if (keyboardOpen) {
-            wasOpen = true
-        } else if (wasOpen) {
-            closedAfter = true
-        }
+        val shownNow = place.shown
+        if (keyboardOpen && !wasOpen) openingCounts = shownNow != null && Hint.NextField in shownNow && Hint.AddSet in shownNow
+        if (!keyboardOpen) openingCounts = false
+        wasOpen = keyboardOpen
     }
     // The first set was filled in on this screen: a set that was filled when the screen opened (a saved workout) doesn't count.
     val filled = firstSet != null && firstSet.isComplete
@@ -200,11 +208,21 @@ internal fun HintEffects(
         place.addOnBar = barShown && cursor != null
         place.plusEntry = cursor?.entry
     }
+    // A phone's keyboard comes some frames after the cursor: the hint about adding a set, at the plus, waits for the bar, so that the
+    // one about the next field comes first (CP-010/US-6.AC-7).
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(cursor?.set, barShown) {
+        settled = barShown || !keyboardExpected
+        if (!settled && cursor != null) {
+            delay(KEYBOARD_SETTLES_MILLIS)
+            settled = true
+        }
+    }
     val moments = screen.copy(
         fieldHasCursorWithBar = barShown && cursor != null,
-        cursorInLastSet = cursor != null && cursor.entry.sets.lastOrNull() === cursor.set,
+        cursorInLastSet = cursor != null && (barShown || settled) && cursor.entry.sets.lastOrNull() === cursor.set,
         firstSetFilled = filled && seenEmpty === firstSet,
-        keyboardOpenedAgain = barShown && closedAfter,
+        keyboardOpenedAgain = barShown && openingCounts,
     )
     val shown = place.shown
     val candidate = if (shown == null || place.active != null) null else hintToShow(shown, moments)
@@ -216,21 +234,27 @@ internal fun HintEffects(
     val onScreen = place.active
     val coveredOnScreen = onScreen != null && covers(place, density.density, onScreen, cursor?.set)
     val toClear = onScreen ?: candidate
+    SideEffect { place.watching = toClear != null }
     LaunchedEffect(toClear, covered || coveredOnScreen, place.layoutVersion) {
-        if (toClear != null && (covered || coveredOnScreen) && place.above(toClear) && scroll != null) {
-            val row = cursor?.set?.let { place.rows[it] }
-            val anchor = place.anchors[toClear]
-            if (row != null && anchor != null) {
-                val bubbleTop = anchor.top - bubbleHeightOf(place, density.density)
-                val moved = scroll.scrollBy((row.bottom - bubbleTop).toFloat())
-                if (moved != 0f) {
-                    // After the rows have been laid out again.
-                    withFrameNanos {}
-                    withFrameNanos {}
-                    place.layoutVersion++
-                }
+        if (toClear == null || !(covered || coveredOnScreen)) {
+            place.hidden = false
+            return@LaunchedEffect
+        }
+        var moved = 0f
+        val row = cursor?.set?.let { place.rows[it] }
+        val anchor = place.anchors[toClear]
+        if (place.above(toClear) && scroll != null && row != null && anchor != null) {
+            val bubbleTop = anchor.top - bubbleHeightOf(place, density.density)
+            moved = scroll.scrollBy((row.bottom - bubbleTop).toFloat())
+            if (moved != 0f) {
+                // After the rows have been laid out again.
+                withFrameNanos {}
+                withFrameNanos {}
+                place.layoutVersion++
             }
         }
+        // A bubble on the screen that covers the field and can't be cleared of it waits (D-7): it is hidden, not closed.
+        if (moved == 0f && coveredOnScreen) place.hidden = true
     }
     LaunchedEffect(candidate, waiting) {
         if (candidate != null && !waiting) {
@@ -261,6 +285,8 @@ private fun covers(place: HintPlace, density: Float, hint: Hint, cursorSet: SetD
     return bubble.overlaps(row)
 }
 
+private const val KEYBOARD_SETTLES_MILLIS = 600L
+
 private val ESTIMATED_HEIGHT = 96.dp.value
 
 /**
@@ -281,7 +307,7 @@ internal fun HintAnchorLifetime(place: HintPlace?, hint: Hint, key: Any?) {
  */
 @Composable
 internal fun HintBubble(place: HintPlace, hint: Hint = Hint.Drop) {
-    if (place.active != hint) return
+    if (place.active != hint || place.hidden) return
     val text = textOf(hint)
     if (text.isEmpty()) return
     // Escape closes the hint also when no field has the focus (the scene's handler hears keys only while something has it): a passive

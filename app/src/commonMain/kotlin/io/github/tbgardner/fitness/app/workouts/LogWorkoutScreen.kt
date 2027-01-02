@@ -747,6 +747,7 @@ internal fun LogWorkoutScreen(
         watch.anywhere,
         // Swiping is for the phone layout (CP-010/US-6.AC-6): the wide layout has a bin in every row.
         firstSet = if (wide) null else draft.exercises.firstOrNull()?.sets?.firstOrNull(),
+        keyboardExpected = !wide,
     )
 
     val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->

@@ -74,39 +74,33 @@ class CloseKeyboardHintTest {
         body(place, store) { keyboard = it }
     }
 
-    private val everythingBefore = setOf(Hint.Drop, Hint.NextField, Hint.AddSet, Hint.Swipe)
+    private val earlierVisit = setOf(Hint.Drop, Hint.NextField, Hint.AddSet, Hint.Swipe)
 
-    @Test
-    fun theHintComesWhenTheKeyboardOpensAgainAndStandsAboveTheIconThatClosesIt() = run(everythingBefore) { place, store, keyboard ->
-        keyboard(true)
+    private fun androidx.compose.ui.test.ComposeUiTest.closeHint(text: String) {
+        onAllNodes(hasText(text) and hasClickAction())[0].performClick()
         waitForIdle()
-        assertTrue(!isShown(), "not when the keyboard opens for the first time")
-        keyboard(false)
-        waitForIdle()
-        keyboard(true)
-        waitForIdle()
-        assertTrue(isShown(), "when it opens again")
-        assertEquals(Hint.CloseKeyboard, place.active)
-        val hint = onAllNodes(hasText(text) and hasClickAction())[0].getBoundsInRoot()
-        val icon = onNodeWithContentDescription(ScreenLabels.KEYBOARD_CLOSE).getBoundsInRoot()
-        assertTrue(hint.bottom <= icon.top + 1.dp, "the hint $hint is above the icon $icon")
-        assertTrue(
-            (icon.left + icon.right) / 2 >= hint.left && (icon.left + icon.right) / 2 <= hint.right,
-            "the icon is at the hint's arrow",
-        )
-        assertTrue(Hint.CloseKeyboard in store.read(), "it counts as shown when it appears")
     }
 
     @Test
-    fun aTapClosesTheHintAndItDoesNotComeAgain() = run(everythingBefore) { place, _, keyboard ->
+    fun theHintComesWhenTheKeyboardOpensAfterTheOthersWereShownInAnEarlierVisitAndStandsAboveItsIcon() =
+        run(earlierVisit) { place, store, keyboard ->
+            keyboard(true)
+            waitForIdle()
+            assertTrue(isShown(), "at the first opening of this visit")
+            assertEquals(Hint.CloseKeyboard, place.active)
+            val hint = onAllNodes(hasText(text) and hasClickAction())[0].getBoundsInRoot()
+            val icon = onNodeWithContentDescription(ScreenLabels.KEYBOARD_CLOSE).getBoundsInRoot()
+            assertTrue(hint.bottom <= icon.top + 1.dp, "the hint $hint is above the icon $icon")
+            val middle = (icon.left + icon.right) / 2
+            assertTrue(middle >= hint.left && middle <= hint.right, "the icon is at the hint's arrow")
+            assertTrue(Hint.CloseKeyboard in store.read(), "it counts as shown when it appears")
+        }
+
+    @Test
+    fun aTapClosesTheHintAndItDoesNotComeAgain() = run(earlierVisit) { place, _, keyboard ->
         keyboard(true)
         waitForIdle()
-        keyboard(false)
-        waitForIdle()
-        keyboard(true)
-        waitForIdle()
-        onAllNodes(hasText(text) and hasClickAction())[0].performClick()
-        waitForIdle()
+        closeHint(text)
         assertTrue(!isShown(), "the tap closes it")
         keyboard(false)
         waitForIdle()
@@ -116,7 +110,23 @@ class CloseKeyboardHintTest {
     }
 
     @Test
-    fun noHintBeforeTheHintsAboutTheNextFieldAndAddingASetWereShown() = run(setOf(Hint.Drop)) { place, _, keyboard ->
+    fun whenTheOthersAreShownInTheSameOpeningTheHintWaitsForTheNextOpening() = run(setOf(Hint.Drop, Hint.Swipe)) { place, _, keyboard ->
+        keyboard(true)
+        waitForIdle()
+        assertEquals(Hint.NextField, place.active, "the next field comes first")
+        closeHint(ScreenLabels.HINT_NEXT_FIELD)
+        assertEquals(Hint.AddSet, place.active, "the cursor is in the last set")
+        closeHint(ScreenLabels.HINT_ADD_SET)
+        assertTrue(!isShown() && place.active == null, "not in the opening in which the others were shown")
+        keyboard(false)
+        waitForIdle()
+        keyboard(true)
+        waitForIdle()
+        assertTrue(isShown(), "at the next opening")
+    }
+
+    @Test
+    fun noHintBeforeTheHintsAboutTheNextFieldAndAddingASetWereShown() = run(setOf(Hint.Drop, Hint.Swipe)) { place, _, keyboard ->
         keyboard(true)
         waitForIdle()
         keyboard(false)
@@ -125,4 +135,15 @@ class CloseKeyboardHintTest {
         waitForIdle()
         assertTrue(!isShown() && place.active != Hint.CloseKeyboard, "the hint about closing the keyboard waits")
     }
+
+    @Test
+    fun theHintAboutTheNextFieldComesBeforeTheOneAboutAddingASetWhenTheKeyboardComesAfterTheCursor() =
+        run(setOf(Hint.Drop, Hint.Swipe)) { place, _, keyboard ->
+            mainClock.autoAdvance = false
+            mainClock.advanceTimeBy(100)
+            assertEquals(null, place.active, "no keyboard yet: the hint about adding a set waits for it")
+            keyboard(true)
+            mainClock.advanceTimeBy(100)
+            assertEquals(Hint.NextField, place.active)
+        }
 }
