@@ -617,3 +617,14 @@
 {"at": "2027-01-02T00:30:05Z", "subject": "TASK-35", "phase": "agent", "name": "reviewer", "seconds": 93.6, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "work": "review", "round": 1, "result": "pass"}
 {"at": "2027-01-02T00:36:06Z", "subject": "TASK-35", "phase": "pipeline_wait", "name": "#1303", "seconds": 360.7, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "result": "pass"}
 {"at": "2027-01-02T00:48:17Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 02cf36f", "seconds": 723.0, "brief": "BRF-010", "task": "PLAN-010/TASK-35"}
+{"at": "2027-01-02T00:49:08Z", "subject": "Records: PLAN-010/TASK-35 (#1304)", "phase": "pipeline_wait", "name": "#1304", "seconds": 42.2, "brief": "BRF-010", "task": "PLAN-010/TASK-35", "result": "pass"}
+{"at": "2027-01-02T01:14:03Z", "subject": "TASK-34", "phase": "agent", "name": "coder", "seconds": 1483.1, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "implementation", "result": "pass"}
+{"at": "2027-01-02T01:15:00Z", "subject": "TASK-34", "phase": "agent", "name": "decider", "seconds": 55.6, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "implementation", "result": "pass"}
+{"at": "2027-01-02T01:15:33Z", "subject": "TASK-34", "phase": "agent", "name": "coder", "seconds": 33.2, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "answers", "result": "pass"}
+{"at": "2027-01-02T01:21:17Z", "subject": "TASK-34", "phase": "agent", "name": "fastlane", "seconds": 341.2, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T01:21:32Z", "subject": "FLC-236", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.5, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:21:32Z", "subject": "FLC-236", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.6, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:21:34Z", "subject": "FLC-236", "phase": "local_check", "name": "screen (ui) tests, none too slow", "seconds": 1.4, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}
+{"at": "2027-01-02T01:22:46Z", "subject": "FLC-236", "phase": "agent", "name": "gate-reviewer", "seconds": 67.1, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T01:24:49Z", "subject": "FLC-236", "phase": "agent", "name": "gate-reviewer", "seconds": 122.2, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T01:36:37Z", "subject": "FLC-236/TASK-1: Start tc_6_3_3 on a phone where only the drop hint was shown (#1305)", "phase": "pipeline_wait", "name": "#1305", "seconds": 699.7, "brief": "BRF-010", "task": "PLAN-010/TASK-34", "result": "pass"}

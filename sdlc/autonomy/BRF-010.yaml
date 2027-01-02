@@ -718,3 +718,30 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/1303
   status: to_confirm
   risk: sensitive code
+- id: D-57
+  at: '2027-01-02T01:24:49Z'
+  kind: gate_approval
+  subject: FLC-236 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, because the change edits an existing acceptance
+    test. I checked the record against the FLC rules (conventions Fast lane 1–6) and the fast-lane template. I checked its
+    change (git diff origin/epic/BRF-010...HEAD) against TST-010 TC-6.3.3, CP-010/US-6.AC-3, the earlier test and the human''s
+    answer to PLAN-010/Q-TASK-34-1 as the record quotes it. The diff makes exactly the three edits the `change` field names,
+    in one test. The test still asserts the case''s whole given and then, after the cursor is in the field. The one check
+    that goes compared the drop hint with a field the user wasn''t entering yet, which the case doesn''t ask for. The test
+    doesn''t check less than its approved case. It touches no cost, account, secret, identity, permission, infrastructure,
+    email or stored data. Approve.'
+  link: sdlc/reviews/gates/FLC-236-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-34
+- id: D-58
+  at: '2027-01-02T01:36:46Z'
+  kind: flc_done
+  subject: FLC-236
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no other
+    check, case or data is removed; On TASK-34''s commit 28c0165c the test of TC-6.3.3 fails before the change and passes
+    after it; Without TASK-34''s work, no ui test fails except those of cases that are pending until TASK-34 is merged; ktlintCheck
+    and the existing unit tests pass; sdlc validators pass; On PLAN-010/TASK-34, after this change is merged, the test of
+    TC-6.3.3 passes; Q-TASK-34-1 is closed on PLAN-010/TASK-34''s change request as resolved by FLC-236'
+  link: '#1305 merged (96ebc6c)'
+  status: to_confirm
