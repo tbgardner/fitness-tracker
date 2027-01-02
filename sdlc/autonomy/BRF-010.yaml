@@ -11,29 +11,37 @@ entries:
   subject: PLAN-010/TASK-2
   text: two AI reviews approved it instead of you, because type infra
   link: https://github.com/tbgardner/fitness-tracker/pull/1190
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-2
   at: '2026-12-31T09:08:57Z'
   kind: decision
   subject: PLAN-010/TASK-5
   text: '(standing answer) SA-1: "OK" is the string resource `alert_ok`.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1197
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-3
   at: '2026-12-31T09:08:57Z'
   kind: decision
   subject: PLAN-010/TASK-5
   text: '(standing answer) SA-7: names stay 1.5 s after the finger lets go; the drawn icons are my own simple line drawings.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1197
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-4
   at: '2026-12-31T09:08:57Z'
   kind: dev_tests
   subject: PLAN-010/MS-1
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52884670255
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-5
   at: '2026-12-31T12:40:23Z'
   kind: review_mode
@@ -43,23 +51,29 @@ entries:
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/rest/RestStartsByItselfUiTest.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/unsaved/UnsavedChangesUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/LogWorkoutUiTest.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1212
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-6
   at: '2026-12-31T15:29:31Z'
   kind: dev_tests
   subject: PLAN-010/MS-1
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/52972309467
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-7
   at: '2026-12-31T16:39:11Z'
   kind: review_mode
   subject: PLAN-010/TASK-9
   text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1225
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-8
   at: '2026-12-31T18:19:57Z'
   kind: decision
@@ -70,7 +84,9 @@ entries:
     (a). The approved Test design says "a button", and the task may not weaken an assertion. Switching to (b) would need a
     new Test design version. If you prefer (b), the Test design should change first.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1232
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-9
   at: '2026-12-31T18:19:57Z'
   kind: review_mode
@@ -82,8 +98,10 @@ entries:
     tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/workouts/LogWorkoutTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drops/DropSetUiTest.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/login/RememberedLoginUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/settimes/SetTimesUiTest.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1232
-  status: to_confirm
+  status: confirmed
   risk: changed tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-10
   at: '2026-12-31T19:44:28Z'
   kind: decision
@@ -91,7 +109,9 @@ entries:
   text: '(standing answer) SA-1: the title "Edit workout" is added as `ScreenLabels.EDIT_WORKOUT`. It is already in ARCH-010
     §3.2, so there is no new text.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1235
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-11
   at: '2026-12-31T19:44:28Z'
   kind: decision
@@ -100,7 +120,9 @@ entries:
     are my own. The `slidesInFromRight` expect/actual is true only on iOS. A new `BackOrder` is made for each workout that
     is opened.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1235
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-12
   at: '2026-12-31T19:44:28Z'
   kind: review_mode
@@ -108,8 +130,10 @@ entries:
   text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1235
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-13
   at: '2026-12-31T20:32:08Z'
   kind: gate_approval
@@ -124,9 +148,11 @@ entries:
     and :acceptance:ktlintCheck pass, and WorkoutControlsSmokeTest gives 2/2, report 2026-12-31T20:29Z. No security, cost,
     account, secret or stored-data concern. Approved.'
   link: sdlc/reviews/gates/FLC-200-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-15
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-14
   at: '2026-12-31T20:44:46Z'
   kind: flc_done
@@ -137,7 +163,9 @@ entries:
     :acceptance:uiTest and WorkoutControlsSmokeTest passes; Q-TASK-15-1 is closed on PLAN-010/TASK-15''s change request as
     resolved by FLC-200'
   link: '#1237 merged (e90218e)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-15
   at: '2026-12-31T21:20:41Z'
   kind: decision
@@ -161,8 +189,10 @@ entries:
     of the helpers on the real workout screen. Fixing it inside TASK-15 as a harness fix: the rule forbids changing what a
     test asserts. A later task: the pipeline stays red until this is fixed.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1239
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-16
   at: '2026-12-31T22:11:14Z'
   kind: review_mode
@@ -170,8 +200,10 @@ entries:
   text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/CardAndDropScreens.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1241
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-17
   at: '2026-12-31T22:51:42Z'
   kind: gate_approval
@@ -185,9 +217,11 @@ entries:
     tests/acceptance/src/** only: no support file, no infrastructure, identity, cost, secret, production or stored data. I
     ran :acceptance:ktlintCheck and :acceptance:uiTest myself on this branch, without TASK-16: both tests pass. Approve.'
   link: sdlc/reviews/gates/FLC-201-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-16
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-18
   at: '2026-12-31T23:05:01Z'
   kind: flc_done
@@ -198,7 +232,9 @@ entries:
     sdlc validators pass; On PLAN-010/TASK-16''s branch, with this change merged in, its agent re-runs :acceptance:uiTest
     and both tests pass; Q-TASK-16-1 is closed on PLAN-010/TASK-16''s change request as resolved by FLC-201'
   link: '#1243 merged (fc0f68f)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-19
   at: '2027-01-01T00:13:27Z'
   kind: decision
@@ -222,8 +258,10 @@ entries:
     the pipeline stays red, and the tests contradict approved behaviour. Changing TASK-16''s code to keep inline messages:
     that goes against US-3.AC-4 and D-9.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1245
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-20
   at: '2027-01-01T00:13:27Z'
   kind: decision
@@ -241,8 +279,10 @@ entries:
     TASK-16 build opening and closing exercises: scope creep into TASK-24. A new Plan version to add it to TASK-24''s description:
     not needed, because the description already says it.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1245
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-21
   at: '2027-01-01T02:00:20Z'
   kind: gate_approval
@@ -257,9 +297,11 @@ entries:
     and the whole :acceptance:uiTest at HEAD 28c750ca. ktlint passes. The five tests pass. TST-010 TC-9.3.1 still fails, only
     on the old words. Approve.'
   link: sdlc/reviews/gates/FLC-202-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-18
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-22
   at: '2027-01-01T02:15:17Z'
   kind: flc_done
@@ -271,7 +313,9 @@ entries:
     this change merged in, its agent re-runs the pipeline and the five tests pass; Q-TASK-18-1 is closed on PLAN-010/TASK-18''s
     change request as resolved by FLC-202'
   link: '#1248 merged (f05a116)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-23
   at: '2027-01-01T02:46:32Z'
   kind: decision
@@ -279,7 +323,9 @@ entries:
   text: '(standing answer) SA-7: two-line layout from font scale 1.3 (previous performance above, fields and link icon below;
     no column headings in that layout).'
   link: https://github.com/tbgardner/fitness-tracker/pull/1247
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-24
   at: '2027-01-01T02:46:32Z'
   kind: decision
@@ -287,7 +333,9 @@ entries:
   text: '(standing answer) SA-7: plus and "Add exercise" also carry their name as text; needed by older tests that find "Add
     exercise" by text.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1247
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-25
   at: '2027-01-01T02:46:32Z'
   kind: decision
@@ -295,14 +343,18 @@ entries:
   text: '(standing answer) SA-7: the date and first-time line stay in the previous column; the first-time line may wrap, so
     buttons below may move down (CP-010/US-1.AC-5).'
   link: https://github.com/tbgardner/fitness-tracker/pull/1247
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-26
   at: '2027-01-01T02:46:32Z'
   kind: decision
   subject: PLAN-010/TASK-18
   text: '(standing answer) SA-7: the drop line is an L-shape with a rounded corner.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1247
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-27
   at: '2027-01-01T02:46:32Z'
   kind: decision
@@ -331,8 +383,10 @@ entries:
     need a new PLAN-010 version and keep the pipeline red longer. TASK-12 has already run, and none of the later test tasks
     (TASK-20 to 23, 30, 31) covers these cases. Retiring them would also drop case IDs whose checks still hold.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1247
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-28
   at: '2027-01-01T04:55:08Z'
   kind: gate_approval
@@ -347,8 +401,10 @@ entries:
     has no Android SDK. I judged it by reading, and the task''s two AI reviews and the pipeline run it. Approved. Two minor
     notes below do not block.'
   link: sdlc/reviews/gates/FLC-203-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-15
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-29
   at: '2027-01-01T05:09:35Z'
   kind: flc_done
@@ -359,7 +415,9 @@ entries:
     before; ktlintCheck and the sdlc validators pass; The next local test run of TASK-15''s milestone has TC-3.1.2 passing
     on the web and on Android; Q-TASK-15-901 is closed on PLAN-010/TASK-15''s change request as resolved by FLC-203'
   link: '#1253 merged (13d0a86)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-30
   at: '2027-01-01T07:17:57Z'
   kind: dev_tests
@@ -369,8 +427,10 @@ entries:
     TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.4.4, TC-5.5.1, TC-6.5.1, TC-9.1.1, TC-9.2.1, TC-9.2.2, TC-9.3.1, TC-9.3.2. Fixed on
     the way: FLC-203'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53096038948
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-31
   at: '2027-01-01T11:09:05Z'
   kind: review_mode
@@ -379,8 +439,10 @@ entries:
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetRowScreens.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutControls.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1269
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-32
   at: '2027-01-01T11:51:16Z'
   kind: gate_approval
@@ -396,9 +458,11 @@ entries:
     in acceptance_tests paths. No cost, account, secret, identity, permission or stored-data change. ktlintCheck of :acceptance
     passes here. Approved.'
   link: sdlc/reviews/gates/FLC-204-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-25
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-33
   at: '2027-01-01T12:07:37Z'
   kind: flc_done
@@ -410,7 +474,9 @@ entries:
     reruns DropSetUiTest with :acceptance:wasmJsBrowserTest, the four tests pass, and it reports it; Q-TASK-25-1 is closed
     on PLAN-010/TASK-25''s change request as resolved by FLC-204'
   link: '#1271 merged (7c4af83)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-34
   at: '2027-01-01T12:55:54Z'
   kind: decision
@@ -418,7 +484,9 @@ entries:
   text: (standing answer) Q-TASK-25-2 — SA-7 — the 40 dp "stays open" distance is a private constant in `LogWorkoutScreen.kt`.
     The exercise menu reuses the top bar's `BarMenu`, now `internal`.
   link: https://github.com/tbgardner/fitness-tracker/pull/1273
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-35
   at: '2027-01-01T12:55:54Z'
   kind: decision
@@ -444,8 +512,10 @@ entries:
     work, but it presses the bin as a screen reader does. TC-4.7.2 already proves that path, and the touch path is closer
     to what the old case did.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1273
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-36
   at: '2027-01-01T15:53:22Z'
   kind: gate_approval
@@ -460,9 +530,11 @@ entries:
     keyboard"; "Next field" follows in TASK-29). There is no security, stored-data, cost, account or identity impact: the
     test uses the same fixed example.com account as before. Approve.'
   link: sdlc/reviews/gates/FLC-232-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-28
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-37
   at: '2027-01-01T16:03:52Z'
   kind: flc_done
@@ -474,7 +546,9 @@ entries:
     can''t run it, the run against dev after the merge shows it; Q-TASK-28-1 is closed on PLAN-010/TASK-28''s change request
     as resolved by FLC-232'
   link: '#1282 merged (c24308f)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-38
   at: '2027-01-01T16:27:36Z'
   kind: decision
@@ -485,7 +559,9 @@ entries:
     their names changed) and ran `:app:iosSimulatorArm64Test --tests ''*KeyboardBarTest*''`: 4 of 4 passed. The pipeline''s
     iOS job filter is outside the task''s paths: see Q-TASK-28-3.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1281
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-39
   at: '2027-01-01T16:27:36Z'
   kind: review_mode
@@ -493,8 +569,10 @@ entries:
   text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RemovingSetsScreens.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestHarness.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1281
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-40
   at: '2027-01-01T16:27:36Z'
   kind: decision
@@ -517,8 +595,10 @@ entries:
     to TASK-29: it needs a new Plan version and delays proof of CP-010/US-1.AC-3, which PLAN-010/TASK-28 covers, for no reason
     the case gives.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1281
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-41
   at: '2027-01-01T18:37:44Z'
   kind: gate_approval
@@ -531,8 +611,10 @@ entries:
     under app/src/androidMain/** (COMP-2), does what `change` says line by line, and the definition of done is checkable.
     No cost, account, secret, identity or data concern. Approved.'
   link: sdlc/reviews/gates/FLC-233-v1-r1.yaml
-  status: to_confirm
+  status: confirmed
   task: TASK-28
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-42
   at: '2027-01-01T18:47:00Z'
   kind: flc_done
@@ -543,7 +625,9 @@ entries:
     field or button of the screen (tried by adb on the login screen); ktlintCheck, :app:lintDebug and the existing unit tests
     pass; sdlc validators pass; Q-TASK-28-901 is closed on PLAN-010/TASK-28''s change request (#1281) as resolved by FLC-233'
   link: '#1288 merged (c5ec7d1)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-43
   at: '2027-01-01T19:21:59Z'
   kind: gate_approval
@@ -557,9 +641,11 @@ entries:
     not less, and removes the race the record describes. No security, stored-data, cost, account, secret or platform change.
     Approve.'
   link: sdlc/reviews/gates/FLC-234-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-29
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-44
   at: '2027-01-01T19:30:45Z'
   kind: flc_done
@@ -570,7 +656,9 @@ entries:
     still pass there; ktlintCheck and the existing unit tests pass; sdlc validators pass; Q-TASK-29-901 is closed on PLAN-010/TASK-29''s
     change request (#1286) as resolved by FLC-234'
   link: '#1290 merged (df087a5)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-45
   at: '2027-01-01T21:40:25Z'
   kind: decision
@@ -591,8 +679,10 @@ entries:
     and changes nothing. Rejected: Option B (count the card): it needs a new TST-010 version. It would also go against ARCH-010
     §3.2 and UXD-010, which give the card its words on purpose.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1293
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-46
   at: '2027-01-01T21:40:25Z'
   kind: dev_tests
@@ -602,8 +692,10 @@ entries:
     TC-5.1.1, TC-5.1.2, TC-5.2.1, TC-5.2.2, TC-5.3.1, TC-5.3.2, TC-5.4.1, TC-5.4.2, TC-5.4.3, TC-5.4.4, TC-5.4.5, TC-5.4.6,
     TC-8.1.1, TC-8.1.2, TC-8.2.1, TC-8.3.1, TC-8.4.1, TC-8.4.2, TC-8.5.1, TC-8.6.1. Fixed on the way: FLC-233, FLC-234'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53192174611
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-47
   at: '2027-01-01T22:09:22Z'
   kind: decision
@@ -611,7 +703,9 @@ entries:
   text: '(standing answer) SA-7: "at the icon" and "at that set" mean the bubble spans the target''s middle and stands within
     24 dp of it.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1295
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-48
   at: '2027-01-01T22:09:22Z'
   kind: decision
@@ -619,7 +713,9 @@ entries:
   text: '(standing answer) SA-7: the cursor moves by requesting focus in the 1280 dp window, where a pointer can''t reach
     everything.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1295
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-49
   at: '2027-01-01T23:09:16Z'
   kind: review_mode
@@ -628,8 +724,10 @@ entries:
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/IconsAndHintsScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/RestTimeScreens.kt,
     tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/SetRowScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WideWorkoutScreens.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1297
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-50
   at: '2027-01-01T23:29:54Z'
   kind: gate_approval
@@ -642,9 +740,11 @@ entries:
     then, data and both assertions stay. The accessibility scans the old signOut() ran still run, and the test now also checks
     that the question is shown. No security, stored-data, cost, account or secret concern. Approve.'
   link: sdlc/reviews/gates/FLC-235-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-33
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-51
   at: '2027-01-01T23:41:29Z'
   kind: flc_done
@@ -656,7 +756,9 @@ entries:
     after this change is merged, both tests of TC-6.2.3 pass; Q-TASK-33-1 is closed on PLAN-010/TASK-33''s change request
     as resolved by FLC-235'
   link: '#1299 merged (130ae64)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-52
   at: '2027-01-02T00:18:24Z'
   kind: decision
@@ -664,7 +766,9 @@ entries:
   text: (standing answer) SA-7 — `HintPlace`, `OpenMenus`, bubble below the icon with a fixed arrow offset, the passive focus
     target for Escape
   link: https://github.com/tbgardner/fitness-tracker/pull/1301
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-53
   at: '2027-01-02T00:18:24Z'
   kind: decision
@@ -690,8 +794,10 @@ entries:
     Changing the app so logging out asks nothing is out: that goes against CP-005 and the existing tests at RestPrivacyAndDeletionUiTest.kt:142
     and UnsavedChangesUiTest.kt:287.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1301
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-54
   at: '2027-01-02T00:48:22Z'
   kind: decision
@@ -699,7 +805,9 @@ entries:
   text: '(standing answer) SA-7: the SF Symbol for each `AppIcon`, and the look of the hold label (13 pt, dark, about 0.9
     opaque, below the touched button).'
   link: https://github.com/tbgardner/fitness-tracker/pull/1303
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-55
   at: '2027-01-02T00:48:22Z'
   kind: decision
@@ -709,15 +817,19 @@ entries:
     inside the task''s paths, the runbook names it as this task''s job, it is guarded to iOS 26 and later, and it is cheap
     to remove. Commit `9eb17061`. The PM should still check on an iPhone with Reduce Transparency.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1303
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-56
   at: '2027-01-02T00:48:22Z'
   kind: review_mode
   subject: PLAN-010/TASK-35
   text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
   link: https://github.com/tbgardner/fitness-tracker/pull/1303
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-57
   at: '2027-01-02T01:24:49Z'
   kind: gate_approval
@@ -731,9 +843,11 @@ entries:
     doesn''t check less than its approved case. It touches no cost, account, secret, identity, permission, infrastructure,
     email or stored data. Approve.'
   link: sdlc/reviews/gates/FLC-236-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-34
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-58
   at: '2027-01-02T01:36:46Z'
   kind: flc_done
@@ -744,7 +858,9 @@ entries:
     and the existing unit tests pass; sdlc validators pass; On PLAN-010/TASK-34, after this change is merged, the test of
     TC-6.3.3 passes; Q-TASK-34-1 is closed on PLAN-010/TASK-34''s change request as resolved by FLC-236'
   link: '#1305 merged (96ebc6c)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-59
   at: '2027-01-02T02:25:23Z'
   kind: decision
@@ -753,15 +869,19 @@ entries:
     window; the swipe hint''s anchor is the whole row; the add-set hint at the plus waits up to 600 ms for the keyboard on
     a phone'
   link: https://github.com/tbgardner/fitness-tracker/pull/1307
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-60
   at: '2027-01-02T02:25:23Z'
   kind: review_mode
   subject: PLAN-010/TASK-34
   text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/PhoneHarness.kt'
   link: https://github.com/tbgardner/fitness-tracker/pull/1307
-  status: to_confirm
+  status: confirmed
   risk: sensitive code
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-61
   at: '2027-01-02T02:25:23Z'
   kind: decision
@@ -788,8 +908,10 @@ entries:
     there" in US-6.AC-2. It would change approved behaviour to fit a test. Moving the bubble above the icon goes against UXD-010
     and still fails, because the next tap closes the hint for good.'
   link: https://github.com/tbgardner/fitness-tracker/pull/1307
-  status: to_confirm
+  status: confirmed
   risk: unsettled question
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-62
   at: '2027-01-02T05:06:45Z'
   kind: gate_approval
@@ -805,9 +927,11 @@ entries:
     matching is the same as the old anchored pattern. The loop is bounded: five hints at most, and a repeat fails. The browser
     smoke test of the helper still holds. There is no security, cost, account, secret or stored-data concern. Approved.'
   link: sdlc/reviews/gates/FLC-237-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-15
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-63
   at: '2027-01-02T05:15:29Z'
   kind: flc_done
@@ -818,7 +942,9 @@ entries:
     unit tests pass; sdlc validators pass; On dev, after this change is merged, both rows of TC-3.1.2 pass, or fail for another
     reason; Q-TASK-15-902 is closed on PLAN-010/TASK-15''s change request as resolved by FLC-237'
   link: '#1311 merged (f37bd66)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-64
   at: '2027-01-02T08:04:34Z'
   kind: gate_approval
@@ -834,9 +960,11 @@ entries:
     asserts that a second hint is absent or present, so closing the hint that follows makes no assertion pass more easily.
     It involves no cost, secret, account, identity or permission change, stored data or approved-artifact change.'
   link: sdlc/reviews/gates/FLC-238-v1-r2.yaml
-  status: to_confirm
+  status: confirmed
   risk: changed tests
   task: TASK-26
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-65
   at: '2027-01-02T08:13:18Z'
   kind: flc_done
@@ -848,7 +976,9 @@ entries:
     On dev, after this change is merged, TC-4.1.3 passes, or fails for another reason; Q-TASK-26-902 is closed on PLAN-010/TASK-26''s
     change request as resolved by FLC-238'
   link: '#1314 merged (f6cf7a7)'
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-66
   at: '2027-01-02T10:20:48Z'
   kind: dev_tests
@@ -856,15 +986,19 @@ entries:
   text: 'MS-4 on dev: no result: TC-1.3.1, TC-6.1.1, TC-6.2.1, TC-6.2.2, TC-6.2.3, TC-6.3.1, TC-6.3.2, TC-6.3.3, TC-6.4.1,
     TC-6.6.1, TC-6.6.2, TC-6.7.1, TC-6.7.2, TC-6.7.3'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53243256128
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-67
   at: '2027-01-02T10:20:48Z'
   kind: dev_tests
   subject: PLAN-010/MS-1
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53243256128
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-68
   at: '2027-01-02T10:20:48Z'
   kind: dev_tests
@@ -874,15 +1008,19 @@ entries:
     TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.4.4, TC-5.5.1, TC-6.5.1, TC-9.1.1, TC-9.2.1, TC-9.2.2, TC-9.3.1, TC-9.3.2. Fixed on
     the way: FLC-237'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53257876053
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-69
   at: '2027-01-02T10:20:48Z'
   kind: dev_tests
   subject: PLAN-010/MS-1
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53257876053
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-70
   at: '2027-01-02T10:20:48Z'
   kind: dev_tests
@@ -892,15 +1030,19 @@ entries:
     TC-5.1.1, TC-5.1.2, TC-5.2.1, TC-5.2.2, TC-5.3.1, TC-5.3.2, TC-5.4.1, TC-5.4.2, TC-5.4.3, TC-5.4.4, TC-5.4.5, TC-5.4.6,
     TC-8.1.1, TC-8.1.2, TC-8.2.1, TC-8.3.1, TC-8.4.1, TC-8.4.2, TC-8.5.1, TC-8.6.1. Fixed on the way: FLC-238'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53275827072
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-71
   at: '2027-01-02T10:20:48Z'
   kind: dev_tests
   subject: PLAN-010/MS-1
   text: 'MS-1 on dev: every case passes'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53275827072
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-72
   at: '2027-01-02T10:20:48Z'
   kind: dev_tests
@@ -909,8 +1051,10 @@ entries:
     TC-2.1.3, TC-2.1.4, TC-2.2.2, TC-2.3.1, TC-2.3.2, TC-2.4.1, TC-3.1.1, TC-3.1.3, TC-3.2.1, TC-3.3.1, TC-3.3.2, TC-3.3.3,
     TC-3.4.1, TC-3.4.2, TC-3.4.3, TC-3.4.4, TC-5.5.1, TC-6.5.1, TC-9.1.1, TC-9.2.1, TC-9.2.2, TC-9.3.1, TC-9.3.2'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53275827072
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
 - id: D-73
   at: '2027-01-02T10:20:48Z'
   kind: dev_tests
@@ -918,5 +1062,7 @@ entries:
   text: 'MS-4 on dev: no result: TC-1.3.1, TC-6.1.1, TC-6.2.1, TC-6.2.2, TC-6.2.3, TC-6.3.1, TC-6.3.2, TC-6.3.3, TC-6.4.1,
     TC-6.6.1, TC-6.6.2, TC-6.7.1, TC-6.7.2, TC-6.7.3'
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/53275827072
-  status: to_confirm
+  status: confirmed
   risk: failing tests
+  by: Tiberiu Gradinariu
+  decided_at: '2027-01-02T13:52:03Z'
