@@ -50,25 +50,40 @@ private fun Visitor.button(name: Pattern): Locator = page.getByRole(AriaRole.BUT
 private fun Visitor.button(name: String, exact: Boolean = true): Locator =
     page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name).setExact(exact))
 
-private fun Visitor.hintBubbles(): Locator = button(
-    Pattern.compile(
-        "^(" + WorkoutScreenText.HINTS.joinToString("|") { it.escapedForScript() } + ")$",
-    ),
-)
-
 /** The window of a phone: 400 px wide, as TC-3.1.2's second row and the cases of the phone layout need. */
 fun Visitor.usePhoneWindow() = setWindowSize(WorkoutScreenText.PHONE_WIDTH, WorkoutScreenText.PHONE_HEIGHT)
 
+/** How long the next hint is waited for after one was closed: the page's accessibility tree follows the canvas a moment later. */
+private const val NEXT_HINT_MS = 500.0
+private const val NEXT_HINT_POLL_MS = 100.0
+
+/** The words of the hint on the screen, or null when there is none. */
+private fun Visitor.shownHint(): String? = WorkoutScreenText.HINTS.firstOrNull { button(it).count() > 0 }
+
 /**
  * Closes the hint when one is shown, by a click on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
- * else), and waits until it is gone. Tells whether there was one. It does not wait for one to come: every step of [Visitor] that
- * presses or types calls it first, so a hint that has appeared never stands between the user and the control.
+ * else), and waits until it is gone. The next hint can follow at once, when its moment is there already (D-7): it is closed the same
+ * way, until none is left. A closed hint never comes back, so one that does fails the test. Tells whether there was one. It does not
+ * wait for a first one to come: every step of [Visitor] that presses or types calls it first, so a hint that has appeared never stands
+ * between the user and the control.
  */
 fun Visitor.closeHint(): Boolean {
-    if (hintBubbles().count() == 0) return false
-    hintBubbles().clickByMouse()
-    waitUntil("the hint is closed") { hintBubbles().count() == 0 }
-    return true
+    val closed = mutableSetOf<String>()
+    var hint = shownHint()
+    while (hint != null) {
+        val shown: String = hint
+        check(closed.add(shown)) { "the hint was closed and is shown again: $shown" }
+        button(shown).clickByMouse()
+        waitUntil("the hint is closed: $shown") { button(shown).count() == 0 }
+        var waited = 0.0
+        hint = shownHint()
+        while (hint == null && waited < NEXT_HINT_MS) {
+            page.waitForTimeout(NEXT_HINT_POLL_MS)
+            waited += NEXT_HINT_POLL_MS
+            hint = shownHint()
+        }
+    }
+    return closed.isNotEmpty()
 }
 
 /** Before a field is used: a hint is closed, and the exercise of a set's field is opened when it is closed. */
