@@ -1,0 +1,59 @@
+id: GATE-FLC-238-v1-r2
+type: gate
+artifact: FLC-238
+version: 1
+part: null
+round: 2
+date: 2027-01-02
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'As the second reviewer, I judged the record on its own, against Fast lane rules 1–6, and judged its change (git
+  diff origin/epic/BRF-010...HEAD) as the review agent would. I looked hardest at the existing acceptance-support code it
+  changes. It is a maintenance record with no artifact changes, and every eligibility check holds. The diff touches the record
+  and BlackboxApp.kt (acceptance_tests / acceptance_support) and nothing else. In BlackboxApp.kt it changes only closeHint(),
+  adds three private helpers and adds two constants, as `change` says. No test, case (TST-010 TC-4.1.3), data or assertion
+  changes. The suite checks no less than before: every failure the old helper had is still there ("tapped and is still shown",
+  with the same 10 s limit), and it adds one more, a hint that comes back. That failure matches ARCH-010 D-7 ("closing the
+  app doesn''t bring it back", "never two at once"). No blackbox test asserts that a second hint is absent or present, so
+  closing the hint that follows makes no assertion pass more easily. It involves no cost, secret, account, identity or permission
+  change, stored data or approved-artifact change.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: BlackboxApp.kt closeHint(), retryWhenStale { hintNow(shown)?.click() }
+  text: 'If the hint is gone between shownHint() and the click, the click is skipped and the wait for it to be gone passes
+    at once. That can only happen when the hint is already gone, so no case passes because of it. The old helper clicked a
+    node it had already found, with the same result.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: WorkoutPhoneHarnessSmokeBlackboxE2eTest.kt:98,108,111
+  text: 'The smoke test of the helper still proves what it proved before: false when there is no hint, true after the tap
+    on the notification with the first hint''s words, then false. The 500 ms wait for a next hint finds nothing there, because
+    the notification is gone after the tap.
+
+    '
+  fix: None needed.
+- id: G-3
+  severity: note
+  where: definition_of_done item 5
+  text: 'The origin says openly that it isn''t proven this is the failure on dev. DoD item 5 leaves that to the next dev run,
+    and `sdlc/run done` waits for it. I agree with r1/G-1.
+
+    '
+  fix: None needed.
+earlier_findings:
+- id: GATE-FLC-238-v1-r1/G-1
+  resolved: true
+  evidence: Note only. DoD item 5 still covers the dev run; see G-3.
+- id: GATE-FLC-238-v1-r1/G-2
+  resolved: true
+  evidence: Note only. The extra ≤500 ms happens only after a hint was closed; see G-2 for the smoke test.
+needs_human: null

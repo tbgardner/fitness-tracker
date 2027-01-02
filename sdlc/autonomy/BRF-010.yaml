@@ -819,3 +819,21 @@ entries:
     reason; Q-TASK-15-902 is closed on PLAN-010/TASK-15''s change request as resolved by FLC-237'
   link: '#1311 merged (f37bd66)'
   status: to_confirm
+- id: D-64
+  at: '2027-01-02T08:04:34Z'
+  kind: gate_approval
+  subject: FLC-238 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: As the second reviewer, I judged the record on its own, against
+    Fast lane rules 1–6, and judged its change (git diff origin/epic/BRF-010...HEAD) as the review agent would. I looked hardest
+    at the existing acceptance-support code it changes. It is a maintenance record with no artifact changes, and every eligibility
+    check holds. The diff touches the record and BlackboxApp.kt (acceptance_tests / acceptance_support) and nothing else.
+    In BlackboxApp.kt it changes only closeHint(), adds three private helpers and adds two constants, as `change` says. No
+    test, case (TST-010 TC-4.1.3), data or assertion changes. The suite checks no less than before: every failure the old
+    helper had is still there ("tapped and is still shown", with the same 10 s limit), and it adds one more, a hint that comes
+    back. That failure matches ARCH-010 D-7 ("closing the app doesn''t bring it back", "never two at once"). No blackbox test
+    asserts that a second hint is absent or present, so closing the hint that follows makes no assertion pass more easily.
+    It involves no cost, secret, account, identity or permission change, stored data or approved-artifact change.'
+  link: sdlc/reviews/gates/FLC-238-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-26

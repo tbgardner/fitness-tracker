@@ -1,0 +1,41 @@
+id: GATE-FLC-238-v1-r1
+type: gate
+artifact: FLC-238
+version: 1
+part: null
+round: 1
+date: 2027-01-02
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I checked the record against Fast lane rules 1–5 and the fastlane card''s Musts, and checked its change (git diff
+  origin/epic/BRF-010...HEAD) as the review agent would. It is a maintenance record with no artifact changes and no PM approval,
+  and every eligibility check holds. The diff touches one acceptance-support file, BlackboxApp.kt (acceptance_tests, also
+  listed under acceptance_support). In that file it changes only closeHint(), three new private helpers and two constants,
+  as `change` says. No test, case data or assertion changes. The new behaviour follows ARCH-010 D-7: a hint that follows another
+  is closed too, and a hint shown again fails the test. No case gets easier to pass. Nothing needs a human: no cost, account,
+  secret, identity or permission change, data migration or change to an approved artifact.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: definition_of_done item 5
+  text: 'The origin admits it is not proven that this is the failure on dev. DoD item 5 covers that: on dev, TC-4.1.3 passes
+    or fails for another reason. That is the right test, and `sdlc/run done` waits for it.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: BlackboxApp.kt closeHint()
+  text: 'Each hint that follows another adds up to 500 ms of waiting (NEXT_HINT) on every closeHint() call that closed a hint.
+    Calls that find no hint return at once, as before. The smoke tests at WorkoutPhoneHarnessSmokeBlackboxE2eTest.kt:98,108,111
+    still hold: false with no hint, true after the tap, false once it is gone.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null
