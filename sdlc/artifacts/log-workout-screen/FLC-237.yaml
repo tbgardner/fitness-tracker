@@ -4,7 +4,7 @@ id: FLC-237
 version: 1
 type: maintenance          # a helper of the end-to-end tests; no product, artifact or case changes
 title: "Close each hint that follows another in the end-to-end tests"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2027-01-02: #1311 merged (f37bd66)
 resolves_questions: [PLAN-010/Q-TASK-15-902]
 origin: >
   PLAN-010/TASK-15's Q-TASK-15-902, raised by sdlc/run: on dev, on epic/BRF-010 at 801a42c (run 53243256128), both rows of TST-010

@@ -808,3 +808,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-15
+- id: D-63
+  at: '2027-01-02T05:15:29Z'
+  kind: flc_done
+  subject: FLC-237
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The diff is what `change` says; no test,
+    case, data or assertion is changed; Against the local stand-in, both rows of TC-3.1.2 fail before the change at closeHint()
+    and pass after it; No other end-to-end test that uses the helper fails because of the change; ktlintCheck and the existing
+    unit tests pass; sdlc validators pass; On dev, after this change is merged, both rows of TC-3.1.2 pass, or fail for another
+    reason; Q-TASK-15-902 is closed on PLAN-010/TASK-15''s change request as resolved by FLC-237'
+  link: '#1311 merged (f37bd66)'
+  status: to_confirm

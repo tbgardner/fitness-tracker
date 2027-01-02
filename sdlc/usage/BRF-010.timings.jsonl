@@ -661,3 +661,12 @@
 {"at": "2027-01-02T02:31:33Z", "subject": "TASK-36", "phase": "agent", "name": "reviewer", "seconds": 53.3, "brief": "BRF-010", "task": "PLAN-010/TASK-36", "work": "review", "round": 1, "result": "pass"}
 {"at": "2027-01-02T02:41:18Z", "subject": "TASK-36", "phase": "pipeline_wait", "name": "#1309", "seconds": 584.4, "brief": "BRF-010", "task": "PLAN-010/TASK-36", "result": "pass"}
 {"at": "2027-01-02T02:51:22Z", "subject": "PLAN-010", "phase": "branch_wait", "name": "epic/BRF-010 after 1c6d834", "seconds": 595.3, "brief": "BRF-010", "task": "PLAN-010/TASK-36"}
+{"at": "2027-01-02T02:52:35Z", "subject": "Records: PLAN-010/TASK-36 (#1310)", "phase": "pipeline_wait", "name": "#1310", "seconds": 64.6, "brief": "BRF-010", "task": "PLAN-010/TASK-36", "result": "pass"}
+{"at": "2027-01-02T03:39:14Z", "subject": "PLAN-010/MS-4", "phase": "local_check", "name": "local tests", "seconds": 2788.6, "brief": "BRF-010", "result": "fail"}
+{"at": "2027-01-02T04:49:48Z", "subject": "PLAN-010/MS-4", "phase": "dev_tests", "name": "deploy", "seconds": 4224.0, "brief": "BRF-010", "number": "53243256128", "result": "fail"}
+{"at": "2027-01-02T05:04:01Z", "subject": "TASK-15", "phase": "agent", "name": "fastlane", "seconds": 804.4, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T05:04:16Z", "subject": "FLC-237", "phase": "local_check", "name": "sdlc artifact validators", "seconds": 7.4, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "result": "pass"}
+{"at": "2027-01-02T05:04:16Z", "subject": "FLC-237", "phase": "local_check", "name": "Kotlin lint and unit tests (JVM)", "seconds": 0.7, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "result": "pass"}
+{"at": "2027-01-02T05:05:27Z", "subject": "FLC-237", "phase": "agent", "name": "gate-reviewer", "seconds": 64.0, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T05:06:45Z", "subject": "FLC-237", "phase": "agent", "name": "gate-reviewer", "seconds": 77.4, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "work": "fastlane", "result": "pass"}
+{"at": "2027-01-02T05:15:20Z", "subject": "FLC-237/TASK-1: Close each hint that follows another in the end-to-end tests (#1311)", "phase": "pipeline_wait", "name": "#1311", "seconds": 506.7, "brief": "BRF-010", "task": "PLAN-010/TASK-15", "result": "pass"}
