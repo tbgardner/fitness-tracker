@@ -309,20 +309,51 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         return waitToFindAny(fieldSelectors(label) + listOf(editText.text(label), editText.desc(label)), 0)
     }
 
+    /** The bubble of the hint with exactly these words, now on the screen, or null; the screen is read anew, without waiting. */
+    private fun hintNow(text: String): UiObject2? {
+        dropKeptScreen()
+        return device.findObject(By.text(text)) ?: device.findObject(By.desc(text))
+    }
+
+    /** The words of the hint on the screen, or null when there is none; the screen is read anew, without waiting. */
+    private fun shownHint(): String? = retryWhenStaleValue {
+        dropKeptScreen()
+        device.findObject(By.text(HINT_TEXT))?.text ?: device.findObject(By.desc(HINT_TEXT))?.contentDescription
+    }
+
+    /** The words of the next hint after one was closed, or null when none comes within [NEXT_HINT]. */
+    private fun nextHint(): String? {
+        val deadline = System.currentTimeMillis() + NEXT_HINT
+        while (true) {
+            shownHint()?.let { return it }
+            if (System.currentTimeMillis() >= deadline) return null
+            Thread.sleep(HINT_POLL)
+        }
+    }
+
     /**
      * Closes the hint when one is shown, by a tap on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
-     * else), and waits until it is gone. Tells whether there was one. It does not wait for one to come: every step of this class
-     * calls it first, so a hint that has appeared never stands between the user and the control.
+     * else), and waits until it is gone. The next hint can follow at once, when its moment is there already (D-7): it is closed the
+     * same way, until none is left. A closed hint never comes back, so one that does fails the test. Tells whether there was one. It
+     * does not wait for a first one to come: every step of this class calls it first, so a hint that has appeared never stands between
+     * the user and the control.
      */
     fun closeHint(): Boolean {
-        dropKeptScreen()
-        val bubble = By.text(HINT_TEXT)
-        val shown = device.findObject(bubble) ?: device.findObject(By.desc(HINT_TEXT)) ?: return false
-        retryWhenStale { shown.click() }
-        val gone = device.wait(androidx.test.uiautomator.Until.gone(bubble), TIMEOUT) == true
-        if (!gone) failWithScreen("the hint was tapped and is still shown")
-        device.waitForIdle()
-        return true
+        val closed = mutableSetOf<String>()
+        var hint = shownHint()
+        while (hint != null) {
+            val shown: String = hint
+            if (!closed.add(shown)) failWithScreen("the hint was closed and is shown again: $shown")
+            retryWhenStale { hintNow(shown)?.click() }
+            val deadline = System.currentTimeMillis() + TIMEOUT
+            while (hintNow(shown) != null) {
+                if (System.currentTimeMillis() >= deadline) failWithScreen("the hint was tapped and is still shown: $shown")
+                Thread.sleep(HINT_POLL)
+            }
+            device.waitForIdle()
+            hint = nextHint()
+        }
+        return closed.isNotEmpty()
     }
 
     /** True when the button or label [text] is on the screen now (no wait). */
@@ -769,6 +800,11 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE, permissions: Se
         private const val TYPE_ATTEMPTS = 3
         private const val STALE_WAIT = 300L
         private const val KILL_POLL = 200L
+
+        /** How long the next hint is waited for after one was closed: its window opens a moment after the other one's has gone. */
+        private const val NEXT_HINT = 500L
+        private const val HINT_POLL = 100L
+
         private const val SCROLLS = 6
         private const val MAX_SCROLLS_TO_END = 30
         private const val SCROLL_PERCENT = 0.3f
