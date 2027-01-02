@@ -9,6 +9,8 @@ import io.github.tbgardner.fitness.app.auth.signInStartPage
 import io.github.tbgardner.fitness.app.rest.OpenWorkoutRequest
 import io.github.tbgardner.fitness.app.rest.RestAlert
 import io.github.tbgardner.fitness.app.rest.UnavailableRestAlert
+import io.github.tbgardner.fitness.app.ui.AlertPresenter
+import io.github.tbgardner.fitness.app.ui.DrawnAlert
 import io.github.tbgardner.fitness.app.ui.DrawnTopBar
 import io.github.tbgardner.fitness.app.ui.TopBar
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
@@ -24,7 +26,7 @@ import io.github.tbgardner.fitness.shared.auth.SignInProvider
  * `ASWebAuthenticationSession` (ARCH-004 D-7). The sheet is passed to the provider sign-in client as its `ProviderSheet`, and the same
  * sheet opens the first address, so one event has one result (ARCH-004 §3.1). A build without `fitness.authDomain` (local builds)
  * keeps the buttons as they were: a press ends as a failed sign-in. [restAlert] is the platform's rest alert (PLAN-006/TASK-31); [topBar]
- * is the bar the platform hands in (ARCH-010 D-1), the iPhone's own.
+ * is the bar the platform hands in (ARCH-010 D-1), the iPhone's own; [alert] is the alert the platform hands in (ARCH-010 D-9), the iPhone's own.
  */
 @Composable
 fun MobileApp(
@@ -32,6 +34,7 @@ fun MobileApp(
     restAlert: RestAlert = UnavailableRestAlert,
     openWorkoutRequest: OpenWorkoutRequest? = null,
     topBar: TopBar = DrawnTopBar,
+    alert: AlertPresenter = DrawnAlert,
 ) {
     val tokenStorage = rememberSecureTokenStorage()
     val cognito =
@@ -66,7 +69,14 @@ fun MobileApp(
                 mobileProviderSignInLauncher(providerSignIn, sheet)
             }
         }
-    App(cognitoClient = cognito, providerSignIn = launcher, restAlert = restAlert, openWorkoutRequest = openWorkoutRequest, topBar = topBar)
+    App(
+        cognitoClient = cognito,
+        providerSignIn = launcher,
+        restAlert = restAlert,
+        openWorkoutRequest = openWorkoutRequest,
+        topBar = topBar,
+        alert = alert,
+    )
 }
 
 /** Cognito's names of the providers; a dev build with `testProviders` uses the stand-in's (ARCH-004 §3.1, D-8). */
