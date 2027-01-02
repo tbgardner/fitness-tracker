@@ -1,6 +1,7 @@
 # Deployment workflow (PLAN-001/TASK-5, DES-001 D-9, D-12, §9, §10).
 # On every merge to main: build the backend and check the CDK app once, then deploy to dev (the dev stack and the
-# account-level budget stack). Prod only from a run started by hand, after the tech lead approves it in the environment `prod` (FLC-054).
+# account-level budget stack). Prod only from a manual run, after the tech lead approves it in the environment `prod` (FLC-054).
+# A Brief with `pace: fast` starts that run by itself (`sdlc/run golive`), and needs no approval once `prod` has no reviewer (constitution P-14).
 # Only jobs in the environments `dev` and `prod` can assume the deploy role; both environments accept main only.
 # TASK-11 adds the web app upload (COMP-8): each deploy job deploys its stack, builds the wasmJs app with that stack's outputs
 # (DES-001 §3.1 "Construction") and deploys the stack again with the build, which uploads it to the bucket. The upload exists
