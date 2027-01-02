@@ -98,13 +98,13 @@ class DaysSetsE2eTest {
 
                 // When the user enters 6 reps with added weight 10, and saves
                 logSets(app, "Pull-Up", listOf(SetToLog(6, "10")), bodyweight = true)
-                app.screenshot("TC-4.3.1", "android-pull-up-saved")
+                app.screenshot("TST-005_TC-4.3.1", "android-pull-up-saved")
                 logOutAndIn(app, account)
 
                 // Then the set is saved and shown as "6 × 10"
                 app.selectDay(LocalDate.now().toString())
                 seeSetsInOrder(workoutGroup, listOf("6 × 10"))
-                app.screenshot("TC-4.3.1", "android-pull-up-on-the-calendar")
+                app.screenshot("TST-005_TC-4.3.1", "android-pull-up-on-the-calendar")
             }
         }
     }

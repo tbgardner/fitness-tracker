@@ -42,7 +42,7 @@ class ProviderSignInBlackboxE2eTest {
             app.assertLoginScreenShown()
             if (fromSignUp) app.openSignUpScreen()
             val sheet = app.openProviderSheet(provider)
-            app.screenshot("TC-4.3.1", "$row-provider-page")
+            app.screenshot("TST-004_TC-4.3.1", "$row-provider-page")
 
             // When they cancel in the provider's page
             sheet.cancel()
@@ -53,7 +53,7 @@ class ProviderSignInBlackboxE2eTest {
             app.assertMessage(app.message("auth_error_provider_cancelled"))
             if (fromSignUp) app.assertSignUpScreenShown() else app.assertLoginScreenNotSignUp()
             app.assertNotLoggedIn()
-            app.screenshot("TC-4.3.1", "$row-cancelled")
+            app.screenshot("TST-004_TC-4.3.1", "$row-cancelled")
         }
     }
 

@@ -1,0 +1,55 @@
+id: GATE-FLC-237-v1-r2
+type: gate
+artifact: FLC-237
+version: 1
+part: null
+round: 2
+date: 2027-01-02
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5), second reviewer
+author: fastlane@3 (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Second review, on my own. I checked the record against Fast lane rules 1-6 and the template, and judged its diff
+  (git diff origin/epic/BRF-010...HEAD) as the review agent would, looking hardest at the changed test support code. The code
+  change is limited to closeHint() and the way it finds a hint, in WorkoutScreenJourney.kt and AndroidApp.kt. Both files are
+  in acceptance_tests / acceptance_support, and review: two_ai is what the hands-off mode asks for. No test body, case, data
+  or assertion changes. TC-3.1.2 keeps its given, when and then, both rows included. The helper does not check less than before.
+  The old one closed one hint and waited until none was shown. The new one closes each hint in turn, as ARCH-010 D-7 allows
+  (one at a time, the next may follow at once). It still ends only when no hint is shown, and it adds a check that fails when
+  a closed hint comes back. Its exact-name matching is the same as the old anchored pattern. The loop is bounded: five hints
+  at most, and a repeat fails. The browser smoke test of the helper still holds. There is no security, cost, account, secret
+  or stored-data concern. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: tests/acceptance/src/e2eBrowser/.../support/WorkoutScreenJourney.kt closeHint(); .../android/AndroidApp.kt closeHint()
+  text: 'Compared with what the old helper checked: it waited until no hint matched (HINT_BUBBLE / hintBubbles() empty). The
+    new one waits until the hint it tapped is gone, then looks again and ends only when shownHint() is null. On the web it
+    looks for up to 500 ms more. So "no hint is left" still holds when it returns true, and the new check(closed.add(shown))
+    is stricter, in line with D-7 ("a hint counts as shown, and is stored, when it appears"). Neither version asserted anything
+    TC-3.1.2''s `then` needs, and the case''s assertions are untouched.
+
+    '
+  fix: None.
+- id: G-2
+  severity: note
+  where: FLC-237 origin
+  text: 'The record says one browser smoke test ("removes an exercise, discards a workout and goes back") fails with the same
+    message before and after the change. That is a fact reported by the author. It does not affect this record''s definition
+    of done, which asks only that no other test fails because of the change.
+
+    '
+  fix: 'None here. For the orchestrator: keep watching that smoke test on its own.'
+earlier_findings:
+- id: GATE-FLC-237-v1-r1/G-1
+  resolved: false
+  evidence: 'A note, with no fix asked in this record. IosApp.kt:146 still has the old pattern, which is out of scope: Q-TASK-15-902
+    names only the Android and web rows. The note still stands as a pointer for the orchestrator and does not block.'
+- id: GATE-FLC-237-v1-r1/G-2
+  resolved: true
+  evidence: A note, with no fix asked. The 500 ms wait for the next hint (NEXT_HINT_MS) is bounded and gives its reason in
+    a comment. I agree.
+needs_human: null

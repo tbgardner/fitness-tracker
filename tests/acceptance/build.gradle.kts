@@ -445,6 +445,11 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.ui)
+                // PLAN-010/TASK-6: the phone's own way back is sent to the back dispatcher the app listens to.
+                implementation(libs.compose.ui.backhandler)
+                // The back dispatcher's own library, the version Compose 1.10.3 resolves (not in the version catalog, which is outside
+                // this task's paths; the next change to the catalog may name it).
+                implementation("androidx.navigationevent:navigationevent:1.0.2")
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.components.resources)
                 implementation(libs.compose.ui.test)
@@ -613,6 +618,15 @@ tasks.named<AbstractTestTask>("wasmJsBrowserTest") {
     reports.junitXml.includeSystemErrLog.set(false)
     reports.html.required.set(false)
     uiClassesOfOtherParts().forEach { filter.excludeTestsMatching("$it.*") }
+    // On a Mac without Google Chrome the ui tests run in Playwright's Chromium (installPlaywrightBrowsers), when it is there and
+    // CHROME_BIN is not set. Karma reads CHROME_BIN; the pipeline's runners have Chrome and are not changed.
+    if (System.getenv("CHROME_BIN") == null && !file("/Applications/Google Chrome.app").exists()) {
+        File(System.getProperty("user.home"), "Library/Caches/ms-playwright").listFiles { f -> f.name.startsWith("chromium-") }
+            ?.sortedByDescending { it.name }
+            ?.flatMap { dir -> dir.walkTopDown().maxDepth(5).filter { it.isFile && it.name == "Google Chrome for Testing" }.toList() }
+            ?.firstOrNull()
+            ?.let { (this as? org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest)?.environment("CHROME_BIN", it.absolutePath) }
+    }
     val times = uiTestTimes
     val limit = uiTestSecondsLimit
     val inCi = providers.environmentVariable("CI").map { it == "true" }.orElse(false)

@@ -1,0 +1,146 @@
+id: REV-TASK-30-r1
+type: review
+task: PLAN-010/TASK-30
+change_request: "pull request #1293"
+commit: "b2604d81f2188a0ecb2ed0fd4b67bdc47e39fe27"
+round: 1
+date: 2027-01-01
+packet: "853c3bb5036f2687aca3ba0e76546cee03ad479b57b752201d000b81217dd107"
+agents:
+  author: "implementation-test@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-6.1.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/icons/IconsAndHintsUiTest.kt:130, :143, :156 (three examples, names start tst_010_tc_6_1_1; data as in the case)"
+        - "support/IconsAndHintsScreens.kt:96-117,126: PICKER_WORDS holds every muscle group name, 'Back' included, and any button whose words or name are in it is left out of the search. See F-1."
+        - "Judged by reading only; the pipeline job :acceptance:uiTest runs it."
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:172 tst_010_tc_6_2_1: the unfinished workout has Back Squat and 3 sets on an empty hint store (deviceWithUnfinishedWorkout, :103-115). The store is asserted empty; the test asserts the exact DROP_HINT text (SetsWithoutNumbersScreens.kt:31) at the link icon of set 2 (:183) and that only one hint is shown."
+        - "'At once' is only as strict as a 5 s waitUntil allows (F-3, minor). Judged by reading only."
+    - id: TC-6.2.2
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:188 tst_010_tc_6_2_2: no hint before the exercise, none after it is added, the store is empty before the set is entered. After 5 x 100 set 2 appears, the hint is at the link icon of set 2 (:205), and the store holds only Hint.Drop. Judged by reading only."
+    - id: TC-6.2.3
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:221 (the app is closed and opened, same stores) and :238 (log out, DraftUsers.SECOND_EMAIL logs in, a workout with 3 sets): the hint is asserted not shown, and no hint at all. Judged by reading only."
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:267 tst_010_tc_6_3_1: performClick on the bubble's centre. Then: the hint is gone, sets 2 and 3 are not drops, no cursor, the fields are unchanged, still on the workout screen. Judged by reading only."
+    - id: TC-6.3.2
+      verdict: not_proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:290 tst_010_tc_6_3_2: 'the hint is gone' and 'the cursor is in that field' are asserted. 'At no time were two hints shown' isn't really exercised: the keyboard is never opened, so the moment of the next hint can't arrive. See F-2."
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "IconsAndHintsUiTest.kt:310 (hold on the link icon of set 2: 'Drop set' is shown, the set stays no drop), :330 (hold on 'Add exercise': the name is shown, the picker doesn't open), :359 (mouse rests on 'Save workout' at 1280 dp: the name is shown, api.saveCalls == 0). Holds use PhoneHarness.kt:239-249, the mouse PhoneHarness.kt:254. Judged by reading only."
+  architecture_conformance:
+    - id: ARCH-010 §3.2
+      verdict: met
+      evidence:
+        - "support/IconsAndHintsScreens.kt:29-38: the hint texts and 'Drop set' match §3.2 word for word; names come from DropTexts.dropOf and WorkoutTexts."
+    - id: D-7
+      verdict: met
+      evidence:
+        - "IconsAndHintsUiTest.kt:103-115: the TC-6.2.x and TC-6.3.x cases use an empty hint store (Phone.withoutHints); the others start with all hints shown (Phone() default, PhoneHarness.kt:88)."
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-6.1.1; support/IconsAndHintsScreens.kt:96-117"
+      text: >-
+        The search for words in buttons drops every button whose words or name appear in PICKER_WORDS, in NavigationTexts.ENTRIES,
+        or that start with "Details of ". It also drops every node with Role.Tab.
+        PICKER_WORDS holds every muscle group name (ExerciseTexts.group, ExerciseScreens.kt:65), so it holds "Back".
+        It also holds every catalogue exercise name, such as "Back Squat" and "Bench Press".
+        So a top-bar "Back" button that shows the word "Back" would pass TC-6.1.1.
+        ARCH-010 §3.2 warns about this clash: "'Back' is also a muscle group".
+        Any other button whose only word is an exercise or group name would pass too.
+        The exclusions are lists of known words, which goes against the task's definition of done:
+        "goes through every button of the screen, not a list of known ones".
+      suggestion: >-
+        Leave out buttons by where they are, not by their words. For example, leave out only the nodes inside the navigation bar or rail
+        and inside the wide picker's list, found by their container. Or match the picker's rows by their structure, not by word equality.
+        Then "Back" as a word on any workout button fails the check.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-6.3.2; IconsAndHintsUiTest.kt:290-306"
+      text: >-
+        "At no time were two hints shown" is the part of the case that matters: the tap puts the cursor in a field, and that is the moment
+        of the next-field hint (ARCH-010 D-7: "a set's field has the cursor and the keyboard bar is shown").
+        In this harness the keyboard and its bar appear only when the test calls showKeyboard (KeyboardBarScreens.kt header,
+        PhoneHarness.kt:172), as a phone does when a field gets the cursor. The test never calls it.
+        So the next-field hint can't appear, and the 12-frame watch passes even if the app would show two hints at once.
+      suggestion: >-
+        After the tap, do what the phone does: call showKeyboard(phone) inside the watched block. Keep watching the frames after that,
+        so the next-field hint's moment really comes while the drop hint may still be on the screen.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-6.2.1; support/IconsAndHintsScreens.kt:49"
+      text: >-
+        "At once" rests on waitForHint, a waitUntil of 5 s on an auto-advancing clock. A hint that appears only after a delay would pass.
+      suggestion: >-
+        Assert the hint without waiting after the workout screen is shown, or read mainClock before and after and allow at most a few frames.
+      waits_on: null
+    - id: F-4
+      severity: major
+      about: "TC-6.1.1; Q-TASK-30-1"
+      text: >-
+        Q-TASK-30-1 chooses a reading of CP-010/US-6.AC-1: the closed exercise card, the navigation entries, and the wide picker's rows
+        and filters aren't "buttons with words". AC-1 says "every button on it is an icon without words; words stand only where BR-2
+        allows them", and BR-2's list of allowed words doesn't name the card. ARCH-010 §3.2 makes the card "a button" with the exercise's name.
+        The change request lists this under "Decided by the agent (to confirm)". But it cites no standing answer, and it is about
+        behaviour, which _shared.md §2a excludes from standing answers. So it must go to the human as an open question.
+        The reading chosen is reasonable.
+      suggestion: >-
+        List Q-TASK-30-1 under Open questions in the change request (status: open; give options A and B with their edits; option B needs
+        changes_artifact: [TST-010]). Keep option A in the code until the human answers.
+      waits_on: Q-TASK-30-1
+    - id: F-5
+      severity: note
+      about: "TC-6.4.1; support/IconsAndHintsScreens.kt:142"
+      text: >-
+        nameTextCount checks only that one more text node with the name exists somewhere on the screen. It doesn't check that the name
+        is at the held icon. That is enough for the case's "its name is shown".
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "definition of done"
+      text: >-
+        The change request says that 11 tests fail because their feature is missing and that 1 ("Add exercise" hold) passes. It also says
+        the suite wasn't run by the author. The pipeline's :acceptance:uiTest job settles the 'fails only because its feature is missing'
+        item, and the per-test 20 s limit (build.gradle.kts:186). The tests that build an unfinished workout and restart the app are the
+        longest; watch them in uiTestTimes.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

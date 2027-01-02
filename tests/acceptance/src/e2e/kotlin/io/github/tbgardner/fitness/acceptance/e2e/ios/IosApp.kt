@@ -65,6 +65,44 @@ object ScreenText {
     const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
 }
 
+/**
+ * The texts of the workout screen that PLAN-010 adds or moves (ARCH-010 §3.2). The helpers of [IosApp] use them to open a menu or a
+ * closed exercise first, to go back, and to close a hint: each does nothing where the screen has no such thing, so the same helper
+ * works on the screen of today and on the new one.
+ */
+object WorkoutScreenText {
+    const val MORE = "More"
+    const val BACK = "Back"
+    const val CANCEL = "Cancel"
+    const val DISCARD_WORKOUT = "Discard workout"
+    const val DISCARD_CHANGES = "Discard changes"
+    const val DELETE_WORKOUT = "Delete workout"
+    const val REMOVE_EXERCISE = "Remove exercise"
+    const val COLLAPSED = "Collapsed"
+
+    fun moreFor(exercise: String) = "More for $exercise"
+
+    fun remove(exercise: String) = "Remove $exercise"
+
+    /** The five hints, with the words of §3.2: each bubble is a button that says exactly its text. */
+    val HINTS = listOf(
+        "Drop set. Links this set to the one above, when you go on with less weight and no rest.",
+        "Next field. From reps to weight, then on to the next set or exercise.",
+        "Add set. Adds one more set to this exercise.",
+        "Swipe to remove. Pull a set to the left and it\u2019s gone.",
+        "Set done. Closes the keyboard and, with the rest timer on, starts your rest.",
+    )
+}
+
+/** A node that is named [name] by its text or by its accessibility label (an icon has only the label). */
+private fun named(name: String): SemanticsMatcher = hasText(name) or hasContentDescription(name)
+
+/** The bubble of the hint that says [text]: a button. */
+private fun hintBubble(text: String): SemanticsMatcher = hasText(text) and hasClickAction()
+
+/** "<exercise> set <n> reps" and "<exercise> set <n> weight (kg)": the exercise a set's field belongs to. */
+private val SET_FIELD_LABEL = Regex("^(.+) set \\d+ (reps|weight \\(kg\\))$")
+
 /** The full app on the iOS simulator (real Cognito client and API client, built with the dev stack's values), driven by what a user sees. */
 class IosApp(private val test: ComposeUiTest) {
     private var generation by mutableStateOf(-1)
@@ -84,13 +122,103 @@ class IosApp(private val test: ComposeUiTest) {
     private fun field(label: String) = test.onNode(hasSetTextAction() and hasText(label))
 
     fun type(label: String, value: String) {
+        prepareField(label)
         field(label).performTextClearance()
         field(label).performTextInput(value)
     }
 
     fun press(text: String) {
-        test.onNode(hasText(text) and hasClickAction()).performClick()
+        closeHint()
+        // By text, or by the name of an icon (PLAN-010: the top bar's icons have only a name).
+        test.onNode(named(text) and hasClickAction()).performClick()
         test.waitForIdle()
+    }
+
+    private fun isShown(matcher: SemanticsMatcher): Boolean {
+        test.waitForIdle()
+        return test.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /**
+     * Closes the hint when one is shown, by a tap on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
+     * else), and waits until it is gone. The next hint can follow at once, when its moment is there already (D-7): it is closed the
+     * same way, until none is left. A closed hint never comes back, so one that does fails the test. Tells whether there was one. It
+     * does not wait for a first one to come: every step of this class calls it first, so a hint that has appeared never stands between
+     * the user and the control.
+     */
+    fun closeHint(): Boolean {
+        val closed = mutableSetOf<String>()
+        var hint = shownHint()
+        while (hint != null) {
+            val shown: String = hint
+            check(closed.add(shown)) { "the hint was closed and is shown again: $shown" }
+            test.onAllNodes(hintBubble(shown))[0].performClick()
+            test.waitUntil("the hint is closed: $shown", 5_000) { test.onAllNodes(hintBubble(shown)).fetchSemanticsNodes().isEmpty() }
+            hint = shownHint()
+        }
+        return closed.isNotEmpty()
+    }
+
+    /** The words of the hint on the screen, or null when there is none. */
+    private fun shownHint(): String? = WorkoutScreenText.HINTS.firstOrNull { isShown(hintBubble(it)) }
+
+    /**
+     * Presses [entry] of a menu: the menu is opened first with the icon named [menu] when [entry] is not shown, as on the new
+     * screen; on the screen of today the entry is a button and is pressed at once.
+     */
+    fun pressInMenu(entry: String, menu: String = WorkoutScreenText.MORE) {
+        closeHint()
+        if (!isShown(named(entry) and hasClickAction())) press(menu)
+        press(entry)
+    }
+
+    fun discardWorkout() = pressInMenu(WorkoutScreenText.DISCARD_WORKOUT)
+
+    fun discardChanges() = pressInMenu(WorkoutScreenText.DISCARD_CHANGES)
+
+    fun deleteWorkout() = pressInMenu(WorkoutScreenText.DELETE_WORKOUT)
+
+    /** The card of a closed exercise: a button named by the exercise, with the state "Collapsed" (§3.2). */
+    private fun closedExercise(exercise: String): SemanticsMatcher = hasClickAction() and
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, WorkoutScreenText.COLLAPSED) and
+        (hasText(exercise, substring = true) or hasContentDescription(exercise, substring = true))
+
+    /** Opens the exercise when it is closed (a tap on its card); does nothing when it is open or the screen has no cards. */
+    fun openExercise(exercise: String) {
+        closeHint()
+        if (!isShown(closedExercise(exercise))) return
+        test.onAllNodes(closedExercise(exercise))[0].performClick()
+        test.waitForIdle()
+    }
+
+    /** Removes the exercise: its button on the screen of today, else the entry "Remove exercise" in its menu, after it is opened. */
+    fun removeExercise(exercise: String) {
+        closeHint()
+        if (isShown(named(WorkoutScreenText.remove(exercise)) and hasClickAction())) {
+            press(WorkoutScreenText.remove(exercise))
+        } else {
+            openExercise(exercise)
+            pressInMenu(WorkoutScreenText.REMOVE_EXERCISE, WorkoutScreenText.moreFor(exercise))
+        }
+    }
+
+    /** Goes back with the icon "Back" where the screen has it (not the muscle group of that name, which has text); else with "Cancel". */
+    fun goBack() {
+        closeHint()
+        val icon = hasClickAction() and hasContentDescription(WorkoutScreenText.BACK) and !hasText(WorkoutScreenText.BACK)
+        if (isShown(icon)) {
+            test.onAllNodes(icon)[0].performClick()
+            test.waitForIdle()
+        } else {
+            press(WorkoutScreenText.CANCEL)
+        }
+    }
+
+    /** Before a field is used: a hint is closed, and the exercise of a set's field is opened when it is closed. */
+    private fun prepareField(label: String) {
+        closeHint()
+        val exercise = SET_FIELD_LABEL.matchEntire(label)?.groupValues?.get(1) ?: return
+        if (!isShown(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))) openExercise(exercise)
     }
 
     private fun waitFor(matcher: SemanticsMatcher, timeoutMs: Long = 10_000) {
@@ -119,7 +247,7 @@ class IosApp(private val test: ComposeUiTest) {
         press(SAVE_WORKOUT)
         test.waitUntil("\"Log workout\" can be pressed after Save workout", 20_000) {
             test.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() &&
-                test.onAllNodes(hasText(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
+                test.onAllNodes(named(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
         }
     }
 
@@ -223,6 +351,7 @@ class IosApp(private val test: ComposeUiTest) {
 
     /** Types into the field with this label (its text or its accessibility label); waits for it first. */
     fun typeInto(label: String, value: String) {
+        prepareField(label)
         val matcher = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
         waitFor(matcher)
         val field = test.onNode(matcher)

@@ -29,12 +29,16 @@ import kotlin.time.Instant
 
 /*
  * How the ui cases of "See the time between sets afterwards" (CP-006/US-7, TST-006 TC-7.x.x) find the times between sets of a
- * saved workout. The words are those of ARCH-006 §3.2: "<m:ss> since set <n>" and "<m:ss> since the last set of <exercise name>".
+ * saved workout. The words are those of ARCH-010 §3.2: "<m:ss> since the last set" and "<m:ss> since the last set of <exercise name>".
  * UXD-006 §5 puts the time between the two sets (for the first set of a later exercise: under the headings, naming the exercise
  * before), so the time of a set is the one that stands above its row, below the row of the set before.
  */
 object SetTimeTexts {
+    /** The words of ARCH-006 §3.2, which the app shows until PLAN-010/TASK-18 is merged (FLC-202). */
     fun sinceSet(time: String, n: Int) = "$time since set $n"
+
+    /** The words of CP-010/US-9.AC-3, which replace "since set <n>": ARCH-010 §3.2, "<m:ss> since the last set". */
+    fun sinceTheLastSet(time: String) = "$time since the last set"
 
     fun sinceLastSetOf(time: String, exercise: String) = "$time since the last set of $exercise"
 
@@ -110,7 +114,7 @@ private fun ComposeUiTest.repsFieldTops(): List<Float> = onAllNodes(
     SemanticsMatcher("a reps field") { SemanticsActions.SetText in it.config && it.words().any(repsFieldLabel::matches) },
 ).fetchSemanticsNodes().map { it.boundsInRoot.top }
 
-/** The time between sets of [set] of [lift], as drawn ("3:20 since set 1"), or null when the set shows none. */
+/** The time between sets of [set] of [lift], as drawn ("3:20 since the last set"), or null when the set shows none. */
 fun ComposeUiTest.timeBetweenSetsOf(lift: Lift, set: Int): String? {
     val label = lift.reps(set)
     assertTrue(reachable(hasSetTextAction() and (hasText(label) or hasContentDescription(label))), "set $set of ${lift.name} is shown")
@@ -133,6 +137,17 @@ fun ComposeUiTest.waitForSavedSet(lift: Lift, set: Int) = waitForField(lift.reps
 
 fun ComposeUiTest.assertTimeBetweenSets(lift: Lift, set: Int, expected: String) {
     assertEquals(expected, timeBetweenSetsOf(lift, set), "the time shown at set $set of ${lift.name}; ${screenReading()}")
+}
+
+/**
+ * Set [set] of [lift] says that it came [time] after the set before: "<m:ss> since the last set" (CP-010/US-9.AC-3, ARCH-010 §3.2), or
+ * until PLAN-010/TASK-18 is merged "<m:ss> since set <n>" with the number of the set before (FLC-202). TST-010 TC-9.3.1 accepts
+ * only the first.
+ */
+fun ComposeUiTest.assertTimeSinceTheLastSet(lift: Lift, set: Int, time: String) {
+    val accepted = listOf(SetTimeTexts.sinceTheLastSet(time), SetTimeTexts.sinceSet(time, set - 1))
+    val shown = timeBetweenSetsOf(lift, set)
+    assertTrue(shown in accepted, "the time shown at set $set of ${lift.name} is one of $accepted, not $shown; ${screenReading()}")
 }
 
 fun ComposeUiTest.assertNoTimeBetweenSets(lift: Lift, set: Int) {

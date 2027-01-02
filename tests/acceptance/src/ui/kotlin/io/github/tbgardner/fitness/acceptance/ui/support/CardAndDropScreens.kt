@@ -19,6 +19,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
@@ -210,6 +212,8 @@ fun ComposeUiTest.markAsDrop(exercise: String, n: Int) = pressControl(DropTexts.
 
 /** Waits until the field with [label] is shown (a saved workout is opened with an answer of the API). */
 fun ComposeUiTest.waitForField(label: String) {
+    // The field of an exercise that is shown closed: the card is opened first, as a user does.
+    openExerciseOfFieldIfClosed(label)
     waitUntil("the field \"$label\" is shown", 5_000) {
         onAllNodes(hasSetTextAction() and (hasText(label) or hasContentDescription(label))).fetchSemanticsNodes().isNotEmpty()
     }
@@ -217,8 +221,16 @@ fun ComposeUiTest.waitForField(label: String) {
 
 /** The reps and weight of set [n] as entered, for example (8.0, 60.0) -> "8" and "60". */
 fun ComposeUiTest.assertSet(exercise: String, n: Int, reps: Int, weightKg: Int) {
-    assertEquals(reps.toDouble(), valueOf(WorkoutTexts.reps(exercise, n)).toDoubleOrNull(), "reps of set $n of $exercise")
-    assertEquals(weightKg.toDouble(), valueOf(WorkoutTexts.weight(exercise, n)).toDoubleOrNull(), "weight of set $n of $exercise")
+    assertEquals(
+        reps.toDouble(),
+        setValue(exercise, WorkoutTexts.reps(exercise, n)).toDoubleOrNull(),
+        "reps of set $n of $exercise",
+    )
+    assertEquals(
+        weightKg.toDouble(),
+        setValue(exercise, WorkoutTexts.weight(exercise, n)).toDoubleOrNull(),
+        "weight of set $n of $exercise",
+    )
 }
 
 /** The sets of [exercise] shown: how many sets have their reps field. */
@@ -310,6 +322,9 @@ fun ComposeUiTest.pictureColours(name: String): PictureColours {
         useUnmergedTree = true,
     ).fetchSemanticsNodes().map { it.boundsInRoot.inflate(3f) }
 
+    // The pointer of the last click may rest on the card, whose hover overlay would darken the picture: it is taken away first.
+    onRoot().performMouseInput { moveTo(Offset(-1f, -1f)) }
+    waitForIdle()
     val image = onNode(SemanticsMatcher("the card of $name") { it.id == cardId }, useUnmergedTree = true).captureToImage().toPixelMap()
 
     val groups = MuscleGroup.entries

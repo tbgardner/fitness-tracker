@@ -73,7 +73,7 @@ internal class SetDraft(val bodyweight: Boolean = false) {
     /** The set is finished (ARCH-006 D-2): marked once, when its field was left in a current workout; a set that is added is not. */
     var finished by mutableStateOf(false)
 
-    /** The set time (ARCH-006 D-7): in whole seconds, only for a set finished with the rest timer on; kept when the set is corrected. */
+    /** The set time (ARCH-006 D-7): in whole seconds, only for a set finished in a current workout; kept when the set is corrected. */
     var finishedAt by mutableStateOf<Instant?>(null)
 
     /** A save was tried with this set on screen: from then on an empty field shows its error too. */
@@ -112,15 +112,42 @@ internal class ExerciseDraft(val exercise: ExerciseDto) {
     /** The drop marks of [setsToSave], by the shared function: the first set kept has none (ARCH-005 D-2). */
     fun dropsToSave(): List<Boolean> = setsToSave(sets.map(SetDraft::asDraft)).map { it.drop }
 
-    /** Removes [set]; the marks are put right by the shared function, so a set that becomes the first is no drop (CP-005/US-5.AC-5, AC-6). */
-    fun removeSet(set: SetDraft) {
+    /**
+     * Removes [set]; the marks are put right by the shared function, so a set that becomes the first is no drop (CP-005/US-5.AC-5, AC-6).
+     * Returns what "Undo" needs to put exactly that back (ARCH-010 D-5), or null when [set] is not in the exercise.
+     */
+    fun removeSet(set: SetDraft): RemovedSet? {
+        val index = sets.indexOf(set)
+        if (index < 0) return null
+        val heir = sets.getOrNull(index + 1)
+        val removed = RemovedSet(set, index, heir, heir?.drop ?: false)
         sets.remove(set)
-        val first = sets.firstOrNull() ?: return
+        val first = sets.firstOrNull() ?: return removed
         // Only the marks are read: the reps and weight here are placeholders for the shared function's sets.
         val marks = withFirstDropOff(sets.map { WorkoutSet(1, 1.0, it.drop) })
         first.drop = marks.first().drop
+        return removed
+    }
+
+    /**
+     * "Undo" of [removeSet] (ARCH-010 D-5): the set itself, with its times and marks, goes back to its old place, or to the end when the
+     * exercise is shorter now. The mark the set after it lost by becoming the first comes back with it, when it still follows it.
+     */
+    fun restoreSet(removed: RemovedSet) {
+        val at = removed.index.coerceAtMost(sets.size)
+        sets.add(at, removed.set)
+        removed.heir?.takeIf { sets.getOrNull(at + 1) === it }?.drop = removed.heirDrop
     }
 }
+
+/**
+ * A set taken out of an exercise, with what "Undo" needs (ARCH-010 D-5): the set itself (its reps, weight, drop mark and set time), its
+ * place [index], and the set [heir] that followed it with its drop mark as it was, which the removal may have cleared.
+ */
+internal class RemovedSet(val set: SetDraft, val index: Int, val heir: SetDraft?, val heirDrop: Boolean)
+
+/** An exercise taken out of a workout, with what "Undo" needs (ARCH-010 D-5): the exercise with its sets, its place and whether it was open. */
+internal class RemovedExercise(val entry: ExerciseDraft, val index: Int, val wasOpen: Boolean)
 
 /**
  * The moment a new workout starts at (CP-001/US-4.AC-2, CP-002/US-3.AC-2): [now], or, when [day] is a past day of the calendar,
@@ -153,13 +180,67 @@ internal class WorkoutDraft(
     val exercises = mutableStateListOf<ExerciseDraft>()
 
     /**
-     * The entry of [exercise]: the one already there (SPEC-001/BR-8, US-4.AC-6), else a new last one. Null when the workout
-     * is full and nothing was added (BR-11, US-4.AC-10).
+     * The one open exercise of the phone layout, or null when none is (ARCH-010 D-4, CP-010/US-8). Opening is no change to the
+     * workout: nothing here marks it as changed. The wide layout ignores it and shows every exercise open.
+     */
+    var openEntry by mutableStateOf<ExerciseDraft?>(null)
+
+    /**
+     * The entry of [exercise]: the one already there (SPEC-001/BR-8, US-4.AC-6), else a new last one. Either one is opened
+     * (CP-010/US-8.AC-1). Null when the workout is full and nothing was added (BR-11, US-4.AC-10).
      */
     fun addExercise(exercise: ExerciseDto): ExerciseDraft? {
-        exercises.firstOrNull { it.exercise.id == exercise.id }?.let { return it }
+        exercises.firstOrNull { it.exercise.id == exercise.id }?.let { return it.also { entry -> openEntry = entry } }
         if (addExerciseViolation(exercises.size) != null) return null
-        return ExerciseDraft(exercise).also { exercises += it }
+        return ExerciseDraft(exercise).also {
+            exercises += it
+            openEntry = it
+        }
+    }
+
+    /** A saved workout starts as an overview, open only when it has one exercise (ARCH-010 D-4, CP-010/US-8.AC-3). */
+    fun openOnlyExercise() {
+        openEntry = exercises.singleOrNull()
+    }
+
+    /**
+     * Whether "Undo" of a set removed from [entry] is still possible (ARCH-010 D-5): the exercise is still in the workout and has
+     * room for a set (50 sets, CP-001/BR-11).
+     */
+    fun canRestoreSet(entry: ExerciseDraft): Boolean {
+        val at = exercises.indexOf(entry)
+        return at >= 0 && addSetViolation(at, entry.sets.size) == null
+    }
+
+    /**
+     * Removes [entry] from the workout (ARCH-010 D-5). Returns what "Undo" needs to put it back: the exercise itself with its sets, its
+     * place and whether it was the open one; null when it is not in the workout.
+     */
+    fun removeExercise(entry: ExerciseDraft): RemovedExercise? {
+        val index = exercises.indexOf(entry)
+        if (index < 0) return null
+        val wasOpen = openEntry === entry
+        exercises.removeAt(index)
+        // The open exercise is removed: the others stay closed (CP-010/US-8, edge cases).
+        if (wasOpen) openEntry = null
+        return RemovedExercise(entry, index, wasOpen)
+    }
+
+    /**
+     * Whether "Undo" of a removed exercise is still possible (ARCH-010 D-5): it was not added again, and the workout has room for it
+     * (40 exercises, CP-001/BR-8, BR-11).
+     */
+    fun canRestoreExercise(removed: RemovedExercise): Boolean =
+        exercises.none { it === removed.entry || it.exercise.id == removed.entry.exercise.id } &&
+            addExerciseViolation(exercises.size) == null
+
+    /**
+     * "Undo" of [removeExercise]: the exercise goes back to its old place, or to the end when the workout is shorter now, with its
+     * sets, and open if it was open.
+     */
+    fun restoreExercise(removed: RemovedExercise) {
+        exercises.add(removed.index.coerceAtMost(exercises.size), removed.entry)
+        if (removed.wasOpen) openEntry = removed.entry
     }
 
     /** Adds a set to [entry]; false when it is full and nothing was added (SPEC-001/BR-11, US-4.AC-11). */
@@ -180,15 +261,15 @@ internal class WorkoutDraft(
 
     /**
      * A field of [set] was left (ARCH-006 D-2, CP-006/BR-1): in a current workout, a set that is complete and not yet finished is
-     * marked finished, and with the rest timer on ([timerOn]) it also gets its set time, [now] in whole seconds. A set that is
+     * marked finished and gets its set time, [now] in whole seconds, whether the rest timer is on or off (FLC-169). A set that is
      * finished already, or a workout that is not current, is left as it is. True when the set was marked.
      */
-    fun finishSet(set: SetDraft, now: Instant, timerOn: Boolean): Boolean {
+    fun finishSet(set: SetDraft, now: Instant): Boolean {
         if (set.finished || !set.isComplete) return false
         val at = performedAt() ?: return false
         if (!isCurrent(at.instant, now)) return false
         set.finished = true
-        if (timerOn) set.finishedAt = Instant.fromEpochSeconds(now.epochSeconds)
+        set.finishedAt = Instant.fromEpochSeconds(now.epochSeconds)
         return true
     }
 
@@ -270,6 +351,7 @@ internal fun savedWorkoutDraft(workout: WorkoutDto, openedAt: Instant, timeZone:
         }
         draft.exercises += entry
     }
+    draft.openOnlyExercise()
     return draft
 }
 

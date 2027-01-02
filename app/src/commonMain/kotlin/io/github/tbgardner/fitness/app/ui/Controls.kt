@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -113,22 +114,25 @@ fun ScreenFrame(
     val bottomStrip = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     CompositionLocalProvider(LocalBottomBar provides bottomBar, LocalBottomStrip provides bottomStrip) {
         Column(
-            modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier),
+            modifier = Modifier.fillMaxSize().background(
+                AppTheme.background,
+            ).then(if (insets) Modifier.safeDrawingAndKeyboardPadding() else Modifier),
         ) {
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 // The height the content can use without scrolling, less the frame's own padding (ARCH-005 D-9).
                 val viewport = maxHeight - FrameVerticalPadding * 2
+                val scroll = rememberScrollState()
                 Box(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxSize().verticalScroll(scroll),
                     contentAlignment = if (alignStart) Alignment.TopStart else Alignment.TopCenter,
                 ) {
                     Column(
                         // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
                         modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = FrameVerticalPadding),
+                            .padding(horizontal = AppTheme.workoutScreenMargin, vertical = FrameVerticalPadding),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        CompositionLocalProvider(LocalViewportHeight provides viewport) { content() }
+                        CompositionLocalProvider(LocalViewportHeight provides viewport, LocalScreenScroll provides scroll) { content() }
                     }
                 }
             }
@@ -139,6 +143,9 @@ fun ScreenFrame(
 }
 
 private val FrameVerticalPadding = 24.dp
+
+/** The scroll state of the frame, for a screen that keeps what the user tapped where it is while the content around it changes. */
+internal val LocalScreenScroll = compositionLocalOf<ScrollState?> { null }
 
 /** The height of the frame's area, less its padding: what a screen that lays itself out in columns (the wide workout) can fill. */
 internal val LocalViewportHeight = compositionLocalOf { 600.dp }
@@ -191,13 +198,13 @@ fun BottomBar(above: (@Composable () -> Unit)? = null, content: @Composable () -
 
 /** A card of the theme: the surface colour, a 1 dp border and the large corner. */
 @Composable
-fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composable () -> Unit) {
     Column(
         modifier = modifier.fillMaxWidth().background(
             AppTheme.surface,
             CardCorner,
-        ).border(1.dp, AppTheme.border, CardCorner).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        ).border(1.dp, AppTheme.border, CardCorner).padding(padding),
+        verticalArrangement = Arrangement.spacedBy(AppTheme.workoutScreenCardGap),
     ) { content() }
 }
 
@@ -372,8 +379,13 @@ fun LabelledField(
     errorMessage: String? = null,
     drawCaption: Boolean = true,
     enabled: Boolean = true,
+    // A field that can't be changed stays a field in the accessibility tree, with its text, that refuses every change: the workout
+    // whose changes are being saved can be read (ARCH-005 Q-1, TST-010 TC-3.1.3).
+    readable: Boolean = false,
     // Closing the keyboard, with its "Done" key or in another way, takes the cursor out of the field, which leaves it (ARCH-006 D-2).
     leaveOnDone: Boolean = false,
+    // The space at each side of the text; a set's fields use less on a narrow card (UXD-010-theme `workout_screen.set_row.field_padding`).
+    horizontalPadding: Dp = 12.dp,
 ) {
     val focusManager = LocalFocusManager.current
     var hasCursor by remember { mutableStateOf(false) }
@@ -383,6 +395,7 @@ fun LabelledField(
         onValueChange = onValueChange,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .then(if (!enabled && readable) Modifier.semantics { setText { false } } else Modifier)
             .onFocusChanged { hasCursor = it.isFocused }
             // Without a drawn caption (a set's fields, under column headings) the label is the field's accessibility name.
             .then(if (drawCaption) Modifier.fieldName(label) else Modifier.semantics { contentDescription = label })
@@ -404,7 +417,9 @@ fun LabelledField(
                     .heightIn(min = MinTouchTarget)
                     .background(AppTheme.surfaceRaised, Corner)
                     .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else AppTheme.border, Corner)
-                    .padding(12.dp, 8.dp),
+                    .padding(horizontalPadding, 8.dp),
+                // Without a caption the text stands in the middle of the field's height (CP-010/US-1.AC-4).
+                verticalArrangement = if (drawCaption) Arrangement.Top else Arrangement.Center,
             ) {
                 if (drawCaption) BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
                 input()

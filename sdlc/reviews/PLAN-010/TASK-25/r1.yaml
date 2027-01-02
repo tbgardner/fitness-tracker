@@ -1,0 +1,139 @@
+id: REV-TASK-25-r1
+type: review
+task: PLAN-010/TASK-25
+change_request: "pull request #1273"
+commit: "31cef9919e3d83798eea9cdde0832d4032d7a55e"
+round: 1
+date: 2027-01-01
+packet: "83311c49d1f083bf971de49b6c8e936dc7eb2bc4e244e6585526beda0a19ed6a"
+agents:
+  author: "coder@8 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-2.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:970 (ClosesOnBack(BackLevel.Bins) ends Remove sets)"
+        - "LogWorkoutScreen.kt:1584 (ClosesOnBack(BackLevel.Menu) closes the exercise's menu)"
+        - "GoingBackUiTest.tst_010_tc_2_5_1 back closes only the menu of Back Squat / back closes only the bins of Remove sets"
+    - id: CP-010/US-4.AC-1
+      verdict: not_met
+      evidence:
+        - "The swipe is at ui/SwipeRows.kt:78-121 and LogWorkoutScreen.kt:1287-1327; the cursor handling is at LogWorkoutScreen.kt:934-942 and 1534-1551"
+        - "Not met because of F-1 (a tap on an unswiped row can remove the set) and F-2 (the cursor moves after the removal, not before as D-6 says)"
+    - id: CP-010/US-4.AC-7
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:985 (binColumn = wideLayout || removingSets), LogWorkoutScreen.kt:1462 (binButton), LogWorkoutScreen.kt:1566-1568 (Done in the menu's place)"
+        - "LogWorkoutScreen.kt:1331-1353 (the bin behind every row is in the accessibility tree; the keyboard reaches it only when offset > 0)"
+        - "RemovingSetsUiTest.tst_010_tc_4_7_1, RemovingSetsUiTest.tst_010_tc_4_7_2"
+  test_cases:
+    - id: TC-2.5.1
+      verdict: proven
+      evidence:
+        - "GoingBackUiTest: 5 tests tst_010_tc_2_5_1, one per example row (top-bar menu, menu of Back Squat, the question before discarding, the question before deleting, the bins of Remove sets). Each asserts that only that thing closed and that the workout is unchanged (assertBackSquatWorkoutUnchanged). Level ui. Judged by reading; the coder reports 15/15, and the pipeline job :acceptance:wasmJsBrowserTest runs them."
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "RemovingSetsUiTest: tst_010_tc_4_1_2 a swipe of a few dp…, …shows the bin and a tap on a field of another set…, …moves up…, …starts at the right edge…, plus a fifth test just below 180 dp (a boundary the test task added; it asserts no more than the case's then). Each asserts that the three sets are unchanged and no Undo is shown. Fixed clock. Judged by reading."
+        - "Covered by the code at ui/SwipeRows.kt:102-106 (up or down goes to scrolling), LogWorkoutScreen.kt:1301-1305 (the 24 dp edge) and SignedInShell.kt closesSwipedRows"
+    - id: TC-4.1.4
+      verdict: proven
+      evidence:
+        - "RemovingSetsUiTest.tst_010_tc_4_1_4 swiping away the set with the cursor puts the cursor in the set that took its place, keyboard open: cursor in the reps of set 2, keyboard open, long swipe; asserts 5 × 110 is now set 2 and holds the cursor. Judged by reading."
+        - "The ui level can't see the keyboard close and open again; that risk is F-2, which doesn't make the test wrong"
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "RemovingSetsUiTest.tst_010_tc_4_7_1 Remove sets shows a bin on every set, a tap removes the second and the check mark ends it: asserts a bin on sets 1-3, the second set gone, and no bin after Done. Judged by reading."
+    - id: TC-4.7.2
+      verdict: proven
+      evidence:
+        - "RemovingSetsUiTest.tst_010_tc_4_7_2 a screen reader offers Remove Back Squat set 2 on every set and removes set 2 with it: screenReaderOn, not swiped, hasControl for sets 1-3, a click action on set 2, set 2 gone. Judged by reading."
+  architecture_conformance:
+    - id: D-6
+      verdict: not_met
+      evidence:
+        - "Met: the row follows the finger (LogWorkoutScreen.kt:1357-1359 offset); up or down goes to scrolling (ui/SwipeRows.kt:102-106); 40 dp opens, 72 dp bin, 180 dp removes (LogWorkoutScreen.kt:1312-1325); the 24 dp edge (LogWorkoutScreen.kt:1301-1305); at most one row open, closed by any touch (ui/SwipeRows.kt:30-48, SignedInShell.kt closesSwipedRows); the bin is in the tree of every set and the keyboard reaches it only when visible (LogWorkoutScreen.kt:1339-1353); the bin drawn in the row for Remove sets and the wide layout (LogWorkoutScreen.kt:985, 1462); no library added"
+        - "Not met: F-1 (the bin takes pointer taps while hidden) and F-2 (the cursor moves after the removal)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-6, CP-010/US-4.AC-1; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:1331-1353"
+      text: >-
+        The bin behind an unswiped row is a fully clickable IconButton (combinedClickable, enabled = onRemove != null).
+        Only keyboard focus is turned off while offset == 0. The row's Column drawn on top has no pointer input of its own,
+        so a tap on any part of it without a field or icon falls through in Compose's hit test to the sibling beneath: the bin.
+        The bin's 48 dp target sits 12-60 dp from the row's right edge. On set 1, the link icon's place is an empty Spacer
+        (LogWorkoutScreen.kt:1458), so a tap there removes set 1 while no bin is drawn. On later sets, the 8 dp gap between
+        the weight field and the link icon does the same, and so does the room around the fields when the row is taller
+        (large text, a field message). D-6 makes the bin visible and tappable only after a short swipe; here it is removed
+        by a tap nobody sees. FLC-204 had to stop two older tests relying on "a tap reaching a hidden bin", which confirms
+        that such taps reach it.
+      suggestion: >-
+        Keep the bin's semantics click action, for the screen reader (TC-4.7.2), but stop pointer input from reaching it
+        while offset == 0. For example, make the Column consume or block taps over its whole area, or give the bin's pointer
+        click only while the row is open, and put the semantics onClick on it separately. Add an app-level unit test: tap
+        the right end of set 1 of an unswiped row, and no set is removed.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "D-6 (removing the set with the cursor moves the cursor first); LogWorkoutScreen.kt:934-942, 1534-1551"
+      text: >-
+        D-6 says removing the set with the cursor "first moves the cursor to the set that takes its place, so the keyboard
+        stays open". SetCursors.remove removes the set first (line 1540). The focused field's row then leaves the
+        composition and the focus is cleared. The cursor is asked for on the next frame (withFrameNanos, then placeCursor).
+        On Android and iOS, losing the focus ends the text input session and hides the software keyboard, so it can close
+        and open again, which D-6 orders the steps to avoid. The ui-level TC-4.1.4 can't see this, because there a focused
+        field counts as an open keyboard.
+      suggestion: >-
+        Move the focus to the heir's field before removing the set, as D-6 says, and keep the existing guard (cursors.gone)
+        so that the removed set's field losing the focus finishes nothing. If moving the focus first can't be done in
+        Compose Multiplatform, raise an open question on D-6 instead of reversing the order.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "LogWorkoutScreen.kt:1002, 1555"
+      text: >-
+        ExerciseMenu's KDoc says the wide layout "offers Remove exercise only", but onRemoveSets is passed whatever the
+        layout. In the wide layout, "Remove sets" is offered and only swaps the menu icon for "Done", because the bins are
+        already drawn.
+      suggestion: "Pass onRemoveSets only when !wideLayout, or correct the comment."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-25-2 (SA-7)"
+      text: >-
+        SA-7 fits: the 40 dp constant (D-6 gives the value and the theme has no key for it) and making BarMenu internal
+        are internal choices nobody outside the task sees.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "LogWorkoutScreen.kt:1537"
+      text: >-
+        When the last set has the cursor and is removed, the cursor goes to the set before it. D-6 names only "the set that
+        takes its place". This is a sensible fallback, with no case for it.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

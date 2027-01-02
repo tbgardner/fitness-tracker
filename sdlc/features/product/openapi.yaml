@@ -668,8 +668,8 @@ components:
         finishedAt:
           type: string
           format: date-time
-          description: 'The set time (CP-006 §2): the moment the set was first finished in a current workout with the rest
-            timer on, in UTC and whole seconds, for example 2026-12-28T18:03:20Z. Left out when there is none. Never part
+          description: 'The set time (CP-006 §2): the moment the set was first finished in a current workout, in
+            UTC and whole seconds, for example 2026-12-28T18:03:20Z. Left out when there is none. Never part
             of a previous performance.'
     WorkoutExerciseInput:
       type: object

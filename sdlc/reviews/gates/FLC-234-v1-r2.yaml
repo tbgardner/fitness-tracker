@@ -1,0 +1,62 @@
+id: GATE-FLC-234-v1-r2
+type: gate
+artifact: FLC-234
+version: 1
+part: null
+round: 2
+date: 2027-01-01
+stands_in_for: tech_lead
+agent: gate-reviewer@4 (Claude Code / claude-opus-5-5), second reviewer (hands-off mode, existing acceptance test changed)
+author: fastlane (sdlc/agents/fastlane.md), via sdlc/run flc
+outcome: approve
+summary: 'Second, independent review of FLC-234 v1 and its change (git diff origin/epic/BRF-010...HEAD: the record, BlackboxApp.kt
+  +6, WorkoutPhoneBlackboxE2eTest.kt +8/-4). I checked the Fast lane rules 1, 2 and 5, the template''s fields and eligibility,
+  and compared the changed test with TST-010 TC-5.1.3 and CP-010/US-5.AC-1. The test keeps its name, account, data, Given,
+  When, Then, the presses on "Next field", the check that set n+1 appears, the save, seeSavedSets and both screenshots. The
+  only change is a wait, before each value is typed, until the field AC-1 names (reps of set n, then weight of set n) has
+  the focus, with no tap. That makes the test check more, not less, and removes the race the record describes. No security,
+  stored-data, cost, account, secret or platform change. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: WorkoutPhoneBlackboxE2eTest.kt:32-37, 159-161 against TST-010 TC-5.1.3
+  text: 'Compared with what it checked before: typeIntoFocused typed into whatever had focus after waitForIdle; typeAtCursor
+    first calls app.seeCursorIn(label), then types exactly as before. No assertion, step or datum is removed; each set now
+    also fails if the cursor doesn''t reach the reps or weight field that CP-010/US-5.AC-1 ("the cursor goes to the weight
+    field of set 1, and then to the reps field of set 2") names. seeCursorIn (BlackboxApp.kt:401-405) taps nothing and moves
+    no focus, so the case''s "using only the keyboard and the next icon" still holds. It reuses the focused(true) lookup on
+    fieldSelectors(label) that type() already uses (BlackboxApp.kt:236), TIMEOUT (10 s, BlackboxApp.kt:757) and failWithScreen,
+    as `change` says. typeIntoFocused had no other caller.
+
+    '
+  fix: None.
+- id: G-2
+  severity: note
+  where: task.definition_of_done[1-4]
+  text: 'The emulator runs (fails before at af2d251 and b2baf96, passes after in repeated runs, the other three tests still
+    pass), ktlintCheck and the unit tests can''t be judged from the diff here. They can be met as written and belong to the
+    task''s two_ai review and `sdlc/run done`. Timeout on a slow emulator is bounded at 10 s per field and fails loudly with
+    the saved screen, so it can''t pass silently.
+
+    '
+  fix: None at the gate. The task's reviewers should confirm the repeated emulator runs.
+- id: G-3
+  severity: note
+  where: record / sdlc/scope.yaml
+  text: 'The diff stays in tests/acceptance/src/** (acceptance_tests; BlackboxApp.kt is also acceptance_support). A `type:
+    test` task may change both. Eligibility holds: maintenance, no behaviour, API, data-model, component, NFR or constitution
+    change, size S, artifact_changes empty. review: two_ai fits the hands-off mode for a changed acceptance test.
+
+    '
+  fix: None.
+earlier_findings:
+- id: GATE-FLC-234-v1-r1/G-1
+  resolved: true
+  evidence: 'A note, no fix asked; I agree: the DoD runs belong to the task''s review and sdlc/run done (see G-2).'
+- id: GATE-FLC-234-v1-r1/G-2
+  resolved: true
+  evidence: A note, no fix asked; confirmed seeCursorIn matches type()'s focus lookup and taps nothing (see G-1).
+needs_human: null

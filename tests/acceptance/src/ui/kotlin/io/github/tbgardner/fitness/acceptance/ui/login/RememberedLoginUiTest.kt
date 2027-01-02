@@ -46,7 +46,7 @@ import kotlin.time.ExperimentalTime
  *
  * "Opens https://fiare.app in a new tab" is a new start of the app on the same browser storage ([WebApp.close], [WebApp.open]).
  * What the strategy has these cases prove here is the storage: with nothing left in it the root shows the home page (proven in
- * the full site by TC-4.3.1), and the app address shows the login screen.
+ * the full site by TST-007_TC-4.3.1), and the app address shows the login screen.
  */
 class RememberedLoginUiTest {
     @Test

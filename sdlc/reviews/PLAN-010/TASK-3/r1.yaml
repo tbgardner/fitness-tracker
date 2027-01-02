@@ -1,0 +1,56 @@
+id: REV-TASK-3-r1
+type: review
+task: PLAN-010/TASK-3
+change_request: "pull request #1193"
+commit: "7a78cdac00ca32f1cf9a9093384d1eb8632eea18"
+round: 1
+date: 2026-12-31
+packet: "9539fbf73622608805806e9d201e4b5dbcff87dca7bd7406233a9044fd412a88"
+agents:
+  author: "coder@8 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-010/D-4
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/draft/WorkoutDraft.kt:76 optional openExerciseId: String? = null, so it is part of the stored draft"
+        - "WorkoutDraft.kt:82-83 openExercise picks the exercise named by the id and falls back to the last exercise when the id is missing or no longer in the workout. This matches D-4 ('A draft without it, from an earlier build, opens its last exercise') and the task description."
+        - "DocumentDraftStore.kt:31 Json { ignoreUnknownKeys = true }: the format stays 1, nothing is migrated, and an earlier build ignores the new key (ARCH-010 §5.2)"
+        - "ARCH-010 §5.1: the draft entity gets openExerciseId, held on the device only. No server or contract change is in the diff."
+        - "DraftStoreTest.openExerciseIdIsKeptAndOpensThatExercise, aDraftWithoutOpenExerciseIdOpensItsLastExercise, anIdThatIsNotInTheWorkoutCountsAsMissing, aDocumentWrittenBeforeThisChangeStillReads. Run locally: gradlew :shared:jvmTest --offline passed, DraftStoreTest tests=10 failures=0. The pipeline's jvmTest job runs them too."
+  findings:
+    - id: F-1
+      severity: note
+      about: "ARCH-010/D-4, WorkoutDraft.kt:82"
+      text: "D-4 says that removing the open exercise opens none. In the stored draft, a missing or unknown id opens the last exercise, as this task asks. So when the app is closed after the open exercise was removed, 'Continue workout' opens the last exercise instead of none. This is outside TASK-3, because no screen uses the field yet."
+      suggestion: "The screen task that writes openExerciseId should decide what to store after a removal, and raise an open question if the sources don't settle it."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "WorkoutDraft.kt:76"
+      text: "The field is on every WorkoutDraft, edit drafts included, but D-4 keeps it only for a new workout. Nothing writes it yet."
+      suggestion: "The screen task should set it only on a draft of kind NEW."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

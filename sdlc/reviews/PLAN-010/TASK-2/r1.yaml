@@ -1,0 +1,62 @@
+id: REV-TASK-2-r1
+type: review
+task: PLAN-010/TASK-2
+change_request: "pull request #1190"
+commit: "de1d69922dc475cb830cfff7800d8af6f8b79759"
+round: 1
+date: 2026-12-31
+packet: "1b095f14935379ce80eb73864cbcf6928c4df94a889bd260094befb228bec10f"
+agents:
+  author: "coder@8 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-010/D-10
+      verdict: met
+      evidence:
+        - ".github/scripts/generate-theme.py:107-128 WORKOUT_SCREEN lists every leaf of workout_screen in UXD-010-theme.yaml v2, narrow groups of card, set_row, remove_column and drop included"
+        - ".github/scripts/generate-theme.py:131-164 workout_screen() walks the spec; it stops on a missing block, group or value and on a colour that is not a role"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt:193-290 holds the generated values; the diff only adds lines, and the Android resource file is unchanged (generate-theme.py --check returns 0)"
+        - "contracts/theme.yaml equals sdlc/artifacts/log-workout-screen/UXD-010-theme.yaml (cmp, SHA-256 a45e91d4…cfaa0 as in the packet); contracts/sources.yaml:6 names UXD-010-theme.yaml"
+        - "CP-010/NFR-3: this task adds only theme constants; the client matrix runs in later tasks' UI and device tests"
+  findings:
+    - id: F-1
+      severity: minor
+      about: ".github/scripts/generate-theme.py:265"
+      text: "The KDoc line for the new block is written at column 0 inside `object AppTheme`; the other lines in the object are indented by 4 spaces (see Theme.kt:193)."
+      suggestion: "Prefix the line with four spaces, as for the rest_timer comment at generate-theme.py:262, then regenerate."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: ".github/scripts/generate-theme.py:4,174,280"
+      text: "The generated headers and the docstring still say UXD-004-theme.yaml, although the source is now UXD-010-theme.yaml. This predates the change and the task asks that other generated output stays the same, so it is a note only."
+      suggestion: "A later task or fast-lane change can name the source from contracts/sources.yaml."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "security, data, cost"
+      text: "This is a build-time generator that reads a file in the repository and writes Kotlin constants. It uses no secrets, user input, stored data or paid service, and edits no acceptance test."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,102 @@
+id: REV-TASK-29-r1
+type: review
+task: PLAN-010/TASK-29
+change_request: "pull request #1286"
+commit: "7edf9510c8cc2db7a887c9c99fc04ef83de65e3c"
+round: 1
+date: 2027-01-01
+packet: "4d356e6ea5951296db2ff358859a98983f07dd26647b7a6ceb9f364198f8be76"
+agents:
+  author: "coder@8 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/NextField.kt:23-31: from the reps it goes to the weight of the same set; from the weight it goes to the reps of the next set, including the set that leaving the field adds"
+        - "LogWorkoutScreen.kt:708-716 goNext: leaveSet, the same path a tap takes (LogWorkoutScreen.kt:690-704, called by onLeaveSet at :768), finishes the set, starts the rest and adds the next set. Then ScrollToSet and FocusSet move the cursor."
+        - "LogWorkoutScreen.kt:1049-1055: a direct requestFocus on the target field. The old field keeps the cursor until then, so the keyboard stays open."
+        - "KeyboardBarUiTest.tst_010_tc_5_1_1 …, tst_010_tc_5_1_2 …; NextFieldTest.fromTheRepsTheNextFieldIsTheWeightOfTheSameSet, fromTheWeightOfACompleteLastSetTheNextFieldIsTheRepsOfTheSetLeavingAdds, fromTheWeightOfASetWithASetBelowItTheNextFieldIsItsReps"
+    - id: CP-010/US-5.AC-3
+      verdict: met
+      evidence:
+        - "NextField.kt:32-38: after the last set, the first empty field of the first exercise below that has one. Exercises with every field filled are skipped, and exercises above are never looked at."
+        - "LogWorkoutScreen.kt:713: draft.openEntry = next.entry opens the target and closes the current exercise (one open card)"
+        - "KeyboardBar.kt:91 with LogWorkoutScreen.kt:883: the icon is disabled when nextField is null"
+        - "KeyboardBarUiTest.tst_010_tc_5_3_1 …, tst_010_tc_5_3_2 …; NextFieldTest.after50SetsItSkipsFilledExercisesAndGoesToTheFirstEmptyFieldOfAClosedOne, anExerciseAboveIsNotLookedAt, withoutAFurtherFieldThereIsNoNextField; KeyboardBarTest.theNextIconGivesTheFieldAndIsDimmedWithoutAFurtherField"
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/keyboardbar/KeyboardBarUiTest.kt:128 tst_010_tc_5_1_1: level ui; the case's data (a previous performance of 6 sets, 5 then 100); it asserts the cursor in weight 1, then in reps 2, set 2 appearing, the field in sight, and the cursor never leaving the fields"
+        - "The code path at LogWorkoutScreen.kt:708-716 and 1049-1055 satisfies it. Judged by reading only: the author did not run it, and the pipeline job ui tests runs it."
+    - id: TC-5.1.2
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:165 tst_010_tc_5_1_2: rest timer on, 5 × 100, next from the weight, rest 3:00 under set 1"
+        - "goNext calls leaveSet, then finishSetAndStartRest (LogWorkoutScreen.kt:221-228, 694). Judged by reading only; the pipeline's ui tests job runs it."
+    - id: TC-5.1.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/WorkoutPhoneBlackboxE2eTest.kt:144 tst_010_tc_5_1_3_…: three sets with only typing and \"Next field\", saved, then the saved sets checked"
+        - "Not run here. The Android blackbox e2e job runs it."
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:229 tst_010_tc_5_3_1: 50 sets of Back Squat, Lat Pulldown filled, Dumbbell Fly 8 reps and no weight. It asserts Fly open, Squat closed, cursor in Fly weight 1."
+        - "NextField.kt:30 (no room at 50 sets, CP-001/BR-11), :32-37; LogWorkoutScreen.kt:713. Judged by reading only."
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "KeyboardBarUiTest.kt:257 tst_010_tc_5_3_2: the last field of the only exercise with 50 sets; the icon is shown and not enabled"
+        - "NextField.kt:39 returns null; KeyboardBar.kt:91 enabled = false. Judged by reading only."
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "Next field: NextField.kt:23-40 (reps to weight, weight to the next set's reps, then the next exercise below with an empty field, otherwise disabled)"
+        - "Before moving on from a weight it does what leaving the field does: LogWorkoutScreen.kt:710 reuses leaveSet (:690-704), which has no second way to start a rest. The later loss of focus calls leaveSet again, with no effect: finishSet and addNextSet do nothing the second time (WorkoutDraft.kt:257-274)."
+        - "Icons never take the cursor: KeyboardBar.kt:107 takesCursor = false"
+        - "The name \"Next field\" is from ARCH-010 §3.2: ScreenLabels.kt KEYBOARD_NEXT_FIELD. Order add / next / close: KeyboardBar.kt:85-93, as in UXD-010 §3."
+        - "Only \"Close keyboard\" in \"Date and time\": KeyboardBar.kt:90 (field == null)"
+        - "The field is scrolled into sight: LogWorkoutScreen.kt:714 ScrollToSet"
+  findings:
+    - id: F-1
+      severity: note
+      about: "D-3 consequences; DoD 'The keyboard stays open from field to field'; LogWorkoutScreen.kt:713, 1049-1055"
+      text: "Inside an exercise the old field keeps the cursor until the new one takes it, so the keyboard stays open (TC-5.1.1 checks this). Going to another exercise, draft.openEntry closes the current card first. The focused field leaves the composition about two frames before the target field asks for the cursor. On a real Android phone or iPhone the keyboard and its bar may close and open again. No case asserts that the keyboard stays open across exercises (TC-5.3.1 uses keyboardStaysOpen = false), and the author raised this themselves. Look at the TC-5.1.3 and TC-5.3.1 screenshots and runs on a device."
+      suggestion: "If it flickers on a device, open the target exercise and give its field the cursor before the old card closes, or keep the old field focused until the new one is composed."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "KeyboardBar.kt:91, LogWorkoutScreen.kt:709, 883"
+      text: "While the workout is saving or locked, goNext does nothing, but the icon is still shown as enabled, because nextEnabled does not check saving or locked. UXD-010 §5 dims the check mark and the menus while saving, and the workout can only be read."
+      suggestion: "nextEnabled = { !saving && !locked && nextField(draft, it) != null }"
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "NextField.kt:34-37"
+      text: "An exercise below with no sets at all (\"No sets yet\") has no fields, so the loop skips it. This reading of D-3 ('the next exercise below that has an empty field') is reasonable, and no case covers it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -28,9 +28,9 @@ import io.github.tbgardner.fitness.acceptance.ui.support.openDay
 import io.github.tbgardner.fitness.acceptance.ui.support.openScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.personalRecord
 import io.github.tbgardner.fitness.acceptance.ui.support.pressControl
+import io.github.tbgardner.fitness.acceptance.ui.support.pressDiscardWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.pressInQuestion
 import io.github.tbgardner.fitness.acceptance.ui.support.pressStart
-import io.github.tbgardner.fitness.acceptance.ui.support.pressWorkoutButton
 import io.github.tbgardner.fitness.acceptance.ui.support.repsOf
 import io.github.tbgardner.fitness.acceptance.ui.support.savedWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.shown
@@ -293,7 +293,7 @@ class UnfinishedWorkoutUiTest {
         logBackSquat()
 
         // When the user chooses "Discard workout" and confirms
-        pressWorkoutButton(UnfinishedTexts.DISCARD_WORKOUT)
+        pressDiscardWorkout()
         assertDiscardQuestionShown()
         pressInQuestion(UnfinishedTexts.DISCARD_WORKOUT)
 
@@ -313,7 +313,7 @@ class UnfinishedWorkoutUiTest {
         logBackSquat()
 
         // When the user chooses "Discard workout" and cancels the confirmation
-        pressWorkoutButton(UnfinishedTexts.DISCARD_WORKOUT)
+        pressDiscardWorkout()
         assertDiscardQuestionShown()
         pressInQuestion(UnfinishedTexts.CANCEL)
 

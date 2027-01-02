@@ -1,0 +1,132 @@
+id: REV-TASK-33-r1
+type: review
+task: PLAN-010/TASK-33
+change_request: "pull request #1301"
+commit: "24aafe2547cb422e1cc761456a62e193180ddf8f"
+round: 1
+date: 2027-01-02
+packet: "dc0a073c8204202b88155a069771421d2fb5aa25d17b10d4a802eb80b9b634a9"
+agents:
+  author: "coder@8 (packet f60e190a282b5cd384f18511d3ddaa170de49133e6820371b34c501a179b3f9b)"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-6.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:933 (firstLinkSet: set 2 of the first open exercise with two sets or more)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:731 (HintEffects with linkIconShown)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:103-116 (store read, shared hintToShow, stored as it appears)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:1666 (bubble at the first link icon)"
+        - "tst_010_tc_6_2_1, tst_010_tc_6_2_2, both tst_010_tc_6_2_3 tests (IconsAndHintsUiTest)"
+    - id: CP-010/US-6.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:106 (no candidate while a hint is active: never two)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:107,120 (waits when the bubble would cover the row with the cursor)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:164 (the whole bubble is one clickable that only closes)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/AppPopup.kt:79 (a press beside closes it and still reaches what is under it)"
+        - "tst_010_tc_6_3_1, tst_010_tc_6_3_2 (IconsAndHintsUiTest)"
+  test_cases:
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_2_1 opening an unfinished workout with 3 sets shows at once the hint about drop sets at the link icon of set 2 (IconsAndHintsUiTest.kt:175). It uses an empty store, Back Squat and 3 sets, the exact text (HintTexts.DROP) at dropOf(Back Squat, 2), and one hint. Level ui. Judged by reading; pipeline job pending."
+    - id: TC-6.2.2
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_2_2 the first hint of a new workout is the one about drop sets, when set 2 appears (IconsAndHintsUiTest.kt:191). It checks no hint before set 2, enters 5 × 100, then checks the hint at set 2's icon and that the store holds only Drop. Level ui. Judged by reading."
+    - id: TC-6.2.3
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_2_3 ... after the app is closed and opened (IconsAndHintsUiTest.kt:224)"
+        - "tst_010_tc_6_2_3 ... after the user logs out and another one logs in (IconsAndHintsUiTest.kt:241), as corrected by FLC-235. The implementation: HintStore has no clear (D-7), and nothing in the diff touches the store on logout. Judged by reading."
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_3_1 a tap on the middle of the hint closes it and presses nothing under it (IconsAndHintsUiTest.kt:273). It asserts the hint is gone, sets 2 and 3 are not drops, no field has the cursor, and the field values are unchanged. Judged by reading."
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "tst_010_tc_6_3_2 a tap on the reps field of set 1 beside the hint closes it and puts the cursor there, never two hints (IconsAndHintsUiTest.kt:296). It watches that two hints never show, asserts the hint is gone and asserts the cursor is in Back Squat set 1 reps. Judged by reading."
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "The rule is the shared hintToShow (Hints.kt:106), not re-implemented."
+        - "Stored when it appears: Hints.kt:108-113."
+        - "None while blocked: LogWorkoutScreen.kt:731-745 (Undo, alert, held question, OpenMenus, the three confirmations). An active hint closes: Hints.kt:116."
+        - "Drawn over the screen in AppPopup, taking no place: Hints.kt:138."
+        - "The cross is left out of the accessibility tree: Hints.kt:180."
+        - "Scrolling the field clear is not in this task; see note F-5."
+    - id: AP-1
+      verdict: met
+      evidence:
+        - "Reads in Hints.kt:103; one add per hint in Hints.kt:112. The store is read once per workout screen rather than once per app start: minor F-3."
+    - id: CP-010/BR-3
+      verdict: met
+      evidence:
+        - "Only the link icon gets a hint here (Hints.kt:62-66). Back, save, the menus, the bin and 'Add exercise' get none."
+  findings:
+    - id: F-1
+      severity: major
+      about: "DoD 'The hint is read once by a screen reader and doesn't take the focus; Escape closes it'"
+      text: "Escape does not close the hint in the main case. On the web, the only Escape handler is PopupsInTheScene's onPreviewKeyEvent (AppPopup.kt:67). It runs only while a node has the focus. The hint appears as the workout opens, when no field has the cursor (TC-6.3.1 itself asserts no cursor), so Escape does nothing. On Android and iOS the bubble is a non-focusable Compose Popup and gets no key events at all. The author's own description marks this item unmet and untested."
+      suggestion: "Make Escape close the active hint whether or not a field has the focus. For example, handle the key on a focus target of the workout screen that holds the focus when no field does, or at the app root, inside app/src/commonMain. Add a ui test in app/src/commonTest that presses Escape with no field focused and with a field focused, and checks the hint is gone and the focus did not move."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/Hints.kt:120"
+      text: "covers() works out the bubble from anchor.right and anchor.bottom. It leaves out the arrow's height and the coerceIn that UnderAnchor applies near the window's edges, so near an edge the 'would cover' test can differ from where the bubble is drawn."
+      suggestion: "Work out the rectangle with the same position provider, or share the calculation."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "ARCH-010/AP-1, Hints.kt:103"
+      text: "AP-1 says the store is read once when the app starts. Here HintPlace is remembered per LogWorkoutScreen, and the store is read each time the screen opens. This has little effect (a small local document), but it is not the access pattern as written. Until the read is done, a hint cannot appear."
+      suggestion: "Read it once in App() (next to LocalHintStore) and hand the set shown down, or note why a per-screen read is kept."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Decided by standing answer: SA-1"
+      text: "SA-1 is for a screen text that §3.2 does not give. The text of the drop hint is in ARCH-010 §3.2, so no standing answer is needed. It is used word for word (ScreenLabels.kt)."
+      suggestion: "Drop the SA-1 entry from the description."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "ARCH-010 D-7 (scrolling)"
+      text: "D-7 and UXD-010 §5 say the screen scrolls so that the field with the cursor stays clear, and the hint waits only where that isn't possible. This task only waits. TASK-33's description names only the waiting, and TC-6.3.3 (PLAN-010/TASK-34) proves that the field is not covered, so scrolling is left to that task."
+      suggestion: null
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Hints.kt:138, AppPopup.kt:111"
+      text: "On Android and iOS the bubble falls back to Compose's non-focusable Popup. That a tap beside it reaches the field under it there (as PopupsInTheScene makes it do on the web) is left to the end-to-end suite on real apps (PLAN-010 blackbox task)."
+      suggestion: null
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "LogWorkoutScreen.kt:737,745; Hints.kt:137"
+      text: "firstLinkSet(draft, wide) is worked out twice per composition. `val gap = 0` and UnderAnchor(gap) can be a constant."
+      suggestion: null
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

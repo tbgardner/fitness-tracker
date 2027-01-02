@@ -1,0 +1,68 @@
+id: REV-TASK-36-r1
+type: review
+task: PLAN-010/TASK-36
+change_request: "pull request #1309"
+commit: "2a6167b0db90077e2d91f3346c10e17cebaf794c"
+round: 1
+date: 2027-01-02
+packet: "b97d837e32b1bfd78c3df4a347177693f20af8f48ea51828b80d0dc776d1ef5e"
+agents:
+  author: "coder@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-010/D-9
+      verdict: met
+      evidence:
+        - "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/ui/IosAlert.kt:35-53: a UIAlertController in alert style, no title, the messages joined by a newline (ARCH-010 §3.2: 'several stand below each other'), dark style, tint from AppTheme.workoutScreenAlertButton (accent)"
+        - "IosAlert.kt:26-29: 'Delete workout instead' only when the spec has an extra, then 'OK' (ScreenLabels.OK). Each button calls the callback of the newest spec through rememberUpdatedState (IosAlert.kt:100-105)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:597-618 (not changed): the extra is set only for a saved workout with NoExercises, and it leads to confirmingDelete = true, today's question"
+        - "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/MainViewController.kt:23-31 hands in IosAlertPresenter. MobileApp.kt:37,78 pass it to App's existing alert parameter, which App.kt:136 provides as LocalAlertPresenter. Android and the web keep DrawnAlert (the default, MobileApp.kt:37)"
+        - "IosAlertTest: theAlertHasTheMessageAndOk, severalMessagesStandBelowEachOther, aSavedWorkoutWithoutExercisesAlsoOffersDeleteInstead, theButtonsCallTheirCallbacks, aSecondAlertNeverOpensOverTheFirst, withoutAHostingControllerNothingIsShown (run by the pipeline's iOS job, :app:iosSimulatorArm64Test)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/iosTest/kotlin/io/github/tbgardner/fitness/app/ui/IosAlertTest.kt:49-56"
+      text: "The DoD item 'what they call' is proven through iosAlertButtons, not through the UIAlertAction handlers that iosAlertController builds (IosAlert.kt:45-48). No test covers the handler calling onClosed and then the callback. So no test shows that the slot clears isShowing after a button press. The code is short and reads correctly."
+      suggestion: "If the action's handler can be reached from Kotlin/Native, add a test that presses it through the slot and checks that isShowing is false and the callback ran. Otherwise, keep onClosed + press in a small function and test that."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/iosTest/kotlin/io/github/tbgardner/fitness/app/ui/IosAlertTest.kt:68"
+      text: "assertNotNull(host) asserts nothing about behaviour: host is a local that can't be null."
+      suggestion: "Remove the line."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/ui/IosAlert.kt:79,103"
+      text: "When topViewController() returns null, show returns false and nothing is shown. The screen keeps alerting = true, and a second save shows no alert, because the DisposableEffect(Unit) doesn't run again. On a running app a key window always exists, so this shouldn't happen in practice."
+      suggestion: "Optional: when no host is found, fall back to DrawnAlert or call onOk, so the state can't stick."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ARCH-010/D-9"
+      text: "Both actions use UIAlertActionStyleDefault, and 'OK' is the preferred action. D-9 and UXD-010 name no style. 'Delete workout instead' doesn't delete anything: it leads to today's question. So the default style fits the sources."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

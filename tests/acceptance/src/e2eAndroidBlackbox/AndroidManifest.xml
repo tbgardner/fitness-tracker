@@ -6,4 +6,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- PLAN-006/TASK-8: "Alarms & reminders", so that giving it through adb is proven on an app that declares it. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <application>
+        <!-- FLC-231: a screen of the test's own, which proves the harness's swipe. -->
+        <activity
+            android:name="io.github.tbgardner.fitness.acceptance.e2e.androidblackbox.SwipeProbeActivity"
+            android:exported="false" />
+    </application>
 </manifest>

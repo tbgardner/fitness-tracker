@@ -26,9 +26,29 @@ object ScreenLabels {
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val BACK = "Back"
     const val LOG_WORKOUT = "Log workout"
+
+    /** The title of the top bar of a saved workout (ARCH-010 §3.2). */
+    const val EDIT_WORKOUT = "Edit workout"
     const val ADD_EXERCISE = "Add exercise"
+
+    /** The text of a workout without exercises (ARCH-010 §3.2). */
+    const val NO_EXERCISES_YET = "No exercises yet. Add the first one to start logging."
     const val SEARCH_EXERCISES = "Search exercises"
     const val SAVE_WORKOUT = "Save workout"
+
+    /** The text of the hint about drop sets (ARCH-010 §3.2). */
+    const val HINT_DROP = "Drop set. Links this set to the one above, when you go on with less weight and no rest."
+
+    /** The texts of the other hints (ARCH-010 §3.2). */
+    const val HINT_NEXT_FIELD = "Next field. From reps to weight, then on to the next set or exercise."
+    const val HINT_ADD_SET = "Add set. Adds one more set to this exercise."
+    const val HINT_SWIPE = "Swipe to remove. Pull a set to the left and it\u2019s gone."
+    const val HINT_CLOSE_KEYBOARD = "Set done. Closes the keyboard and, with the rest timer on, starts your rest."
+
+    /** The names of the icons of the keyboard bar (ARCH-010 §3.2). */
+    const val KEYBOARD_ADD_SET = "Add set"
+    const val KEYBOARD_NEXT_FIELD = "Next field"
+    const val KEYBOARD_CLOSE = "Close keyboard"
     const val DATE_AND_TIME = "Date and time"
 
     /** The switch of the rest timer on a current workout (ARCH-006 §3.2). */
@@ -107,13 +127,22 @@ object ScreenLabels {
     /** The line under that heading (UXD-005 §5). */
     const val DISCARD_WARNING = "Everything you entered in it is removed from this device. You can’t undo this."
 
+    /** The button of every alert (ARCH-010 §3.2). A constant, not a resource: a resource loads a moment after the alert is shown. */
+    const val OK = "OK"
+
     /** The offer shown when saving is blocked because the last exercise was removed (DES-001 §3.2). */
     const val DELETE_WORKOUT_INSTEAD = "Delete workout instead"
 
     /** The heading of the workout deletion confirmation (SA-1, for DES-001 §3.2's next version). */
     const val DELETE_THIS_WORKOUT = "Delete this workout"
 
-    fun remove(exerciseName: String) = "Remove $exerciseName"
+    /** The menu icon next to an open exercise's name (ARCH-010 §3.2). */
+    fun moreFor(exerciseName: String) = "More for $exerciseName"
+
+    /** The entries of an exercise's menu, and the check mark that ends "Remove sets" (ARCH-010 §3.2). */
+    const val REMOVE_SETS = "Remove sets"
+    const val REMOVE_EXERCISE = "Remove exercise"
+    const val DONE = "Done"
 
     /** Removes a set while editing (SA-1, for DES-001 §3.2's next version). */
     fun removeSet(exerciseName: String, set: Int) = "Remove $exerciseName set $set"

@@ -1,0 +1,114 @@
+id: REV-TASK-26-r1
+type: review
+task: PLAN-010/TASK-26
+change_request: "pull request #1276"
+commit: "7cb0883ddfdf99960a3a400058f9dee61e9c8a59"
+round: 1
+date: 2027-01-01
+packet: "5369cb2dac72f95bf116ad269acb13888621c928010740a090a882c48388a5a0"
+agents:
+  author: "coder@8 (Claude Code / unknown model)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-4.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:682-697 (onRemoveSet keeps the LastRemoval)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/UndoLine.kt:62 (removedLineOf, \"5 × 105 removed\")"
+        - "RemovingSetsUiTest tst_010_tc_4_1_1 (5 tests); WorkoutPhoneBlackboxE2eTest.tst_010_tc_4_1_3_aSetSwipedFarToTheLeftAndTakenBackWithUndoIsInTheSavedWorkout"
+    - id: CP-010/US-4.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:119 (removeSet returns RemovedSet with index, heir, heirDrop), :136 (restoreSet)"
+        - "RemovingSetsUiTest tst_010_tc_4_2_1 (x3), tst_010_tc_4_2_2, tst_010_tc_4_2_3; UndoRemovedSetTest (first, middle, last, set time, set entered meanwhile)"
+    - id: CP-010/US-4.AC-4
+      verdict: met
+      evidence:
+        - "UndoLine.kt:62-63 (null for an empty set); LogWorkoutScreen.kt:691-695 (no LastRemoval without a line)"
+        - "RemovingSetsUiTest tst_010_tc_4_4_1; UndoRemovedSetTest `an empty set gets no line`"
+    - id: CP-010/US-4.AC-5
+      verdict: met
+      evidence:
+        - "UndoLine.kt:94 (UndoTimer: 10 s of the app's clock, ends at once when Undo is impossible); LogWorkoutScreen.kt:329 and :691 (the next removal replaces the last)"
+        - "RemovingExerciseUiTest tst_010_tc_4_5_2, tst_010_tc_4_5_3, tst_010_tc_4_5_4. The AC's \"covers neither the field nor the keyboard bar\" part is TC-4.5.1, which belongs to another task"
+    - id: CP-010/US-4.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/rest/RestKeeper.kt:260 (setRestored, only for the same rest by startedAt); LogWorkoutScreen.kt:337-339"
+        - "RemovingSetsUiTest tst_010_tc_4_6_1"
+    - id: CP-010/US-4.AC-8
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:779-782 (the line in the wide layout, bottom right)"
+        - "RemovingSetsUiTest tst_010_tc_4_8_1"
+  test_cases:
+    - { id: TC-4.1.1, verdict: proven, evidence: ["RemovingSetsUiTest tst_010_tc_4_1_1 one long swipe … and a short swipe and a tap on the bin …: data 5 × 100/105/110, asserts the order and the \"5 × 105 removed\" line with Undo; ui level"] }
+    - { id: TC-4.1.3, verdict: proven, evidence: ["WorkoutPhoneBlackboxE2eTest.tst_010_tc_4_1_3_…: e2e on Android, data 5 × 100 and 5 × 105, far swipe, Undo, save, checks the saved sets. Not run here (post-deployment e2e job); judged by reading"] }
+    - { id: TC-4.2.1, verdict: proven, evidence: ["RemovingSetsUiTest tst_010_tc_4_2_1 undo puts the first/second/third set of a drop set back: 8 × 60, 6 × 40, 5 × 30; asserts the sets and the drops on 2 and 3"] }
+    - { id: TC-4.2.2, verdict: proven, evidence: ["RemovingSetsUiTest tst_010_tc_4_2_2 …: set 2 removed, 5 × 120 entered, Undo gives 100, 105, 110, 120"] }
+    - { id: TC-4.2.3, verdict: proven, evidence: ["RemovingSetsUiTest tst_010_tc_4_2_3 …: SetClock at RestNow.AT, 200 s between sets, save and reopen, asserts \"3:20 since the last set\"; a fixed app clock, so it passes at any hour"] }
+    - { id: TC-4.4.1, verdict: proven, evidence: ["RemovingSetsUiTest tst_010_tc_4_4_1 removing an empty set is without a line with Undo"] }
+    - { id: TC-4.5.2, verdict: proven, evidence: ["RemovingExerciseUiTest tst_010_tc_4_5_2 …: fixed SetClock; shown at +9 s, gone at +11 s"] }
+    - { id: TC-4.5.3, verdict: proven, evidence: ["RemovingExerciseUiTest tst_010_tc_4_5_3 …: set 1 then set 3 within 2 s; only 5 × 115 comes back, Undo is gone"] }
+    - { id: TC-4.5.4, verdict: proven, evidence: ["RemovingExerciseUiTest tst_010_tc_4_5_4 …: back to Calendar, Continue workout, the set stays removed and there is no Undo"] }
+    - { id: TC-4.6.1, verdict: proven, evidence: ["RemovingSetsUiTest tst_010_tc_4_6_1 …: 1:30 rest, +10 s gives 1:20, remove set 2, +5 s, Undo gives 1:15 under set 2"] }
+    - { id: TC-4.8.1, verdict: proven, evidence: ["RemovingSetsUiTest tst_010_tc_4_8_1 …: 1280 wide, both bins shown, mouse click on bin 2, set gone, Undo shown"] }
+  architecture_conformance:
+    - id: D-5
+      verdict: not_met
+      evidence:
+        - "Met: the removal happens at once; memory only (LogWorkoutScreen.kt:326); set, place, drop marks and set time (WorkoutDraft.kt:119-141); the rest's number back (RestKeeper.kt:260); ends after 10 s, with the next removal, with the screen, and when Undo is impossible (UndoTimer, canRestoreSet WorkoutDraft.kt:207); the web holds it on hover or focus; Android uses the recommended timeout (UndoLine.kt:85)"
+        - "Not met: the line does not go when the workout is saved (F-1)"
+    - id: CP-010/BR-1
+      verdict: met
+      evidence: ["Last removal only (LogWorkoutScreen.kt:691, :699); 10 seconds (UndoLine.kt:94); an empty set gets no line (UndoLine.kt:62)"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-5 (\"the line goes … when the workout is left or saved\"); LogWorkoutScreen.kt:331 (undo) and :389 (save)"
+      text: >-
+        Neither save() nor send() clears lastRemoval, and undo() doesn't check `saving || locked`. While a save is in flight,
+        "Undo" stays offered and changes the draft. UXD-010 §5 says the workout can only be read while it saves. The set then
+        shows on screen but is missing from what was sent to the server. After a save that fails (a wrong set, no connection,
+        a future date), the line also stays and "Undo" still works, although D-5 says the line goes when the workout is saved.
+      suggestion: >-
+        End the removal when saving starts (set lastRemoval = null in save(), or in send()), and add
+        `if (saving || locked) return` to undo(). A unit or ui check of "save while Undo is offered" would prove it.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "D-5, screen reader on iPhones"
+      text: >-
+        On iOS, LocalAccessibilityManager gives no VoiceOver state, so the line stays 10 seconds there. D-5 asks it to stay while
+        VoiceOver runs. TC-4.5.5 belongs to another task, and the author listed this under noticed.
+      suggestion: "The task that owns TC-4.5.5 should confirm the iOS behaviour."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "LogWorkoutScreen.kt:823-829, the line's place with the keyboard open"
+      text: >-
+        The line stands in the bottom strip above the rest bar. UXD-010 §3 puts it directly above the keyboard bar. TC-4.5.1
+        belongs to the keyboard-bar task, and the author flagged it.
+      suggestion: "Recheck it when the keyboard bar lands."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

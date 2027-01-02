@@ -75,6 +75,8 @@ fun ComposeUiTest.restTimeOf(exercise: String): String? {
 
 /** Waits until a rest time is shown next to [exercise] and returns it. */
 fun ComposeUiTest.waitForRestTimeOf(exercise: String): String {
+    // The rest time stands next to the name of an open exercise: a closed one is opened first, as a user does.
+    openExerciseIfClosed(exercise)
     waitUntil("a rest time is shown next to $exercise", 5_000) { restTimeOf(exercise) != null }
     return checkNotNull(restTimeOf(exercise))
 }
@@ -194,13 +196,13 @@ fun ComposeUiTest.chooseInPicker(name: String) {
  * (CP-005/US-7 of the first product: the form of ExerciseTexts).
  */
 fun ComposeUiTest.createAndAddExercise(name: String, group: MuscleGroup = MuscleGroup.LEGS) {
-    scrollToAndClick(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction())
-    click(ExerciseTexts.CREATE_EXERCISE)
+    scrollToAndClick((hasText(WorkoutTexts.ADD_EXERCISE) or hasContentDescription(WorkoutTexts.ADD_EXERCISE)) and hasClickAction())
+    pressControl(ExerciseTexts.CREATE_EXERCISE)
     enter(ExerciseTexts.NAME_FIELD, name)
     onAllNodes(hasText(ExerciseTexts.MAIN_GROUP_FIELD) or hasContentDescription(ExerciseTexts.MAIN_GROUP_FIELD))[0].performClick()
     waitForIdle()
     onAllNodes(hasText(ExerciseTexts.group(group)) and hasClickAction()).onLast().performClick()
     waitForIdle()
-    click(ExerciseTexts.SAVE)
+    pressControl(ExerciseTexts.SAVE)
     chooseInPicker(name)
 }

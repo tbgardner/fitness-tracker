@@ -59,7 +59,8 @@ data class DraftContent(val date: String, val time: String, val exercises: List<
 
 /**
  * One draft. [openedAt] is the moment it was opened, in epoch milliseconds, and [date] and [time] are as typed. [original] is,
- * for an edit draft, the saved workout it started from.
+ * for an edit draft, the saved workout it started from. [openExerciseId] is the open exercise of a new workout (ARCH-010 D-4);
+ * it is optional, and an id that is not in [exercises] counts as missing.
  */
 @Serializable
 data class WorkoutDraft(
@@ -72,7 +73,15 @@ data class WorkoutDraft(
     val original: DraftContent? = null,
     val status: DraftStatus = DraftStatus.EDITING,
     val errorCode: String? = null,
-)
+    val openExerciseId: String? = null,
+) {
+    /**
+     * The exercise the screen opens (ARCH-010 D-4): the one named by [openExerciseId] when it is still in the workout,
+     * otherwise, as for a draft written by an earlier build, the last one. Null when there are no exercises.
+     */
+    val openExercise: DraftExercise?
+        get() = exercises.firstOrNull { it.id == openExerciseId } ?: exercises.lastOrNull()
+}
 
 /** The drafts kept for one user: at most one of each kind. */
 data class UserDrafts(val new: WorkoutDraft? = null, val edit: WorkoutDraft? = null) {

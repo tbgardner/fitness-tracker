@@ -1,0 +1,98 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-010/TASK-17
+change_request: "pull request #1241"
+commit: "7dc7cf449cee52b702a417b2c508246e926e1f59"
+round: 1
+date: 2026-12-31
+packet: "67b4c543c63ff885e1ae65e4f2a70909416c82e9969397f3b8c9bb96b62786bd"
+agents:
+  author: "coder@8 (Claude Code / Claude Sonnet 5.5)"
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pass            # check_change.py PLAN-010 TASK-17 run by the reviewer: "change checks passed", 2 harness-fix warnings
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-010/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:388 (no navigation() while phoneWorkout); :324-330 (the bar stays, with the cover's title and icon; `shown = !coversNavigation` removed)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/TopBar.kt:83 CoversTopBar"
+        - "RoomForSetsUiTest.tst_010_tc_1_1_1 (5 tests: new workout, saved workout, picker, details, Create exercise); job: acceptance ui tests (pending)"
+    - id: CP-010/US-2.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExercisePicker.kt:58-62 (text and group are the picker's state, kept while page = Details)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseDetailsScreen.kt:19 (ClosesOnBack ExerciseScreen); workouts/LogWorkoutScreen.kt:420 (ClosesOnBack Picker); ui/BackOrder.kt:50 (lowest level closes first)"
+        - "GoingBackUiTest.tst_010_tc_2_4_1 back from an exercise's details shows the picker as it was, back again shows the workout"
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/.../workouts/RoomForSetsUiTest.kt:113,124,137,149,162: one test per example (new workout, saved workout, picker, details, Create exercise), named tst_010_tc_1_1_1, level ui, phone size LARGE_WIDTH x LARGE_HEIGHT"
+        - "assertNoNavigationBar checks without and with the keyboard (RoomForSetsUiTest.kt:104-110); navigationBarShown looks for the bar's label in the unmerged tree (UiHarness.kt:287)"
+        - "No date-dependent assertions. Test unchanged by this diff. Judged by reading; the hand-over reports it passing locally; pipeline result pending"
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/.../back/GoingBackUiTest.kt:310: Back Squat workout, search \"row\", filter Back, details of Barbell Row; back twice through the icon named exactly \"Back\" (GoingBackScreens.kt:40)"
+        - "asserts the picker with \"row\" and filter Back (GoingBackScreens.kt:87-95), then the workout with Back Squat only and no Barbell Row entry (GoingBackUiTest.kt:327-333)"
+        - "Test unchanged by this diff. Judged by reading; pipeline result pending"
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "The shared code only describes the bar (TopBarSpec built at SignedInShell.kt:325-333). The navigation through the screens stays in the shared code (BackOrder). Apple's UINavigationBar is a later Plan task ('iOS: Apple's own top bar'); the drawn bar is used here, as D-1 allows for the shared tests"
+    - id: D-8
+      verdict: met
+      evidence:
+        - "ui/BackOrder.kt:10-25 order Menu < Question < Bins < ExerciseScreen < Picker; ExerciseDetailsScreen.kt:19 and CreateExerciseScreen.kt:93 register ExerciseScreen; the bar's back (SignedInShell.kt:328) and BackHandler (SignedInShell.kt:191) both call backOrder.goBack"
+        - "CreateExerciseScreen.kt:93: back calls onCancel, which drops the form as Cancel did, and does nothing while saving, as the disabled Cancel did"
+    - id: D-10
+      verdict: met
+      evidence:
+        - "The plus and the check mark are AppIcon.Plus and AppIcon.Check through the one IconButton (TopBar.kt:157-165); \"Save\" is main (lime, filled), \"Create exercise\" is not"
+        - "The width with an 8 dp margin is TASK-18's description ('The screen uses the width with 8 dp at each side'); see F-1"
+  findings:
+    - id: F-1
+      severity: note
+      about: "D-10"
+      text: "The exercise screens still use PhoneColumn = 400.dp (SignedInShell.kt:397), as the workout does. PLAN-010/TASK-18 has the width with 8 dp at each side in its description, so it isn't missing from this task."
+      suggestion: "Check in TASK-18 that the change covers the exercise screens too, which share the workout's frame."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Harness fixes"
+      text: "Two support files changed (CardAndDropScreens.kt pictureColours, RestTimeScreens.kt createAndAddExercise), both under acceptance_support and both listed under Harness fixes. Moving the pointer off the card before the capture only removes a hover overlay. pressControl finds a control by text or by name. No test, case data or assertion changed, and no case becomes easier to pass. check_change.py says the review becomes human."
+      suggestion: "The human approval covers these two files."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "ui/TopBar.kt:85"
+      text: "CoversTopBar writes a new TopBarCover, with a new action lambda, in a SideEffect on every composition of the picker, so every keystroke in the search also recomposes the bar. This is harmless for the drawn bar. It is worth knowing for the iOS task, where every recomposition will update the UINavigationBar."
+      suggestion: "Keep the cover stable (remember it, keyed on title and enabled) when the iOS bar is wired in."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "home/SignedInShell.kt:88"
+      text: "The comment on coversNavigation still says 'the phone's bar is left out'. Since this change it only keeps out the navigation bar and the rest strip outside the phone workout; the top bar is always shown."
+      suggestion: "Update the comment."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

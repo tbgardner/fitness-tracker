@@ -8,6 +8,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.DraftApi
 import io.github.tbgardner.fitness.acceptance.ui.support.DraftUsers
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeExercises
+import io.github.tbgardner.fitness.acceptance.ui.support.FixedTime
 import io.github.tbgardner.fitness.acceptance.ui.support.Lift
 import io.github.tbgardner.fitness.acceptance.ui.support.RestartableApp
 import io.github.tbgardner.fitness.acceptance.ui.support.WorkoutTexts
@@ -48,6 +49,9 @@ import kotlin.time.ExperimentalTime
  * example row, each with the case ID in its name.
  */
 class SetRowsUiTest {
+    /** A set as it is saved: every set of a current workout has the time at which it was finished, here the one time of the clock (FLC-169). */
+    private fun finished(reps: Int, weightKg: Double) = SetDto(reps, weightKg, finishedAt = FixedTime.DRAFT_NOW)
+
     private suspend fun ComposeUiTest.openApp(api: DraftApi): RestartableApp {
         val app = RestartableApp(this)
         app.openAndLogIn(DraftUsers.cognito(), api.client())
@@ -289,7 +293,7 @@ class SetRowsUiTest {
         // Then the workout is saved with two sets, 5 × 100 and 5 × 105, and no error is shown for set 3
         val saved = api.created.single().exercises.single()
         assertEquals(FakeExercises.all.first { it.name == lift.name }.id, saved.exerciseId)
-        assertEquals(listOf(SetDto(5, 100.0), SetDto(5, 105.0)), saved.sets, "the two sets are saved")
+        assertEquals(listOf(finished(5, 100.0), finished(5, 105.0)), saved.sets, "the two sets are saved")
         assertTrue(!fieldShowsError(lift.reps(3)) && !fieldShowsError(lift.weight(3)), "no error is shown for set 3")
     }
 
@@ -307,7 +311,7 @@ class SetRowsUiTest {
         saveWorkout()
         waitForSave(api)
         assertEquals(
-            listOf(SetDto(5, 100.0), SetDto(5, 105.0)),
+            listOf(finished(5, 100.0), finished(5, 105.0)),
             api.created.single().exercises.single().sets,
             "the workout is saved with the two sets in the order shown",
         )
@@ -338,7 +342,7 @@ class SetRowsUiTest {
 
         // Then the workout is saved with one set of 8 reps: a set with no reps and no added weight is an empty set
         val saved = api.created.single().exercises.single()
-        assertEquals(listOf(SetDto(8, 0.0)), saved.sets, "one set of 8 reps is saved")
+        assertEquals(listOf(finished(8, 0.0)), saved.sets, "one set of 8 reps is saved")
     }
 
     // ---- US-2.AC-8: an exercise that holds only empty sets ---------------------------------------------------------------------------

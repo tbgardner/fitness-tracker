@@ -41,9 +41,9 @@ import io.github.tbgardner.fitness.acceptance.ui.support.moveClock
 import io.github.tbgardner.fitness.acceptance.ui.support.openScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.pressControl
 import io.github.tbgardner.fitness.acceptance.ui.support.pressDialogButton
+import io.github.tbgardner.fitness.acceptance.ui.support.pressDiscardWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.pressInQuestion
 import io.github.tbgardner.fitness.acceptance.ui.support.pressStart
-import io.github.tbgardner.fitness.acceptance.ui.support.pressWorkoutButton
 import io.github.tbgardner.fitness.acceptance.ui.support.putAppInBackground
 import io.github.tbgardner.fitness.acceptance.ui.support.putCursorIn
 import io.github.tbgardner.fitness.acceptance.ui.support.saveWorkout
@@ -352,7 +352,7 @@ class RestStartsByItselfUiTest {
     @Test
     fun `tst_006_tc_2_8_1 discarding the workout ends the rest without a flash, Rest over or a rest alert`() = runComposeUiTest {
         restEndsWhen {
-            pressWorkoutButton(UnfinishedTexts.DISCARD_WORKOUT)
+            pressDiscardWorkout()
             assertDiscardQuestionShown()
             pressInQuestion(UnfinishedTexts.DISCARD_WORKOUT)
             waitForStartButton(UnfinishedTexts.LOG_WORKOUT)

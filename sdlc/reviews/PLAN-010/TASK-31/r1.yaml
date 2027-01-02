@@ -1,0 +1,122 @@
+id: REV-TASK-31-r1
+type: review
+task: PLAN-010/TASK-31
+change_request: "pull request #1295"
+commit: "4459a58f2a8e090b103692f2908caa9c8c806b59"
+round: 1
+date: 2027-01-01
+packet: "0fafa1e2609dbd361af5d2c13b11ebc659f912645725023c03cd2f752cc324fd"
+agents:
+  author: "implementation-test@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-6.3.3
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.`tst_010_tc_6_3_3 a hint shown while the last visible set is entered doesn't cover its field, and what is typed arrives` (tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/hints/OtherHintsUiTest.kt:111)"
+        - "Given: a new user on a short phone (360 x 640 dp) with 8 sets; the last visible set is found and checked not to be the last set (OtherHintsUiTest.kt:118-120)"
+        - "Then: the field is entered with a tap at its place (tapField, RoomForSetsScreens.kt:160, performClick), so a covering bubble would catch the tap; every shown hint is checked not to overlap the field, and the field is in sight; the typed '8' is read back from that set (OtherHintsUiTest.kt:127-140)"
+        - "One extra assertion before the tap: see F-1. Judged by reading; it is pending and runs in the ui job of the pull-request pipeline"
+    - id: TC-6.6.1
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.`tst_010_tc_6_6_1 a hint at the first filled set says to swipe, goes with the first swipe and never comes again` (OtherHintsUiTest.kt:146)"
+        - "Given: phoneWhereOnlyTheDropHintWasShown() = InMemoryHintStore(setOf(Hint.Drop)) (OtherHintsScreens.kt:26); phone 440 x 740 dp"
+        - "When: fills set 1 through the keyboard bar and closes the bar's hints as they come (OtherHintsUiTest.kt:153-160)"
+        - "Then: the swipe hint's exact §3.2 words (HintTexts.SWIPING) at set 1's row (OtherHintsUiTest.kt:163-165); gone after the first (short) swipe and kept in the store (OtherHintsUiTest.kt:168-170); not again after set 2 is filled in (OtherHintsUiTest.kt:173-176)"
+    - id: TC-6.6.2
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.`tst_010_tc_6_6_2 in a window 1280 px wide no hint about swiping is shown when the first set is filled in` (OtherHintsUiTest.kt:180)"
+        - "Window WindowWidth.WIDER = 1280 dp (UiHarness.kt:77) at density 1; fills set 1; no swipe hint and none stored (OtherHintsUiTest.kt:191-192). Passes today, as the DoD allows: the missing hint is the behaviour"
+    - id: TC-6.7.1
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.`tst_010_tc_6_7_1 at set 1 a hint at the next icon says where it goes, at set 3 one at the add icon says what it adds` (OtherHintsUiTest.kt:219), through enterSet1AndSet3 (OtherHintsUiTest.kt:199-216)"
+        - "Back Squat with 3 sets (saved workout, count asserted); tap on reps of set 1 (openKeyboardIn -> putCursorIn performClick); next-field hint at the 'Next field' icon (OtherHintsUiTest.kt:207-208); closed; tap on reps of set 3; add-set hint at the 'Add set' icon (OtherHintsUiTest.kt:212-214). named() matches exactly (WorkoutControls.kt:45), so the icon isn't confused with the bubble"
+        - "One extra assertion at set 1: see F-2"
+    - id: TC-6.7.2
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.`tst_010_tc_6_7_2 the hints about the next field and adding a set don't come again at another exercise` (OtherHintsUiTest.kt:228)"
+        - "Starts from the steps of TC-6.7.1; enters set 1 (reps and weight) and set 3 of Pull Up; neither hint at either moment (OtherHintsUiTest.kt:238-250). Closing the 'close keyboard' hint is allowed: its moment is there (D-7)"
+    - id: TC-6.7.3
+      verdict: proven
+      evidence:
+        - "OtherHintsUiTest.`tst_010_tc_6_7_3 in a window 1280 px wide the hint about adding a set points at the plus below the sets` (OtherHintsUiTest.kt:254)"
+        - "1280 dp window; cursor in the last set (set 3); add-set hint at the plus 'Add set to Back Squat' (openExercisePlus, OpenExerciseScreens.kt:52; OtherHintsUiTest.kt:264-265); 'none about the next field was shown' is checked both on screen and in the store, where D-7 keeps a hint once it appears (OtherHintsUiTest.kt:267-268)"
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "Only the US-6 tests start with a store that isn't full: Phone.withoutHints() (TC-6.3.3) and phoneWhereOnlyTheDropHintWasShown() (OtherHintsScreens.kt:26)"
+        - "'stored when it appears' is read from the store: assertHintKept (OtherHintsScreens.kt:95-97)"
+        - "The hints are found as buttons with their §3.2 words (hintBubble, OtherHintsScreens.kt:28; HintTexts.ALL, IconsAndHintsScreens.kt:35)"
+    - id: ARCH-010 §3.2
+      verdict: met
+      evidence:
+        - "The hint texts and the icon names 'Next field', 'Add set' and 'Add set to <exercise name>' come from the shared HintTexts, KeyboardBarIcons and WorkoutTexts"
+    - id: CP-010/BR-3
+      verdict: met
+      evidence:
+        - "Only the hints for drop, the keyboard bar, adding a set and swiping are checked"
+    - id: "SA-7 (decided by standing answer)"
+      verdict: met
+      evidence:
+        - "'At the icon / set' as 'the bubble spans the target's middle and is within 24 dp' (OtherHintsScreens.kt:57-71) agrees with UXD-010's hint table (the bubble under the set, above the bar with its arrow to the icon). It is a tolerance inside the test, so SA-7 fits"
+        - "Focus is requested in the 1280 dp window (OtherHintsScreens.kt:80-84). This only changes how the test reaches the field, not the behaviour it checks, so SA-7 fits"
+    - id: scope
+      verdict: met
+      evidence:
+        - "The diff adds only tests/acceptance/src/ui/.../hints/OtherHintsUiTest.kt and support/OtherHintsScreens.kt, in the acceptance tests of a test task. No implementation code and no existing test is changed"
+    - id: "time independence"
+      verdict: met
+      evidence:
+        - "Fixed day 2026-12-28, SetClock(RestNow.AT) = 2026-12-28 18:00 +02:00 (RestScreens.kt:36), saved workout at 2026-12-28T18:00:00+02:00 (SetTimeScreens.kt:74). Nothing depends on today or on the machine's time zone"
+  findings:
+    - id: F-1
+      severity: minor
+      about: TC-6.3.3
+      text: "OtherHintsUiTest.kt:121 asserts, before the user taps the field, that the drop hint doesn't cover the reps of the last visible set. The case's then is only about the field while it is entered. The drop hint belongs at the link icon of set 2, so a correct build passes this, but it is an expectation the case doesn't state."
+      suggestion: "Drop the assertion before the tap, or keep it only as a check that the setup is right, with a message that says so."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: TC-6.7.1
+      text: "OtherHintsUiTest.kt:209 asserts that no add-set hint is shown at set 1 of 3. TC-6.7.1's then doesn't say that. It agrees with D-7 (one hint at a time, and add set's moment is the last set), so it doesn't fail a correct build."
+      suggestion: "Remove it, or move it to a case that states it."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: TC-6.6.1
+      text: "'Never comes again' is proven in the same composition, by the stored hint and by filling another set, not by opening the app again. D-7 keeps a hint once it appears and the hint rule reads the store, so this is enough."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-6.6.2, TC-6.7.2, TC-6.7.3"
+      text: "The checks that a hint is not shown run after waitForIdle, not after a wait. With the test clock that moves forward by itself this is sound. If the hints come with a delay on another clock, these checks could pass too early."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -76,6 +76,58 @@ except SystemExit as e:
 else:
     raise AssertionError('no failure for an unknown role')
 
+# the block workout_screen (UXD-010 6): every value is written, the narrow ones too
+for line in ('val workoutScreenMargin: Dp = 8.dp', 'val workoutScreenNarrowBelow: Dp = 400.dp',
+             'val workoutScreenCardPadding: Dp = 12.dp', 'val workoutScreenCardNarrowPadding: Dp = 8.dp',
+             'const val workoutScreenSetRowPrevious = 1.1f', 'const val workoutScreenSetRowNarrowPrevious = 1.25f',
+             'val workoutScreenSetRowNarrowPreviousSize: TextUnit = 15.sp', 'val workoutScreenSetRowNarrowFieldPadding: Dp = 6.dp',
+             'const val workoutScreenRemoveColumnNarrowReps = 0.8f', 'const val workoutScreenRemoveColumnNarrowWeight = 1.05f',
+             'val workoutScreenDropIndent: Dp = 20.dp', 'val workoutScreenDropNarrowIndent: Dp = 16.dp',
+             'val workoutScreenDropLineColor = accent', 'val workoutScreenSwipeFill = error', 'val workoutScreenSwipeIcon = onAccent',
+             'val workoutScreenAlertWidth: Dp = 300.dp', 'val workoutScreenIconStroke: Dp = 2.dp', 'val workoutScreenIconDanger = error',
+             'val workoutScreenTopBarIosTint = accent', 'val workoutScreenTopBarAndroidHeight: Dp = 56.dp',
+             'val workoutScreenTopBarAndroidTitleSize: TextUnit = 20.sp', 'val workoutScreenKeyboardBarGap: Dp = 16.dp',
+             'val workoutScreenAddExerciseDash = textMuted', 'const val workoutScreenUndoSeconds: Int = 10',
+             'val workoutScreenUndoFill = text', 'val workoutScreenHintSize: TextUnit = 15.sp', 'val workoutScreenMenuEntryHeight: Dp = 52.dp',
+             'val workoutScreenWideSaveWidth: Dp = 72.dp'):
+    assert line in text, line
+
+
+def leaves(spec, path=()):
+    for key, kind in spec.items():
+        yield from leaves(kind, (*path, key)) if isinstance(kind, dict) else [(*path, key)]
+
+
+# a missing block, group or value stops the generation
+t = copy.deepcopy(theme)
+del t['workout_screen']
+try:
+    g.kotlin(t)
+except SystemExit as e:
+    assert 'workout_screen' in str(e), e
+else:
+    raise AssertionError('no failure without workout_screen')
+for path in leaves(g.WORKOUT_SCREEN):
+    t = copy.deepcopy(theme)
+    node = t['workout_screen']
+    for key in path[:-1]:
+        node = node[key]
+    del node[path[-1]]
+    try:
+        g.kotlin(t)
+    except SystemExit as e:
+        assert '.'.join(['workout_screen', *path]) in str(e), e
+    else:
+        raise AssertionError(f'no failure without workout_screen.{".".join(path)}')
+t = copy.deepcopy(theme)
+t['workout_screen']['swipe']['fill'] = 'pink'
+try:
+    g.kotlin(t)
+except SystemExit as e:
+    assert 'workout_screen.swipe.fill' in str(e), e
+else:
+    raise AssertionError('no failure for an unknown role in workout_screen')
+
 # home_page belongs to the HTML page of BRF-007: the generator skips it
 assert 'homePage' not in text and 'home_page' not in text
 t = copy.deepcopy(theme)

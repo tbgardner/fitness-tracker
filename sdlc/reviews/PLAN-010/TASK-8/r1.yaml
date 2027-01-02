@@ -1,0 +1,96 @@
+id: REV-TASK-8-r1
+type: review
+task: PLAN-010/TASK-8
+change_request: "pull request #1210"
+commit: "240805dece30bebf5f3eb06fe55c518701f97632"
+round: 1
+date: 2026-12-31
+packet: "250341dd6d1f572407e83ab7d950302f02df84aef887024c40945ac0aa819997"
+agents:
+  author: "implementation-test@8"
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pending
+  tests: pending
+  cases: pending
+  contract: pending
+  security_scan: pending
+  scope: pending
+  sdlc_validators: pending
+
+ai_review:
+  reviewer: "reviewer@10 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: "ARCH-010 §3.2"
+      verdict: met
+      evidence:
+        - "The texts of the helpers match §3.2 word for word: More, Back, Discard workout, Discard changes, Delete workout, Remove exercise, 'More for <exercise>', the five hint texts with U+2019, and the state Collapsed. See AndroidApp.kt WorkoutScreenText, IosApp.kt WorkoutScreenText, BlackboxApp.kt WorkoutScreenText and WorkoutScreenJourney.kt WorkoutScreenText."
+        - "'Back' and 'Back filter' are kept apart. The icon is a button whose label is 'Back' and that has no text: AndroidApp.goBack, IosApp.goBack and BlackboxApp.goBack. The browser looks for 'Cancel' first: WorkoutScreenJourney.kt goBack."
+    - id: "ARCH-010 §8 (How tests reach it)"
+      verdict: met
+      evidence:
+        - "The helpers that press 'Discard workout' and 'Delete workout' open the menu first, and so does 'Remove <exercise>': pressInMenu, discardWorkout, deleteWorkout and removeExercise in AndroidApp.kt, IosApp.kt, BlackboxApp.kt and WorkoutScreenJourney.kt."
+        - "The helpers for a closed exercise open it first: prepareField and openExercise, called from type, typeInto and fill (Journey.kt fill)."
+    - id: "TST-010 strategy e2e"
+      verdict: met
+      evidence:
+        - "The blackbox suite uses the phone's real keyboard. Its window is read from the accessibility windows (TYPE_INPUT_METHOD): PhoneInput.kt keyboardTop, awaitAbove."
+        - "The phone's back button: PhoneInput.pressBack."
+        - "The swipe: PhoneInput.swipeLeft, BlackboxApp.swipeSetLeft."
+        - "The helpers close hints: closeHint is called first in press, type and click on every platform."
+        - "Fixed accounts only, so nothing is signed up: TestAccount.fixed in both Android smoke tests, accounts.fixedEmail plus logInAsFixed in the browser smoke tests."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/e2eBrowser/.../support/WorkoutScreenJourney.kt clickInMenu and goBack"
+      text: "The checks use exact names, through button(entry).count() and button(CANCEL).count(). The press itself goes through Visitor.click, which calls getByRole with setName(text) and no setExact. In Playwright that matches part of the name and ignores case, and clickByMouse then takes first(). On the new screen, click('More') also matches 'More for <exercise>'. click('Back') also matches 'Back filter' and an exercise card such as 'Back Squat, …'. Which node gets clicked then depends on the order of the accessibility tree, not on the name. On today's screen this code path never runs, so the smoke tests can't show the problem."
+      suggestion: "In clickInMenu and goBack, press the menu icon and 'Back' with the exact button(name).clickByMouse() this file already has, not Visitor.click."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/e2eAndroidBlackbox/.../PhoneInput.kt swipeLeft, BlackboxApp.swipeSetLeft"
+      text: "swipeSetLeft makes the row the full display width. The swipe then starts 5% of the width from the right edge of the screen: 54 px, about 20 dp, on the pixel_2 profile in deploy.yml. With gesture navigation, that is inside the zone of the system back gesture (24 dp by default). A far swipe on a set could then go back instead of removing the set. The smoke test swipes a notification, which sits inset from the edge, so it doesn't cover this."
+      suggestion: "Start the swipe from inside the set's own row, at least about 32 dp from the screen edge. Also check the navigation mode of the emulator when the first set-swipe case runs."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "tests/acceptance/src/e2eAndroidBlackbox/.../BlackboxApp.kt closeHint"
+      text: "The bubble can be found by its accessibility label (By.desc(HINT_TEXT)). But the wait after the tap is Until.gone(By.text(HINT_TEXT)), which is true at once for a bubble found that way. In that case closeHint returns true without checking that the hint went away."
+      suggestion: "Wait for whichever selector found the bubble to be gone."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "DoD 'A smoke test proves each new part'"
+      text: "The branches that need the new screen are not run by any smoke test: the menu opened with 'More', the closed card opened, the 'Back' icon, the short swipe, and the real hint bubble. Only the branch that does nothing on today's screen is proven. The hint and the far swipe are proven with stand-ins. The task's dependency on TASK-5 only makes most of this unavoidable, and the author reports it under noticed. Still, the menu branch could have had a stand-in, as the hint has in the browser."
+      suggestion: "The first screen task that brings the menu, the cards or the 'Back' icon should run these smoke tests against the new screen and fix the helpers there as a harness fix."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "IosApp.kt press"
+      text: "press now uses onNode(named(text) and hasClickAction()), which fails when more than one node matches. A node can match by its text and another by its accessibility label. The iOS end-to-end tests only compile here and did not run. The Android run on the same shared Compose UI passes, so the risk is low."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Scope"
+      text: "This is a test task (harness_for: e2e). The diff touches only tests/acceptance/src/**. It changes support code and adds three smoke-test files; existing tests, case data and assertions are unchanged. The waitUntilSaved check now waits until no node is named 'Save workout' by text or by label, which is stricter, not looser. No helper change makes a case easier to pass."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Pipeline"
+      text: "The e2e smoke tests don't run in the pull-request pipeline. They run against the local stand-in and in the post-deployment run on dev, as TST-010 sets out. This is not a pipeline or release change, so no pull-request check is missing. The evidence is the author's local runs: browser 76 of 76; Android Compose 16 of 17, the one failure being the dev-only case CustomDomainE2eTest; blackbox with 12 provider failures that also fail on the baseline. I judged this from reading the code; I did not run it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

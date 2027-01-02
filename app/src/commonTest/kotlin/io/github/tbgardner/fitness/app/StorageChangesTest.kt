@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -137,12 +138,12 @@ class StorageChangesTest {
         setContent { App(cognitoClient = client, apiClient = exercisesApi(), draftStore = store, storageChanges = changes) }
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Log workout")).fetchSemanticsNodes().isNotEmpty() }
         onNode(hasText("Log workout") and hasClickAction()).performClick()
-        waitForNode(hasText("Add exercise") and hasClickAction())
-        onNode(hasText("Add exercise") and hasClickAction()).performClick()
+        waitForNode((hasText("Add exercise") or hasContentDescription("Add exercise")) and hasClickAction())
+        onNode((hasText("Add exercise") or hasContentDescription("Add exercise")) and hasClickAction()).performClick()
         waitForNode(hasText("Bench Press") and hasClickAction())
         onNode(hasText("Bench Press") and hasClickAction()).performClick()
-        waitForNode(hasText("Add set to Bench Press") and hasClickAction())
-        onNode(hasText("Add set to Bench Press") and hasClickAction()).performClick()
+        waitForNode((hasText("Add set to Bench Press") or hasContentDescription("Add set to Bench Press")) and hasClickAction())
+        onNode((hasText("Add set to Bench Press") or hasContentDescription("Add set to Bench Press")) and hasClickAction()).performClick()
         waitForIdle()
         val before = store.writes
 

@@ -13,7 +13,7 @@ internal fun minutesAndSeconds(seconds: Long): String = "${seconds / 60}:${(seco
 /**
  * The time between sets shown at each set of each exercise of a saved workout (ARCH-006 D-7, CP-006/BR-5, §3.2): worked out
  * here, from the set times, every time it is shown, and never stored. Null at a set that shows none. The texts are
- * "<m:ss> since set <n>", or "<m:ss> since the last set of <exercise name>" when the set before belongs to another exercise.
+ * "<m:ss> since the last set" (ARCH-010 §3.2), or "<m:ss> since the last set of <exercise name>" when the set before belongs to another exercise.
  */
 internal fun WorkoutDraft.timesBetweenSetsShown(): List<List<String?>> {
     val entries = exercises.toList()
@@ -23,7 +23,7 @@ internal fun WorkoutDraft.timesBetweenSetsShown(): List<List<String?>> {
             since?.let {
                 val time = minutesAndSeconds(it.seconds)
                 if (it.sameExercise) {
-                    "$time since set ${it.setNumber}"
+                    "$time since the last set"
                 } else {
                     "$time since the last set of ${entries.first { e -> e.exercise.id == it.exerciseId }.exercise.name}"
                 }

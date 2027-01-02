@@ -189,9 +189,9 @@ class RememberedLoginE2eTest {
 
     @Test
     fun `tst_007_tc_4_3_1 after a log-out the home page and the login screen are shown in a new tab`() =
-        e2eTest("TC-4.3.1") { accounts, newVisitor ->
+        e2eTest("TST-007_TC-4.3.1") { accounts, newVisitor ->
             // Given Ana is logged in on a browser
-            val visitor = newVisitor("TC-4.3.1")
+            val visitor = newVisitor("TST-007_TC-4.3.1")
             visitor.logInAna(accounts, ana(accounts), visitor.daysAgo(1), DotWorkout.SQUAT)
 
             // When she logs out, opens https://fiare.app in a new tab, and then https://fiare.app/app
