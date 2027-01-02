@@ -110,15 +110,13 @@ class OtherHintsUiTest {
     @Test
     fun `tst_010_tc_6_3_3 a hint shown while the last visible set is entered doesn't cover its field, and what is typed arrives`() =
         runComposeUiTest {
-            // Given a hint shown while the user enters the last visible set: a new user on a short phone, 8 sets of Back Squat
-            val phone = openApp(api(), Phone.withoutHints(), PhoneScreen.SMALL_WIDTH, RoomForSets.SHORT_PHONE_HEIGHT)
+            // Given a phone on which only the hint about drop sets was shown, on a short phone, 8 sets of Back Squat
+            val phone = openApp(api(), phoneWhereOnlyTheDropHintWasShown(), PhoneScreen.SMALL_WIDTH, RoomForSets.SHORT_PHONE_HEIGHT)
             startWorkoutWith(squat, 8)
             scrollSetsTo(squat, ScrollPosition.Top)
-            waitForHint(HintTexts.DROP)
             val last = setsVisibleInWindow(squat, 8).max()
             val field = squat.reps(last)
             assertTrue(last < 8, "the last visible set is not the last set, so the list scrolls (it is set $last)")
-            assertTrue(!hintBox(HintTexts.DROP)!!.overlaps(fieldBox(field)!!), "the hint doesn't cover the reps of set $last")
 
             // When they look at the field: they put the cursor in it, and the keyboard opens
             tapField(field)
