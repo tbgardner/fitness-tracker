@@ -7,8 +7,8 @@ Results are the JUnit files in those folders (case IDs in test names, as check_c
 other file whose path names a case (a folder TC-1.1.1/, or a file name with TC-1.1.1 or tc_1_1_1). Paths in the report
 are '<run id>:<path in the run's download>'.
 
-Per milestone: the acceptance criteria its tasks cover, grouped by story; every case that verifies one of them (retired
-cases left out); per case its result over the runs: pass (it ran and every test named after it passed), fail, not_run or
+Per milestone: the acceptance criteria its tasks cover, grouped by story; every case that verifies one of them (left out:
+cases retired by a consolidated Change proposal, L-102); per case its result over the runs: pass (it ran and every test named after it passed), fail, not_run or
 quarantined; a story is accepted when every AC has a case, all its cases pass and the tasks covering it are merged.
 A case whose implementing task is in a later milestone is listed as `later` (with that task and milestone) and judged in
 that milestone's report: an AC can be covered by tasks of several milestones (L-048). A manual
@@ -19,6 +19,7 @@ pm_signoff, demo.clients, and every issue's classification and follow_up; issues
 `source: generated` and are proposals until the PM classifies them. Prints the YAML (or writes --out); exit 0."""
 import argparse, datetime, os, re, subprocess, sys, yaml
 from check_cases import junit_results
+from feature_lib import consolidated_cps
 from sdlc_lib import (case_in_name, case_owners, dropped_tasks, find_artifact, find_root, retired_cases, proposal_items, brief_of,
                       _plain)
 
@@ -136,7 +137,10 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
     tst_ver = tst.get('version')
     spec_id = next(p['id'] for p in tst['parents'] if p['id'].startswith('CP-'))
     spec_items_ = proposal_items(open(find_artifact(root, spec_id), encoding='utf-8').read())
-    retired = retired_cases(root)
+    # A case retires here once the Change proposal that supersedes it is consolidated, so delivered (L-102): one that is only
+    # approved, in a Brief that runs beside this one, says nothing about what this milestone delivers.
+    delivered = set(consolidated_cps(root))
+    retired = {ref for ref, new in retired_cases(root).items() if new.split('/', 1)[0] in delivered}
     cases = {c['id']: c for c in tst['test_cases'] if f"{tst_id}/{c['id']}" not in retired}
     impl, _ = case_owners(plan)
     quarantine = quarantine or {}

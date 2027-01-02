@@ -138,6 +138,7 @@ def main():
 - target: {a.target} ({target_rel})
 - parents: {', '.join(f'{p} v{v}' for p, v, _, _ in parents) or '-'}
 - mode: {'hands_off' if a.hands_off else 'autonomous' if a.autonomous else 'supervised'}
+- pace: {bmeta.get('pace') or 'standard'}
 
 ## Your job
 

@@ -7,8 +7,8 @@ import datetime, glob, hashlib, os, re, shlex, shutil, signal, subprocess, sys, 
 import xml.etree.ElementTree as ET
 from run_core import (ART_ID, ASIDE, AUTO, BASE, DIGEST_HEADER, GATE_DIR, GATE_FOR, HALT, MAIN, PLAN, PLAN_ID, PLAN_PATH, REMOTE,
     ROOT, RUN_PY, STATE_DIR, TASKS, _auto_save, _auto_state, _digest_add, _digest_count, _finish_bookkeeping, _timing, _wait_pipeline, card_version,
-    drop_pending, failure_logs, hands_off_for, load_state, machine_lock, main_news, merge_base_message, merged_tasks, need_state, need_task, pend_digest,
-    pending_digest, platform, progress, report, run_agent, save_state, set_aside, sh, still_running, tasks_aside, write_tmp)
+    drop_pending, failure_logs, fast, hands_off_for, load_state, machine_lock, main_news, merge_base_message, merged_tasks, need_state, need_task, pend_digest,
+    pending_digest, platform, progress, report, run_agent, save_state, second_notes, set_aside, sh, still_running, tasks_aside, write_tmp)
 from run_gates import _gate_findings_text, _snapshot, _undo
 from run_revise import _question_entries, _rev_label, _revisions, _task_reports
 from run_questions import _agent_status, _outside_blockers, _waited_artifacts, _waited_questions, cant_take, ignored_answers
@@ -178,7 +178,7 @@ def cmd_decide(a):
         if aside:
             save_state(a.task, st)
             url = (st.get('change_request') or {}).get('url')
-            set_aside(brief, a.task, 'a question that only you can decide.', aside, url)
+            set_aside(brief, a.task, 'a question that only you can decide.', aside, url, yours=True)
             report(f'{a.task} is set aside: a question that only the human can decide.', found=aside,
                    nxt='the run goes on with the other tasks', code=ASIDE)
         st['to_send'] = answers
@@ -251,7 +251,7 @@ def cmd_redraft(a):
     url, number = r['change_request']['url'], r['change_request']['number']
     if rec.get('outcome') == 'needs_human':
         found = _gate_findings_text(rec) + [f'gate record: {record}']
-        set_aside(brief, a.task, f'the gate of {label} leaves a decision to you.', found, url)
+        set_aside(brief, a.task, f'the gate of {label} leaves a decision to you.', found, url, yours=True)
         report(f'{a.task} is set aside: the gate of {label} leaves a decision to the human.', found=found, code=ASIDE)
     plat = platform()
     findings = _gate_findings_text(rec) if rec.get('outcome') == 'changes_requested' else []
@@ -764,10 +764,14 @@ def _dev_results(plat, runs, ms):
 
 
 def _judged(usable, ms):
-    """({case: its failing tests}, [cases without a result]) of a milestone in these downloaded results."""
+    """({case: its failing tests}, [cases without a result]) of a milestone, or of several ("MS-1,MS-2"), in these downloaded results."""
     import build_acceptance as ba
-    doc = ba.build(PLAN_PATH, ms, merged_tasks(), usable, None, {}, ROOT, {}, digest={})
-    cases = {c['id']: c for s in doc['stories'] for ac in s['acceptance_criteria'] for c in ac['cases']}
+    cases, merged = {}, merged_tasks()
+    for m in ms.split(','):
+        doc = ba.build(PLAN_PATH, m, merged, usable, None, {}, ROOT, {}, digest={})
+        for c in (c for s in doc['stories'] for ac in s['acceptance_criteria'] for c in ac['cases']):
+            if c['id'] not in cases or cases[c['id']]['result'] == 'later':   # a later milestone's case: that one judges it
+                cases[c['id']] = c
     return ({i: c.get('failing_tests') or ['failed'] for i, c in cases.items() if c['result'] == 'fail'},
             sorted(i for i, c in cases.items() if c['result'] == 'not_run' and c.get('level') != 'manual'))
 
@@ -872,12 +876,15 @@ def cmd_devtest(a):
     """Hands-off mode, once a milestone's tasks are merged or set aside: run its tests on dev (autonomy.dev_tests), have failing
     cases fixed through the fast lane, at most two rounds, and keep the result for the end of the run. With autonomy.local_tests the
     project's local tests come first, each time: what fails there is fixed in the same way, at most twice, and the tests on dev
-    start only when no case of the milestone fails there or, with local_tests.levels, stays without a result. Local tests that can't run hold nothing up; --skip-local leaves them out.
+    start only when no case of the milestone fails there or, with local_tests.levels, stays without a result. Local tests that can't run
+    hold nothing up; --skip-local leaves them out. Several milestones ("MS-1,MS-2"; autonomy.dev_tests_at: end) share one round.
 
     Changes: the fixes, each a change request of its own; the milestone's result in the run's local state and the digest.
     Stops: always, with exit code 0 also when cases still fail: the human sees them at the end."""
-    if a.milestone not in {m['id'] for m in PLAN.get('milestones') or []}:
-        report(f'nothing: {a.milestone} is not a milestone of {PLAN_ID}.', ok=False)
+    mss = a.milestone.split(',')
+    unknown = [m for m in mss if m not in {x['id'] for x in PLAN.get('milestones') or []}]
+    if unknown:
+        report(f"nothing: {', '.join(unknown)} is not a milestone of {PLAN_ID}.", ok=False)
     brief = _brief(PLAN_ID)
     if not _dev_workflows():
         report('nothing: autonomy.dev_tests names no workflow (sdlc/run.yaml).', ok=False)
@@ -943,22 +950,29 @@ def cmd_devtest(a):
         fixed = True
     urls = [r.get('url') for r in runs]
     st = _auto_state(brief)
-    before, main = (st.get('milestones') or {}).get(a.milestone), sh(['git', 'rev-parse', f'{REMOTE}/{MAIN}']).stdout.strip()
+    main = sh(['git', 'rev-parse', f'{REMOTE}/{MAIN}']).stdout.strip()
     refused = bool(runs) and not (st.get('dev_runs') or {}).get('commit')
-    st.setdefault('milestones', {})[a.milestone] = {
-        'sha': (st.get('dev_runs') or {}).get('commit') if runs else sh(['git', 'rev-parse', f'{REMOTE}/{BASE}']).stdout.strip(),
-        'runs': urls, 'failing': sorted(failing), 'not_run': missing, 'problems': problems, 'fixes': fixes, 'at': _now(),
-        **({'held': held} if held else {}),
-        **({'refused': (before or {}).get('refused', 0) + 1} if refused else {}),
-        **({'again': {main: (before.get('again') or {}).get(main, 0) + 1}} if BASE != MAIN and before else {}),
-        'merged': sorted(t for t in merged_tasks() if TASKS.get(t, {}).get('milestone') == a.milestone)}
+    sha = (st.get('dev_runs') or {}).get('commit') if runs else sh(['git', 'rev-parse', f'{REMOTE}/{BASE}']).stdout.strip()
+    done, entries, bad = merged_tasks(), [], []
+    for m in mss:
+        of = lambda c: len(mss) == 1 or TASKS.get(owner.get(c), {}).get('milestone', m) == m
+        fails, silent = sorted(c for c in failing if of(c)), [c for c in missing if of(c)]
+        before = (st.get('milestones') or {}).get(m)
+        st.setdefault('milestones', {})[m] = {
+            'sha': sha, 'runs': urls, 'failing': fails, 'not_run': silent, 'problems': problems, 'fixes': fixes, 'at': _now(),
+            **({'held': held} if held else {}),
+            **({'refused': (before or {}).get('refused', 0) + 1} if refused else {}),
+            **({'again': {main: (before.get('again') or {}).get(main, 0) + 1}} if BASE != MAIN and before else {}),
+            'merged': sorted(t for t in done if TASKS.get(t, {}).get('milestone') == m)}
+        its = [f"{c} fails: {'; '.join(failing[c])}" for c in fails] + ([f"no result: {', '.join(silent)}"] if silent else [])
+        bad += its
+        entries.append({'kind': 'dev_tests', 'subject': f'{PLAN_ID}/{m}', 'link': urls[0] if urls else None,
+                        **({'risk': 'failing tests'} if its or problems else {}),
+                        'text': (f'{m} on dev: ' + ('; '.join(its + problems) if its or problems else 'every case passes') +
+                                 (f". Fixed on the way: {', '.join(fixes)}" if fixes else ''))})
+    bad += problems
     _auto_save(brief, st)
-    bad = ([f"{c} fails: {'; '.join(failing[c])}" for c in sorted(failing)] + ([f"no result: {', '.join(missing)}"] if missing else []) +
-           problems)
-    pend_digest(brief, [{'kind': 'dev_tests', 'subject': f'{PLAN_ID}/{a.milestone}', 'link': urls[0] if urls else None,
-                         **({'risk': 'failing tests'} if bad else {}),
-                         'text': (f"{a.milestone} on dev: " + ('; '.join(bad) if bad else 'every case passes') +
-                                  (f". Fixed on the way: {', '.join(fixes)}" if fixes else ''))}])
+    pend_digest(brief, entries)
     report(f"devtest — {a.milestone}: " + ('every case passes on dev.' if not bad else 'not everything passes; it is in the digest.'),
            found=bad + notes + urls + ([f"fixed by {', '.join(fixes)}"] if fixes else []))
 
@@ -1082,7 +1096,8 @@ def cmd_aside(a):
 
     --answer / --message: the task goes on with your answer. --retry: it starts anew with fresh agents. --mine: you do it
     yourself; the run waits for a merged change request titled "PLAN-nnn/TASK-n: …". --drop: it isn't done in this Brief,
-    nor are the unmerged tasks that depend on it; the digest and the acceptance report say so."""
+    nor are the unmerged tasks that depend on it; the digest and the acceptance report say so. With autonomy.second_try the run
+    itself uses --retry --by-agent, once per task, unless only you can decide what stopped it."""
     need_task(a.task)
     brief = _brief(PLAN_ID)
     e = tasks_aside(brief).get(a.task)
@@ -1104,6 +1119,21 @@ def cmd_aside(a):
         report(f'{a.task} is yours.', nxt=f'merge your change request with the title "{PLAN_ID}/{a.task}: {TASKS[a.task]["title"]}", '
                f'then `sdlc/run auto {brief}`', waiting='your change')
     plat = platform()
+    if getattr(a, 'by_agent', False):   # the run itself, at its end: once per task, with what stopped it in the new agent's packet
+        st = _auto_state(brief)
+        st.setdefault('tried_again', []).append(f'{PLAN_ID}/{a.task}')
+        _auto_save(brief, st)
+        decided = (load_state(a.task) or {}).get('decided') or []
+        os.makedirs(os.path.dirname(second_notes(a.task)), exist_ok=True)
+        with open(second_notes(a.task), 'w', encoding='utf-8') as f:
+            f.write(f"## Earlier tries at this task were given up\n\nIt was set aside: {e['reason']}\n\n" + ''.join(f'- {x}\n' for x in e.get('found') or []) +
+                    "\nNothing of them is merged. Start fresh from the protected branch and take another approach where the old one was the cause. "
+                    "Where something is open, make your best guess inside the approved documents, say so in your hand-over, and go on.\n" +
+                    ''.join(f"\nDecided for this task already (apply it): {d['question']}: {d['answer']}\n" for d in decided))
+        pend_digest(brief, [{'kind': 'second_try', 'subject': f'{PLAN_ID}/{a.task}', 'link': e.get('url'),
+                             'text': f"{a.task} was set aside ({e['reason']}) and started once more without you"}])
+    elif a.retry and os.path.isfile(second_notes(a.task)):
+        os.remove(second_notes(a.task))
     if a.drop:
         gone = [a.task] + after
         print(''.join(f"  {t}: {TASKS[t]['title']}\n" for t in gone))
@@ -1184,21 +1214,103 @@ def cmd_signoff(a):
     report(f'{a.brief} is signed off: every milestone of {PLAN_ID} is accepted.', nxt=f'`sdlc/run auto {a.brief}` (consolidation)')
 
 
+# ---------------------------------------------------------------- production without a human (autonomy.auto_release)
+def unfit_for_production(plan, state, merged, dropped):
+    """Why a Brief may not go to production by itself, [] when it may: everything was built, and every milestone's cases passed on
+    dev, with the code as it is now on a parallel Brief's branch. On the protected branch the run that deploys tests again itself."""
+    out = [f"{t} is left out of the Brief" for t in sorted(dropped)]
+    for m in plan.get('milestones') or []:
+        if _accepted(plan, m['id']) or not any(t['milestone'] == m['id'] and t.get('executor') != 'human' for t in plan['tasks']):
+            continue
+        r = (state.get('milestones') or {}).get(m['id'])
+        if not r or not r.get('sha') or not r.get('runs'):
+            out.append(f"{m['id']} was not tested on dev")
+        elif r.get('failing') or r.get('not_run') or r.get('problems') or r.get('held') or r.get('refused'):
+            out.append(f"{m['id']}: not every case passes on dev")
+        elif BASE != MAIN and _code_since(r['sha']):
+            out.append(f"{m['id']} was not tested on dev with the code as it is now")
+    left = [t['id'] for t in plan['tasks'] if t.get('executor') != 'human' and t['id'] not in merged and t['id'] not in dropped]
+    return out + ([f"not merged: {', '.join(left)}"] if left else [])
+
+
+def cmd_golive(a):
+    """Hands-off mode with autonomy.auto_release: start the project's own workflow that tests on dev and then deploys to production,
+    on the protected branch, and wait for it. A run with a test or two that fail gets its failed jobs once more; anything else is yours.
+
+    Before: every agent task is merged and every milestone's cases passed on dev; a parallel Brief has landed.
+    Changes: production, through that workflow; the result in the run's local state and the digest.
+    Stops: when the Brief is not fit for it, the platform asks a person to approve the deployment, or it fails."""
+    conf, go = AUTO.get('auto_release') if fast(a.brief) else None, f'`sdlc/run auto {a.brief}`'
+    if not conf or not hands_off_for(a.brief) or _brief(PLAN_ID) != a.brief:
+        report(f'nothing: {a.brief} does not go to production by itself: that takes `pace: fast` in the Brief and autonomy.auto_release in '
+               f'sdlc/run.yaml.', ok=False)
+    if BASE != MAIN:
+        report(f'nothing: {a.brief} is not on {MAIN} yet.', nxt=go, ok=False)
+    _pull()
+    state = _auto_state(a.brief)
+    why = unfit_for_production(PLAN, state, merged_tasks(), dropped_tasks(ROOT, PLAN_ID))
+    if why:
+        report(f'nothing: {a.brief} does not go to production by itself.', found=why, nxt=go, ok=False)
+    plat, last = platform(), state.get('released') or {}
+    if last.get('conclusion') == 'success':
+        report(f"nothing: {a.brief} is in production already ({last.get('url')}).", nxt=go)
+
+    def keep(r):
+        st = _auto_state(a.brief)
+        st['released'] = {'id': r['id'], 'url': r.get('url'), 'sha': r.get('head_sha'), 'at': _now(),
+                          'conclusion': r.get('conclusion') if r.get('status') == 'completed' else None}
+        _auto_save(a.brief, st)
+
+    if last and not last.get('conclusion'):   # interrupted, or it waited for an approval: the same run, never a second one
+        r = plat.run_info(last['id'])
+    else:
+        r = plat.start_run(conf['workflow'], MAIN, conf.get('inputs') or {})
+    keep(r)
+    progress(f"Tests on dev, then production: {r.get('url')}")
+    subject = f'{PLAN_ID}/production'
+    r = _finished(plat, r['id'], subject)
+    if r.get('status') == 'completed' and r.get('conclusion') in RED:
+        d, none = _accept_download(plat, str(r['id']), f"run {r['id']}")
+        if not none and 0 < len(failed_tests(d)) <= int(AUTO.get('dev_rerun_max', 3)):
+            progress(f"{r.get('url')} failed a test or two; its failed jobs run again once.")
+            plat.rerun_run(r['id'])
+            time.sleep(30)
+            r = _finished(plat, r['id'], subject)
+    keep(r)
+    if r.get('status') != 'completed':
+        report(f'golive — {a.brief}: the tests passed; the deployment to production waits for an approval on the platform.',
+               found=[r.get('url')], nxt=f'approve it there; then {go}', ok=False)
+    if r.get('conclusion') != 'success':
+        report(f"golive — {a.brief}: not in production: the run ended with {r.get('conclusion')}.", found=[r.get('url')],
+               nxt=f'look at the run; then `sdlc/run golive {a.brief}`', ok=False)
+    pend_digest(a.brief, [{'kind': 'production', 'subject': PLAN_ID, 'link': r.get('url'), 'risk': 'production',
+                           'text': f"{a.brief} went to production by itself, at {(r.get('head_sha') or '')[:7]}: every milestone had passed on "
+                                   f'dev, and the same run tested it again before it deployed'}])
+    report(f"golive — {a.brief} is in production.", found=[r.get('url')], nxt=go)
+
+
 # ---------------------------------------------------------------- what comes next in a hands-off run
 RETESTS = 3
 
 
 def _retest(state, plan, order):
-    """The first milestone whose code changed since its tests on dev, for a Brief that is about to land. A repair during one
+    """The first milestone whose code changed since its tests on dev, for a Brief that is about to land; with autonomy.dev_tests_at:
+    end all of them ("MS-1,MS-2"), which share one round. A repair during one
     milestone's tests asks for the others again, so at most RETESTS times for each state of the protected branch."""
     if not AUTO.get('dev_tests'):
         return None
-    main = sh(['git', 'rev-parse', f'{REMOTE}/{MAIN}']).stdout.strip()
+    main, found = sh(['git', 'rev-parse', f'{REMOTE}/{MAIN}']).stdout.strip(), []
     for m in order:
         r = (state.get('milestones') or {}).get(m)
         if r and not _accepted(plan, m) and (not r.get('sha') or _code_since(r['sha'])) and (r.get('again') or {}).get(main, 0) < RETESTS:
-            return m
-    return None
+            found.append(m)
+    return (','.join(found) if _one_round(plan['id']) else found[0]) if found else None
+
+
+def _one_round(pid):
+    """Whether the tests on dev run once for all milestones, after the last task (the fast pace, or autonomy.dev_tests_at: end;
+    L-103)."""
+    return AUTO.get('dev_tests_at') == 'end' or fast(pid)
 
 
 def hands_off_next(brief, pid, plan, merged, wave_of, env):
@@ -1233,8 +1345,12 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
     look = ('run', f'{pid}: what the last merges left running on {BASE}', ['watch', open_[-1]], {}, env) if open_ else None
     news = main_news()   # a parallel Brief: what others brought to the protected branch comes in before more is built on it
     bring = ('run', f'{brief}: bring {MAIN} into {BASE}', ['parallel', 'sync', brief], {}, env) if news else None
-    untested = []
-    if AUTO.get('dev_tests'):   # a milestone whose tasks are all settled is tested before more is built on it
+    if not todo and (AUTO.get('second_try') or fast(pid)):   # before anyone is asked, and before the tests that need these tasks (L-103)
+        for t, e in aside.items():
+            if t not in dropped and not e.get('mine') and not e.get('yours') and f'{pid}/{t}' not in (state.get('tried_again') or []):
+                return look or ('run', f"{pid}: {t} starts once more: {e['reason'][:120]}", ['aside', t, '--retry', '--by-agent'], {}, env)
+    untested, due = [], []
+    if AUTO.get('dev_tests') and not (_one_round(pid) and todo):   # a milestone whose tasks are all settled is tested before more is built on it
         for m in order:
             mine = sorted(t for t in merged if tasks.get(t, {}).get('milestone') == m)
             built = [t for t in mine if tasks[t].get('executor') != 'human']
@@ -1247,7 +1363,11 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
                 if need:   # set aside, or behind a task that is: its round comes once they are merged or dropped
                     untested.append(f"{m} is not tested on dev yet: its cases need {', '.join(need)}")
                     continue
-                return look or bring or ('run', f'{pid}/{m}: tests on dev', ['devtest', m], {}, env)
+                due.append(m)
+                if not _one_round(pid):
+                    break
+    if due:
+        return look or bring or ('run', f"{pid}/{','.join(due)}: tests on dev", ['devtest', ','.join(due)], {}, env)
     if ready and news == 'code':
         return look or bring
     if ready:
@@ -1276,10 +1396,20 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
             return ('run', f'{pid}/{again}: tests on dev again, the code has changed since', ['devtest', again], {}, env)
     if pending_digest(brief):
         return ('run', 'write the digest', ['digest', brief, '--flush'], {})
+    released, alone = state.get('released') or {}, AUTO.get('auto_release') and fast(pid)   # a standard Brief always waits for the human
+    if alone and not released.get('conclusion') and not _to_rework(brief) and not all(_accepted(plan, m) for m in order) \
+            and not unfit_for_production(plan, state, merged, dropped):   # the digest is read afterwards
+        if BASE != MAIN:
+            return ('run', f'{brief} passes on dev: into {MAIN}', ['parallel', 'land', '--by-agent'], {}, env)
+        return ('run', f'{brief} to production', ['golive', brief], {}, env)
+    if alone and released.get('conclusion') not in (None, 'success'):
+        return ('stop', f"{brief} is not in production: the run ended with {released['conclusion']}.", [released.get('url')],
+                f'look at the run; then `{prefix}sdlc/run golive {brief}`; then {go}')
+    live = released.get('conclusion') == 'success'
     waits = _digest_count(brief)
     if waits:
         risky = [e for e in _digest_entries(brief) if e.get('status') == 'to_confirm' and e.get('risk')]
-        return ('stop', f'everything is built; {waits} decision(s) wait for your approval, {len(risky)} of them to read one by one.',
+        return ('stop', f"{'it is in production' if live else 'everything is built'}; {waits} decision(s) wait for your approval, {len(risky)} of them to read one by one.",
                 [f"{e['id']} [{e['risk']}] {e['subject']}: {str(e.get('text'))[:200]}" for e in risky],
                 f'`sdlc/run digest {brief} --review`; then {go}')
     if _to_rework(brief):
@@ -1296,8 +1426,9 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
                 f'`{prefix}{LAND}`; then {go} for the demo, the production deployment and the sign-off')
     demo = os.path.join(os.path.dirname(env['SDLC_PLAN']), 'runbooks', 'acceptance-demo.md')
     ends = [t for t in final if t not in merged and t not in dropped]
-    return ('stop', f'{brief} waits for its last step, yours: the demo, the production deployment and the sign-off.',
+    return ('stop', f"{brief} waits for its last step, yours: " + ('the final checks and the sign-off; it is in production.' if live else
+                                                                'the demo, the production deployment and the sign-off.'),
             results + ([f'demo on dev: {demo}'] if os.path.isfile(os.path.join(ROOT, demo)) else ['demo on dev: no runbook']) +
-            ([f"production deployment: {AUTO['prod_deploy']}"] if AUTO.get('prod_deploy') else []) +
+            ([f"in production: {released.get('url')}"] if live else [f"production deployment: {AUTO['prod_deploy']}"] if AUTO.get('prod_deploy') else []) +
             [f"final check {t}: {tasks[t]['title']}" for t in ends],
-            f'try the demo, deploy to production and do the final checks; then `{prefix}sdlc/run signoff {brief} --clients web,android,ios`')
+            f"{'try it' if live else 'try the demo, deploy to production'} and do the final checks; then `{prefix}sdlc/run signoff {brief} --clients web,android,ios`")

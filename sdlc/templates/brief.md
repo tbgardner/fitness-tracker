@@ -9,6 +9,7 @@ created: YYYY-MM-DD
 updated: YYYY-MM-DD
 priority: medium         # low | medium | high | critical
 target_date: null        # YYYY-MM-DD or null
+pace: null               # fast | standard: how it is built where Briefs run hands-off. The PM chooses, nobody else (Brief rule 9)
 related: []              # optional: earlier Briefs this one builds on, e.g. [BRF-001]
 changes: []              # required with `related`: what of them this Brief changes, e.g. [BRF-001/CAP-2] or [CP-001/BR-11]; [] if nothing (Brief rule 7)
 approved_by: null

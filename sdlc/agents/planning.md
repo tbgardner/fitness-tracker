@@ -1,6 +1,6 @@
 ---
 card: planning
-version: 11
+version: 12
 step: 4 (planning)
 status: extracted   # from templates/plan.yaml and conventions; used informally on PLAN-001
 ---
@@ -18,6 +18,7 @@ The approved Architecture and Test design in `parents` and, through them, the Ch
 ## Must
 - Cover every Change proposal AC, operation, access pattern, business rule, NFR and component with at least one task. A task that covers nothing upstream is not allowed.
 - One task = one change request, size S or M. Split anything bigger.
+- **Few, large tasks in a fast Brief** (your packet says `pace: fast`; Brief rule 9, L-104). With `pace: standard` every task stays S or M, as above. Every task costs the same pipeline, reviews and records whatever its size, and tasks that wait for each other run one after the other. So plan per milestone one test task that writes all its cases above unit level, and one implementing task that builds the milestone, size L at most. Split further only for a reason you name in the task's description: work of a different kind (backend or infrastructure and app), a component whose review is `two_ai` (so that the two reviewers read a small change), more than about 1,500 changed lines, or more than one agent can hold at once. Harness tasks join the first test task of their level where nothing else waits for them. Two tasks that touch the same files and wait for each other are one task. About 8 to 12 agent tasks are usual for a Brief; name the reason in your summary when you plan more.
 - Order: walking skeleton first, then features, then hardening (NFR verification). The Plan ends there: **no launch in a Plan** (Plan rule 18; L-060). No milestone is a store release, and no task submits to a store, fills store listings, promotes a build to production or launches; the PM releases when they decide, through the release step (`sdlc/run release`), often after several Briefs. Tasks that build what releasing needs (a release pipeline, signing, store records) belong in a Plan only where the Architecture decides them, and cover that decision like any task.
 - **Harness first** (Plan rule 14): for every test level above unit that the cases use, one task with `harness_for: [<level>]` builds the level's driver and support code and proves it with a smoke test that runs the way the level's cases will run. Every test task writing cases at that level depends on it. For a level that runs only against a deployed environment, the same task commits a local stand-in so cases can run before review. Put these tasks right after the walking skeleton: every broken harness found later costs a question, a fast-lane change and a review round in the task that finds it.
 - Number tasks in the order they can run: TASK-1 first, and no task depends on a task with a higher number. Tasks that can run in parallel get consecutive numbers (by wave, then milestone, then the current order).

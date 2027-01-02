@@ -6,7 +6,7 @@ from sdlc_lib import FIRST_TASK, brief_of, load_scope, matches, task_from_title
 from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PLAN_REL, QID, REMOTE, ROOT, STATE_DIR,
     TASKS, _await_head, _decided_items, _digest_add, _digest_count, _finish_bookkeeping, _local_check, _timing,
     _usage_entries, _wait_pipeline, autonomy_for, card_version, changed_paths, conflicted, drop_pending, failure_logs,
-    git_hint, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, note_failure, open_tasks, pending_digest, platform, progress, report, role_for, run_agent, save_state, sh, still_running,
+    git_hint, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, note_failure, open_tasks, pending_digest, platform, progress, report, role_for, run_agent, save_state, second_notes, sh, still_running,
     stop_on_agent_error, write_tmp)
 from run_revise import _artifact_questions, _cancel_revisions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
 from run_questions import (_agent_status, _artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
@@ -186,6 +186,8 @@ def cmd_implement(a):
     extra = ''
     if st.get('first_try'):   # hands-off mode: a fresh start with what the first try left (run_task.py, start_over)
         extra = open(st['first_try']['notes'], encoding='utf-8').read()
+    elif os.path.isfile(second_notes(a.task)):   # the run starts a task once more that it had set aside (autonomy.second_try)
+        extra = open(second_notes(a.task), encoding='utf-8').read()
     if told(a.task):
         extra = told(a.task) + ('\n' + extra if extra else '')
     if extra:

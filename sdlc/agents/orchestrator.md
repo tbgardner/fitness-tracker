@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 19
+version: 21
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -108,13 +108,16 @@ human gates and hard stops below. Architecture and reasons: `sdlc/design/autonom
   committed in the change request that creates it. The human confirms or overturns them with `sdlc/run digest`; a
   milestone's sign-off waits for its entries (Acceptance rule 9). In either mode, a question the human postpones
   (`--defer`) is a `deferred` entry too.
-- **Hard stops** (never removed): money, accounts, secrets, platform settings; the production deployment's reviewer;
+- **Hard stops** (never removed): money, accounts, secrets, platform settings; the production deployment's reviewer on the platform;
   human review of `review: human` components and of `infra` and `release` tasks; harness fixes; human tasks; a red
   protected branch; a pipeline still failing after a re-run and two fixes; an escalated review; anything a step
   refuses. An agent that hits its usage limit is not a stop: `auto` waits (`autonomy.wait_on_limit_hours`) and runs
   the step again.
 
 ## Hands-off mode
+**The pace comes first.** Before anything is drafted or built, the Brief says `pace: fast` or `pace: standard`, chosen by the PM (Brief rule 9); without
+it `auto` stops and shows both. What differs is named below.
+
 On when `autonomy.mode` is `hands_off` and the Brief is in `autonomy.briefs`. Everything in Autonomous mode holds up to the
 first task: the same human gates, the same AI gates, the same stop for the planning decisions. After that the human comes
 twice: for the setup before the first agent task, and for one approval at the end (L-085).
@@ -130,12 +133,13 @@ twice: for the setup before the first agent task, and for one approval at the en
    | A revision or fast-lane record its gate doesn't approve | Its author fixes the findings, at most twice (`sdlc/run redraft`). Two gate reviewers for changed acceptance tests and sensitive components |
    | An escalated review, a pipeline still failing after 2 fixes (not the same tests twice: see Pipeline above), a step that breaks twice | The task starts over once with fresh agents, which read what went wrong the first time; then it is set aside |
    | A red protected branch after a merge | `sdlc/run watch`: failed jobs run again once, one fast-lane fix, then the merge is reverted and the task set aside. The workflows in `autonomy.watch_later` (e.g. the deployment to dev) aren't waited for: the next task's watch looks at them, and everything has finished before the tests on dev and before the run ends |
-   | A milestone's sign-off | `sdlc/run devtest`, once every task that its cases need is merged (a task set aside keeps the round waiting, not the next milestone): first the project's local tests (`autonomy.local_tests`), where a failing case, or one that should have run there and has no result (`local_tests.levels`), is fixed at most twice and holds the round back until then; then its tests run on dev (`autonomy.dev_tests`), the run repeats once when at most `autonomy.dev_rerun_max` tests failed, failing cases get at most two rounds of fixes, and the next milestone starts |
+   | A milestone's sign-off | `sdlc/run devtest`, once every task that its cases need is merged (a task set aside keeps the round waiting, not the next milestone): first the project's local tests (`autonomy.local_tests`), where a failing case, or one that should have run there and has no result (`local_tests.levels`), is fixed at most twice and holds the round back until then; then its tests run on dev (`autonomy.dev_tests`), the run repeats once when at most `autonomy.dev_rerun_max` tests failed, failing cases get at most two rounds of fixes, and the next milestone starts. With `autonomy.dev_tests_at: end`, or `pace: fast` in the Brief, all milestones share one round, after the last task |
 
 3. **Set aside** means: the task stops, its change request says why, and the run goes on with every task that doesn't depend
-   on it. The human decides at the end (`sdlc/run aside`).
+   on it. The human decides at the end (`sdlc/run aside`). With `autonomy.second_try`, or `pace: fast` in the Brief, each such task starts once more before that, with
+   fresh agents that read what stopped it; what only the human may decide (rule 4) waits for them as always.
 4. **Never without the human,** so a task that can't go on without it is set aside: money the approved Architecture doesn't
-   list; an account, a secret or a platform setting; production; deleting or migrating stored data; a test that would check
+   list; an account, a secret or a platform setting; production (except rule 7); deleting or migrating stored data; a test that would check
    less than its approved case; a change to the approved Brief, Change proposal or UX design.
 5. **The run ends early** only when the cost limit is reached (`autonomy.max_cost_usd`, an estimate from the usage ledger), the
    protected branch stays red after a revert or was red before, GitHub or the agents can't be reached, or every task left
@@ -144,6 +148,11 @@ twice: for the setup before the first agent task, and for one approval at the en
    by one and the others together (`sdlc/run digest BRF-NNN --review`), where agents change what the human overturns and only that
    comes back; then the demo on dev, the production deployment, the final human tasks and one sign-off for all milestones
    (`sdlc/run signoff BRF-NNN`), which first cleans up what the tasks left in the checkout. The consolidation follows as always.
+7. **Production without a human,** only for a Brief with `pace: fast` (the PM's choice, Brief rule 9), with `autonomy.auto_release` and a constitution that allows it (L-104). When every agent task is merged, none
+   is dropped or set aside, nothing overturned waits, and every milestone's cases passed on dev with the code as it is now, `auto` lands a parallel Brief
+   itself and runs `sdlc/run golive BRF-NNN`: the project's own workflow on the protected branch, which tests on dev again and then deploys. One
+   run at a time; its failed jobs run again once when a test or two failed. A reviewer set on the platform still approves it there. The digest, the
+   final human tasks and the sign-off follow. Anything less than that result stops as in rule 6.
 
 Merge rule in this mode: a change request the human would have to approve merges when both reviewers approved the same
 commit. `sdlc/run merge --approve` is never used by an agent.

@@ -77,6 +77,8 @@ def _approval_problems(meta, text, path, root):
         if pm.get('version') != par['version'] or pm.get('status') != 'approved':
             problems.append(f"parent {par['id']} v{par['version']} is not approved "
                             f"(it is v{pm.get('version')}, {pm.get('status')}): approve it first")
+    if str(meta.get('id')).startswith('BRF-') and AUTO.get('mode') == 'hands_off' and not meta.get('pace'):
+        problems.append(f"how {meta['id']} is built is not chosen: `sdlc/run pace {meta['id']} fast` or `standard` (Brief rule 9)")
     v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=root, capture_output=True, text=True)
     if v.returncode != 0:
         tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::')][-6:]
@@ -224,6 +226,50 @@ def cmd_approve(a):
     report(f"approve — {what} is approved by {who} and merged to {BASE} ({sha[:7]}, {cr['url']}).",
            nxt='run `git pull`; then approve the next artifact, or `sdlc/run status`',
            waiting='your next command')
+PACE_MEANS = {
+    'fast': 'few, large tasks; tests on dev once, at the end; a task set aside gets a second try; and where autonomy.auto_release is set, '
+            'production without your approval once every test passed, so that you read the decisions and try it afterwards',
+    'standard': 'smaller tasks; tests on dev after each milestone; you read the decisions, try it on dev and approve production first'}
+
+
+def cmd_pace(a):
+    """The PM's choice for a Brief that runs hands-off (Brief rule 9): `fast` or `standard`. Without one: what it is and what both mean.
+
+    Changes: `pace` in the Brief's front matter, in a change request of its own, merged. Its version and approval stay: how a Brief is
+    built is no part of what it asks for.
+    Stops: always."""
+    path = _artifact_file(a.brief) if re.fullmatch(r'BRF-\d{3}', a.brief) else None
+    if not path:
+        report(f'nothing: no Brief {a.brief} under sdlc/artifacts/.', ok=False)
+    meta, rel = _artifact_meta(path)[0], os.path.relpath(path, ROOT)
+    both = [f'{k}: {v}' for k, v in PACE_MEANS.items()]
+    if not a.pace:
+        report(f"{a.brief}: {meta.get('pace') or 'not chosen yet'}.", found=both, nxt=f'`sdlc/run pace {a.brief} fast` or `standard`')
+    if meta.get('pace') == a.pace:
+        report(f'nothing: {a.brief} is {a.pace} already.')
+    branch = f'pace/{a.brief}-{a.pace}-{datetime.datetime.now():%Y%m%d-%H%M%S}'
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    with open(os.path.join(wt, rel), encoding='utf-8') as f:
+        text = f.read()
+    _, front, body = text.split('---\n', 2)
+    front, n = re.subn(r'^pace:.*$', f'pace: {a.pace}', front, count=1, flags=re.M)
+    with open(os.path.join(wt, rel), 'w', encoding='utf-8') as f:
+        f.write('---\n' + (front if n else front + f'pace: {a.pace}\n') + '---\n' + body)
+    what = f'{a.brief}: {a.pace} pace'
+    sh(['git', 'add', rel], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', what, '-m', f'The PM\'s choice (Brief rule 9): {PACE_MEANS[a.pace]}.'], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    plat, msg = platform(), write_tmp(f'The PM\'s choice of how {a.brief} is built (Brief rule 9).\n\n**{a.pace}**: {PACE_MEANS[a.pace]}.\n')
+    cr = plat.open_change_request(branch, BASE, what, msg)
+    os.unlink(msg)
+    _finish_bookkeeping(plat, cr, f"{what} (#{cr['number']})", wt, f'pace — {a.brief}', f'sdlc/run pace {a.brief} {a.pace}')
+    if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
+        sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+    report(f'{a.brief} is {a.pace}: {PACE_MEANS[a.pace]}.', nxt=f'`sdlc/run status`')
+
+
 _GATE = None   # while the AI gate approves: {'items': {n: bool}, 'approve': bool}; otherwise the human answers (input)
 
 

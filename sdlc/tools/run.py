@@ -134,6 +134,9 @@ Hands-off run mode (autonomy.mode hands_off; orchestrator card: Hands-off mode).
 tasks are done no task waits for you: what the agents can't settle is set aside, and everything comes to you once, at the end:
   sdlc/run aside TASK-n [--answer TEXT ...|--message FILE|--retry|--mine|--drop]
                                   a task the run set aside: why, and your decision
+  sdlc/run pace BRF-nnn [fast|standard]
+                                  your choice per Brief, asked before it is approved (Brief rule 9); without one, what both mean
+  sdlc/run golive BRF-nnn         a Brief whose tests all passed goes to production by itself (autonomy.auto_release); `auto` runs it
   sdlc/run signoff BRF-nnn --clients LIST [--notes TEXT]
                                   after the digest and the demo: the final human tasks, then one sign-off for all milestones
   `auto` and `task` run these themselves:
@@ -145,6 +148,7 @@ tasks are done no task waits for you: what the agents can't settle is set aside,
                                   (`pr` also runs the review while the pipeline runs: autonomy.review_during_pipeline)
   sdlc/run devtest MS-n           the milestone's tests on dev (autonomy.dev_tests), with at most two rounds of fixes; the project's
                                   local tests come first (autonomy.local_tests) and hold them back while a case fails
+                                  (MS-1,MS-2: one round for several milestones; autonomy.dev_tests_at: end)
   sdlc/run rework BRF-nnn         agents change what you overturned in the digest
 Parallel Briefs (run.yaml → parallel_briefs; orchestrator card: Parallel Briefs; hands-off mode only). Each Brief is built on its
 branch epic/BRF-nnn in a folder of its own; the protected branch holds only finished Briefs:
@@ -173,12 +177,13 @@ and 5 when the whole run has to stop."""
 #   run_task       task (the steps in order)
 #   run_finish     ship, accept, consolidate, retire, release, close and confirm
 #   run_parallel   parallel: Briefs built at the same time, each on its own branch and in its own folder
-#   run_handsoff   the hands-off run mode: decide, redraft, watch, devtest, aside, rework and signoff
+#   run_handsoff   the hands-off run mode: decide, redraft, watch, devtest, aside, rework, golive and signoff
 #   run_auto       use, wave, auto and digest
 import argparse, os, re, sys, traceback
 from run_core import BASE, BROKE, PLAN_ID, report
+from sdlc_lib import PACES
 from run_worktrees import cmd_cleanup
-from run_gates import STEP_KIND, cmd_answer, cmd_approve, cmd_draft
+from run_gates import STEP_KIND, cmd_answer, cmd_approve, cmd_draft, cmd_pace
 from run_revise import cmd_revise
 from run_flc import cmd_done, cmd_flc
 from run_parallel import cmd_parallel
@@ -186,7 +191,7 @@ from run_steps import (cmd_adopt, cmd_fix, cmd_implement, cmd_merge, cmd_pr, cmd
                        cmd_start, cmd_status)
 from run_task import cmd_task
 from run_finish import cmd_accept, cmd_close, cmd_confirm, cmd_consolidate, cmd_release, cmd_retire, cmd_ship
-from run_handsoff import cmd_aside, cmd_decide, cmd_devtest, cmd_redraft, cmd_rework, cmd_signoff, cmd_watch
+from run_handsoff import cmd_aside, cmd_decide, cmd_devtest, cmd_golive, cmd_redraft, cmd_rework, cmd_signoff, cmd_watch
 from run_auto import cmd_auto, cmd_digest, cmd_use, cmd_wave
 
 
@@ -345,6 +350,7 @@ def main():
     p = sub.add_parser('parallel', help='several Briefs at once, each on its own branch and in its own folder; no argument: an overview')
     p.add_argument('what', nargs='?', choices=['start', 'sync', 'land'])
     p.add_argument('brief', nargs='?', help='BRF-nnn, listed in sdlc/run.yaml → parallel_briefs')
+    p.add_argument('--by-agent', action='store_true', help=argparse.SUPPRESS)   # land: autonomy.auto_release
     p.set_defaults(fn=cmd_parallel)
     p = sub.add_parser('draft', help='steps 2–4: the step\'s agent drafts the Brief\'s next artifact; checks; merged as a draft')
     p.add_argument('step', choices=list(STEP_KIND))
@@ -392,9 +398,17 @@ def main():
     p.add_argument('--answer', action='append', metavar='TEXT', help='your answer, e.g. "Q-TASK-18-1: option a"; the task goes on with it')
     p.add_argument('--message', help='a file for the task\'s agent; the task goes on with it')
     p.add_argument('--retry', action='store_true', help='start it anew with fresh agents')
+    p.add_argument('--by-agent', action='store_true', help=argparse.SUPPRESS)   # with --retry: the run's own second try
     p.add_argument('--mine', action='store_true', help='you do it yourself')
     p.add_argument('--drop', action='store_true', help='leave it, and what depends on it, out of this Brief')
     p.set_defaults(fn=cmd_aside)
+    p = sub.add_parser('pace', help='hands-off run mode: how a Brief is built, fast or standard; the PM chooses')
+    p.add_argument('brief')
+    p.add_argument('pace', nargs='?', choices=PACES)
+    p.set_defaults(fn=cmd_pace)
+    p = sub.add_parser('golive', help='hands-off run mode: a Brief whose tests all passed goes to production (autonomy.auto_release)')
+    p.add_argument('brief')
+    p.set_defaults(fn=cmd_golive)
     p = sub.add_parser('signoff', help='hands-off run mode: the final human tasks and one sign-off for the whole Brief')
     p.add_argument('brief')
     p.add_argument('--clients', help='where you tried the demo, e.g. web,android,ios')

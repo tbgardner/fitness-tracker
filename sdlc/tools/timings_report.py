@@ -100,7 +100,7 @@ def brief_report(root, brief):
         return
     current, tasks, rest, dev = task_mapper(root), collections.defaultdict(list), [], collections.defaultdict(list)
     for r in rows:
-        if re.search(r'/MS-\d+$', str(r['subject'])):   # a milestone's own: its test runs on dev, and local ones before them
+        if re.search(r'/MS-\d+(?:,MS-\d+)*$', str(r['subject'])):   # a milestone's own: its test runs on dev, and local ones before them
             dev[r['subject'], 'dev' if r['phase'] == 'dev_tests' else r['name']].append(r)
         elif r.get('task'):
             tasks[current(r['task'], r['at'])].append(r)

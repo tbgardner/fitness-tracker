@@ -474,12 +474,28 @@ PHASES = ('intake', 'proposal', 'test_design', 'architecture', 'ux', 'planning',
 def run_mode(root, subject):
     """How the Brief of `subject` runs (sdlc/run.yaml → autonomy): `supervised`, `autonomous` or `hands_off`."""
     p = os.path.join(root, 'sdlc', 'run.yaml')
-    auto = ((yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None) or {}).get('autonomy') or {}
+    cfg = (yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None) or {}
+    auto = cfg.get('autonomy') or {}
     mode = str(auto.get('mode') or 'supervised')
+    briefs = list(auto.get('briefs') or []) + (list(cfg.get('parallel_briefs') or {}) if mode == 'hands_off' else [])   # those need no entry
     try:
-        return mode if mode in ('autonomous', 'hands_off') and brief_of(root, subject) in (auto.get('briefs') or []) else 'supervised'
+        return mode if mode in ('autonomous', 'hands_off') and brief_of(root, subject) in briefs else 'supervised'
     except LookupError:
         return 'supervised'
+
+
+PACES = ('fast', 'standard')   # Brief rule 9
+
+
+def brief_pace(root, subject):
+    """How the Brief of `subject` is built hands-off: `fast` or `standard`, the PM's choice in its front matter (Brief rule 9); None
+    without one."""
+    try:
+        brief = brief_of(root, subject)
+        said = artifact_meta(root, brief).get('pace') if brief else None
+    except LookupError:
+        return None
+    return said if said in PACES else None
 
 
 def setup_and_final(plan):

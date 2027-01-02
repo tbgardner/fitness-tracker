@@ -221,7 +221,7 @@ jobs:
           retention-days: 7
 
   kotlin-acceptance:
-    name: Acceptance tests (compile all levels, helper, ui)
+    name: Acceptance tests (compile all levels, helper, e2e-prod)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -232,18 +232,11 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
       # PLAN-001/TASK-12: compile the integration, ui and e2e levels (browser and Android here, iOS in job `ios`), test the
-      # acceptance helper, run the ui level in headless Chrome.
-      - name: Acceptance tests (compile all levels, test the helper, run ui)
+      # acceptance helper. The ui level runs in `kotlin-ui`.
+      - name: Acceptance tests (compile all levels, test the helper)
         run: >-
           ./gradlew :acceptance:compileAcceptanceTests :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug
           :acceptance-helper-server:test :acceptance-helper-client:jvmTest
-      # PLAN-003/TASK-3: the ui level is built with the prod configuration (TST-003 ui): the web address https://fiare.app.
-      - name: Acceptance tests (run ui)
-        run: ./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app
-      # FLC-164: the tests of the ui harness carry no case id, so the acceptance gate doesn't count them, and the Gradle task never
-      # fails on a failing test. One of them failed unnoticed in every pipeline from #1162 on.
-      - name: The ui harness's own tests passed
-        run: .github/scripts/require-passing.sh tests/acceptance/build/test-results/wasmJsBrowserTest SmokeTest
       # PLAN-007/TASK-21: the whole e2e-prod level against its local stand-in (the prod host names lead to 127.0.0.1, a test
       # certificate), in the layout with the home page at the root and the app at /app/ (the default since PLAN-007/TASK-23).
       # No network, no account (CP-003/NFR-6).
@@ -263,6 +256,34 @@ jobs:
         with:
           name: kotlin-reports-acceptance
           path: '**/build/reports/'
+          retention-days: 7
+
+  # FLC-168: the ui level in headless Chrome, in four parts at once (acceptance.uiPart in tests/acceptance/build.gradle.kts). In one
+  # job it took 11 of the pipeline's 13 minutes. The acceptance gate checks that every test class ran in one of them.
+  kotlin-ui:
+    name: Acceptance tests (ui, part ${{ matrix.part }} of 4)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false   # the other parts' results tell the agent all failures at once
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/kotlin-setup
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+      # PLAN-003/TASK-3: the ui level is built with the prod configuration (TST-003 ui): the web address https://fiare.app.
+      - name: Acceptance tests (run ui)
+        run: ./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app -Pacceptance.uiPart=${{ matrix.part }}/4
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-kotlin-ui-${{ matrix.part }}
+          path: '**/build/test-results/**/*.xml'
+          if-no-files-found: ignore
           retention-days: 7
 
   ios:
@@ -390,7 +411,7 @@ jobs:
   # is merged (a title in main's history) or is this change request's task (--current, from the title).
   acceptance-gate:
     name: Acceptance gate (unit, contract, ui, infra)
-    needs: [changes, kotlin-unit, kotlin-acceptance, ios, infra]
+    needs: [changes, kotlin-unit, kotlin-acceptance, kotlin-ui, ios, infra]
     # FLC-035: `ios` is skipped on pull requests, and a job whose needed job was skipped is skipped too, so the status function
     # always() keeps the gate running; it still doesn't run when a needed job failed or was cancelled.
     if: ${{ always() && needs.changes.outputs.code == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
@@ -408,6 +429,10 @@ jobs:
         with:
           pattern: test-results-*
           path: test-results
+      # FLC-164: the tests of the ui harness carry no case id, so check_cases.py doesn't count them, and the Gradle task never fails
+      # on a failing test. One of them failed unnoticed in every pipeline from #1162 on.
+      - name: Every ui test class ran, and the harness's own tests passed
+        run: .github/scripts/ui-results-complete.sh test-results
       - name: check_cases.py
         env:
           TITLE: ${{ github.event.pull_request.title }}
@@ -437,7 +462,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/dev-turn.sh .github/scripts/test-dev-turn.sh .github/scripts/epic-contains-main.sh .github/scripts/check-stored-data.sh .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh .github/scripts/earlier-app.sh .github/scripts/test-earlier-app.sh
+        run: shellcheck .github/scripts/dev-turn.sh .github/scripts/test-dev-turn.sh .github/scripts/epic-contains-main.sh .github/scripts/check-stored-data.sh .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh .github/scripts/earlier-app.sh .github/scripts/test-earlier-app.sh .github/scripts/ui-results-complete.sh .github/scripts/test-ui-results-complete.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       # PLAN-004/TASK-14: the configuration the deploy passes to the app builds, run on sample stack outputs.
@@ -477,6 +502,9 @@ jobs:
       # The dev tests run in three jobs at once: the tests that share the provider accounts all belong to one of them (TST-004 test_data).
       - name: Provider tests in one part of the dev tests (and fixtures)
         run: .github/scripts/test-dev-tests-part.sh
+      # FLC-168: the ui tests run in four jobs at once; the acceptance gate fails when a test class ran in none of them.
+      - name: No ui test class left out (fixtures)
+        run: .github/scripts/test-ui-results-complete.sh
       # PLAN-004/TASK-38: the dev-destructive job reads the stand-in's count first and stops with fewer than 6 units left (faked aws);
       # its seven cases must all pass; deploy.yml runs none of them.
       - name: Dev-destructive job (faked aws, fixtures, workflow structure)
@@ -553,8 +581,8 @@ jobs:
   pr-pipeline:
     name: pr-pipeline
     if: always()
-    needs: [changes, sdlc, kotlin-lint, kotlin-unit, kotlin-build, kotlin-acceptance, ios, infra, acceptance-gate, delivery,
-            release-lanes]
+    needs: [changes, sdlc, kotlin-lint, kotlin-unit, kotlin-build, kotlin-acceptance, kotlin-ui, ios, infra, acceptance-gate,
+            delivery, release-lanes]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

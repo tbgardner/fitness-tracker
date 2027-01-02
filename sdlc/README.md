@@ -297,7 +297,12 @@ the run doesn't wait for the deployment to dev after each merge; it finds a brok
 `review_during_pipeline: true` the AI review starts while the pull request's pipeline runs, and counts once that has passed. With `local_tests: { cmd: <your script> {results} }`
 your own tests that need no dev environment run before each round of tests on dev, which starts only once the milestone's cases pass
 there; the script puts its JUnit XML into `{results}`. Add `levels: [e2e]` to it and a case that has no result there holds the round
-back as well; `dev_only: <file>` lists the cases that can only run on dev. A constitution that asks for a human review of
+back as well; `dev_only: <file>` lists the cases that can only run on dev. `dev_tests_at: end` runs the
+tests on dev once for all milestones, after the last task, instead of after each milestone. `second_try: true` starts a task that was
+set aside once more, with fresh agents, before the run asks you. **Every Brief says how it is built, and you choose:**
+`pace: fast` or `pace: standard` in its front matter, asked before you approve it (`sdlc/run pace BRF-004` shows both). `fast` means few, large
+tasks, both settings above and, with `auto_release: { workflow: <deploy workflow> }`, production without your approval once every case passed,
+so you sign it off afterwards; a reviewer set on the platform still has to approve the run. A constitution that asks for a human review of
 some code needs a new version before this mode may review it with agents. The rules: orchestrator card, Hands-off mode.
 
 ### Several Briefs at once: `parallel_briefs`
