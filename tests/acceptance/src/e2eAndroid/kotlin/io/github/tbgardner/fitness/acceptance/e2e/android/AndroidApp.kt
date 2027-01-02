@@ -163,7 +163,8 @@ object WorkoutScreenText {
 /** A node that is named [name] by its text or by its accessibility label (an icon has only the label). */
 private fun named(name: String): SemanticsMatcher = hasText(name) or hasContentDescription(name)
 
-private val HINT_BUBBLE: SemanticsMatcher = WorkoutScreenText.HINTS.map { hasText(it) }.reduce { a, b -> a or b } and hasClickAction()
+/** The bubble of the hint that says [text]: a button. */
+private fun hintBubble(text: String): SemanticsMatcher = hasText(text) and hasClickAction()
 
 /** "<exercise> set <n> reps" and "<exercise> set <n> weight (kg)": the exercise a set's field belongs to. */
 private val SET_FIELD_LABEL = Regex("^(.+) set \\d+ (reps|weight \\(kg\\))$")
@@ -241,16 +242,27 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         return rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
     }
 
+    /** The words of the hint on the screen, or null when there is none. */
+    private fun shownHint(): String? = WorkoutScreenText.HINTS.firstOrNull { isShown(hintBubble(it)) }
+
     /**
      * Closes the hint when one is shown, by a tap on its bubble (ARCH-010 D-7: the whole bubble is a button; a tap on it goes nowhere
-     * else), and waits until it is gone. Tells whether there was one. It does not wait for one to come: every step of this class
-     * calls it first, so a hint that has appeared never stands between the user and the control.
+     * else), and waits until it is gone. The next hint can follow at once, when its moment is there already (D-7): it is closed the
+     * same way, until none is left. A closed hint never comes back, so one that does fails the test. Tells whether there was one. It
+     * does not wait for a first one to come: every step of this class calls it first, so a hint that has appeared never stands between
+     * the user and the control.
      */
     fun closeHint(): Boolean {
-        if (!isShown(HINT_BUBBLE)) return false
-        rule.onAllNodes(HINT_BUBBLE)[0].performClick()
-        rule.waitUntil("the hint is closed", 5_000) { rule.onAllNodes(HINT_BUBBLE).fetchSemanticsNodes().isEmpty() }
-        return true
+        val closed = mutableSetOf<String>()
+        var hint = shownHint()
+        while (hint != null) {
+            val shown: String = hint
+            check(closed.add(shown)) { "the hint was closed and is shown again: $shown" }
+            rule.onAllNodes(hintBubble(shown))[0].performClick()
+            rule.waitUntil("the hint is closed: $shown", 5_000) { rule.onAllNodes(hintBubble(shown)).fetchSemanticsNodes().isEmpty() }
+            hint = shownHint()
+        }
+        return closed.isNotEmpty()
     }
 
     /**
